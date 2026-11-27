@@ -584,9 +584,10 @@ const useStyles = makeStyles((c) => ({
   directRidePressed: {
     backgroundColor: c.brandSoft,
   },
+  // Le dessin est large : à 34 px, ses coins restent à ~8 px du bord du cercle.
   directRideIcon: {
-    width: 46,
-    height: 46,
+    width: 34,
+    height: 34,
     tintColor: c.brand,
   },
   todayAmount: {
