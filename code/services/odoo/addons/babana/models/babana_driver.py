@@ -16,6 +16,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from ..services import priority, realtime_client
+from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
 
 # D28 (amoa/questions/REPONSES-2026-08-18.md, 01-architecture.md §7) : plafond FIXE POUR TOUTE LA
 # FLOTTE, jamais par chauffeur -- un plafond individuel créerait une inégalité que quelqu'un
@@ -454,6 +455,39 @@ class BabanaDriver(models.Model):
                     "occurred_at": occurred_at or fields.Datetime.now(),
                 }
             )
+
+    def _babana_direct_points_left_today(self) -> int:
+        """Points de course qu'une course directe peut encore rapporter aujourd'hui (27 novembre,
+        `babana.priority_direct_daily_points_cap`) : le plafond moins ce que les courses directes
+        terminées ont déjà rapporté depuis minuit, dans le fuseau du compte du chauffeur -- même
+        construction des bornes que `_babana_cash_collected_today` (D45)."""
+        self.ensure_one()
+        params = self.env["ir.config_parameter"].sudo()
+        tz_name = self.user_id.tz or params.get_param(DEFAULT_ACCOUNT_TZ_PARAM) or DEFAULT_ACCOUNT_TZ_FALLBACK
+        try:
+            tz = pytz.timezone(tz_name)
+        except pytz.UnknownTimeZoneError:
+            tz = pytz.UTC
+        today = datetime.now(pytz.UTC).astimezone(tz).date()
+        start = tz.localize(datetime.combine(today, time.min)).astimezone(pytz.UTC).replace(tzinfo=None)
+        end = tz.localize(datetime.combine(today + timedelta(days=1), time.min)).astimezone(pytz.UTC).replace(
+            tzinfo=None
+        )
+        earned = sum(
+            self.env["babana.driver.priority.movement"]
+            .sudo()
+            .search(
+                [
+                    ("driver_id", "=", self.id),
+                    ("kind", "=", "completed"),
+                    ("ride_id.origin", "=", "direct"),
+                    ("occurred_at", ">=", start),
+                    ("occurred_at", "<", end),
+                ]
+            )
+            .mapped("delta")
+        )
+        return max(0, priority.direct_daily_points_cap(self.env) - earned)
 
     @api.model
     def _babana_rebuild_ride_points_once(self):

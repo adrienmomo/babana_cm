@@ -151,6 +151,28 @@ def fetch_ride_measurement(*, driver_public_id: str) -> dict | None:
     }
 
 
+def engage_direct(*, ride, driver_public_id: str) -> bool:
+    """Course directe (27 novembre) : le chauffeur prend lui-même un client dans la rue -- il passe
+    en un seul geste de libre à engagé sur cette course (`ride/state.lua`, action `engage-direct` :
+    retrait du vivier, état `engaged`, index inverse). Refusé (`False`) s'il est déjà réservé pour
+    une proposition ou engagé ailleurs : deux courses ne prennent jamais le même chauffeur
+    (invariant 4), une proposition de l'app arrivée au même instant non plus.
+
+    PRÉCÈDE la création de la course, comme `reserve_nearest_and_propose` : c'est son résultat
+    qui l'autorise. L'appelant compense par `release_reservation` si la création échoue ensuite
+    (controllers/direct.py). Lève RealtimeUnavailable sur une vraie panne -- jamais une course
+    directe sans engagement côté temps réel."""
+    body = _post(
+        "/internal/rides/direct-engage",
+        {
+            "rideId": ride.public_id,
+            "driverId": driver_public_id,
+            **ride._babana_driver_ride_details(),
+        },
+    )
+    return bool(body.get("engaged"))
+
+
 def release_reservation(*, driver_public_id: str) -> None:
     """Compensation (L3-06 critère 4, câblée par cette tâche) : la réservation a réussi côté
     temps réel mais la transition Odoo qui devait suivre a échoué (`action_propose` a levé --
@@ -376,7 +398,7 @@ def notify_driver_available(env, *, driver_public_id: str) -> None:
 
 
 def _notify_ride_started_now(
-    *, ride_public_id: str, client_user_public_id: str, driver_public_id: str, security_notice: str
+    *, ride_public_id: str, client_user_public_id: str | None, driver_public_id: str, security_notice: str
 ) -> None:
     try:
         _post(
@@ -397,7 +419,7 @@ def _notify_ride_started_now(
 
 
 def notify_ride_started(
-    env, *, ride_public_id: str, client_user_public_id: str, driver_public_id: str, security_notice: str = ""
+    env, *, ride_public_id: str, client_user_public_id: str | None, driver_public_id: str, security_notice: str = ""
 ) -> None:
     """Démarrage de course (L3-19, assigned -> in_progress) : pousse `ride.started` (C-02) au
     client déjà abonné (`ride.track`, L3-09) et au chauffeur -- même message, deux destinataires
@@ -411,7 +433,11 @@ def notify_ride_started(
     **D32** : au COMMIT, jamais pendant -- une transition annulée ou rejouée (D25) ne doit pas
     avoir déjà annoncé au client que sa course avait démarré. **D33** : `action_start`
     (babana_ride_state.py) ne porte aujourd'hui aucun savepoint (vérifié dans le code, pas
-    supposé) -- rien à protéger ici, l'appel est enregistré directement après l'écriture."""
+    supposé) -- rien à protéger ici, l'appel est enregistré directement après l'écriture.
+
+    `client_user_public_id` à `None` : course directe, sans compte client -- le message ne va
+    qu'au chauffeur, mais l'accumulation du trajet démarre quand même (L3-10) : c'est le seul
+    contrôle sur la distance d'une course dont personne d'autre n'a vu le prix."""
     env.cr.postcommit.add(
         lambda: _notify_ride_started_now(
             ride_public_id=ride_public_id,

@@ -190,7 +190,7 @@ function buildRideTrackAckMessage(broadcastIntervalMs: number): realtime.RideTra
  */
 export function broadcastRideStarted(
   registry: ConnectionRegistry,
-  params: { rideId: string; clientUserId: string; driverId: string; securityNotice: string }
+  params: { rideId: string; clientUserId: string | null; driverId: string; securityNotice: string }
 ): void {
   sendToRideParticipants(
     registry,
@@ -289,12 +289,13 @@ export function broadcastStopAdded(
 
 function sendToRideParticipants(
   registry: ConnectionRegistry,
-  clientUserId: string,
+  clientUserId: string | null,
   driverId: string,
   message: realtime.ServerToClientMessage
 ): void {
   const payload = JSON.stringify(message);
-  for (const socket of registry.getByUserId(clientUserId)) {
+  // `null` : course directe (27 novembre), personne côté client.
+  for (const socket of clientUserId ? registry.getByUserId(clientUserId) : []) {
     if (socket.readyState === socket.OPEN) socket.send(payload);
   }
   for (const socket of registry.getByDriverId(driverId)) {

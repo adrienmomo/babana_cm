@@ -15,6 +15,7 @@
   "neverSource": ["settled", "cancelled"],
   "businessEvents": [
     { "id": "request_creation", "label": "Création de la demande" },
+    { "id": "direct_creation", "label": "Course directe : le chauffeur enregistre un client pris dans la rue (demande et acceptation confondues)" },
     { "id": "proposal", "label": "Proposition à un chauffeur" },
     { "id": "acceptance", "label": "Acceptation" },
     { "id": "refusal", "label": "Refus ou expiration" },
@@ -38,6 +39,15 @@
       "actor": "client",
       "odooWrite": true,
       "businessEvent": "request_creation",
+      "irreversible": false
+    },
+    {
+      "from": "draft",
+      "to": "assigned",
+      "trigger": "le chauffeur saisit une course directe (POST /drivers/me/direct/rides)",
+      "actor": "driver",
+      "odooWrite": true,
+      "businessEvent": "direct_creation",
       "irreversible": false
     },
     {

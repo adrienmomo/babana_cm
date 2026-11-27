@@ -40,6 +40,10 @@ class BabanaClientRating(models.Model):
             raise RatingNotAllowed(_("Seul le chauffeur de la course peut noter son client."))
         if ride.state not in CLIENT_RATING_STATES:
             raise RatingNotAllowed(_("Seule une course terminée se note."))
+        # Course directe (27 novembre) : un client par course, sans compte -- la note ne
+        # mesurerait rien et ne reviendrait jamais devant un autre chauffeur.
+        if ride.origin == "direct":
+            raise RatingNotAllowed(_("Le client d'une course directe ne se note pas."))
         # Verrou de la course : deux envois simultanés ne se disputent pas la contrainte unique.
         self.env.cr.execute("SELECT id FROM babana_ride WHERE id = %s FOR UPDATE", (ride.id,))
         text = (comment or "").strip() or False

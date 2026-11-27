@@ -131,6 +131,11 @@
                                     <field name="babana_priority_completion_reward" style="width: 4rem"/>
                                     <span>par course terminée</span>
                                 </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span>au plus</span>
+                                    <field name="babana_priority_direct_daily_points_cap" style="width: 4rem"/>
+                                    <span>par jour pour les courses directes</span>
+                                </div>
                             </div>
                         </setting>
                         <setting id="babana_priority_new_driver" string="Nouveau chauffeur"

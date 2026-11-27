@@ -27,6 +27,7 @@
                 <field name="create_date" string="Date"/>
                 <field name="client_id"/>
                 <field name="driver_id"/>
+                <field name="origin" widget="badge" decoration-warning="origin == 'direct'"/>
                 <field name="pickup_label" string="Départ"/>
                 <field name="dropoff_label" string="Arrivée"/>
                 <field name="reference_distance_km" string="Distance (km)"/>
@@ -79,6 +80,7 @@
                     <group>
                         <group string="Course">
                             <field name="state"/>
+                            <field name="origin"/>
                             <field name="client_id"/>
                             <field name="driver_id"/>
                             <field name="payment_method"/>
@@ -216,6 +218,11 @@
                 <filter name="cancelled" string="Annulées" domain="[('state', '=', 'cancelled')]"/>
                 <filter name="rejected" string="Refusées" domain="[('state', '=', 'rejected')]"/>
                 <separator/>
+                <!-- Course directe (27 novembre) : client pris dans la rue, saisi par son seul nom ;
+                     l'écart de distance est le seul contrôle sur ces courses-là. -->
+                <filter name="direct" string="Courses directes" domain="[('origin', '=', 'direct')]"/>
+                <filter name="app" string="Courses de l'application" domain="[('origin', '=', 'app')]"/>
+                <separator/>
                 <filter name="fare_needs_review" string="Prix à vérifier (parcours non mesuré)"
                         domain="[('fare_needs_review', '=', True)]"/>
                 <filter name="deviation_flagged" string="Écart de distance signalé"
@@ -243,6 +250,7 @@
                     <filter name="group_by_zone" string="Zone de départ"
                         context="{'group_by': 'pickup_zone_id'}"/>
                     <filter name="group_by_state" string="État" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_origin" string="Origine" context="{'group_by': 'origin'}"/>
                     <filter name="group_by_cancelled_by" string="Annulée par"
                         context="{'group_by': 'cancelled_by_user_id'}"/>
                 </group>

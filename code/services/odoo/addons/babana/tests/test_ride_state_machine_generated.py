@@ -36,6 +36,7 @@ TRANSITIONS = _FIXTURE["transitions"]
 # ajoutée ici fait échouer le chargement du module de test.
 _ACTION_BY_TRANSITION = {
     ("draft", "requested"): "action_request",
+    ("draft", "assigned"): "action_create_direct",
     ("requested", "proposed"): "action_propose",
     ("rejected", "proposed"): "action_propose",
     ("proposed", "assigned"): "action_accept",
@@ -61,8 +62,13 @@ for _t in TRANSITIONS:
 
 # action_request exclue : elle ne part pas d'un état persisté -- draft n'existe jamais en base
 # (C-03) -- donc n'a pas de "from" à faire varier dans la matrice.
+# Les actions qui CRÉENT une course (depuis `draft`, jamais persisté) n'ont pas d'état source à
+# balayer : action_request (L4-02) et action_create_direct (course directe, 27 novembre) --
+# chacune a ses propres tests (test_ride_state_machine.py, test_direct_ride.py).
+_CREATION_ACTIONS = ("action_request", "action_create_direct")
+
 TESTED_ACTIONS = sorted(
-    {action for action in _ACTION_BY_TRANSITION.values() if action != "action_request"}
+    {action for action in _ACTION_BY_TRANSITION.values() if action not in _CREATION_ACTIONS}
 )
 TESTED_FROM_STATES = [s for s in ALL_STATES if s != "draft"]
 

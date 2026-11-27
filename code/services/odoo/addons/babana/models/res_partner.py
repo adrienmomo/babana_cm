@@ -22,6 +22,15 @@ class ResPartner(models.Model):
         copy=False,
         help="Vrai pour un partenaire créé via /auth/google avec role=client (L1-01).",
     )
+    babana_direct_client = fields.Boolean(
+        string="Client direct",
+        default=False,
+        copy=False,
+        index=True,
+        help="Personne prise en charge dans la rue par un chauffeur, sans l'application (course "
+        "directe, 27 novembre) : un partenaire par course, au nom que le chauffeur a saisi. "
+        "Jamais un compte : ni téléphone, ni connexion, ni note.",
+    )
     babana_google_sub = fields.Char(
         string="Identifiant Google (sub)",
         index=True,

@@ -185,6 +185,25 @@ export async function attachEngagedSession(
 }
 
 /**
+ * Course directe (27 novembre) : libre -> engagé sur `rideId` en un seul geste (`state.lua`, action
+ * `engage-direct`), retiré du vivier s'il y était. `false` si le chauffeur est déjà réservé pour une
+ * proposition ou engagé sur une autre course -- jamais les deux à la fois (invariant 4).
+ */
+export async function engageDirect(redis: Redis, driverId: string, rideId: string): Promise<boolean> {
+  const result = await redis.eval(
+    STATE_SCRIPT,
+    3,
+    rideStateKey(driverId),
+    AVAILABLE_DRIVERS_KEY,
+    rideOwnerKey(rideId),
+    'engage-direct',
+    rideId,
+    driverId
+  );
+  return result === 1;
+}
+
+/**
  * Pose l'engagement directement, sans réservation préalable (L3-17, critère 7 -- réconciliation).
  * Inconditionnel, comme l'ancien `setEngaged` : Odoo est la source de vérité (D27), ce script ne
  * dispute rien, il applique.

@@ -25,6 +25,7 @@ import { scheduleOutboxWrite } from '../odoo/outbox';
 import { closeReplacedConnections, setDriverSession } from '../driver/session';
 import { setOffline } from '../driver/availability';
 import { handleSessionResync } from '../ws/resync';
+import { engageDirect } from '../ride/state';
 
 /**
  * Endpoint HTTP interne, sens Odoo -> temps réel (L3-17). Authentifié par `REALTIME_SHARED_SECRET`
@@ -170,13 +171,22 @@ const RideArrivedRequestSchema = z.object({
 
 const RideStartedRequestSchema = z.object({
   rideId: z.string().min(1),
-  clientUserId: z.string().min(1),
+  // `null` : course directe (27 novembre), sans compte client -- le message ne va qu'au chauffeur,
+  // l'accumulation du trajet démarre quand même.
+  clientUserId: z.string().min(1).nullable(),
   driverId: z.string().min(1),
   // L4-16 : avis d'enregistrement du trajet, relayé tel quel au client.
   securityNotice: z.string().default(''),
 });
 
 const RideMeasurementRequestSchema = z.object({ driverId: z.string().min(1) });
+
+// Course directe (27 novembre) : Odoo envoie aussi le détail de la course (le même que pour une
+// proposition, `_babana_driver_ride_details`) -- ignoré ici, l'engagement ne porte que l'identité.
+const DirectEngageRequestSchema = z.object({
+  rideId: z.string().min(1),
+  driverId: z.string().min(1),
+});
 
 // L4-14 : la liste d'arrêts suit le contrat (@babana/contracts, D17) -- jamais redéclarée ici.
 const StopAddedRequestSchema = z.object({
@@ -447,6 +457,19 @@ async function handleRideStarted(deps: InternalRouterDeps, rawBody: unknown, res
   sendJson(res, 200, { notified: true });
 }
 
+/** Course directe (27 novembre) : appelé par Odoo AVANT la création de la course (comme une
+ * réservation, dont le résultat l'autorise) -- `engaged: false` si le chauffeur est réservé pour une
+ * proposition ou déjà engagé, et Odoo ne crée rien. */
+async function handleDirectEngage(deps: InternalRouterDeps, rawBody: unknown, res: ServerResponse): Promise<void> {
+  const parsed = DirectEngageRequestSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    sendJson(res, 400, { error: 'VALIDATION_ERROR', details: parsed.error.issues });
+    return;
+  }
+  const engaged = await engageDirect(deps.redis, parsed.data.driverId, parsed.data.rideId);
+  sendJson(res, 200, { engaged });
+}
+
 async function handleRideMeasurement(deps: InternalRouterDeps, rawBody: unknown, res: ServerResponse): Promise<void> {
   const parsed = RideMeasurementRequestSchema.safeParse(rawBody);
   if (!parsed.success) {
@@ -568,6 +591,9 @@ export function createInternalHandler(deps: InternalRouterDeps) {
         sendJson(res, 200, { ok: true });
         return;
       }
+      case '/internal/rides/direct-engage':
+        await handleDirectEngage(deps, body, res);
+        return;
       case '/internal/rides/started':
         await handleRideStarted(deps, body, res);
         return;

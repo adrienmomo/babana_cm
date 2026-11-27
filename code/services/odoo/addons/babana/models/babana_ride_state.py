@@ -96,8 +96,9 @@ class BabanaRideState(models.Model):
         if "state" in vals and not self.env.context.get("babana_allow_state_write"):
             raise UserError(
                 "Écriture directe de 'state' interdite : passer par une méthode de transition "
-                "(action_request, action_propose, action_accept, action_reject, action_start, "
-                "action_complete, action_settle, action_cancel -- invariant 2)."
+                "(action_request, action_create_direct, action_propose, action_accept, "
+                "action_reject, action_start, action_complete, action_settle, action_cancel -- "
+                "invariant 2)."
             )
         return super().write(vals)
 
@@ -201,6 +202,44 @@ class BabanaRideState(models.Model):
 
         ride = self.create({**vals, "state": "requested", "requested_at": fields.Datetime.now()})
         ride._babana_journalize("request_creation")
+        return ride
+
+    # --- 1 bis. draft -> assigned : course directe (27 novembre) ------------------------------
+
+    def action_create_direct(self, vals, *, driver):
+        """Course directe (amoa/questions/COURSE-DIRECTE-2026-11-27.md) : le chauffeur enregistre
+        un client rencontré dans la rue. Pas de recherche : demande et acceptation sont une seule
+        décision humaine, donc une seule écriture (invariant 1) -- la course naît `assigned`, au
+        chauffeur qui la saisit, « Sur place » déjà posé (il est avec son client). Tout ce qui suit
+        -- démarrer, arrêts, terminer, encaisser, annuler -- est le déroulé ordinaire.
+
+        Le contrôleur a déjà engagé le chauffeur côté temps réel (`realtime_client.engage_direct`,
+        invariant 4) ; l'index unique `babana_ride_one_active_per_driver` reste la garantie côté
+        base, traduite comme dans `action_propose`."""
+        if not vals.get("client_id"):
+            raise UserError("client_id est requis pour une course directe.")
+        if driver.state != "approved":
+            raise UserError("Seul un chauffeur approuvé peut être proposé.")
+        now = fields.Datetime.now()
+        try:
+            with self.env.cr.savepoint():
+                ride = self.with_context(babana_allow_state_write=True).create(
+                    {
+                        **vals,
+                        "origin": "direct",
+                        "state": "assigned",
+                        "driver_id": driver.id,
+                        "requested_at": now,
+                        "proposed_at": now,
+                        "assigned_at": now,
+                        "arrived_at": now,
+                    }
+                )
+        except psycopg2.errors.UniqueViolation as exc:
+            if "babana_ride_one_active_per_driver" not in str(exc):
+                raise
+            raise UserError("DRIVER_ALREADY_TAKEN") from exc
+        ride._babana_journalize("direct_creation", driver=driver.id)
         return ride
 
     # --- 2/5. requested|rejected -> proposed ------------------------------------------------
@@ -430,8 +469,10 @@ class BabanaRideState(models.Model):
         # L3-19 (D31, D32) : pousse ride.started au client suivi et au chauffeur -- notifie
         # seulement, ne transitionne rien. Aucun savepoint ici (vérifié : cette méthode n'en
         # porte pas), donc rien à protéger de D33 -- l'appel suit directement l'écriture.
+        # Course directe (27 novembre) : pas de compte client, mais le service doit quand même
+        # commencer à mesurer le trajet -- le message ne part alors qu'au chauffeur.
         client_public_id = self._babana_client_public_id()
-        if client_public_id:
+        if client_public_id or self.origin == "direct":
             realtime_client.notify_ride_started(
                 self.env,
                 ride_public_id=self.public_id,
@@ -502,7 +543,13 @@ class BabanaRideState(models.Model):
         self._babana_write_transition(vals)
         # Priorité (19 novembre) : une course terminée rend des points de course, sans dépasser
         # le maximum -- dans l'écriture de la fin de course (invariant 1).
-        self.driver_id._babana_adjust_ride_points(priority.completion_reward(self.env), kind="completed", ride=self)
+        # Course directe (27 novembre) : les mêmes points, dans la limite d'un plafond quotidien --
+        # un nom saisi ne prouve rien, le plafond borne ce qu'une course inventée peut rapporter.
+        reward = priority.completion_reward(self.env)
+        if self.origin == "direct":
+            reward = min(reward, self.driver_id._babana_direct_points_left_today())
+        if reward > 0:
+            self.driver_id._babana_adjust_ride_points(reward, kind="completed", ride=self)
         self._babana_journalize(
             "ride_completion", before_state="in_progress", measured=bool(measurement)
         )

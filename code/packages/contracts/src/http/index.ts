@@ -20,6 +20,7 @@ export * from './history';
 export * from './stops';
 export * from './track';
 export * from './priority';
+export * from './direct';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -38,6 +39,7 @@ import * as history from './history';
 import * as priority from './priority';
 import * as stops from './stops';
 import * as track from './track';
+import * as direct from './direct';
 
 /**
  * Codes implicitement possibles sur tout endpoint, sans être répétés dans la liste
@@ -297,6 +299,26 @@ export const HTTP_ENDPOINTS = {
     errors: ride.RateClientErrors,
     requestExample: ride.rateClientRequestExample,
     responseExample: ride.rateClientResponseExample,
+  },
+  directQuote: {
+    method: 'POST',
+    path: '/api/v1/drivers/me/direct/quote',
+    requiresAuth: true,
+    requestSchema: direct.DirectQuoteRequestSchema,
+    responseSchema: direct.DirectQuoteResponseSchema,
+    errors: direct.DirectQuoteErrors,
+    requestExample: direct.directQuoteRequestExample,
+    responseExample: direct.directQuoteResponseExample,
+  },
+  createDirectRide: {
+    method: 'POST',
+    path: '/api/v1/drivers/me/direct/rides',
+    requiresAuth: true,
+    requestSchema: direct.CreateDirectRideRequestSchema,
+    responseSchema: direct.CreateDirectRideResponseSchema,
+    errors: direct.CreateDirectRideErrors,
+    requestExample: direct.createDirectRideRequestExample,
+    responseExample: direct.createDirectRideResponseExample,
   },
   setAvailability: {
     method: 'POST',

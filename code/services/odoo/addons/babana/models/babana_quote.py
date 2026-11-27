@@ -40,6 +40,12 @@ class BabanaQuote(models.Model):
         [("standard", "Standard"), ("premium", "Premium")], default="standard", required=True
     )
 
+    direct = fields.Boolean(
+        default=False,
+        help="Estimation d'une course directe (27 novembre), demandée par le chauffeur depuis sa "
+        "position : sans prise en charge, et seule une course directe peut la référencer.",
+    )
+
     # --- Arrêts intermédiaires (L2-08) ----------------------------------------------------------
     stops_json = fields.Text(
         help="Arrêts dans l'ordre (JSON : [{latitude, longitude}]) -- l'itinéraire coté passe par "

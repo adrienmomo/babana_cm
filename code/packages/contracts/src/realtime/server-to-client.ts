@@ -406,6 +406,9 @@ export const ActiveRideSnapshotSchema = z.object({
   pickupNote: z.string().max(PICKUP_NOTE_MAX_LENGTH).nullable(),
   arrivedAt: IsoDateTimeSchema.nullable(),
   noShowGraceSeconds: z.number().int().positive(),
+  /** Course directe (27 novembre) : le nom que le chauffeur a saisi ; `null` pour une course de
+   * l'app, dont le chauffeur ne connaît jamais le nom du client (D80). Absent d'un Odoo antérieur. */
+  directClientName: z.string().max(60).nullable().default(null),
 });
 export type ActiveRideSnapshot = z.infer<typeof ActiveRideSnapshotSchema>;
 

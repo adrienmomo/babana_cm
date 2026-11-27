@@ -18,6 +18,11 @@
       "actor": "client"
     },
     {
+      "from": "draft",
+      "to": "assigned",
+      "actor": "driver"
+    },
+    {
       "from": "requested",
       "to": "proposed",
       "actor": "client"

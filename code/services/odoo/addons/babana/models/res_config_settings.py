@@ -146,6 +146,14 @@ class ResConfigSettings(models.TransientModel):
         default=priority.COMPLETION_REWARD_DEFAULT,
         help="Rendus à chaque fin de course, sans dépasser le maximum.",
     )
+    babana_priority_direct_daily_points_cap = fields.Integer(
+        string="Points par jour pour les courses directes",
+        config_parameter=priority.DIRECT_DAILY_POINTS_CAP_PARAM,
+        default=priority.DIRECT_DAILY_POINTS_CAP_DEFAULT,
+        help="Course directe (client pris dans la rue) : points de course qu'elles peuvent "
+        "rapporter au plus par jour. Au-delà, une course directe terminée ne rapporte plus rien "
+        "jusqu'au lendemain.",
+    )
     babana_priority_new_driver_points = fields.Integer(
         string="Bonus « nouveau chauffeur » (points)",
         config_parameter=priority.NEW_DRIVER_POINTS_PARAM,
@@ -261,6 +269,7 @@ class ResConfigSettings(models.TransientModel):
     _BABANA_NON_NEGATIVE_FIELDS = (
         "babana_priority_miss_penalty",
         "babana_priority_completion_reward",
+        "babana_priority_direct_daily_points_cap",
         "babana_priority_new_driver_points",
         "babana_priority_new_driver_days",
         "babana_priority_star_high_points",

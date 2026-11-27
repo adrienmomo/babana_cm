@@ -313,6 +313,30 @@ rien d'autre sur le chauffeur.
 - Réponse : `{ online: boolean }`
 - Erreurs : `DRIVER_NOT_APPROVED`
 
+### Course directe — `direct.ts` (27 novembre)
+
+Le chauffeur enregistre lui-même un client rencontré dans la rue, qui n'a pas l'application
+(`amoa/questions/COURSE-DIRECTE-2026-11-27.md`). Transition `draft → assigned`
+(`ride-state-machine.md`, 1 bis).
+
+#### `POST /drivers/me/direct/quote`
+
+- Requête : `{ origin, destination, stops? }` — `origin` est la position actuelle du chauffeur
+- Réponse : la même que `POST /quote`, sans prise en charge (`approachFare` et
+  `approachDistanceMeters` à 0, `pickupEtaSeconds` à `null`). Seule une course directe peut
+  référencer cette estimation, et `POST /rides` la refuse (`QUOTE_NOT_FOUND`)
+- Erreurs : `ROUTE_UNAVAILABLE`, `TOO_MANY_STOPS`
+
+#### `POST /drivers/me/direct/rides`
+
+- Requête : `{ quoteId, clientName, pickupLabel?, dropoffLabel?, stopLabels? }` — un nom de 1 à
+  60 caractères, ni téléphone ni compte
+- Réponse : le résumé de course, à l'état `assigned`, avec `distanceMeters`, `clientName`,
+  `arrivedAt` (« Sur place », posé à la création) et `noShowGraceSeconds`
+- Erreurs : `QUOTE_EXPIRED`, `QUOTE_NOT_FOUND`, `DRIVER_HAS_ACTIVE_RIDE` (une proposition vient de
+  lui être réservée, ou il est en course), les refus du passage en ligne (`CASH_LIMIT_REACHED`,
+  `SELFIE_REQUIRED`, …). Un chauffeur hors ligne passe en ligne.
+
 ---
 
 ## Documents chauffeur — `documents.ts`

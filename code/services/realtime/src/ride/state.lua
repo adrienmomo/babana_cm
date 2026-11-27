@@ -66,6 +66,18 @@
 --   entier (retour à l'état libre) et son index inverse s'il existait. Inconditionnel : relâcher
 --   un chauffeur déjà libre ne fait rien de plus, même idempotence que l'ancien code.
 --
+-- 'engage-direct' -- KEYS[1] état, KEYS[2] pool des chauffeurs disponibles (AVAILABLE_DRIVERS_KEY),
+--   KEYS[3] index inverse rideId -> driverId (rideOwnerKey). ARGV[2] rideId, ARGV[3] driverId.
+--   Course directe (27 novembre) : le chauffeur prend lui-même un client dans la rue. Libre ->
+--   engagé en un seul geste, sans passer par 'reserved' : il n'y a pas de proposition à attendre.
+--   Refusé (0) si l'état existe déjà -- réservé pour une proposition, ou engagé ailleurs : c'est
+--   cette gate qui fait qu'une proposition de l'app et une course directe ne prennent jamais le
+--   même chauffeur (invariant 4). Rejoué pour la MÊME course (Odoo qui rejoue sa requête avant
+--   d'avoir reçu la réponse), il réussit sans rien changer. Le chauffeur n'a pas besoin d'être
+--   dans le vivier (hors ligne, ou position pas encore reçue) : ZREM retire s'il y est -- un
+--   retrait, jamais un ajout (le vivier n'a qu'un écrivain, D26). Même écriture que 'resolve'
+--   avec acceptation sinon.
+--
 -- 'force-engage' -- KEYS[1] état, KEYS[2] index inverse rideId -> driverId (rideOwnerKey).
 --   ARGV[2] rideId, ARGV[3] driverId (valeur écrite dans l'index inverse, même raison que pour
 --   'resolve' ci-dessus). Pose l'état 'engaged' avec rideId et l'index inverse -- un état réparé
@@ -151,6 +163,19 @@ if action == 'release' then
   if rideId then
     redis.call('DEL', ARGV[2] .. rideId)
   end
+  return 1
+end
+
+if action == 'engage-direct' then
+  if redis.call('EXISTS', KEYS[1]) == 1 then
+    if redis.call('HGET', KEYS[1], 'state') == 'engaged' and redis.call('HGET', KEYS[1], 'rideId') == ARGV[2] then
+      return 1
+    end
+    return 0
+  end
+  redis.call('ZREM', KEYS[2], ARGV[3])
+  redis.call('HSET', KEYS[1], 'state', 'engaged', 'rideId', ARGV[2])
+  redis.call('SET', KEYS[3], ARGV[3])
   return 1
 end
 

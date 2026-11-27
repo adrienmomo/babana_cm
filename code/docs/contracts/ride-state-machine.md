@@ -40,15 +40,16 @@ correspond à la création de l'enregistrement, pas à sa modification.
 
 ---
 
-## Les sept événements métier qui écrivent
+## Les huit événements métier qui écrivent
 
 Pour vérification croisée avec `amoa/01-architecture.md` §2. Chaque écriture Odoo de ce document
-est rattachée à l'un de ces sept événements — jamais à un tick GPS, un ETA recalculé, une
+est rattachée à l'un de ces huit événements — jamais à un tick GPS, un ETA recalculé, une
 distance en cours d'accumulation, ou l'expiration d'un compte à rebours sans effet métier.
 
 | Événement | Écrit | Transition(s) |
 |---|---|---|
 | Création de la demande | La course, à l'état `requested` | `draft → requested` |
+| Course directe (27 novembre) | La course, à l'état `assigned`, au chauffeur qui la saisit, « Sur place » posé | `draft → assigned` |
 | Proposition à un chauffeur | Le chauffeur sélectionné, l'horodatage | `requested → proposed`, `rejected → proposed` |
 | Acceptation | L'affectation | `proposed → assigned` |
 | Refus ou expiration | Une ligne à l'historique des refus de la course | `proposed → rejected` |
@@ -78,6 +79,18 @@ consolidation de fin de course (L4-04), depuis Redis.
 | Préconditions | Estimation non expirée (sinon `QUOTE_EXPIRED`) ; client authentifié et son numéro rattaché ; aucune autre course du client dans un état non terminal (`requested`, `proposed`, `assigned`, `in_progress`) |
 | Effets | **Écriture Odoo — événement « création de la demande ».** Création de l'enregistrement `babana.ride` : `state = requested`, départ, arrivée, tarif figé depuis l'estimation, client |
 | Irréversible | Non — la course peut être annulée ou progresser |
+
+### 1 bis. `draft → assigned` — course directe (27 novembre)
+
+| Colonne | Contenu |
+|---|---|
+| Déclencheur | Le chauffeur enregistre un client rencontré dans la rue (`POST /drivers/me/direct/rides`), depuis une estimation directe (`POST /drivers/me/direct/quote`, sans prise en charge) |
+| Acteur | Chauffeur |
+| Préconditions | Estimation directe du chauffeur, non expirée ; nom du client (1 à 60 caractères) ; les conditions du passage en ligne (dossier, moto, pièces, plafond d'encaisse, solde, selfie) ; aucune course active du chauffeur ; le service temps réel l'engage en un seul geste (`ride/state.lua`, `engage-direct`) — refusé s'il est réservé pour une proposition |
+| Effets | **Écriture Odoo — événement « course directe ».** Un partenaire « client direct » au nom saisi, puis la course : `state = assigned`, `origin = direct`, chauffeur, `arrived_at` (il est déjà avec son client). Le chauffeur passe en ligne s'il ne l'était pas. Ensuite : le déroulé ordinaire (transitions 6 à 8, 11, 13) |
+| Irréversible | Non |
+
+Voir `amoa/questions/COURSE-DIRECTE-2026-11-27.md`. Demande et acceptation sont une seule décision humaine : une écriture, pas deux.
 
 ### 2. `requested → proposed`
 

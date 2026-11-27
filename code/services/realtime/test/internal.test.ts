@@ -18,7 +18,7 @@ import { parseConfig, type Config } from '../src/config';
 import { setOnline, setOffline } from '../src/driver/availability';
 import { addEligibleToPool } from '../src/redis/pool-eligibility';
 import { isInPool, removeFromPool } from '../src/redis/geo-index';
-import { isReserved } from '../src/reservation/reserve';
+import { isReserved, reserveDriver } from '../src/reservation/reserve';
 import { isEngaged, setEngaged, clearEngaged } from '../src/driver/engagement';
 import { storePosition } from '../src/redis/positions';
 import { accumulatePosition, accumulationKey } from '../src/tracking/accumulator';
@@ -899,5 +899,44 @@ describe('POST /internal/rides/widen-search (élargissement différé de la rech
   test('un cercle absent ou nul est refusé (400) -- le premier cercle n’est jamais différé', async () => {
     const { status } = await post('/internal/rides/widen-search', { rideId: randomUUID(), ring: 0, chain: 'c', newRound: true, delayMs: 5000 });
     assert.equal(status, 400);
+  });
+});
+
+describe('course directe (27 novembre) -- /internal/rides/direct-engage et un démarrage sans client', () => {
+  test('engage un chauffeur libre ; refuse un chauffeur réservé ; refuse un corps invalide', async () => {
+    const free = id('direct-engage-free');
+    const reserved = id('direct-engage-reserved');
+    usedDriverIds.add(free);
+    usedDriverIds.add(reserved);
+    await setOnline(redis, reserved);
+    await addEligibleToPool(redis, reserved, SOMEWHERE.latitude, SOMEWHERE.longitude);
+    assert.deepEqual(await reserveDriver(redis, reserved, 30), { reserved: true });
+
+    const engaged = await post('/internal/rides/direct-engage', { rideId: randomUUID(), driverId: free, amount: 1200 });
+    const refused = await post('/internal/rides/direct-engage', { rideId: randomUUID(), driverId: reserved });
+    const invalid = await post('/internal/rides/direct-engage', { rideId: 'x' });
+
+    assert.deepEqual([engaged.status, engaged.body], [200, { engaged: true }]);
+    assert.deepEqual([refused.status, refused.body], [200, { engaged: false }]);
+    assert.equal(invalid.status, 400);
+    assert.equal(await isEngaged(redis, free), true);
+  });
+
+  test('ride.started sans client : le chauffeur le reçoit, et l’accumulation du trajet démarre', async () => {
+    const rideId = randomUUID();
+    const driverId = randomUUID();
+    usedDriverIds.add(driverId);
+    const driverWs = await connectWs(tokenFor('driver', driverId, driverId));
+    try {
+      const [driverMessage, { status }] = await Promise.all([
+        waitForMessage(driverWs, 'ride.started'),
+        post('/internal/rides/started', { rideId, clientUserId: null, driverId }),
+      ]);
+      assert.equal(status, 200);
+      assert.equal((driverMessage.payload as { rideId: string }).rideId, rideId);
+      assert.equal(await redis.exists(accumulationKey(driverId)), 1);
+    } finally {
+      driverWs.close();
+    }
   });
 });

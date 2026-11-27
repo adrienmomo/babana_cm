@@ -88,44 +88,126 @@ def _map_user_error(message: str) -> tuple[str, int]:
     return "VALIDATION_ERROR", 400
 
 
+def parse_place_labels(body):
+    """Libellés des points tels que l'app les a affichés (« vers Carrefour Tiff ») -- repris par
+    l'historique et la facture (L6-10) -- et ceux des arrêts, dans l'ordre du devis (L6-21).
+    Facultatifs ; un libellé invalide refuse la commande plutôt que d'être tronqué en silence.
+    Renvoie `(labels, stop_labels, erreur)`. Partagé avec la course directe."""
+    labels = {}
+    for key, field in (("pickupLabel", "pickup_label"), ("dropoffLabel", "dropoff_label")):
+        value = (body or {}).get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > PLACE_LABEL_MAX_LENGTH:
+            return None, None, (
+                _common.error_payload(
+                    "VALIDATION_ERROR", f"{key} doit contenir de 1 à {PLACE_LABEL_MAX_LENGTH} caractères"
+                ),
+                400,
+            )
+        labels[field] = value.strip()
+
+    stop_labels = (body or {}).get("stopLabels") or []
+    if not isinstance(stop_labels, list) or any(
+        label is not None and (not isinstance(label, str) or not label.strip() or len(label.strip()) > PLACE_LABEL_MAX_LENGTH)
+        for label in stop_labels
+    ):
+        return None, None, (
+            _common.error_payload(
+                "VALIDATION_ERROR", f"stopLabels : libellés de 1 à {PLACE_LABEL_MAX_LENGTH} caractères"
+            ),
+            400,
+        )
+    return labels, stop_labels, None
+
+
+def ride_vals_from_quote(quote, *, client, pickup_note=None, labels=None, stop_labels=None):
+    """La course référence l'estimation plutôt que de recalculer (L2-04, L4-03R) : c'est ce qui
+    garantit que le client paie ce qu'on lui a montré. Rien n'est recalculé ici. Partagé avec la
+    course directe (controllers/direct.py)."""
+    stop_labels = stop_labels or []
+    return {
+        "client_id": client.id,
+        "pickup_latitude": quote.pickup_latitude,
+        "pickup_longitude": quote.pickup_longitude,
+        "dropoff_latitude": quote.dropoff_latitude,
+        "dropoff_longitude": quote.dropoff_longitude,
+        "pickup_zone_id": quote.pickup_zone_id.id,
+        "dropoff_zone_id": quote.dropoff_zone_id.id,
+        "quote_id": quote.id,
+        "pickup_note": pickup_note or False,
+        **(labels or {}),
+        "currency_id": quote.currency_id.id,
+        "estimated_amount": quote.amount,
+        "reference_distance_km": quote.distance_meters / 1000.0,
+        "estimated_duration_minutes": quote.eta_seconds / 60.0,
+        "fare_rule_id": quote.fare_rule_id.id,
+        "fare_rule_snapshot": quote.fare_rule_snapshot,
+        "promotion_code": quote.promo_code,
+        "discount_amount": quote.discount_amount,
+        # L4-14 : les arrêts cotés et les valeurs d'attente gelées voyagent avec la course.
+        "stop_wait_snapshot": quote.stop_wait_snapshot,
+        "stop_ids": [
+            (0, 0, {
+                "sequence": index,
+                "latitude": stop["latitude"],
+                "longitude": stop["longitude"],
+                "label": (
+                    stop_labels[index - 1].strip()
+                    if index - 1 < len(stop_labels) and stop_labels[index - 1]
+                    else stop.get("label") or False
+                ),
+                "kind": "planned",
+            })
+            for index, stop in enumerate(json.loads(quote.stops_json or "[]"), start=1)
+        ],
+    }
+
+
+def dispatch_endpoint(endpoint: str, handler):
+    """Enveloppe commune des endpoints de course : idempotence, puis traduction des erreurs
+    métier en codes C-01. Partagée avec la course directe (controllers/direct.py)."""
+    try:
+        # C-01R (amoa/questions/C-01.md) : réservation atomique de la clé d'idempotence
+        # AVANT tout appel à `handler`, pas une lecture de cache suivie d'une exécution
+        # conditionnelle -- voir _common.claim_idempotency_slot pour la fenêtre de
+        # concurrence que l'ancienne version laissait ouverte.
+        payload, status = _common.run_idempotent(endpoint, handler)
+        return _common.json_response(payload, status)
+    except _common.AuthenticationFailed as exc:
+        return _common.error_response(exc.code, "authentification requise", exc.status)
+    except StopNotFound as exc:
+        return _common.error_response("STOP_NOT_FOUND", str(exc), 404)
+    except TooManyStops as exc:
+        return _common.error_response("TOO_MANY_STOPS", str(exc), 400)
+    except StopQuoteExpired as exc:
+        return _common.error_response("QUOTE_EXPIRED", str(exc), 410)
+    except RideNoShowTooEarly as exc:
+        return _common.error_response("NO_SHOW_TOO_EARLY", str(exc), 409)
+    except RideInvalidTransition as exc:
+        return _common.error_response("RIDE_INVALID_TRANSITION", str(exc), 409)
+    except UserError as exc:
+        code, status = _map_user_error(str(exc))
+        return _common.error_response(code, str(exc), status)
+    except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
+        # D25 (amoa/questions/REPONSES-2026-08-16.md, amoa/questions/L4-02.md point 5) :
+        # SerializationFailure (et ses cousines LockNotAvailable, DeadlockDetected) ne sont
+        # PAS des erreurs métier -- ni ici, ni dans babana_ride_state.py::_lock_for_update,
+        # qui les laisse volontairement remonter telles quelles. Les avaler ici en
+        # INTERNAL_ERROR les cacherait à `odoo.service.model.retrying`, qui enveloppe déjà
+        # tout appel de contrôleur et rejoue la requête entière avec un curseur neuf --
+        # exactement le rejeu "depuis un instantané neuf" que D25 demande, à un niveau où il
+        # peut réellement fonctionner (sous REPEATABLE READ, rejouer dans la même
+        # transaction ne rafraîchit jamais l'instantané -- vérifié empiriquement).
+        raise
+    except Exception:
+        _logger.exception("erreur interne dans %s", endpoint)
+        return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
+
 class RideController(http.Controller):
     def _dispatch(self, endpoint: str, handler):
-        try:
-            # C-01R (amoa/questions/C-01.md) : réservation atomique de la clé d'idempotence
-            # AVANT tout appel à `handler`, pas une lecture de cache suivie d'une exécution
-            # conditionnelle -- voir _common.claim_idempotency_slot pour la fenêtre de
-            # concurrence que l'ancienne version laissait ouverte.
-            payload, status = _common.run_idempotent(endpoint, handler)
-            return _common.json_response(payload, status)
-        except _common.AuthenticationFailed as exc:
-            return _common.error_response(exc.code, "authentification requise", exc.status)
-        except StopNotFound as exc:
-            return _common.error_response("STOP_NOT_FOUND", str(exc), 404)
-        except TooManyStops as exc:
-            return _common.error_response("TOO_MANY_STOPS", str(exc), 400)
-        except StopQuoteExpired as exc:
-            return _common.error_response("QUOTE_EXPIRED", str(exc), 410)
-        except RideNoShowTooEarly as exc:
-            return _common.error_response("NO_SHOW_TOO_EARLY", str(exc), 409)
-        except RideInvalidTransition as exc:
-            return _common.error_response("RIDE_INVALID_TRANSITION", str(exc), 409)
-        except UserError as exc:
-            code, status = _map_user_error(str(exc))
-            return _common.error_response(code, str(exc), status)
-        except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
-            # D25 (amoa/questions/REPONSES-2026-08-16.md, amoa/questions/L4-02.md point 5) :
-            # SerializationFailure (et ses cousines LockNotAvailable, DeadlockDetected) ne sont
-            # PAS des erreurs métier -- ni ici, ni dans babana_ride_state.py::_lock_for_update,
-            # qui les laisse volontairement remonter telles quelles. Les avaler ici en
-            # INTERNAL_ERROR les cacherait à `odoo.service.model.retrying`, qui enveloppe déjà
-            # tout appel de contrôleur et rejoue la requête entière avec un curseur neuf --
-            # exactement le rejeu "depuis un instantané neuf" que D25 demande, à un niveau où il
-            # peut réellement fonctionner (sous REPEATABLE READ, rejouer dans la même
-            # transaction ne rafraîchit jamais l'instantané -- vérifié empiriquement).
-            raise
-        except Exception:
-            _logger.exception("erreur interne dans %s", endpoint)
-            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+        return dispatch_endpoint(endpoint, handler)
 
     def _find_ride(self, env, user, ride_id):
         # D54 (amoa/questions/REPONSES-2026-09-08.md §2) : la recherche passe par l'utilisateur,
@@ -160,36 +242,16 @@ class RideController(http.Controller):
                 ), 400
             pickup_note = pickup_note.strip()
 
-        # Libellés des points tels que l'app les a affichés (« vers Carrefour Tiff ») -- repris
-        # par l'historique et la facture (L6-10). Facultatifs ; un libellé invalide refuse la
-        # commande, même règle que pickupNote.
-        labels = {}
-        for key, field in (("pickupLabel", "pickup_label"), ("dropoffLabel", "dropoff_label")):
-            value = (body or {}).get(key)
-            if value is None:
-                continue
-            if not isinstance(value, str) or not value.strip() or len(value.strip()) > PLACE_LABEL_MAX_LENGTH:
-                return _common.error_payload(
-                    "VALIDATION_ERROR", f"{key} doit contenir de 1 à {PLACE_LABEL_MAX_LENGTH} caractères"
-                ), 400
-            labels[field] = value.strip()
-
-        # Libellés des arrêts, dans l'ordre du devis (L6-21) -- facultatifs, même règle.
-        stop_labels = (body or {}).get("stopLabels") or []
-        if not isinstance(stop_labels, list) or any(
-            label is not None and (not isinstance(label, str) or not label.strip() or len(label.strip()) > PLACE_LABEL_MAX_LENGTH)
-            for label in stop_labels
-        ):
-            return _common.error_payload(
-                "VALIDATION_ERROR", f"stopLabels : libellés de 1 à {PLACE_LABEL_MAX_LENGTH} caractères"
-            ), 400
+        labels, stop_labels, error = parse_place_labels(body)
+        if error:
+            return error
 
         # Un client ne peut référencer que sa propre estimation -- traité comme "introuvable",
         # pas comme un défaut d'appartenance distinct : le catalogue de createRide (C-01) ne
         # prévoit que QUOTE_EXPIRED et QUOTE_NOT_FOUND, pas de RIDE_NOT_OWNED équivalent pour
         # une estimation.
         quote = env["babana.quote"].sudo().search(
-            [("public_id", "=", quote_id), ("client_id", "=", user.partner_id.id)], limit=1
+            [("public_id", "=", quote_id), ("client_id", "=", user.partner_id.id), ("direct", "=", False)], limit=1
         )
         if not quote:
             return _common.error_payload("QUOTE_NOT_FOUND", "estimation inconnue"), 404
@@ -201,42 +263,9 @@ class RideController(http.Controller):
         # La course référence l'estimation plutôt que de recalculer (L2-04, L4-03R) : c'est ce
         # qui garantit que le client paie ce qu'on lui a montré. Rien n'est recalculé ici.
         ride = env["babana.ride"].sudo().action_request(
-            {
-                "client_id": user.partner_id.id,
-                "pickup_latitude": quote.pickup_latitude,
-                "pickup_longitude": quote.pickup_longitude,
-                "dropoff_latitude": quote.dropoff_latitude,
-                "dropoff_longitude": quote.dropoff_longitude,
-                "pickup_zone_id": quote.pickup_zone_id.id,
-                "dropoff_zone_id": quote.dropoff_zone_id.id,
-                "quote_id": quote.id,
-                "pickup_note": pickup_note or False,
-                **labels,
-                "currency_id": quote.currency_id.id,
-                "estimated_amount": quote.amount,
-                "reference_distance_km": quote.distance_meters / 1000.0,
-                "estimated_duration_minutes": quote.eta_seconds / 60.0,
-                "fare_rule_id": quote.fare_rule_id.id,
-                "fare_rule_snapshot": quote.fare_rule_snapshot,
-                "promotion_code": quote.promo_code,
-                "discount_amount": quote.discount_amount,
-                # L4-14 : les arrêts cotés et les valeurs d'attente gelées voyagent avec la course.
-                "stop_wait_snapshot": quote.stop_wait_snapshot,
-                "stop_ids": [
-                    (0, 0, {
-                        "sequence": index,
-                        "latitude": stop["latitude"],
-                        "longitude": stop["longitude"],
-                        "label": (
-                            stop_labels[index - 1].strip()
-                            if index - 1 < len(stop_labels) and stop_labels[index - 1]
-                            else stop.get("label") or False
-                        ),
-                        "kind": "planned",
-                    })
-                    for index, stop in enumerate(json.loads(quote.stops_json or "[]"), start=1)
-                ],
-            }
+            ride_vals_from_quote(
+                quote, client=user.partner_id, pickup_note=pickup_note, labels=labels, stop_labels=stop_labels
+            )
         )
         return _summary(ride), 201
 

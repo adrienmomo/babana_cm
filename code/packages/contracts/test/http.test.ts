@@ -146,3 +146,38 @@ describe('dispatchRide -- la course part au chauffeur disponible le plus proche,
     assert.ok((endpoint.errors as readonly string[]).includes('NO_DRIVER_AVAILABLE'));
   });
 });
+
+describe('course directe (27 novembre) -- le chauffeur saisit un client pris dans la rue', () => {
+  const book = HTTP_ENDPOINTS.createDirectRide;
+  const quoteId = '7c9e2a1b-3d4e-4f5a-9b8c-1d2e3f4a5b6c';
+
+  test('réservée au chauffeur authentifié, sur ses propres routes', () => {
+    assert.equal(book.path, '/api/v1/drivers/me/direct/rides');
+    assert.equal(HTTP_ENDPOINTS.directQuote.path, '/api/v1/drivers/me/direct/quote');
+    assert.ok(book.requiresAuth && HTTP_ENDPOINTS.directQuote.requiresAuth);
+  });
+
+  test('le nom du client est obligatoire, débarrassé de ses espaces, 60 caractères au plus', () => {
+    assert.equal(book.requestSchema.parse({ quoteId, clientName: '  Mama Rose ' }).clientName, 'Mama Rose');
+    assert.equal(book.requestSchema.safeParse({ quoteId }).success, false);
+    assert.equal(book.requestSchema.safeParse({ quoteId, clientName: '   ' }).success, false);
+    assert.equal(book.requestSchema.safeParse({ quoteId, clientName: 'x'.repeat(61) }).success, false);
+  });
+
+  test('aucun numéro de téléphone ne peut être transmis', () => {
+    assert.ok(!('clientPhoneNumber' in book.requestSchema.shape));
+  });
+
+  test('la course naît « Sur place », et les refus du passage en ligne restent possibles', () => {
+    assert.equal(book.responseExample.state, 'assigned');
+    for (const code of ['CASH_LIMIT_REACHED', 'SELFIE_REQUIRED', 'DRIVER_HAS_ACTIVE_RIDE'] as const) {
+      assert.ok((book.errors as readonly string[]).includes(code), code);
+    }
+  });
+
+  test('l’estimation directe n’a pas de prise en charge', () => {
+    const example = HTTP_ENDPOINTS.directQuote.responseExample;
+    assert.equal(example.breakdown.approachFare, 0);
+    assert.equal(example.approachDistanceMeters, 0);
+  });
+});

@@ -53,6 +53,9 @@ PICKUP_NOTE_MAX_LENGTH = 140
 # Libellé d'un point désigné (contrat C-01 ride.ts, PLACE_LABEL_MAX_LENGTH) -- même valeur des deux
 # côtés : une étiquette d'affichage, pas une adresse qui ferait foi.
 PLACE_LABEL_MAX_LENGTH = 120
+# Nom du client d'une course directe, saisi par le chauffeur (27 novembre) -- même valeur que le
+# contrat (C-01 direct.ts, DIRECT_CLIENT_NAME_MAX_LENGTH). Une borne de format, pas une valeur métier.
+DIRECT_CLIENT_NAME_MAX_LENGTH = 60
 
 class BabanaRide(models.Model):
     _name = "babana.ride"
@@ -80,6 +83,17 @@ class BabanaRide(models.Model):
         required=True,
         index=True,
         help="Seules les méthodes de transition de L4-02 doivent écrire ce champ.",
+    )
+
+    # Course directe (27 novembre, amoa/questions/COURSE-DIRECTE-2026-11-27.md) : le chauffeur
+    # enregistre lui-même un client rencontré dans la rue -- pas de recherche, la course lui revient.
+    origin = fields.Selection(
+        [("app", "Application"), ("direct", "Course directe")],
+        string="Origine",
+        default="app",
+        required=True,
+        index=True,
+        readonly=True,
     )
 
     # --- Parties -----------------------------------------------------------------------------
@@ -278,6 +292,9 @@ class BabanaRide(models.Model):
             "distanceMeters": round((self.reference_distance_km or 0.0) * 1000),
             "clientPhoneNumber": self.client_id.phone or None,
             "pickupNote": self.pickup_note or None,
+            # Course directe (27 novembre) : le nom saisi par le chauffeur ; `None` pour une course
+            # de l'app -- le chauffeur ne voit jamais le nom d'un client de l'app (D80).
+            "directClientName": self.client_id.name if self.origin == "direct" else None,
         }
 
     def _babana_client_ride_details(self):

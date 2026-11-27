@@ -2,6 +2,7 @@
 # encaissement, remise de caisse (01-architecture.md §5).
 from . import auth
 from . import devices
+from . import direct
 from . import documents
 from . import driver
 from . import history

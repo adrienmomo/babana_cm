@@ -57,6 +57,10 @@ CANDIDATE_LIMIT_PARAM = "babana.priority_candidate_limit"
 CANDIDATE_LIMIT_DEFAULT = 50
 # Reconstitution des points de course et de leur journal à l'installation
 # (babana.driver._babana_rebuild_ride_points_once) : faite une fois par base.
+# Course directe (27 novembre) : points de course gagnés par des courses directes, au plus, par
+# jour calendaire du chauffeur -- un client saisi par son seul nom ne prouve rien.
+DIRECT_DAILY_POINTS_CAP_PARAM = "babana.priority_direct_daily_points_cap"
+DIRECT_DAILY_POINTS_CAP_DEFAULT = 20
 RIDE_POINTS_REBUILT_PARAM = "babana.priority_ride_points_journal_rebuilt"
 
 
@@ -94,6 +98,10 @@ def miss_penalty(env) -> int:
 
 def completion_reward(env) -> int:
     return _int_param(env, COMPLETION_REWARD_PARAM, COMPLETION_REWARD_DEFAULT)
+
+
+def direct_daily_points_cap(env) -> int:
+    return _int_param(env, DIRECT_DAILY_POINTS_CAP_PARAM, DIRECT_DAILY_POINTS_CAP_DEFAULT)
 
 
 def closest_radius_meters(env) -> int:
