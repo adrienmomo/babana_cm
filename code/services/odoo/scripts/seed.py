@@ -909,6 +909,68 @@ def _breakdown_dict(b):
 # Point d'entrée
 # --------------------------------------------------------------------------------------------
 
+def make_direct_ride(drivers, zones_by_name):
+    """Une course directe réglée (27 novembre) : un client pris dans la rue par son seul nom --
+    peuple le filtre « Courses directes », la colonne « Origine » de la liste des courses et
+    l'historique du chauffeur (sans note du client). Passe par la vraie transition
+    (`action_create_direct`), depuis une estimation directe sans prise en charge. Rejouable
+    (marqueur)."""
+    from odoo.addons.babana.services import pricing
+
+    Param = env["ir.config_parameter"].sudo()
+    marker = "babana.seed_direct_ride"
+    if Param.get_param(marker):
+        return []
+    driver = drivers[1] if len(drivers) > 1 else drivers[0]
+    _, (o_lat, o_lng) = zones_by_name["Bonapriso"]
+    _, (d_lat, d_lng) = zones_by_name["Akwa"]
+    pickup_zone = env["babana.zone"].sudo().resolve_point(latitude=o_lat, longitude=o_lng)
+    dropoff_zone = env["babana.zone"].sudo().resolve_point(latitude=d_lat, longitude=d_lng)
+    now = datetime.now()
+    rule = env["babana.fare.rule"].sudo()._find_applicable_rule(
+        zone=pickup_zone, vehicle_class="standard", at_datetime=now
+    )
+    dist_m, duration_s, _ = reference_route((o_lat, o_lng), (d_lat, d_lng))
+    breakdown = pricing.compute_fare(
+        rule._pricing_input(), dist_m, rounding_step=rule._default_rounding_step(), approach_distance_m=0
+    )
+    snapshot = json.dumps(_breakdown_dict(breakdown))
+    quote = env["babana.quote"].sudo().create({
+        "client_id": driver.user_id.partner_id.id,
+        "direct": True,
+        "pickup_latitude": o_lat, "pickup_longitude": o_lng,
+        "dropoff_latitude": d_lat, "dropoff_longitude": d_lng,
+        "pickup_zone_id": pickup_zone.id, "dropoff_zone_id": dropoff_zone.id,
+        "vehicle_class": "standard",
+        "stop_wait_snapshot": json.dumps(
+            {**rule._stop_wait_snapshot(), "rounding_step": rule._default_rounding_step()}
+        ),
+        "distance_meters": dist_m, "duration_seconds": duration_s, "eta_seconds": duration_s,
+        "approach_distance_meters": 0, "approach_driver_count": 0,
+        "fare_rule_id": rule.id, "fare_rule_snapshot": snapshot,
+        "amount": breakdown.total, "discount_amount": breakdown.discount_amount,
+        "expires_at": now + timedelta(minutes=5),
+    })
+    client = env["res.partner"].sudo().create({"name": "Mama Rose", "babana_direct_client": True})
+    ride = env["babana.ride"].sudo().action_create_direct({
+        "client_id": client.id,
+        "pickup_latitude": o_lat, "pickup_longitude": o_lng, "pickup_label": "Bonapriso",
+        "dropoff_latitude": d_lat, "dropoff_longitude": d_lng, "dropoff_label": "vers Marché Sandaga",
+        "pickup_zone_id": pickup_zone.id, "dropoff_zone_id": dropoff_zone.id,
+        "quote_id": quote.id, "currency_id": quote.currency_id.id,
+        "estimated_amount": quote.amount, "reference_distance_km": dist_m / 1000.0,
+        "estimated_duration_minutes": duration_s / 60.0,
+        "fare_rule_id": rule.id, "fare_rule_snapshot": snapshot,
+        "stop_wait_snapshot": quote.stop_wait_snapshot,
+    }, driver=driver)
+    ride.action_start(by_driver=driver)
+    ride.action_complete(by_driver=driver, measurement=None)
+    ride.action_settle(by_driver=driver, amount_collected=ride.final_amount)
+    Param.set_param(marker, ride.reference)
+    info("+ course directe %s : %s, Bonapriso -> Akwa, %d FCFA", ride.reference, client.name, round(ride.final_amount))
+    return [ride.invoice_id.id] if ride.invoice_id else []
+
+
 def main():
     info("== seed babana : début ==")
     ensure_currency()
@@ -918,6 +980,7 @@ def main():
     drivers = ensure_fleet()
     n_hist, new_invoice_ids = make_history(client, drivers, zones_by_name)
     new_invoice_ids += make_ride_with_stops(client, drivers, zones_by_name)
+    new_invoice_ids += make_direct_ride(drivers, zones_by_name)
     make_priority_demo(client, drivers, zones_by_name)
 
     env["ir.config_parameter"].sudo().set_param(

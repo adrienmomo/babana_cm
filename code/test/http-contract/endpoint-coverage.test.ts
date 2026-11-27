@@ -510,6 +510,32 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(revoked.revoked, true);
   },
 
+  // Course directe (27 novembre) : l'estimation sans prise en charge, puis la course au nom du
+  // client, née « Sur place » -- annulée ensuite, pour rendre le chauffeur libre côté temps réel.
+  directQuote: async () => {
+    const { session } = await approvedDriverSession('direct-quote');
+    const quote = (await clientFor(session.accessToken).request('directQuote', {
+      body: { origin: nextSpot(), destination: DESTINATION },
+    })) as http.DirectQuoteResponse;
+    assert.equal(quote.approachDistanceMeters, 0);
+    assert.equal(quote.breakdown.approachFare, 0);
+  },
+
+  createDirectRide: async () => {
+    const { session } = await approvedDriverSession('create-direct-ride');
+    const client = clientFor(session.accessToken);
+    const quote = (await client.request('directQuote', {
+      body: { origin: nextSpot(), destination: DESTINATION },
+    })) as http.DirectQuoteResponse;
+    const ride = (await client.request('createDirectRide', {
+      body: { quoteId: quote.quoteId, clientName: 'Paul' },
+    })) as http.CreateDirectRideResponse;
+    assert.equal(ride.state, 'assigned');
+    assert.equal(ride.clientName, 'Paul');
+    assert.equal(ride.amount, quote.amount);
+    await client.request('cancelRide', { pathParams: { id: ride.id }, body: { reason: 'Le client a changé d’avis' } });
+  },
+
   setAvailability: async () => {
     const { session } = await approvedDriverSession('set-availability');
     const client = clientFor(session.accessToken);

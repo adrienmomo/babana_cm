@@ -6,9 +6,8 @@ import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { locationTracker } from '../location';
-import { realtimeClient } from '../realtime';
 import { takeSelfie } from '../selfie';
-import { askOverlayPermissionOnce } from '../floatingBubble';
+import { applyAvailability } from '../availability';
 
 /**
  * Bascule en ligne / hors ligne (L6-11, D7). Un curseur à glisser sur toute la largeur (D20,
@@ -93,15 +92,10 @@ export function AvailabilityToggle({ inCourse, onNavigateToRemittance }: Availab
     try {
       const response = (await apiClient.request('setAvailability', { body: { online: next } })) as http.SetAvailabilityResponse;
       // Odoo a autorisé -- applique réellement l'état côté service temps réel (voir le
-      // commentaire de tête). Toujours après l'autorisation, jamais avant.
-      realtimeClient.send('availability.set', { online: response.online });
-      // L6-05 : la capture GPS suit le même instant -- démarre ou s'arrête immédiatement avec la
-      // disponibilité, jamais avant (un chauffeur refusé ne doit jamais capturer sa position) ni
-      // en retard (arrêt immédiat au passage hors ligne, spécification).
-      locationTracker.setOnline(response.online);
+      // commentaire de tête), et la capture GPS au même instant (L6-05) : jamais avant (un
+      // chauffeur refusé ne doit jamais capturer sa position) ni en retard.
+      applyAvailability(response.online);
       setOnline(response.online);
-      // 15 novembre : l'icône flottante a besoin d'une autorisation, demandée une seule fois.
-      if (response.online) askOverlayPermissionOnce();
     } catch (error) {
       if (error instanceof ApiError) {
         setRefusalError(error);

@@ -364,10 +364,13 @@ class TestDirectRideEndpoints(_DirectFixtures, HttpCase):
     def test_a_pending_proposal_refuses_the_booking_and_leaves_no_ride(self):
         driver, token = self._driver_user("sub-direct-taken")
         self.engage.return_value = False
+        walk_ins = self.env["res.partner"].sudo().search_count([("babana_direct_client", "=", True)])
         response = self._book(token, self._quote(token).json()["quoteId"])
         self.assertEqual((response.status_code, response.json()["error"]["code"]), (409, "DRIVER_HAS_ACTIVE_RIDE"))
         self.assertFalse(self._rides_of(driver))
-        self.assertFalse(self.env["res.partner"].sudo().search([("babana_direct_client", "=", True), ("name", "=", "Paul")]))
+        # Le client saisi est défait avec la course -- compté avant/après : la base de développement
+        # porte de vrais clients directs (vu au premier `make test` après une vérification sur émulateur).
+        self.assertEqual(self.env["res.partner"].sudo().search_count([("babana_direct_client", "=", True)]), walk_ins)
 
     def test_an_unreachable_realtime_service_leaves_no_ride(self):
         driver, token = self._driver_user("sub-direct-down")
@@ -406,3 +409,13 @@ class TestDirectRideEndpoints(_DirectFixtures, HttpCase):
             {"expires_at": fields.Datetime.now() - timedelta(seconds=1)}
         )
         self.assertEqual(self._book(token, quote_id).json()["error"]["code"], "QUOTE_EXPIRED")
+
+    def test_the_history_never_offers_to_rate_a_direct_client(self):
+        driver, token = self._driver_user("sub-direct-history")
+        body = self._book(token, self._quote(token).json()["quoteId"]).json()
+        self.env["babana.ride"].sudo().search([("public_id", "=", body["id"])]).with_context(
+            babana_allow_state_write=True
+        ).write({"state": "completed", "final_amount": body["amount"]})
+        history = self.url_open("/api/v1/drivers/me/rides", headers={"Authorization": f"Bearer {token}"}).json()
+        [entry] = [ride for ride in history["rides"] if ride["id"] == body["id"]]
+        self.assertFalse(entry["clientRatingAllowed"])

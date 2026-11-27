@@ -152,6 +152,29 @@ describe('handleSessionResync (L3-11)', () => {
     await handleSessionResync(config, redis, fakeProposals().proposals, driverContext(), socket, { lastKnownRideId: null });
 
     const parsed = realtime.SessionSyncedMessageSchema.parse(messages[0]);
+    // Course de l'app : jamais de nom de client pour le chauffeur (D80) -- `null` quand Odoo n'en
+    // envoie pas (course directe, 27 novembre).
+    assert.deepEqual(parsed.payload.activeRide, { ...ride, directClientName: null });
+  });
+
+  test('27 novembre : une course directe rouverte garde le nom que le chauffeur a saisi', async () => {
+    const ride = {
+      origin: { latitude: 4.05, longitude: 9.7 },
+      destination: { latitude: 4.06, longitude: 9.71 },
+      amount: 1550,
+      distanceMeters: 11300,
+      clientPhoneNumber: null,
+      pickupNote: null,
+      arrivedAt: '2026-11-27T13:06:00Z',
+      noShowGraceSeconds: 300,
+      directClientName: 'Mama Rose',
+    };
+    odooResponse = { rideId: '22222222-2222-4222-8222-222222222222', state: 'assigned', ride };
+    const { socket, messages } = fakeSocket();
+
+    await handleSessionResync(config, redis, fakeProposals().proposals, driverContext(), socket, { lastKnownRideId: null });
+
+    const parsed = realtime.SessionSyncedMessageSchema.parse(messages[0]);
     assert.deepEqual(parsed.payload.activeRide, ride);
   });
 

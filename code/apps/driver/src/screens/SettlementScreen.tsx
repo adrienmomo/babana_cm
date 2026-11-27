@@ -47,7 +47,7 @@ interface CashState {
 
 export function SettlementScreen({ route, navigation }: Props) {
   const styles = useStyles();
-  const { rideId, amount } = route.params;
+  const { rideId, amount, direct } = route.params;
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [cash, setCash] = useState<CashState | null>(null);
@@ -128,6 +128,8 @@ export function SettlementScreen({ route, navigation }: Props) {
         <Text style={styles.amountHint}>Confirmez le montant reçu. Un écart se règle en remise de caisse.</Text>
       </View>
 
+      {/* Course directe (27 novembre) : le client n'a pas de compte -- rien à noter. */}
+      {direct ? null : (
       <View style={styles.ratingCard} testID="settlement-client-rating">
         <Text style={styles.ratingTitle}>Notez votre client</Text>
         <StarRating value={clientRating} onChange={handleRateClient} size={36} testIDPrefix="settlement-client" />
@@ -139,6 +141,7 @@ export function SettlementScreen({ route, navigation }: Props) {
           <Text style={styles.error}>{ratingError}</Text>
         ) : null}
       </View>
+      )}
 
       {phase === 'settled' && cash !== null ? (
         <View style={styles.result} testID="settlement-result">

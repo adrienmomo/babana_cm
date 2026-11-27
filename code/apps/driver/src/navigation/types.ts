@@ -79,6 +79,19 @@ export type ActiveRideParams = {
   clientPhoneNumber: string | null;
   /** Repère du client, montré pendant l'approche et sur place ; `null` s'il n'en a pas laissé. */
   pickupNote: string | null;
+  /**
+   * Course directe (27 novembre) : le nom que le chauffeur a saisi pour un client pris dans la rue.
+   * Absent ou `null` pour une course de l'app -- dont le chauffeur ne connaît jamais le nom (D80).
+   * Le panneau s'en sert pour taire ce qui suppose un client équipé : messages, « client absent ».
+   */
+  directClientName?: string | null;
+};
+
+/** Une course directe que le serveur vient de créer -- elle s'ouvre sur la carte, « Sur place ». */
+export type DirectRideStart = {
+  ride: ActiveRideParams;
+  /** Délai « client absent » du serveur, porté tel quel jusqu'au panneau (jamais affiché ici). */
+  noShowGraceSeconds: number;
 };
 
 /**
@@ -90,8 +103,9 @@ export type ActiveRideParams = {
 export type DriverParamList = {
   /** `proposal` : l'app a été ouverte (ou ramenée au premier plan) depuis la notification d'une
    * proposition -- la carte l'affiche, après revalidation auprès du serveur (L7-04). */
-  Home: { proposal?: ProposalParams } | undefined;
-  Settlement: { rideId: RideId; amount: number };
+  Home: { proposal?: ProposalParams; directRide?: DirectRideStart } | undefined;
+  /** `direct` : course directe (27 novembre) -- son client n'a pas de compte, il ne se note pas. */
+  Settlement: { rideId: RideId; amount: number; direct?: boolean };
   /** Écran de recette (L5-07) : encaissé du jour, solde dû, marge avant plafond, historique des
    * remises. Point d'entrée permanent depuis Home, pas seulement quand le plafond bloque -- à la
    * différence de `Remittance` ci-dessous. */
@@ -112,6 +126,9 @@ export type DriverParamList = {
   RidePoints: undefined;
   /** « Note des clients » : le calcul des points de note, sans la liste des avis. */
   StarPoints: undefined;
+  /** « Course directe » (27 novembre) : le chauffeur saisit un client rencontré dans la rue --
+   * destination, arrêts, nom ; le prix vient du serveur. Ouverte depuis la carte, au repos. */
+  DirectRide: undefined;
 };
 
 /**

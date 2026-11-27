@@ -18,6 +18,7 @@ import { RideHistoryScreen } from '../screens/RideHistoryScreen';
 import { PriorityScreen } from '../screens/PriorityScreen';
 import { RidePointsScreen } from '../screens/RidePointsScreen';
 import { StarPointsScreen } from '../screens/StarPointsScreen';
+import { DirectRideScreen } from '../screens/DirectRideScreen';
 import { ProfileScreen } from '../screens/onboarding/ProfileScreen';
 import { DocumentsScreen } from '../screens/onboarding/DocumentsScreen';
 import { PendingScreen } from '../screens/onboarding/PendingScreen';
@@ -198,6 +199,7 @@ function DriverNavigator() {
       <DriverStack.Screen name="Priority" component={PriorityScreen} options={{ title: 'Ma priorité' }} />
       <DriverStack.Screen name="RidePoints" component={RidePointsScreen} options={{ title: 'Courses acceptées' }} />
       <DriverStack.Screen name="StarPoints" component={StarPointsScreen} options={{ title: 'Note des clients' }} />
+      <DriverStack.Screen name="DirectRide" component={DirectRideScreen} options={{ title: 'Course directe' }} />
     </DriverStack.Navigator>
   );
 }

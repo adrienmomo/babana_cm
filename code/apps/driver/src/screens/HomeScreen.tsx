@@ -12,7 +12,7 @@ import { ARRIVAL_RADIUS_METERS, ROUTE_DEVIATION_METERS, ROUTE_REFRESH_MS, ROUTE_
 import { ProposalPanel } from '../rideFlow/ProposalPanel';
 import { ActiveRidePanel, type ActiveRideResume, type RideFlowSettings, type RideMapState } from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
-import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
+import { buttonLabelsOf, buttonsOf, cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
 import { fetchCashSummary, fetchWallet } from '../api/cash';
 import { apiClient, authClient } from '../auth';
 import { formatMoney } from '../format';
@@ -68,6 +68,7 @@ function resumedRideFrom(
     distanceMeters: activeRide.distanceMeters,
     clientPhoneNumber: activeRide.clientPhoneNumber,
     pickupNote: activeRide.pickupNote,
+    directClientName: activeRide.directClientName,
   };
   if (activeRideState === 'in_progress') return { ride, resume: { stage: 'transit' } };
   if (activeRide.arrivedAt) {
@@ -277,6 +278,20 @@ export function HomeScreen({ navigation, route }: Props) {
     };
   }, [navigation]);
 
+  // Course directe (27 novembre) : créée par `DirectRideScreen`, elle s'ouvre ici « Sur place » --
+  // le chauffeur est déjà avec son client, il n'a plus qu'à glisser « Commencer ».
+  const directRide = route.params?.directRide;
+  useEffect(() => {
+    if (!directRide || flowRef.current.kind !== 'idle') return;
+    setInCourse(true);
+    changeFlow({
+      kind: 'ride',
+      ride: directRide.ride,
+      resume: { stage: 'arrived', arrivedAtLocalMs: Date.now(), noShowGraceSeconds: directRide.noShowGraceSeconds },
+    });
+    navigation.setParams({ directRide: undefined });
+  }, [directRide, changeFlow, navigation]);
+
   // Notification touchée app déjà ouverte (`push/handlers.ts` -> `navigate('Home', { proposal })`).
   const notifiedProposal = route.params?.proposal;
   useEffect(() => {
@@ -300,7 +315,7 @@ export function HomeScreen({ navigation, route }: Props) {
     changeFlow(IDLE);
   }, [changeFlow]);
   const handleSettle = useCallback(
-    (params: { rideId: ActiveRideParams['rideId']; amount: number }) => replaceWithSettlement(navigation, params),
+    (params: DriverParamList['Settlement']) => replaceWithSettlement(navigation, params),
     [navigation]
   );
   const handleMapState = useCallback((state: RideMapState) => setRideMap(state), []);
@@ -408,6 +423,17 @@ export function HomeScreen({ navigation, route }: Props) {
                 </View>
               </Pressable>
             </View>
+            {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
+                l'application -- le chauffeur l'enregistre ici plutôt que de le perdre. */}
+            <Pressable
+              testID="home-direct-ride"
+              accessibilityRole="button"
+              accessibilityLabel="Course directe : prendre un client sans l'application"
+              onPress={() => navigation.navigate('DirectRide')}
+              style={({ pressed }) => [styles.directRide, pressed ? styles.directRidePressed : null]}
+            >
+              <Text style={styles.directRideLabel}>＋ Course directe</Text>
+            </Pressable>
             <AvailabilityToggle inCourse={inCourse} onNavigateToRemittance={goToRemittance} />
           </View>
         </>
@@ -532,6 +558,18 @@ const useStyles = makeStyles((c) => ({
   walletEmpty: {
     color: c.dangerText,
     fontWeight: '600',
+  },
+  directRide: {
+    ...buttonsOf(c).base,
+    ...buttonsOf(c).md,
+    ...buttonsOf(c).secondary,
+  },
+  directRidePressed: {
+    opacity: 0.85,
+  },
+  directRideLabel: {
+    ...buttonLabelsOf(c).base,
+    ...buttonLabelsOf(c).secondary,
   },
   todayAmount: {
     color: c.ink,

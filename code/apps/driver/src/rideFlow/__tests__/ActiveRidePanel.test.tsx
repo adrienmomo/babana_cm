@@ -253,6 +253,21 @@ describe('ActiveRidePanel (L6-13)', () => {
     expect(callbacks.onSettle).toHaveBeenCalledWith({ rideId: RIDE_ID, amount: 1500 });
   });
 
+  // 27 novembre : le prix final est recalculé par le serveur à la fin (L4-15). Sans `ride.completed`
+  // -- course directe, ou message en retard --, c'est la réponse de fin de course qui le porte ; le
+  // règlement montrait l'estimation, et l'encaissement était refusé (vu sur émulateur : 1 550 FCFA
+  // affichés, 400 dus).
+  it('sans ride.completed, le règlement prend le montant final de la réponse de fin de course', async () => {
+    const answer = mockRequest.getMockImplementation();
+    mockRequest.mockImplementation(async (name: string, ...rest: unknown[]) =>
+      name === 'completeRide' ? { amount: 400 } : answer?.(name, ...rest)
+    );
+    const { root, callbacks } = await renderActiveRide();
+    await reachTransit(root);
+    await press(root, 'active-ride-finish');
+    expect(callbacks.onSettle).toHaveBeenCalledWith({ rideId: RIDE_ID, amount: 400 });
+  });
+
   it('Sur place et Commencer se confirment aussi d’un glissement, pas d’un appui', async () => {
     const { root } = await renderActiveRide();
     expect(root.root.findByProps({ testID: 'active-ride-arrived' }).props.onPress).toBeUndefined();
@@ -1000,3 +1015,44 @@ describe('arrêts de la course (L6-21)', () => {
     expect(mockFetchRoute).toHaveBeenLastCalledWith(expect.anything(), DESTINATION, [STOP_A, STOP_B]);
   });
 });
+
+describe('course directe (27 novembre) -- client pris dans la rue, sans l’application', () => {
+  const DIRECT = { ...PARAMS, clientPhoneNumber: null, pickupNote: null, directClientName: 'Mama Rose' };
+  const ON_THE_SPOT = { stage: 'arrived' as const, arrivedAtLocalMs: Date.now() - (GRACE_SECONDS + 60) * 1000, noShowGraceSeconds: GRACE_SECONDS };
+
+  async function renderDirect() {
+    const callbacks = makeCallbacks();
+    let root!: ReactTestRenderer;
+    await act(async () => {
+      root = create(
+        <ActiveRidePanel
+          ride={DIRECT}
+          resume={ON_THE_SPOT}
+          position={NEAR}
+          settings={SETTINGS}
+          onMapState={callbacks.onMapState}
+          onSettle={callbacks.onSettle}
+          onEnded={callbacks.onEnded}
+        />
+      );
+    });
+    renderedRoots.push(root);
+    return { root, callbacks };
+  }
+
+  it('montre le nom saisi, et rien de ce qui suppose un client équipé : ni message, ni « client absent »', async () => {
+    const { root } = await renderDirect();
+    expect(texts(root)).toContain('Mama Rose');
+    expect(has(root, 'active-ride-messages-toggle')).toBe(false);
+    expect(has(root, 'active-ride-no-show')).toBe(false);
+    expect(has(root, 'active-ride-waiting')).toBe(false);
+  });
+
+  it('le règlement sait que la course est directe (pas de note du client)', async () => {
+    const { root, callbacks } = await renderDirect();
+    await press(root, 'active-ride-start');
+    await press(root, 'active-ride-finish');
+    expect(callbacks.onSettle).toHaveBeenCalledWith({ rideId: RIDE_ID, amount: 1500, direct: true });
+  });
+});
+

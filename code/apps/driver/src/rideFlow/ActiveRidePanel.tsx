@@ -3,7 +3,11 @@ import { Pressable, Text, View } from 'react-native';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
 import { ApiError, QUICK_MESSAGE_LABELS, quickMessagesFor, translateApiError } from '@babana/api-client';
 import { CancelRideSheet, MessageBubble, QuickMessageChips } from '@babana/ui';
-import { DRIVER_CANCEL_REASONS_BEFORE_START, DRIVER_CANCEL_REASONS_IN_RIDE } from './cancelReasons';
+import {
+  DRIVER_CANCEL_REASONS_BEFORE_START,
+  DRIVER_CANCEL_REASONS_DIRECT_BEFORE_START,
+  DRIVER_CANCEL_REASONS_IN_RIDE,
+} from './cancelReasons';
 import { http, type realtime } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { offlineRunner } from '../offline';
@@ -16,7 +20,7 @@ import { onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } fr
 import { formatDistance } from '../format';
 import { distanceToRouteMeters, isWithinRadius, remainingRouteFraction } from './proximity';
 import { useRideStops } from './useRideStops';
-import type { ActiveRideParams } from '../navigation/types';
+import type { ActiveRideParams, DriverParamList } from '../navigation/types';
 import { cardsOf, makeStyles, useButtonLabels, useButtons } from '../theme';
 
 /**
@@ -95,7 +99,7 @@ export interface ActiveRidePanelProps {
   settings: RideFlowSettings;
   /** La carte de Home dessine ce qui est rapporté ici. Doit être stable entre deux rendus. */
   onMapState: (state: RideMapState) => void;
-  onSettle: (params: { rideId: ActiveRideParams['rideId']; amount: number }) => void;
+  onSettle: (params: DriverParamList['Settlement']) => void;
   /** La course s'est terminée autrement que par « Terminer » (annulée) : retour à l'accueil. */
   onEnded: () => void;
 }
@@ -153,6 +157,10 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   const buttons = useButtons();
   const styles = useStyles();
   const { rideId, origin, destination, amount, clientPhoneNumber } = ride;
+  // Course directe (27 novembre) : client pris dans la rue, sans l'application -- il est déjà là,
+  // ne lit aucun message, ne peut pas être « absent ».
+  const directClientName = ride.directClientName ?? null;
+  const settleFlags = useMemo(() => (directClientName ? { direct: true } : {}), [directClientName]);
 
   const [stage, setStage] = useState<RideStage>(resume?.stage ?? 'approach');
   const [route, setRoute] = useState<SharedRoute | null>(null);
@@ -364,7 +372,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       } else if (isRideCompletedMessage(message) && message.payload.rideId === rideId) {
         if (resolvedRef.current) return;
         resolvedRef.current = true;
-        onSettle({ rideId, amount: message.payload.amount });
+        onSettle({ rideId, amount: message.payload.amount, ...settleFlags });
       } else if (isRideCancelledMessage(message) && message.payload.rideId === rideId) {
         setCancelSheetOpen(false);
         setEndedReason(message.payload.reason ?? null);
@@ -384,7 +392,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         enterTransit();
       }
     });
-  }, [rideId, onSettle, enterTransit, enterArrived]);
+  }, [rideId, onSettle, enterTransit, enterArrived, settleFlags]);
 
   useEffect(() => {
     if (!endedNotice) return;
@@ -492,7 +500,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
     setErrorMessage(null);
     try {
       // La fin de course ne porte que la décision (J24) : corps vide.
-      await offlineRunner.attempt('completeRide', {
+      const completed = (await offlineRunner.attempt('completeRide', {
         pathParams: { id: rideId },
         body: {},
         // Synchrone, avant que la promesse ci-dessus ne se résolve (échec réseau) -- l'attente
@@ -502,12 +510,15 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
           setBusy(null);
           setFinishQueued(true);
         },
-      });
+      })) as Partial<http.CompleteRideResponse> | undefined;
       // L4-16 : la copie du trajet part après la fin (mise en file derrière elle si hors connexion).
       rideTrace.finish(rideId).catch(() => {});
       if (resolvedRef.current) return;
       resolvedRef.current = true;
-      onSettle({ rideId, amount });
+      // Le prix final, recalculé par le serveur à la fin (L4-15) : c'est lui qu'on encaisse --
+      // l'estimation seulement si la réponse ne le porte pas. Sans ce montant, une course sans
+      // `ride.completed` (course directe, ou message en retard) montrait l'estimation au règlement.
+      onSettle({ rideId, amount: typeof completed?.amount === 'number' ? completed.amount : amount, ...settleFlags });
     } catch (error) {
       // Une erreur réseau ne fait jamais rejeter cette promesse (mise en file à la place,
       // ci-dessus) -- seule reste une erreur métier.
@@ -545,20 +556,25 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       <View style={styles.topStack} pointerEvents="box-none">
       <View style={styles.card}>
         <Text style={styles.phaseTitle} testID="active-ride-phase">
-          {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? 'Sur place' : 'Course en cours'}
+          {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? (directClientName ? 'Course directe' : 'Sur place') : 'Course en cours'}
         </Text>
+        {directClientName ? (
+          <Text style={styles.summary} testID="active-ride-direct-client">
+            Client : {directClientName}
+          </Text>
+        ) : null}
         {tripSummary && stage !== 'arrived' ? (
           <Text style={styles.summary} testID="active-ride-summary">
             {tripSummary}
           </Text>
         ) : null}
-        {stage === 'arrived' && arrival ? (
+        {stage === 'arrived' && arrival && !directClientName ? (
           <Text style={styles.waiting} testID="active-ride-waiting">
             En attente du client · {formatWait((Date.now() - arrival.arrivedAtMs) / 1000)}
           </Text>
         ) : null}
         {/* « Client absent » : seulement une fois le délai de grâce écoulé (le serveur tranche). */}
-        {stage === 'arrived' && arrival && Date.now() - arrival.arrivedAtMs >= arrival.graceSeconds * 1000 ? (
+        {stage === 'arrived' && arrival && !directClientName && Date.now() - arrival.arrivedAtMs >= arrival.graceSeconds * 1000 ? (
           <View style={styles.noShowRow}>
             {noShowConfirm ? (
               <>
@@ -688,7 +704,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       </View>
 
       <View style={styles.sideActions}>
-        {stage !== 'transit' ? (
+        {stage !== 'transit' && !directClientName ? (
           <Pressable
             testID="active-ride-messages-toggle"
             accessibilityRole="button"
@@ -719,7 +735,13 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       <CancelRideSheet
         visible={cancelSheetOpen}
         title={stage === 'transit' ? 'Interrompre la course ?' : 'Annuler la course ?'}
-        reasons={stage === 'transit' ? DRIVER_CANCEL_REASONS_IN_RIDE : DRIVER_CANCEL_REASONS_BEFORE_START}
+        reasons={
+          stage === 'transit'
+            ? DRIVER_CANCEL_REASONS_IN_RIDE
+            : directClientName
+              ? DRIVER_CANCEL_REASONS_DIRECT_BEFORE_START
+              : DRIVER_CANCEL_REASONS_BEFORE_START
+        }
         reasonRequired
         busy={busy === 'cancelling'}
         error={cancelError}

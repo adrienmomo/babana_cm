@@ -261,3 +261,15 @@ describe('SettlementScreen (L6-14)', () => {
     });
   });
 });
+
+describe('course directe (27 novembre)', () => {
+  it('le client sans compte ne se note pas : pas d’étoiles au règlement', async () => {
+    const { root } = await renderSettlement({ ...PARAMS, direct: true } as typeof PARAMS);
+    expect(root.root.findAllByProps({ testID: 'settlement-client-rating' })).toHaveLength(0);
+  });
+
+  it('une course de l’app garde la note du client', async () => {
+    const { root } = await renderSettlement();
+    expect(root.root.findAllByProps({ testID: 'settlement-client-rating' }).length).toBeGreaterThan(0);
+  });
+});

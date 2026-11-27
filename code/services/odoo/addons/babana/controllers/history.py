@@ -171,7 +171,8 @@ class RideHistoryController(http.Controller):
                     "amount": _amount(ride),
                     "status": ride.state,
                     "clientRating": rating_by_ride.get(ride.id),
-                    "clientRatingAllowed": ride.state in CLIENT_RATING_STATES,
+                    # Course directe (27 novembre) : client sans compte, il ne se note pas.
+                    "clientRatingAllowed": ride.state in CLIENT_RATING_STATES and ride.origin != "direct",
                 }
                 for ride in page
             ],
