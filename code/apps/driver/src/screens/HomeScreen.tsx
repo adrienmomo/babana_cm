@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { asRideId } from '@babana/navigation';
 import { Avatar } from '@babana/ui';
@@ -12,7 +12,7 @@ import { ARRIVAL_RADIUS_METERS, ROUTE_DEVIATION_METERS, ROUTE_REFRESH_MS, ROUTE_
 import { ProposalPanel } from '../rideFlow/ProposalPanel';
 import { ActiveRidePanel, type ActiveRideResume, type RideFlowSettings, type RideMapState } from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
-import { buttonLabelsOf, buttonsOf, cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
+import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
 import { fetchCashSummary, fetchWallet } from '../api/cash';
 import { apiClient, authClient } from '../auth';
 import { formatMoney } from '../format';
@@ -50,6 +50,11 @@ type Flow =
   | { kind: 'ride'; ride: ActiveRideParams; resume?: ActiveRideResume };
 
 const IDLE: Flow = { kind: 'idle' };
+
+// Course directe : un pilote sur sa moto (dessin original, src/assets/direct-ride.svg), blanc,
+// teinté par le thème. Assez grand pour un pouce ganté, sans masquer la carte.
+const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
+const DIRECT_RIDE_BUTTON_SIZE = 56;
 
 /** La course que `session.synced` demande de rouvrir, ou `null`. L'attente « Sur place » est
  * mesurée entre deux heures du serveur, puis reportée sur l'horloge de ce téléphone -- même règle
@@ -382,6 +387,19 @@ export function HomeScreen({ navigation, route }: Props) {
               du jour (vers « Ma caisse ») sur une ligne, la bascule à glisser dessous -- au pouce, sur une moto, sans quitter la carte
               des yeux (D20). Pendant une proposition ou une course, le panneau du déroulé prend sa place. */}
           <View style={styles.bottomPanel} testID="home-bottom-panel">
+            {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
+                l'application. Bouton rond flottant sur la carte, en bas à gauche, ancré au-dessus
+                du panneau -- il suit sa hauteur, quelle qu'elle soit. */}
+            <Pressable
+              testID="home-direct-ride"
+              accessibilityRole="button"
+              accessibilityLabel="Course directe : prendre un client sans l'application"
+              onPress={() => navigation.navigate('DirectRide')}
+              hitSlop={8}
+              style={({ pressed }) => [styles.directRide, pressed ? styles.directRidePressed : null]}
+            >
+              <Image source={DIRECT_RIDE_ICON} style={styles.directRideIcon} accessibilityIgnoresInvertColors />
+            </Pressable>
             <View style={styles.panelRow} testID="home-panel-row">
               <Pressable
                 testID="home-go-to-priority"
@@ -423,17 +441,6 @@ export function HomeScreen({ navigation, route }: Props) {
                 </View>
               </Pressable>
             </View>
-            {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
-                l'application -- le chauffeur l'enregistre ici plutôt que de le perdre. */}
-            <Pressable
-              testID="home-direct-ride"
-              accessibilityRole="button"
-              accessibilityLabel="Course directe : prendre un client sans l'application"
-              onPress={() => navigation.navigate('DirectRide')}
-              style={({ pressed }) => [styles.directRide, pressed ? styles.directRidePressed : null]}
-            >
-              <Text style={styles.directRideLabel}>＋ Course directe</Text>
-            </Pressable>
             <AvailabilityToggle inCourse={inCourse} onNavigateToRemittance={goToRemittance} />
           </View>
         </>
@@ -560,16 +567,26 @@ const useStyles = makeStyles((c) => ({
     fontWeight: '600',
   },
   directRide: {
-    ...buttonsOf(c).base,
-    ...buttonsOf(c).md,
-    ...buttonsOf(c).secondary,
+    position: 'absolute',
+    left: 16,
+    top: -(DIRECT_RIDE_BUTTON_SIZE + 16),
+    width: DIRECT_RIDE_BUTTON_SIZE,
+    height: DIRECT_RIDE_BUTTON_SIZE,
+    borderRadius: DIRECT_RIDE_BUTTON_SIZE / 2,
+    backgroundColor: c.brand,
+    borderWidth: 3,
+    borderColor: c.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
   },
   directRidePressed: {
-    opacity: 0.85,
+    backgroundColor: c.brandPressed,
   },
-  directRideLabel: {
-    ...buttonLabelsOf(c).base,
-    ...buttonLabelsOf(c).secondary,
+  directRideIcon: {
+    width: 38,
+    height: 38,
+    tintColor: c.onBrand,
   },
   todayAmount: {
     color: c.ink,
