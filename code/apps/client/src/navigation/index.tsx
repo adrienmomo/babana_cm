@@ -20,6 +20,7 @@ import { RideSummaryScreen } from '../screens/RideSummaryScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { InvoiceScreen } from '../screens/InvoiceScreen';
+import { ReferralScreen } from '../screens/ReferralScreen';
 import { flushPendingResume, startRideResume, type ResumeNavigation } from '../rideResume';
 import type { AuthParamList, ClientParamList } from './types';
 import { SCREEN_TITLES } from './titles';
@@ -161,6 +162,7 @@ function ClientNavigator() {
       <ClientStack.Screen name="Account" component={AccountScreen} />
       <ClientStack.Screen name="History" component={HistoryScreen} />
       <ClientStack.Screen name="Invoice" component={InvoiceScreen} />
+      <ClientStack.Screen name="Referral" component={ReferralScreen} />
     </ClientStack.Navigator>
   );
 }

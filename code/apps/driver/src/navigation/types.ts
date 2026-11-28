@@ -129,6 +129,8 @@ export type DriverParamList = {
   /** « Course directe » (27 novembre) : le chauffeur saisit un client rencontré dans la rue --
    * destination, arrêts, nom ; le prix vient du serveur. Ouverte depuis la carte, au repos. */
   DirectRide: undefined;
+  /** « Parrainer un client » (28 novembre) : code, QR code, filleuls et primes. Ouvert depuis le profil. */
+  Referral: undefined;
 };
 
 /**

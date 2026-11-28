@@ -8,6 +8,7 @@ import type { http, realtime } from '@babana/contracts';
 import { StreamLivenessWatchdog } from '@babana/api-client';
 import { PlacePicker } from '../components/PlacePicker';
 import { RecentDestinations } from '../components/RecentDestinations';
+import { ReferralPrompt } from '../components/ReferralPrompt';
 import { getCurrentPosition, type LocationFailureReason } from '../location';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import type { ClientParamList, RidePoint } from '../navigation/types';
@@ -349,6 +350,9 @@ export function HomeScreen({ navigation }: Props) {
           <Button testID="retry-location" label="Réessayer" variant="secondary" onPress={retryLocation} />
         </View>
       ) : null}
+
+      {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
+      <ReferralPrompt onOpen={() => navigation.navigate('Referral')} />
 
       <PlacePicker
         key={activeSlot}

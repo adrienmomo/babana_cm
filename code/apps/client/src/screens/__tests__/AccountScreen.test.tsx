@@ -119,6 +119,17 @@ describe('AccountScreen -- profil du client', () => {
     expect(texts(root)).toContain('Mes courses');
   });
 
+  it('« Code de parrainage » ouvre la saisie du code (parrainage, 28 novembre)', async () => {
+    const { root, navigation } = await renderAccount();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-referral' }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Referral');
+    expect(texts(root)).toContain('Code de parrainage');
+  });
+
   it('le moyen de paiement est dit : espèces au chauffeur', async () => {
     const { root } = await renderAccount();
     expect(texts(root)).toContain('Paiement');

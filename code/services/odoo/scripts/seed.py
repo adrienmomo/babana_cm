@@ -971,6 +971,87 @@ def make_direct_ride(drivers, zones_by_name):
     return [ride.invoice_id.id] if ride.invoice_id else []
 
 
+# Parrainage (28 novembre) : clients inscrits par Emmanuel Ndoumbè (index 0). Nom, numéro, issue.
+# Le deuxième n'a pas donné de nom : le chauffeur voit son numéro masqué.
+REFERRED_CLIENTS = [
+    ("Aïcha Ndongo", "+237690220301", "rewarded"),
+    (None, "+237690220302", "pending"),
+    ("Boris Tchoupo", "+237690220303", "pending"),
+    ("Compte en double", "+237690220304", "cancelled"),
+]
+
+
+def make_referral_demo(drivers, zones_by_name):
+    """Parrainage (28 novembre) : quatre clients rattachés au code d'Emmanuel Ndoumbè -- une prime
+    versée (première course réglée avec Aristide Mbarga, par la vraie transition), deux en attente,
+    un annulé au back-office. Peuple l'écran « Parrainer un client » de l'app Chauffeur, le menu
+    Parrainage et l'onglet de la fiche chauffeur. Rejouable (marqueur)."""
+    from odoo.addons.babana.services import pricing
+
+    Param = env["ir.config_parameter"].sudo()
+    marker = "babana.seed_referrals"
+    if Param.get_param(marker):
+        return []
+    sponsor, other = drivers[0], drivers[1]
+    Referral = env["babana.referral"].sudo()
+    new_invoice_ids = []
+    for name, phone, outcome in REFERRED_CLIENTS:
+        user = env["res.users"].sudo()._babana_find_or_create_from_phone(phone=phone, role="client")
+        if name:
+            user.sudo().write({"name": name})
+        referral = Referral._babana_link(user, sponsor.referral_code)
+        if outcome == "cancelled":
+            referral.write({"cancel_reason": "Deuxième compte du même client (démonstration)."})
+            referral.action_cancel()
+        elif outcome == "rewarded":
+            _, (o_lat, o_lng) = zones_by_name["Deïdo"]
+            _, (d_lat, d_lng) = zones_by_name["Akwa"]
+            pickup_zone = env["babana.zone"].sudo().resolve_point(latitude=o_lat, longitude=o_lng)
+            dropoff_zone = env["babana.zone"].sudo().resolve_point(latitude=d_lat, longitude=d_lng)
+            now = datetime.now()
+            rule = env["babana.fare.rule"].sudo()._find_applicable_rule(
+                zone=pickup_zone, vehicle_class="standard", at_datetime=now
+            )
+            dist_m, duration_s, _ = reference_route((o_lat, o_lng), (d_lat, d_lng))
+            breakdown = pricing.compute_fare(
+                rule._pricing_input(), dist_m, rounding_step=rule._default_rounding_step(), approach_distance_m=800
+            )
+            snapshot = json.dumps(_breakdown_dict(breakdown))
+            quote = env["babana.quote"].sudo().create({
+                "client_id": user.partner_id.id,
+                "pickup_latitude": o_lat, "pickup_longitude": o_lng,
+                "dropoff_latitude": d_lat, "dropoff_longitude": d_lng,
+                "pickup_zone_id": pickup_zone.id, "dropoff_zone_id": dropoff_zone.id,
+                "vehicle_class": "standard",
+                "distance_meters": dist_m, "duration_seconds": duration_s, "eta_seconds": duration_s,
+                "approach_distance_meters": 800, "approach_driver_count": 1,
+                "fare_rule_id": rule.id, "fare_rule_snapshot": snapshot,
+                "amount": breakdown.total, "discount_amount": breakdown.discount_amount,
+                "expires_at": now + timedelta(minutes=5),
+            })
+            ride = env["babana.ride"].sudo().action_request({
+                "client_id": user.partner_id.id,
+                "pickup_latitude": o_lat, "pickup_longitude": o_lng, "pickup_label": "Deïdo",
+                "dropoff_latitude": d_lat, "dropoff_longitude": d_lng, "dropoff_label": "Akwa",
+                "pickup_zone_id": pickup_zone.id, "dropoff_zone_id": dropoff_zone.id,
+                "quote_id": quote.id, "currency_id": quote.currency_id.id,
+                "estimated_amount": quote.amount, "reference_distance_km": dist_m / 1000.0,
+                "estimated_duration_minutes": duration_s / 60.0,
+                "fare_rule_id": rule.id, "fare_rule_snapshot": snapshot,
+                "discount_amount": breakdown.discount_amount,
+            })
+            ride.action_propose(by_partner=user.partner_id, driver=other)
+            ride.action_accept(by_driver=other)
+            ride.action_start(by_driver=other)
+            ride.action_complete(by_driver=other, final_amount=ride.estimated_amount, measurement=None)
+            ride.action_settle(by_driver=other, amount_collected=ride.final_amount)
+            if ride.invoice_id:
+                new_invoice_ids.append(ride.invoice_id.id)
+        info("+ parrainage : %s -> %s (%s)", sponsor.employee_id.name, name or phone, referral.state)
+    Param.set_param(marker, sponsor.referral_code)
+    return new_invoice_ids
+
+
 def main():
     info("== seed babana : début ==")
     ensure_currency()
@@ -981,6 +1062,7 @@ def main():
     n_hist, new_invoice_ids = make_history(client, drivers, zones_by_name)
     new_invoice_ids += make_ride_with_stops(client, drivers, zones_by_name)
     new_invoice_ids += make_direct_ride(drivers, zones_by_name)
+    new_invoice_ids += make_referral_demo(drivers, zones_by_name)
     make_priority_demo(client, drivers, zones_by_name)
 
     env["ir.config_parameter"].sudo().set_param(

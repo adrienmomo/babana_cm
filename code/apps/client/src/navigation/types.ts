@@ -70,6 +70,8 @@ export type ClientParamList = {
   Account: undefined;
   History: undefined;
   Invoice: { rideId: RideId };
+  /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */
+  Referral: { code?: string } | undefined;
 };
 
 /**

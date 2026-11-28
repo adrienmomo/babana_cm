@@ -16,6 +16,7 @@ import { RemittanceScreen } from '../screens/RemittanceScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { RideHistoryScreen } from '../screens/RideHistoryScreen';
 import { PriorityScreen } from '../screens/PriorityScreen';
+import { ReferralScreen } from '../screens/ReferralScreen';
 import { RidePointsScreen } from '../screens/RidePointsScreen';
 import { StarPointsScreen } from '../screens/StarPointsScreen';
 import { DirectRideScreen } from '../screens/DirectRideScreen';
@@ -197,6 +198,7 @@ function DriverNavigator() {
       <DriverStack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon profil' }} />
       <DriverStack.Screen name="RideHistory" component={RideHistoryScreen} options={{ title: 'Mes courses' }} />
       <DriverStack.Screen name="Priority" component={PriorityScreen} options={{ title: 'Ma priorité' }} />
+      <DriverStack.Screen name="Referral" component={ReferralScreen} options={{ title: 'Parrainer un client' }} />
       <DriverStack.Screen name="RidePoints" component={RidePointsScreen} options={{ title: 'Courses acceptées' }} />
       <DriverStack.Screen name="StarPoints" component={StarPointsScreen} options={{ title: 'Note des clients' }} />
       <DriverStack.Screen name="DirectRide" component={DirectRideScreen} options={{ title: 'Course directe' }} />

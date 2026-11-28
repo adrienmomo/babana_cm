@@ -165,6 +165,16 @@ describe('AccountScreen -- profil du chauffeur', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Cash');
   });
 
+  it('« Parrainer un client » ouvre le code et le QR code (parrainage, 28 novembre)', async () => {
+    mockRequest.mockResolvedValue({ documents: [] });
+    const { root, navigation } = await renderAccount();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-referral' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Referral');
+  });
+
   it('« Mes documents » : chaque pièce avec son état et, pour le permis, sa date d’expiration', async () => {
     mockRequest.mockResolvedValue({
       documents: [doc({}), doc({ id: 2, documentType: 'id_card', expiresOn: null })],

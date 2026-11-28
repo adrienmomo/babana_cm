@@ -17,4 +17,5 @@ export const SCREEN_TITLES: Record<keyof ClientParamList, string> = {
   Account: 'Mon profil',
   History: 'Mes courses',
   Invoice: 'Facture',
+  Referral: 'Code de parrainage',
 };

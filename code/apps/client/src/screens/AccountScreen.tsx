@@ -72,6 +72,15 @@ export function AccountScreen({ navigation }: Props) {
           <Text style={styles.rowLabel}>Mes courses</Text>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
+        <Pressable
+          testID="account-row-referral"
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Referral')}
+          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+        >
+          <Text style={styles.rowLabel}>Code de parrainage</Text>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
         <View style={styles.row} testID="account-row-payment">
           <Text style={styles.rowLabel}>Paiement</Text>
           <Text style={styles.rowValue}>Espèces</Text>
