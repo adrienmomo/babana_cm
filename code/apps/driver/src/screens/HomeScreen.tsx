@@ -61,7 +61,6 @@ const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
 const WALLET_ICON = require('../assets/wallet.png');
 const DIRECT_RIDE_BUTTON_SIZE = 56;
 const MAP_CONTROLS_GAP = 12;
-const MONEY_BUTTON_HEIGHT = 44;
 
 /** La course que `session.synced` demande de rouvrir, ou `null`. L'attente « Sur place » est
  * mesurée entre deux heures du serveur, puis reportée sur l'horloge de ce téléphone -- même règle
@@ -418,7 +417,9 @@ export function HomeScreen({ navigation, route }: Props) {
               <RecenterButton onPress={handleRecenter} />
               <SecurityCenter rideId={null} getPosition={getSecurityPosition} />
             </View>
-            {/* « Solde » (28 novembre), au-dessus de la course directe : ouvre « Argent ». */}
+            {/* « Solde » (28 novembre), au-dessus de la course directe : ouvre « Argent ». L'icône seule,
+                ni libellé ni montant (demande du maître d'ouvrage) ; rouge quand le serveur dit le
+                passage en ligne bloqué, et le lecteur d'écran annonce le solde. */}
             <Pressable
               testID="home-open-money"
               accessibilityRole="button"
@@ -427,11 +428,12 @@ export function HomeScreen({ navigation, route }: Props) {
               hitSlop={6}
               style={({ pressed }) => [styles.moneyButton, pressed ? styles.directRidePressed : null]}
             >
-              <Image source={WALLET_ICON} style={styles.moneyIcon} testID="home-wallet-icon" accessibilityIgnoresInvertColors />
-              <Text style={styles.moneyLabel}>Solde</Text>
-              <Text style={[styles.moneyAmount, wallet?.blocked ? styles.moneyBlocked : null]} testID="home-wallet-balance">
-                {wallet ? formatMoney(wallet.balance) : '—'}
-              </Text>
+              <Image
+                source={WALLET_ICON}
+                style={[styles.moneyIcon, wallet?.blocked ? styles.moneyBlocked : null]}
+                testID="home-wallet-icon"
+                accessibilityIgnoresInvertColors
+              />
             </Pressable>
             <Pressable
               testID="home-direct-ride"
@@ -623,33 +625,25 @@ const useStyles = makeStyles((c) => ({
   moneyButton: {
     position: 'absolute',
     left: 16,
-    top: -(DIRECT_RIDE_BUTTON_SIZE + 16 + MAP_CONTROLS_GAP + MONEY_BUTTON_HEIGHT),
-    height: MONEY_BUTTON_HEIGHT,
-    flexDirection: 'row',
+    top: -(DIRECT_RIDE_BUTTON_SIZE + 16 + MAP_CONTROLS_GAP + DIRECT_RIDE_BUTTON_SIZE),
+    // Même bouton rond que la course directe, juste au-dessus.
+    width: DIRECT_RIDE_BUTTON_SIZE,
+    height: DIRECT_RIDE_BUTTON_SIZE,
+    borderRadius: DIRECT_RIDE_BUTTON_SIZE / 2,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: c.brandBorder,
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    borderRadius: MONEY_BUTTON_HEIGHT / 2,
-    backgroundColor: c.surface,
+    justifyContent: 'center',
     ...shadow,
   },
   moneyIcon: {
-    width: 22,
-    height: 22,
+    width: 30,
+    height: 30,
     tintColor: c.brand,
   },
-  moneyLabel: {
-    color: c.muted,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  moneyAmount: {
-    color: c.ink,
-    fontSize: 16,
-    fontWeight: '800',
-  },
   moneyBlocked: {
-    color: c.dangerText,
+    tintColor: c.danger,
   },
   directRidePressed: {
     backgroundColor: c.brandSoft,

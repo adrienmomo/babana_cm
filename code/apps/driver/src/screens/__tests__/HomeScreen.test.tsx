@@ -679,29 +679,25 @@ describe('HomeScreen (L6-11)', () => {
   });
 
   describe('28 novembre : bouton « Solde » au-dessus de la course directe', () => {
-    it('montre le solde d’Odoo et ouvre « Argent »', async () => {
+    it('l’icône seule, sans libellé ni montant ; le lecteur d’écran annonce le solde ; ouvre « Argent »', async () => {
       mockFetchWallet.mockResolvedValue({ balance: 4930, blocked: false });
       const { root, navigation } = await renderHome();
-      expect(host(root, 'home-wallet-balance')[0]!.props.children).toBe(formatMoney(4930));
-      expect(texts(root)).toContain('"Solde"');
       expect(shown(root, 'home-wallet-icon')).toBe(true);
+      expect(texts(root)).not.toContain('"Solde"');
+      expect(texts(root)).not.toContain(formatMoney(4930));
+      expect(root.root.findByProps({ testID: 'home-open-money' }).props.accessibilityLabel).toBe(`Solde : ${formatMoney(4930)}`);
       await act(async () => {
         root.root.findByProps({ testID: 'home-open-money' }).props.onPress();
       });
       expect(navigation.navigate).toHaveBeenCalledWith('Money');
     });
 
-    it('en rouge quand le serveur dit le passage en ligne bloqué', async () => {
+    it('icône rouge quand le serveur dit le passage en ligne bloqué', async () => {
       mockFetchWallet.mockResolvedValue({ balance: -20, blocked: true });
       const { root } = await renderHome();
-      const style = StyleSheet.flatten(host(root, 'home-wallet-balance')[0]!.props.style);
+      const style = StyleSheet.flatten(host(root, 'home-wallet-icon')[0]!.props.style);
       const { colors } = jest.requireActual('../../theme');
-      expect(style.color).toBe(colors.dangerText);
-    });
-
-    it('sans réponse, un tiret -- jamais un solde inventé', async () => {
-      const { root } = await renderHome();
-      expect(host(root, 'home-wallet-balance')[0]!.props.children).toBe('—');
+      expect(style.tintColor).toBe(colors.danger);
     });
 
     it('placé au-dessus du bouton de course directe, à gauche', async () => {
