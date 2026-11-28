@@ -51,7 +51,7 @@ type Flow =
 
 const IDLE: Flow = { kind: 'idle' };
 
-// Course directe : un pilote sur sa moto (dessin fourni par le maître d'ouvrage, 27 novembre),
+// Course directe : un pilote sur sa moto (dessin fourni par le maître d'ouvrage, 28 novembre),
 // détouré en masque et teinté en vert par le thème, sur fond blanc. Assez grand pour un pouce
 // ganté, sans masquer la carte.
 const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
@@ -584,10 +584,10 @@ const useStyles = makeStyles((c) => ({
   directRidePressed: {
     backgroundColor: c.brandSoft,
   },
-  // Le dessin est large : à 34 px, ses coins restent à ~8 px du bord du cercle.
+  // Le dessin est large : à 32 px, ses coins restent à ~8 px du bord du cercle.
   directRideIcon: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     tintColor: c.brand,
   },
   todayAmount: {
