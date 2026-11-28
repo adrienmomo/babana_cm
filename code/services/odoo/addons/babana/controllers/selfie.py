@@ -10,6 +10,7 @@ from odoo.http import request
 
 from . import _common
 from ..models.babana_driver_selfie import SELFIE_MIME_TYPES
+from ..models.babana_driver_wallet_request import WalletRequestError
 from ..services import storage
 
 _logger = logging.getLogger(__name__)
@@ -83,39 +84,44 @@ class DriverSelfieController(http.Controller):
 
 
 class DriverWalletController(http.Controller):
-    """GET /api/v1/drivers/me/wallet (15 novembre) : le solde prépayé et ses derniers mouvements --
-    l'app affiche, ne calcule rien."""
+    """GET /api/v1/drivers/me/wallet (15 novembre) : le solde et ses derniers mouvements -- l'app
+    affiche, ne calcule rien. 28 novembre : les fonds disponibles au retrait, la marge avant
+    blocage, les demandes de recharge et de retrait ; POST pour en faire une."""
 
     @http.route("/api/v1/drivers/me/wallet", **_GET_ROUTE)
     def wallet(self, **_kwargs):
         try:
-            env, user = _common.authenticated_user()
-            driver = user._babana_driver()
-            if not driver:
-                raise _common.AuthenticationFailed("UNAUTHORIZED")
-            driver = driver.sudo()
-            Movement = env["babana.driver.wallet.movement"]
-            movements = Movement.sudo().search([("driver_id", "=", driver.id)], limit=20)
-            return _common.json_response(
-                {
-                    "balance": round(driver.wallet_balance),
-                    "minimumBalance": Movement._min_balance(),
-                    "commissionRatePercent": Movement._commission_rate(),
-                    "movements": [
-                        {
-                            "type": m.movement_type,
-                            "amount": round(m.amount),
-                            "at": _common.iso_datetime(m.create_date),
-                            "rideId": m.ride_id.public_id if m.ride_id else None,
-                            "reference": m.reference or None,
-                        }
-                        for m in movements
-                    ],
-                },
-                200,
-            )
+            env, driver = self._driver()
+            return _common.json_response(env["babana.driver.wallet.request"]._babana_wallet_payload(driver), 200)
         except _common.AuthenticationFailed as exc:
             return _common.error_response(exc.code, "authentification requise", exc.status)
         except Exception:
             _logger.exception("erreur interne dans GET /api/v1/drivers/me/wallet")
             return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
+    @http.route("/api/v1/drivers/me/wallet/requests", **_POST_ROUTE)
+    def create_request(self, **_kwargs):
+        # Pas de clé d'idempotence : une seule demande en attente par type, un double envoi
+        # reçoit WALLET_REQUEST_PENDING et ne crée rien.
+        try:
+            env, driver = self._driver()
+            body = _common.parse_json_body() or {}
+            Request = env["babana.driver.wallet.request"]
+            try:
+                Request._babana_request(driver, body.get("type"), body.get("amount"))
+            except WalletRequestError as exc:
+                return _common.error_response(exc.code, str(exc.args[0]), exc.status)
+            return _common.json_response(Request._babana_wallet_payload(driver), 201)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except Exception:
+            _logger.exception("erreur interne dans POST /api/v1/drivers/me/wallet/requests")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
+    @staticmethod
+    def _driver():
+        env, user = _common.authenticated_user()
+        driver = user._babana_driver()
+        if not driver:
+            raise _common.AuthenticationFailed("UNAUTHORIZED")
+        return env, driver.sudo()

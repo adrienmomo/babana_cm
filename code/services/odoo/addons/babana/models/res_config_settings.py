@@ -159,7 +159,7 @@ class ResConfigSettings(models.TransientModel):
         string="Prime de parrainage (FCFA)",
         config_parameter=referral.REWARD_AMOUNT_PARAM,
         default=referral.REWARD_AMOUNT_DEFAULT,
-        help="Créditée sur le solde prépayé du chauffeur parrain quand son client règle sa première "
+        help="Créditée sur le solde du chauffeur parrain quand son client règle sa première "
         "course avec un autre chauffeur. 0 met le programme en pause : les parrainages restent en attente.",
     )
     babana_referral_link_window_days = fields.Integer(

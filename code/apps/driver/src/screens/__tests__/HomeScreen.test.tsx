@@ -73,7 +73,10 @@ jest.mock('../../proposalAlert', () => ({
 const mockFetchActivity = jest.fn();
 // Dessous, en gras : l'encaissé du jour (GET /drivers/me/cash).
 const mockFetchCashSummary = jest.fn();
+// Bouton « Solde » (28 novembre) : GET /drivers/me/wallet.
+const mockFetchWallet = jest.fn();
 jest.mock('../../api/cash', () => ({
+  fetchWallet: (...args: unknown[]) => mockFetchWallet(...args),
   fetchActivity: (...args: unknown[]) => mockFetchActivity(...args),
   fetchCashSummary: (...args: unknown[]) => mockFetchCashSummary(...args),
 }));
@@ -199,6 +202,8 @@ beforeEach(() => {
   mockFetchActivity.mockResolvedValue(activityWith(0));
   mockFetchCashSummary.mockReset();
   mockFetchCashSummary.mockResolvedValue({ collectedToday: 0 });
+  mockFetchWallet.mockReset();
+  mockFetchWallet.mockRejectedValue(new Error('hors connexion'));
   mockRefreshUser.mockReset();
   mockRefreshUser.mockResolvedValue({ user: null });
   realtimeListener = null;
@@ -670,6 +675,41 @@ describe('HomeScreen (L6-11)', () => {
     it('le solde n’est plus affiché sur la tuile, et jamais « prépayé »', async () => {
       const { root } = await renderHome();
       expect(texts(root)).not.toMatch(/prépay/i);
+    });
+  });
+
+  describe('28 novembre : bouton « Solde » au-dessus de la course directe', () => {
+    it('montre le solde d’Odoo et ouvre « Argent »', async () => {
+      mockFetchWallet.mockResolvedValue({ balance: 4930, blocked: false });
+      const { root, navigation } = await renderHome();
+      expect(host(root, 'home-wallet-balance')[0]!.props.children).toBe(formatMoney(4930));
+      expect(texts(root)).toContain('"Solde"');
+      await act(async () => {
+        root.root.findByProps({ testID: 'home-open-money' }).props.onPress();
+      });
+      expect(navigation.navigate).toHaveBeenCalledWith('Money');
+    });
+
+    it('en rouge quand le serveur dit le passage en ligne bloqué', async () => {
+      mockFetchWallet.mockResolvedValue({ balance: -20, blocked: true });
+      const { root } = await renderHome();
+      const style = StyleSheet.flatten(host(root, 'home-wallet-balance')[0]!.props.style);
+      const { colors } = jest.requireActual('../../theme');
+      expect(style.color).toBe(colors.dangerText);
+    });
+
+    it('sans réponse, un tiret -- jamais un solde inventé', async () => {
+      const { root } = await renderHome();
+      expect(host(root, 'home-wallet-balance')[0]!.props.children).toBe('—');
+    });
+
+    it('placé au-dessus du bouton de course directe, à gauche', async () => {
+      const { root } = await renderHome();
+      const money = StyleSheet.flatten(root.root.findByProps({ testID: 'home-open-money' }).props.style({ pressed: false }));
+      const direct = StyleSheet.flatten(root.root.findByProps({ testID: 'home-direct-ride' }).props.style({ pressed: false }));
+      expect(money.left).toBe(direct.left);
+      expect(money.top).toBeLessThan(direct.top);
+      expect(money.top + money.height).toBeLessThan(direct.top);
     });
   });
 

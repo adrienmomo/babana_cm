@@ -89,6 +89,10 @@ export const ErrorCode = z.enum([
   'REFERRAL_ALREADY_LINKED',
   'REFERRAL_WINDOW_CLOSED',
   'REFERRAL_NOT_ALLOWED',
+
+  // Demandes de recharge et de retrait du solde (28 novembre)
+  'WALLET_REQUEST_PENDING',
+  'WALLET_INSUFFICIENT_FUNDS',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -154,6 +158,9 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   REFERRAL_ALREADY_LINKED: 409,
   REFERRAL_WINDOW_CLOSED: 409,
   REFERRAL_NOT_ALLOWED: 403,
+
+  WALLET_REQUEST_PENDING: 409,
+  WALLET_INSUFFICIENT_FUNDS: 409,
 };
 
 /** Description courte, pour la documentation générée et les messages par défaut. */
@@ -219,6 +226,9 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   REFERRAL_WINDOW_CLOSED:
     "Le code ne peut plus être ajouté : le délai après l'inscription (babana.referral_link_window_days) est passé, ou le client a déjà réglé une course.",
   REFERRAL_NOT_ALLOWED: "Un compte chauffeur n'a pas de parrain.",
+
+  WALLET_REQUEST_PENDING: "Une demande du même type (recharge ou retrait) attend déjà d'être traitée à l'agence.",
+  WALLET_INSUFFICIENT_FUNDS: 'Le montant demandé en retrait dépasse les fonds disponibles (availableForWithdrawal).',
 };
 
 /** Enveloppe d'erreur commune à toutes les réponses non-2xx de l'API. */

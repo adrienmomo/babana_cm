@@ -19,6 +19,8 @@ import { PriorityScreen } from '../screens/PriorityScreen';
 import { ReferralScreen } from '../screens/ReferralScreen';
 import { RidePointsScreen } from '../screens/RidePointsScreen';
 import { StarPointsScreen } from '../screens/StarPointsScreen';
+import { MoneyScreen } from '../screens/MoneyScreen';
+import { WalletScreen } from '../screens/WalletScreen';
 import { DirectRideScreen } from '../screens/DirectRideScreen';
 import { ProfileScreen } from '../screens/onboarding/ProfileScreen';
 import { DocumentsScreen } from '../screens/onboarding/DocumentsScreen';
@@ -202,6 +204,8 @@ function DriverNavigator() {
       <DriverStack.Screen name="RidePoints" component={RidePointsScreen} options={{ title: 'Courses acceptées' }} />
       <DriverStack.Screen name="StarPoints" component={StarPointsScreen} options={{ title: 'Note des clients' }} />
       <DriverStack.Screen name="DirectRide" component={DirectRideScreen} options={{ title: 'Course directe' }} />
+      <DriverStack.Screen name="Money" component={MoneyScreen} options={{ title: 'Argent' }} />
+      <DriverStack.Screen name="Wallet" component={WalletScreen} options={{ title: '' }} />
     </DriverStack.Navigator>
   );
 }

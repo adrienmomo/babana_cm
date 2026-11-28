@@ -15,8 +15,8 @@ import { ProposalPanel } from '../rideFlow/ProposalPanel';
 import { ActiveRidePanel, type ActiveRideResume, type RideFlowSettings, type RideMapState } from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
 import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
-import { fetchActivity, fetchCashSummary } from '../api/cash';
-import { formatMoney } from '../format';
+import { fetchActivity, fetchCashSummary, fetchWallet } from '../api/cash';
+import { formatMoney, ridesLabel } from '../format';
 import { apiClient, authClient } from '../auth';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import { isProposalHandled, markProposalHandled } from '../proposalDedup';
@@ -53,17 +53,13 @@ type Flow =
 
 const IDLE: Flow = { kind: 'idle' };
 
-/** « 0 commande », « 1 commande », « 12 commandes » (28 novembre) -- singulier jusqu'à 1. */
-export function ridesLabel(count: number): string {
-  return `${count} ${count <= 1 ? 'commande' : 'commandes'}`;
-}
-
 // Course directe : un pilote sur sa moto (dessin fourni par le maître d'ouvrage, 28 novembre),
 // détouré en masque et teinté en vert par le thème, sur fond blanc. Assez grand pour un pouce
 // ganté, sans masquer la carte.
 const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
 const DIRECT_RIDE_BUTTON_SIZE = 56;
 const MAP_CONTROLS_GAP = 12;
+const MONEY_BUTTON_HEIGHT = 44;
 
 /** La course que `session.synced` demande de rouvrir, ou `null`. L'attente « Sur place » est
  * mesurée entre deux heures du serveur, puis reportée sur l'horloge de ce téléphone -- même règle
@@ -144,6 +140,9 @@ export function HomeScreen({ navigation, route }: Props) {
   const [ridesToday, setRidesToday] = useState<number | null>(null);
   // Dessous, en gras : l'encaissé du jour, le chiffre d'Odoo (`collectedToday`), jamais recalculé.
   const [collectedToday, setCollectedToday] = useState<number | null>(null);
+  // Bouton « Solde » (28 novembre) : le solde tel qu'Odoo le tient, en rouge quand le passage en
+  // ligne est bloqué (`blocked`, décidé par le serveur). `null` tant qu'il n'est pas connu.
+  const [wallet, setWallet] = useState<{ balance: number; blocked: boolean } | null>(null);
   // Bouton « recentrer » : chaque appui ramène la carte sur le chauffeur (`recenterSignal`).
   const [recenterSignal, setRecenterSignal] = useState(0);
   // 19 novembre : la priorité du chauffeur, telle que le serveur l'envoie (`GET /me`), relue avec
@@ -270,6 +269,12 @@ export function HomeScreen({ navigation, route }: Props) {
       fetchCashSummary().then(
         (cash) => {
           if (!cancelled) setCollectedToday(cash.collectedToday);
+        },
+        () => undefined
+      );
+      fetchWallet().then(
+        (next) => {
+          if (!cancelled) setWallet({ balance: next.balance, blocked: next.blocked });
         },
         () => undefined
       );
@@ -411,6 +416,20 @@ export function HomeScreen({ navigation, route }: Props) {
               <RecenterButton onPress={handleRecenter} />
               <SecurityCenter rideId={null} getPosition={getSecurityPosition} />
             </View>
+            {/* « Solde » (28 novembre), au-dessus de la course directe : ouvre « Argent ». */}
+            <Pressable
+              testID="home-open-money"
+              accessibilityRole="button"
+              accessibilityLabel={wallet ? `Solde : ${formatMoney(wallet.balance)}` : 'Solde'}
+              onPress={() => navigation.navigate('Money')}
+              hitSlop={6}
+              style={({ pressed }) => [styles.moneyButton, pressed ? styles.directRidePressed : null]}
+            >
+              <Text style={styles.moneyLabel}>Solde</Text>
+              <Text style={[styles.moneyAmount, wallet?.blocked ? styles.moneyBlocked : null]} testID="home-wallet-balance">
+                {wallet ? formatMoney(wallet.balance) : '—'}
+              </Text>
+            </Pressable>
             <Pressable
               testID="home-direct-ride"
               accessibilityRole="button"
@@ -597,6 +616,32 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow,
+  },
+  moneyButton: {
+    position: 'absolute',
+    left: 16,
+    top: -(DIRECT_RIDE_BUTTON_SIZE + 16 + MAP_CONTROLS_GAP + MONEY_BUTTON_HEIGHT),
+    height: MONEY_BUTTON_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    borderRadius: MONEY_BUTTON_HEIGHT / 2,
+    backgroundColor: c.surface,
+    ...shadow,
+  },
+  moneyLabel: {
+    color: c.muted,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  moneyAmount: {
+    color: c.ink,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  moneyBlocked: {
+    color: c.dangerText,
   },
   directRidePressed: {
     backgroundColor: c.brandSoft,

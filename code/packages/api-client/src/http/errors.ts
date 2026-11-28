@@ -73,6 +73,8 @@ export const USER_MESSAGES = {
 
   CASH_LIMIT_REACHED: "Votre plafond d'encaisse est atteint. Faites une remise pour continuer.",
   SELFIE_REQUIRED: 'Prenez un selfie pour passer en ligne.',
+  WALLET_REQUEST_PENDING: "Une demande de ce type est déjà en attente. Passez à l'agence pour la finaliser.",
+  WALLET_INSUFFICIENT_FUNDS: 'Ce montant dépasse vos fonds disponibles.',
   INSUFFICIENT_BALANCE: "Votre solde est épuisé. Rechargez-le à l'agence pour passer en ligne.",
   SETTLEMENT_AMOUNT_MISMATCH: "Le montant ne correspond pas à ce qui est attendu.",
 

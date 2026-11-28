@@ -388,6 +388,16 @@ export const HTTP_ENDPOINTS = {
     requestExample: null,
     responseExample: wallet.driverWalletResponseExample,
   },
+  createWalletRequest: {
+    method: 'POST',
+    path: '/api/v1/drivers/me/wallet/requests',
+    requiresAuth: true,
+    requestSchema: wallet.CreateWalletRequestRequestSchema,
+    responseSchema: wallet.DriverWalletResponseSchema,
+    errors: wallet.CreateWalletRequestErrors,
+    requestExample: wallet.createWalletRequestRequestExample,
+    responseExample: wallet.driverWalletResponseExample,
+  },
   driverSelfie: {
     method: 'GET',
     path: '/api/v1/drivers/me/selfie',

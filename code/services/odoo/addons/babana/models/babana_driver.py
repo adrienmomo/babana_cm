@@ -205,9 +205,9 @@ class BabanaDriver(models.Model):
     )
     # Solde prépayé (15 novembre) : recharges à l'agence moins commissions de course. Même
     # discipline que cash_balance : calculé depuis le journal, jamais écrit directement.
-    wallet_movement_ids = fields.One2many("babana.driver.wallet.movement", "driver_id", string="Mouvements du solde prépayé")
+    wallet_movement_ids = fields.One2many("babana.driver.wallet.movement", "driver_id", string="Mouvements du solde")
     wallet_balance = fields.Monetary(
-        string="Solde prépayé",
+        string="Solde",
         currency_field="currency_id",
         compute="_compute_wallet_balance",
         inverse="_inverse_wallet_balance",
@@ -627,7 +627,7 @@ class BabanaDriver(models.Model):
             record.wallet_balance = sum(record.wallet_movement_ids.mapped("amount"))
 
     def _inverse_wallet_balance(self):
-        raise UserError("Le solde prépayé ne s'écrit jamais directement : il se calcule depuis son journal (recharges, commissions).")
+        raise UserError("Le solde ne s'écrit jamais directement : il se calcule depuis son journal (recharges, commissions).")
 
     def action_open_wallet_topup(self):
         self.ensure_one()

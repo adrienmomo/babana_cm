@@ -7,6 +7,11 @@ export function formatMoney(amount: number): string {
   return `${amount.toLocaleString('fr-FR')} FCFA`;
 }
 
+/** « 0 commande », « 1 commande », « 12 commandes » (28 novembre) -- singulier jusqu'à 1. */
+export function ridesLabel(count: number): string {
+  return `${count} ${count <= 1 ? 'commande' : 'commandes'}`;
+}
+
 export function formatDistance(distanceMeters: number): string {
   return `${(distanceMeters / 1000).toFixed(1)} km`;
 }

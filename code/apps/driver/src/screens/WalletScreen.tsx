@@ -1,0 +1,328 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { http } from '@babana/contracts';
+import { ApiError, translateApiError } from '@babana/api-client';
+import { Button, TextField } from '@babana/ui';
+import { fetchWallet, requestWalletOperation } from '../api/cash';
+import { formatMoney, formatRideDate } from '../format';
+import { makeStyles } from '../theme';
+import type { DriverParamList } from '../navigation/types';
+
+/**
+ * « Solde » (28 novembre, maquette du maître d'ouvrage) : le solde, les fonds disponibles au
+ * retrait, la limite avant blocage, trois actions (Recharger, Retirer des fonds, Plus), et
+ * l'historique des opérations -- demandes en cours ou refusées d'abord, puis les mouvements.
+ *
+ * « Solde », jamais « solde prépayé » (demande du 28 novembre). Recharger et retirer n'envoient
+ * qu'une demande : l'agence la valide quand l'argent change de mains, et le mouvement apparaît
+ * alors. Tout ce qui est affiché vient d'Odoo (`GET /drivers/me/wallet`) -- fonds disponibles,
+ * marge et blocage compris (invariant 3).
+ */
+type Props = NativeStackScreenProps<DriverParamList, 'Wallet'>;
+
+type Sheet = 'topup' | 'withdrawal' | 'more' | null;
+
+const NETWORK_ERROR = 'Connexion impossible. Vérifiez votre réseau et réessayez.';
+
+export const MOVEMENT_LABELS: Record<http.WalletMovement['type'], string> = {
+  topup: 'Recharge',
+  commission: 'Commission de course',
+  adjustment: 'Ajustement',
+  referral: 'Prime de parrainage',
+  withdrawal: 'Retrait',
+};
+
+const REQUEST_LABELS: Record<http.WalletRequest['type'], string> = {
+  topup: 'Recharge demandée',
+  withdrawal: 'Retrait demandé',
+};
+
+/** « 4 930 FCFA » ou « −70 FCFA » / « +5 000 FCFA » pour un mouvement. */
+function signedMoney(amount: number): string {
+  return amount > 0 ? `+${formatMoney(amount)}` : formatMoney(amount).replace('-', '−');
+}
+
+export function WalletScreen({ navigation }: Props) {
+  const styles = useStyles();
+  const [wallet, setWallet] = useState<http.DriverWalletResponse | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    fetchWallet().then(setWallet, () => setFailed(true));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  function open(next: Sheet) {
+    setAmount('');
+    setError(null);
+    setSheet(next);
+  }
+
+  async function submit() {
+    if (sheet !== 'topup' && sheet !== 'withdrawal') return;
+    const value = Number(amount);
+    if (!Number.isInteger(value) || value <= 0) {
+      setError('Indiquez un montant en FCFA.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      setWallet(await requestWalletOperation(sheet, value));
+      setSheet(null);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? translateApiError(cause) : NETWORK_ERROR);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!wallet) {
+    return (
+      <View style={styles.centered}>
+        {failed ? (
+          <Pressable testID="wallet-retry" accessibilityRole="button" onPress={load}>
+            <Text style={styles.muted}>Solde indisponible pour le moment. Toucher pour réessayer.</Text>
+          </Pressable>
+        ) : (
+          <ActivityIndicator />
+        )}
+      </View>
+    );
+  }
+
+  // Les demandes effectuées sont déjà dans les mouvements : seules les autres s'affichent à part.
+  const openRequests = wallet.requests.filter((request) => request.state !== 'done');
+  const empty = openRequests.length === 0 && wallet.movements.length === 0;
+
+  return (
+    <>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.top}>
+          <Text style={styles.balanceLabel}>Solde</Text>
+          <Text style={[styles.balance, wallet.blocked ? styles.danger : null]} testID="wallet-balance" adjustsFontSizeToFit numberOfLines={1}>
+            {formatMoney(wallet.balance)}
+          </Text>
+          <View style={styles.availablePill} testID="wallet-available">
+            <Text style={styles.availableText}>{`Fonds disponibles · ${formatMoney(wallet.availableForWithdrawal)}`}</Text>
+          </View>
+          <View style={styles.actions}>
+            <Action testID="wallet-topup" symbol="+" label="Recharger" onPress={() => open('topup')} />
+            <Action testID="wallet-withdraw" symbol="↑" label="Retirer des fonds" onPress={() => open('withdrawal')} />
+            <Action testID="wallet-more" symbol="•••" label="Plus" onPress={() => open('more')} />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Limite du solde</Text>
+          <View style={styles.limitCard} testID="wallet-limit">
+            <View style={[styles.limitBadge, wallet.blocked ? styles.limitBadgeBlocked : null]}>
+              <Text style={styles.limitBadgeText}>{wallet.blocked ? '!' : '✓'}</Text>
+            </View>
+            <View style={styles.limitText}>
+              <Text style={styles.limitTitle} testID="wallet-limit-title">
+                {wallet.blocked ? 'Solde insuffisant' : 'Tout semble être en ordre'}
+              </Text>
+              <Text style={styles.limitSubtitle} testID="wallet-limit-subtitle">
+                {wallet.blocked
+                  ? `Limite : ${formatMoney(wallet.minimumBalance)} · rechargez pour passer en ligne`
+                  : `Limite : ${formatMoney(wallet.minimumBalance)} · ${formatMoney(wallet.marginBeforeBlock)} avant le blocage`}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Historique des opérations</Text>
+          {empty ? (
+            <View style={styles.empty} testID="wallet-history-empty">
+              <Text style={styles.emptyTitle}>Aucun résultat</Text>
+              <Text style={styles.muted}>Vous n'avez pas encore effectué d'opérations</Text>
+            </View>
+          ) : null}
+          {openRequests.map((request) => (
+            <View key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
+              <View style={styles.lineText}>
+                <Text style={styles.lineTitle}>{REQUEST_LABELS[request.type]}</Text>
+                <Text style={[styles.lineSubtitle, request.state === 'rejected' ? styles.danger : null]}>
+                  {request.state === 'pending'
+                    ? `${formatRideDate(request.at)} · en attente de l'agence`
+                    : `Refusée${request.rejectReason ? ` : ${request.rejectReason}` : ''}`}
+                </Text>
+              </View>
+              <Text style={[styles.lineAmount, styles.pending]}>{formatMoney(request.amount)}</Text>
+            </View>
+          ))}
+          {wallet.movements.map((movement, index) => (
+            <View key={`movement-${index}`} style={styles.line} testID="wallet-movement">
+              <View style={styles.lineText}>
+                <Text style={styles.lineTitle}>{MOVEMENT_LABELS[movement.type]}</Text>
+                <Text style={styles.lineSubtitle}>
+                  {formatRideDate(movement.at)}
+                  {movement.reference ? ` · reçu ${movement.reference}` : ''}
+                </Text>
+              </View>
+              <Text style={[styles.lineAmount, movement.amount > 0 ? styles.credit : null]}>{signedMoney(movement.amount)}</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+
+      <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <Pressable style={styles.backdrop} onPress={() => (busy ? undefined : setSheet(null))} testID="wallet-sheet-backdrop">
+          <Pressable style={styles.sheet} onPress={() => undefined} testID="wallet-sheet">
+            {sheet === 'more' ? (
+              <>
+                <Text style={styles.sheetTitle}>Comment fonctionne le solde</Text>
+                <Text style={styles.sheetBody} testID="wallet-commission">
+                  {`Chaque course terminée débite ${wallet.commissionRatePercent.toLocaleString('fr-FR')} % de son prix. Au-dessous de la limite, le passage en ligne est refusé jusqu'à la prochaine recharge.`}
+                </Text>
+                <Button
+                  testID="wallet-open-cash"
+                  label="Ma caisse"
+                  variant="secondary"
+                  onPress={() => {
+                    setSheet(null);
+                    navigation.navigate('Cash');
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <Text style={styles.sheetTitle}>{sheet === 'topup' ? 'Recharger le solde' : 'Retirer des fonds'}</Text>
+                <Text style={styles.sheetBody}>
+                  {sheet === 'topup'
+                    ? "Indiquez le montant que vous déposerez à l'agence. Votre solde est crédité quand l'agence vous remet le reçu."
+                    : `Disponible : ${formatMoney(wallet.availableForWithdrawal)}. L'agence vous remet les espèces et débite votre solde.`}
+                </Text>
+                <TextField
+                  testID="wallet-amount"
+                  value={amount}
+                  onChangeText={(text) => setAmount(text.replace(/[^0-9]/g, ''))}
+                  placeholder="Montant en FCFA"
+                  keyboardType="number-pad"
+                  maxLength={9}
+                  autoFocus
+                  style={styles.input}
+                />
+                {error ? (
+                  <Text style={styles.error} testID="wallet-error">
+                    {error}
+                  </Text>
+                ) : null}
+                {busy ? (
+                  <ActivityIndicator />
+                ) : (
+                  <Button testID="wallet-submit" label="Envoyer la demande" onPress={submit} disabled={!amount} />
+                )}
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+function Action({ testID, symbol, label, onPress }: { testID: string; symbol: string; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.action}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.actionCircle, pressed ? styles.actionPressed : null]}>
+            <Text style={styles.actionSymbol}>{symbol}</Text>
+          </View>
+          <Text style={styles.actionLabel}>{label}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  container: { flex: 1, backgroundColor: c.surfaceMuted },
+  content: { paddingBottom: 32, gap: 12 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.surface },
+  top: {
+    backgroundColor: c.surface,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 6,
+  },
+  balanceLabel: { color: c.ink, fontSize: 18, fontWeight: '500' },
+  balance: { color: c.ink, fontSize: 48, fontWeight: '800' },
+  availablePill: {
+    marginTop: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 24,
+    backgroundColor: c.surfaceMuted,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  availableText: { color: c.ink, fontSize: 15, fontWeight: '500' },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch', marginTop: 20 },
+  action: { alignItems: 'center', gap: 8, flex: 1 },
+  actionCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: c.surfaceMuted,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionPressed: { backgroundColor: c.border },
+  actionSymbol: { color: c.ink, fontSize: 24, fontWeight: '600' },
+  actionLabel: { color: c.ink, fontSize: 14, fontWeight: '500', textAlign: 'center' },
+  section: { backgroundColor: c.surface, borderRadius: 28, padding: 20, gap: 12 },
+  sectionTitle: { color: c.ink, fontSize: 22, fontWeight: '700' },
+  limitCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24, backgroundColor: c.surfaceMuted },
+  limitBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' },
+  limitBadgeBlocked: { backgroundColor: c.danger },
+  limitBadgeText: { color: c.onBrand, fontSize: 20, fontWeight: '800' },
+  limitText: { flex: 1, gap: 2 },
+  limitTitle: { color: c.ink, fontSize: 17, fontWeight: '600' },
+  limitSubtitle: { color: c.inkSoft, fontSize: 14 },
+  empty: { alignItems: 'center', gap: 4, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.border },
+  emptyTitle: { color: c.ink, fontSize: 17, fontWeight: '600' },
+  muted: { color: c.muted, fontSize: 14, textAlign: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border },
+  lineText: { flex: 1, gap: 2 },
+  lineTitle: { color: c.ink, fontSize: 16, fontWeight: '500' },
+  lineSubtitle: { color: c.muted, fontSize: 13 },
+  lineAmount: { color: c.ink, fontSize: 16, fontWeight: '700' },
+  credit: { color: c.brandText },
+  pending: { color: c.muted },
+  danger: { color: c.dangerText },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 28, gap: 14 },
+  sheetTitle: { color: c.ink, fontSize: 20, fontWeight: '700' },
+  sheetBody: { color: c.inkSoft, fontSize: 15, lineHeight: 21 },
+  input: {
+    minHeight: 56,
+    borderWidth: 1,
+    borderColor: c.borderStrong,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 22,
+    fontWeight: '700',
+    backgroundColor: c.surfaceMuted,
+  },
+  error: { color: c.dangerText, fontSize: 15 },
+}));

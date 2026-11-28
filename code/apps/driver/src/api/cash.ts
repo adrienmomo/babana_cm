@@ -17,9 +17,21 @@ export async function fetchCashSummary(): Promise<http.DriverCashResponse> {
   return (await apiClient.request('driverCash')) as http.DriverCashResponse;
 }
 
-/** Solde prépayé (15 novembre) : recharges à l'agence moins commissions, tel qu'Odoo le tient. */
+/** Solde (15 novembre) : recharges à l'agence moins commissions et retraits, tel qu'Odoo le tient. */
 export async function fetchWallet(): Promise<http.DriverWalletResponse> {
   return (await apiClient.request('driverWallet')) as http.DriverWalletResponse;
+}
+
+/**
+ * Demande de recharge ou de retrait (28 novembre) : enregistrée en attente, l'agence la valide
+ * quand l'argent change de mains. Répond le solde à jour, demande comprise. Jamais mise en file
+ * hors connexion : le chauffeur doit savoir tout de suite si l'agence l'attend.
+ */
+export async function requestWalletOperation(
+  type: http.CreateWalletRequestRequest['type'],
+  amount: number
+): Promise<http.DriverWalletResponse> {
+  return (await apiClient.request('createWalletRequest', { body: { type, amount } })) as http.DriverWalletResponse;
 }
 
 /** Recette encaissée par jour, semaine et mois -- les trois vues en un seul appel. */

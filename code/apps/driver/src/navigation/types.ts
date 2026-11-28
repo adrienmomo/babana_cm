@@ -131,6 +131,12 @@ export type DriverParamList = {
   DirectRide: undefined;
   /** « Parrainer un client » (28 novembre) : code, QR code, filleuls et primes. Ouvert depuis le profil. */
   Referral: undefined;
+  /** « Argent » (28 novembre) : recette du jour choisi, dernières commandes, accès au solde.
+   * Ouvert par le bouton « Solde » de la carte. */
+  Money: undefined;
+  /** « Solde » (28 novembre) : solde, fonds disponibles, limite, demandes de recharge et de
+   * retrait, historique des opérations. Ouvert depuis la carte « Solde » d'`Money`. */
+  Wallet: undefined;
 };
 
 /**

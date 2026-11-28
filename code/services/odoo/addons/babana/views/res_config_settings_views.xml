@@ -190,7 +190,7 @@
                     </block>
                     <block title="Parrainage" name="babana_referral_settings">
                         <setting id="babana_referral_reward" string="Prime de parrainage"
-                                 help="Créditée sur le solde prépayé du chauffeur quand le client qu'il a parrainé règle sa première course avec un autre chauffeur. 0 met le programme en pause.">
+                                 help="Créditée sur le solde du chauffeur quand le client qu'il a parrainé règle sa première course avec un autre chauffeur. 0 met le programme en pause.">
                             <div class="d-flex align-items-center gap-2">
                                 <field name="babana_referral_reward_amount" style="width: 6rem"/>
                                 <span>FCFA</span>

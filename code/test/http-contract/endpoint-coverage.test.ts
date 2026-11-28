@@ -646,6 +646,17 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.ok(wallet.movements.some((m) => m.type === 'topup'));
   },
 
+  // 28 novembre : demande de recharge -- en attente, le solde ne bouge pas.
+  createWalletRequest: async () => {
+    const { session } = await approvedDriverSession('wallet-request');
+    const client = clientFor(session.accessToken);
+    const before = (await client.request('driverWallet')) as http.DriverWalletResponse;
+    const after = (await client.request('createWalletRequest', { body: { type: 'topup', amount: 5000 } })) as http.DriverWalletResponse;
+    assert.equal(after.balance, before.balance);
+    assert.equal(after.requests[0]?.state, 'pending');
+    assert.equal(after.requests[0]?.amount, 5000);
+  },
+
   // 15 novembre : selfie de contrôle -- l'état, puis le dépôt d'une image.
   driverSelfie: async () => {
     const { session } = await approvedDriverSession('selfie-status');

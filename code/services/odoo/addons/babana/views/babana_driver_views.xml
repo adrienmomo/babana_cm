@@ -215,7 +215,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Solde prépayé" name="wallet">
+                        <page string="Solde" name="wallet">
                             <field name="wallet_movement_ids" readonly="1">
                                 <list>
                                     <field name="create_date" string="Date"/>
@@ -307,7 +307,7 @@
         <field name="name">babana.driver.wallet.topup.wizard.form</field>
         <field name="model">babana.driver.wallet.topup.wizard</field>
         <field name="arch" type="xml">
-            <form string="Recharger le solde prépayé">
+            <form string="Recharger le solde">
                 <group>
                     <field name="driver_id" readonly="1"/>
                     <field name="amount"/>

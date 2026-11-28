@@ -1052,6 +1052,37 @@ def make_referral_demo(drivers, zones_by_name):
     return new_invoice_ids
 
 
+def make_wallet_requests_demo(drivers):
+    """Demandes de solde (28 novembre) pour Emmanuel Ndoumbè : une recharge effectuée à l'agence
+    (reçu), un retrait refusé (motif), une recharge en attente. Peuple l'historique de l'écran
+    « Solde » de l'app Chauffeur et le menu « Demandes de solde » (une demande à valider). Rejouable
+    (marqueur) ; passe par les vraies méthodes, jamais par une écriture directe."""
+    Param = env["ir.config_parameter"].sudo()
+    marker = "babana.seed_wallet_requests"
+    if Param.get_param(marker):
+        return
+    driver = drivers[0]
+    Request = env["babana.driver.wallet.request"].sudo()
+
+    def pending(kind):
+        return Request.search_count([("driver_id", "=", driver.id), ("request_type", "=", kind), ("state", "=", "pending")])
+
+    # Chaque étape vérifie la place libre : une base de développement peut déjà avoir une demande
+    # en attente (une par type), sans que les autres étapes en pâtissent.
+    if not pending("withdrawal"):
+        Request._babana_request(driver, "withdrawal", 1000)._babana_reject(
+            "Le chauffeur ne s'est pas présenté à l'agence (démonstration)."
+        )
+    if not pending("topup"):
+        Request._babana_request(driver, "topup", 3000)._babana_complete("R-DEMO-0101")
+    if not pending("topup"):
+        Request._babana_request(driver, "topup", 5000)
+    Param.set_param(marker, "1")
+    info("demandes de solde de %s : %s" % (driver.display_name, ", ".join(
+        "%s %s" % (r.request_type, r.state) for r in Request.search([("driver_id", "=", driver.id)])
+    )))
+
+
 def main():
     info("== seed babana : début ==")
     ensure_currency()
@@ -1063,6 +1094,7 @@ def main():
     new_invoice_ids += make_ride_with_stops(client, drivers, zones_by_name)
     new_invoice_ids += make_direct_ride(drivers, zones_by_name)
     new_invoice_ids += make_referral_demo(drivers, zones_by_name)
+    make_wallet_requests_demo(drivers)
     make_priority_demo(client, drivers, zones_by_name)
 
     env["ir.config_parameter"].sudo().set_param(

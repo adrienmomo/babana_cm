@@ -26,12 +26,15 @@ MOVEMENT_TYPES = [
     # Parrainage (28 novembre) : crédit au parrain quand son filleul règle sa première course avec
     # un autre chauffeur (babana_referral.py). Une écriture de plus pour la même décision humaine.
     ("referral", "Prime de parrainage"),
+    # Retrait d'espèces à l'agence (28 novembre) : un débit, créé à la validation d'une demande du
+    # chauffeur (babana_driver_wallet_request.py), jamais saisi seul.
+    ("withdrawal", "Retrait"),
 ]
 
 
 class BabanaDriverWalletMovement(models.Model):
     _name = "babana.driver.wallet.movement"
-    _description = "Mouvement du solde prépayé du chauffeur"
+    _description = "Mouvement du solde du chauffeur"
     _order = "create_date desc, id desc"
 
     driver_id = fields.Many2one("babana.driver", required=True, index=True, ondelete="restrict", string="Chauffeur")
@@ -60,6 +63,8 @@ class BabanaDriverWalletMovement(models.Model):
                 raise ValidationError("Un ajustement dit pourquoi.")
             if record.movement_type == "referral" and (record.amount <= 0 or not record.ride_id):
                 raise ValidationError("Une prime de parrainage est un crédit, rattaché à la course qui l'a déclenchée.")
+            if record.movement_type == "withdrawal" and record.amount >= 0:
+                raise ValidationError("Un retrait est un débit.")
 
     @api.constrains("ride_id", "movement_type")
     def _check_one_commission_per_ride(self):
@@ -68,10 +73,10 @@ class BabanaDriverWalletMovement(models.Model):
                 raise ValidationError("Une course n'est commissionnée qu'une fois.")
 
     def write(self, vals):
-        raise UserError("Un mouvement du solde prépayé ne se modifie pas : corrigez par un ajustement.")
+        raise UserError("Un mouvement du solde ne se modifie pas : corrigez par un ajustement.")
 
     def unlink(self):
-        raise UserError("Un mouvement du solde prépayé ne se supprime pas : corrigez par un ajustement.")
+        raise UserError("Un mouvement du solde ne se supprime pas : corrigez par un ajustement.")
 
     @api.model
     def _commission_rate(self) -> float:
@@ -104,7 +109,7 @@ class BabanaDriverWalletTopupWizard(models.TransientModel):
     """Recharge en espèces à l'agence : le gestionnaire saisit le montant reçu et le numéro du reçu."""
 
     _name = "babana.driver.wallet.topup.wizard"
-    _description = "Recharge du solde prépayé"
+    _description = "Recharge du solde"
 
     driver_id = fields.Many2one("babana.driver", required=True)
     amount = fields.Integer(string="Montant reçu (FCFA)", required=True)

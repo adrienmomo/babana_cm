@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Demandes de recharge et de retrait du solde (28 novembre) : faites depuis l'app Chauffeur,
+     validées ici quand l'argent change de mains à l'agence (numéro du reçu), ou refusées avec un
+     motif. -->
+<odoo>
+    <record id="babana_driver_wallet_request_view_list" model="ir.ui.view">
+        <field name="name">babana.driver.wallet.request.list</field>
+        <field name="model">babana.driver.wallet.request</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state == 'rejected'" decoration-info="state == 'pending'">
+                <field name="create_date" string="Demandée le"/>
+                <field name="driver_id"/>
+                <field name="request_type"/>
+                <field name="amount" sum="Total"/>
+                <field name="state" widget="badge"
+                    decoration-info="state == 'pending'" decoration-success="state == 'done'" decoration-danger="state == 'rejected'"/>
+                <field name="reference" optional="show"/>
+                <field name="processed_at" optional="hide"/>
+                <field name="processed_by_id" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="babana_driver_wallet_request_view_form" model="ir.ui.view">
+        <field name="name">babana.driver.wallet.request.form</field>
+        <field name="model">babana.driver.wallet.request</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_open_process_wizard" type="object" string="Valider" class="oe_highlight"
+                        context="{'decision': 'complete'}" invisible="state != 'pending'"
+                        groups="babana.group_babana_manager"/>
+                    <button name="action_open_process_wizard" type="object" string="Refuser"
+                        context="{'decision': 'reject'}" invisible="state != 'pending'"
+                        groups="babana.group_babana_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="driver_id"/>
+                            <field name="request_type"/>
+                            <field name="amount"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="create_date" string="Demandée le"/>
+                        </group>
+                        <group>
+                            <field name="movement_id" invisible="not movement_id"/>
+                            <field name="reference" invisible="not movement_id"/>
+                            <field name="processed_at" invisible="state == 'pending'"/>
+                            <field name="processed_by_id" invisible="state == 'pending'"/>
+                            <field name="reject_reason" invisible="state != 'rejected'"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="babana_driver_wallet_request_view_search" model="ir.ui.view">
+        <field name="name">babana.driver.wallet.request.search</field>
+        <field name="model">babana.driver.wallet.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="driver_id"/>
+                <filter name="pending" string="En attente" domain="[('state', '=', 'pending')]"/>
+                <filter name="topup" string="Recharges" domain="[('request_type', '=', 'topup')]"/>
+                <filter name="withdrawal" string="Retraits" domain="[('request_type', '=', 'withdrawal')]"/>
+                <group>
+                    <filter name="group_by_state" string="État" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_driver" string="Chauffeur" context="{'group_by': 'driver_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="babana_driver_wallet_request_wizard_view_form" model="ir.ui.view">
+        <field name="name">babana.driver.wallet.request.wizard.form</field>
+        <field name="model">babana.driver.wallet.request.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="request_id"/>
+                    <field name="request_type"/>
+                    <field name="amount"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="decision" widget="radio"/>
+                    <field name="reference" placeholder="Numéro du reçu remis au chauffeur"
+                        invisible="decision != 'complete'" required="decision == 'complete'"/>
+                    <field name="reason" invisible="decision != 'reject'" required="decision == 'reject'"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirmer" class="btn-primary"/>
+                    <button string="Annuler" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="babana_driver_wallet_request_action" model="ir.actions.act_window">
+        <field name="name">Demandes de solde</field>
+        <field name="res_model">babana.driver.wallet.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="babana_driver_wallet_request_view_search"/>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune demande de recharge ou de retrait.</p>
+            <p>Les chauffeurs les envoient depuis l'écran Solde de leur application.</p>
+        </field>
+    </record>
+
+    <menuitem id="babana_menu_driver_wallet_request" name="Demandes de solde" parent="babana_menu_root"
+        action="babana_driver_wallet_request_action" sequence="16"/>
+</odoo>
