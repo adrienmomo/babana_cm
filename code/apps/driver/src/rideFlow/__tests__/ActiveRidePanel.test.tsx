@@ -151,7 +151,7 @@ function makeCallbacks() {
 }
 
 async function renderActiveRide(
-  initial: { position?: { latitude: number; longitude: number } | null; params?: typeof PARAMS } = {}
+  initial: { position?: { latitude: number; longitude: number } | null; params?: typeof PARAMS; onRecenter?: () => void } = {}
 ) {
   const callbacks = makeCallbacks();
   callbacks.onMapState.mockImplementation((state: RideMapState) => callbacks.mapStates.push(state));
@@ -161,6 +161,7 @@ async function renderActiveRide(
     onMapState: callbacks.onMapState,
     onSettle: callbacks.onSettle,
     onEnded: callbacks.onEnded,
+    onRecenter: initial.onRecenter,
   };
   const position = initial.position === undefined ? NEAR : initial.position;
   let root!: ReactTestRenderer;
@@ -318,10 +319,21 @@ describe('ActiveRidePanel (L6-13)', () => {
     expect(has(withoutNumber, 'call-client-button')).toBe(false);
   });
 
-  it('le bouton d’urgence est monté et rappelle le GPS à l’instant', async () => {
+  it('28 novembre : l’alerte Babana vit dans le centre de sécurité, et rappelle le GPS à l’instant', async () => {
     const { root } = await renderActiveRide();
+    expect(has(root, 'emergency-button')).toBe(false);
+    await press(root, 'security-button');
+    expect(has(root, 'security-call-police')).toBe(true);
+    expect(has(root, 'security-alert-babana')).toBe(true);
     await press(root, 'emergency-button');
     expect(mockGetPosition).toHaveBeenCalled();
+  });
+
+  it('28 novembre : « recentrer » au-dessus du bouton de sécurité, quand l’accueil le demande', async () => {
+    const onRecenter = jest.fn();
+    const { root } = await renderActiveRide({ onRecenter });
+    await press(root, 'map-recenter');
+    expect(onRecenter).toHaveBeenCalledTimes(1);
   });
 
   it('ride.started reçu du serveur bascule en trajet (démarrage déclenché ailleurs / reprise)', async () => {

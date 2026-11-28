@@ -60,6 +60,14 @@ export interface MapViewProps {
    * style sombre pour Google. Les repères gardent leurs couleurs. Défaut : `light`.
    */
   appearance?: MapAppearance;
+  /**
+   * Bouton « recentrer » (28 novembre) : chaque nouvelle valeur ramène la caméra sur `center`,
+   * même inchangé -- le doigt a pu en écarter la carte. Sans valeur, rien ne change.
+   *
+   * La carte ne tourne jamais (même demande) : le nord reste en haut, sur tous les fournisseurs,
+   * pour ne pas désorienter un chauffeur qui la regarde d'un coup d'œil.
+   */
+  recenterSignal?: number;
   style?: StyleProp<ViewStyle>;
 }
 

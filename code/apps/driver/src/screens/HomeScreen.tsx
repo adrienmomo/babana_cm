@@ -7,15 +7,17 @@ import { MapView, type LatLng, type MapMarker } from '@babana/maps';
 import type { ConnectionState } from '@babana/api-client';
 import type { realtime } from '@babana/contracts';
 import { AvailabilityToggle } from '../components/AvailabilityToggle';
+import { RECENTER_BUTTON_SIZE, RecenterButton } from '../components/RecenterButton';
+import { SECURITY_BUTTON_SIZE, SecurityCenter } from '../components/SecurityCenter';
 import { getCurrentPosition, locationTracker } from '../location';
 import { ARRIVAL_RADIUS_METERS, ROUTE_DEVIATION_METERS, ROUTE_REFRESH_MS, ROUTE_RETRY_COOLDOWN_MS } from '../../config';
 import { ProposalPanel } from '../rideFlow/ProposalPanel';
 import { ActiveRidePanel, type ActiveRideResume, type RideFlowSettings, type RideMapState } from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
 import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
-import { fetchCashSummary, fetchWallet } from '../api/cash';
-import { apiClient, authClient } from '../auth';
+import { fetchActivity, fetchCashSummary } from '../api/cash';
 import { formatMoney } from '../format';
+import { apiClient, authClient } from '../auth';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import { isProposalHandled, markProposalHandled } from '../proposalDedup';
 import { consumePendingProposalNavigation } from '../push/handlers';
@@ -51,11 +53,17 @@ type Flow =
 
 const IDLE: Flow = { kind: 'idle' };
 
+/** « 0 commande », « 1 commande », « 12 commandes » (28 novembre) -- singulier jusqu'à 1. */
+export function ridesLabel(count: number): string {
+  return `${count} ${count <= 1 ? 'commande' : 'commandes'}`;
+}
+
 // Course directe : un pilote sur sa moto (dessin fourni par le maître d'ouvrage, 28 novembre),
 // détouré en masque et teinté en vert par le thème, sur fond blanc. Assez grand pour un pouce
 // ganté, sans masquer la carte.
 const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
 const DIRECT_RIDE_BUTTON_SIZE = 56;
+const MAP_CONTROLS_GAP = 12;
 
 /** La course que `session.synced` demande de rouvrir, ou `null`. L'attente « Sur place » est
  * mesurée entre deux heures du serveur, puis reportée sur l'horloge de ce téléphone -- même règle
@@ -130,12 +138,14 @@ export function HomeScreen({ navigation, route }: Props) {
   const flowRef = useRef<Flow>(IDLE);
   // Ce que le panneau de course demande à la carte de dessiner (étape + itinéraire).
   const [rideMap, setRideMap] = useState<RideMapState | null>(null);
-  // « Encaissé aujourd'hui » : le chiffre d'Odoo (`collectedToday`), jamais recalculé ici
-  // (invariant 3) -- `null` tant qu'il n'est pas connu, affiché « — » plutôt qu'un zéro inventé.
+  // 28 novembre : « N commandes » du jour remplace l'encaissé -- le compte d'Odoo (dernière barre
+  // de `GET /drivers/me/activity`, la journée en cours), jamais recompté ici (invariant 3). `null`
+  // tant qu'il n'est pas connu, affiché « — » plutôt qu'un zéro inventé.
+  const [ridesToday, setRidesToday] = useState<number | null>(null);
+  // Dessous, en gras : l'encaissé du jour, le chiffre d'Odoo (`collectedToday`), jamais recalculé.
   const [collectedToday, setCollectedToday] = useState<number | null>(null);
-  // 15 novembre : le solde prépayé, même discipline -- le chiffre d'Odoo, jamais recalculé ici (la
-  // commission d'une course est débitée côté serveur, à la fin de la course).
-  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  // Bouton « recentrer » : chaque appui ramène la carte sur le chauffeur (`recenterSignal`).
+  const [recenterSignal, setRecenterSignal] = useState(0);
   // 19 novembre : la priorité du chauffeur, telle que le serveur l'envoie (`GET /me`), relue avec
   // la recette -- une course terminée ou une proposition expirée la fait bouger.
   const [priority, setPriority] = useState(() => user?.driverPriority);
@@ -261,13 +271,14 @@ export function HomeScreen({ navigation, route }: Props) {
         (cash) => {
           if (!cancelled) setCollectedToday(cash.collectedToday);
         },
-        () => undefined // hors connexion : on garde le dernier chiffre connu
-      );
-      fetchWallet().then(
-        (wallet) => {
-          if (!cancelled) setWalletBalance(wallet.balance);
-        },
         () => undefined
+      );
+      fetchActivity().then(
+        (activity) => {
+          const today = activity.day[activity.day.length - 1];
+          if (!cancelled && today) setRidesToday(today.rides);
+        },
+        () => undefined // hors connexion : on garde le dernier chiffre connu
       );
       authClient.refreshUser(apiClient).then(
         (state) => {
@@ -325,6 +336,8 @@ export function HomeScreen({ navigation, route }: Props) {
     [navigation]
   );
   const handleMapState = useCallback((state: RideMapState) => setRideMap(state), []);
+  const handleRecenter = useCallback(() => setRecenterSignal((n) => n + 1), []);
+  const getSecurityPosition = useCallback(() => getCurrentPosition(), []);
 
   function goToRemittance() {
     navigation.navigate('Remittance');
@@ -356,6 +369,7 @@ export function HomeScreen({ navigation, route }: Props) {
         center={center}
         frameRoute={false}
         markers={markers}
+        recenterSignal={recenterSignal}
         route={ride && rideMap?.route ? rideMap.route : undefined}
         style={styles.map}
       />
@@ -391,6 +405,12 @@ export function HomeScreen({ navigation, route }: Props) {
             {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
                 l'application. Bouton rond flottant sur la carte, en bas à gauche, ancré au-dessus
                 du panneau -- il suit sa hauteur, quelle qu'elle soit. */}
+            {/* Sécurité (28 novembre), en bas à droite, et « recentrer » juste au-dessus -- même
+                ancrage que la course directe, en face. */}
+            <View style={styles.rightFloat} testID="home-map-controls">
+              <RecenterButton onPress={handleRecenter} />
+              <SecurityCenter rideId={null} getPosition={getSecurityPosition} />
+            </View>
             <Pressable
               testID="home-direct-ride"
               accessibilityRole="button"
@@ -428,17 +448,14 @@ export function HomeScreen({ navigation, route }: Props) {
               >
                 <View testID="home-today-total" style={styles.todayTotal}>
                   <View style={styles.tileLine}>
-                    <Text style={styles.todayLabel}>Encaissé aujourd’hui</Text>
+                    <Text style={styles.todayLabel} testID="home-today-rides">
+                      {ridesToday === null ? '—' : ridesLabel(ridesToday)}
+                    </Text>
                     <Text style={styles.chevron}>›</Text>
                   </View>
                   <Text style={styles.todayAmount} testID="home-today-amount">
                     {collectedToday === null ? '—' : formatMoney(collectedToday)}
                   </Text>
-                  {walletBalance !== null ? (
-                    <Text style={[styles.walletLabel, walletBalance <= 0 ? styles.walletEmpty : null]} testID="home-wallet-balance">
-                      {`Solde prépayé : ${formatMoney(walletBalance)}`}
-                    </Text>
-                  ) : null}
                 </View>
               </Pressable>
             </View>
@@ -467,6 +484,7 @@ export function HomeScreen({ navigation, route }: Props) {
           onMapState={handleMapState}
           onSettle={handleSettle}
           onEnded={handleRideEnded}
+          onRecenter={handleRecenter}
         />
       ) : null}
     </View>
@@ -558,14 +576,13 @@ const useStyles = makeStyles((c) => ({
     color: c.muted,
     fontSize: 13,
   },
-  walletLabel: {
-    color: c.muted,
-    fontSize: 13,
-    marginTop: 2,
-  },
-  walletEmpty: {
-    color: c.dangerText,
-    fontWeight: '600',
+  rightFloat: {
+    position: 'absolute',
+    right: 16,
+    // Même ancrage que la course directe : 16 dp au-dessus du bord du panneau.
+    top: -(RECENTER_BUTTON_SIZE + MAP_CONTROLS_GAP + SECURITY_BUTTON_SIZE + 16),
+    gap: MAP_CONTROLS_GAP,
+    alignItems: 'center',
   },
   directRide: {
     position: 'absolute',

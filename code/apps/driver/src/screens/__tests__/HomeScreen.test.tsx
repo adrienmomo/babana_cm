@@ -69,13 +69,26 @@ jest.mock('../../proposalAlert', () => ({
   dismissProposalAlert: jest.fn(),
 }));
 
-// « Encaissé aujourd'hui » du panneau du bas : lu sur GET /drivers/me/cash (`api/cash.ts`).
+// « N Commandes » du panneau du bas (28 novembre) : la journée en cours de GET /drivers/me/activity.
+const mockFetchActivity = jest.fn();
+// Dessous, en gras : l'encaissé du jour (GET /drivers/me/cash).
 const mockFetchCashSummary = jest.fn();
-const mockFetchWallet = jest.fn().mockRejectedValue(new Error('hors connexion'));
 jest.mock('../../api/cash', () => ({
+  fetchActivity: (...args: unknown[]) => mockFetchActivity(...args),
   fetchCashSummary: (...args: unknown[]) => mockFetchCashSummary(...args),
-  fetchWallet: (...args: unknown[]) => mockFetchWallet(...args),
 }));
+
+/** Réponse d'activité dont la dernière barre (aujourd'hui) compte `rides` courses. */
+function activityWith(rides: number) {
+  return {
+    day: [
+      { start: '2026-11-27', rides: 9, collected: 10800 },
+      { start: '2026-11-28', rides, collected: rides * 1200 },
+    ],
+    week: [],
+    month: [],
+  };
+}
 
 const mockReplaceWithSettlement = jest.fn();
 jest.mock('../../navigation/transitions', () => ({
@@ -182,6 +195,8 @@ function emitProposal(rideId = 'r1') {
 beforeEach(() => {
   jest.clearAllMocks();
   mockGetCurrentPosition.mockResolvedValue(null);
+  mockFetchActivity.mockReset();
+  mockFetchActivity.mockResolvedValue(activityWith(0));
   mockFetchCashSummary.mockReset();
   mockFetchCashSummary.mockResolvedValue({ collectedToday: 0 });
   mockRefreshUser.mockReset();
@@ -612,47 +627,86 @@ describe('HomeScreen (L6-11)', () => {
     expect(host(root, 'home-priority-value')[0]!.findAllByType(Text).map((node) => node.props.children)).toEqual(['—']);
   });
 
-  it("affiche la recette encaissée aujourd'hui telle qu'Odoo l'a calculée (GET /drivers/me/cash)", async () => {
-    mockFetchCashSummary.mockResolvedValue({ collectedToday: 8400 });
-    const { root } = await renderHome();
-    expect(mockFetchCashSummary).toHaveBeenCalled();
-    const amount = host(root, 'home-today-amount')[0]!;
-    expect(amount.props.children).toBe(formatMoney(8400));
-    expect(texts(root)).toContain('Encaissé aujourd’hui');
-  });
-
-  it("sans réponse du serveur, l'encaissé du jour reste un tiret -- jamais un zéro inventé", async () => {
-    mockFetchCashSummary.mockRejectedValue(new Error('fetch failed'));
-    const { root } = await renderHome();
-    expect(host(root, 'home-today-amount')[0]!.props.children).toBe('—');
-  });
-
-  it('15 novembre : le solde prépayé tel qu’Odoo le tient, en rouge quand il est épuisé', async () => {
-    mockFetchCashSummary.mockResolvedValue({ collectedToday: 0 });
-    mockFetchWallet.mockResolvedValueOnce({ balance: 4930 });
-    const { root } = await renderHome();
-    expect(host(root, 'home-wallet-balance')[0]!.props.children).toBe(`Solde prépayé : ${formatMoney(4930)}`);
-
-    mockFetchWallet.mockResolvedValueOnce({ balance: -20 });
-    const { root: emptyRoot } = await renderHome();
-    const empty = host(emptyRoot, 'home-wallet-balance')[0]!;
-    expect(empty.props.children).toBe(`Solde prépayé : ${formatMoney(-20)}`);
-  });
-
-  it('sans réponse du serveur, aucun solde inventé', async () => {
-    mockFetchWallet.mockRejectedValueOnce(new Error('fetch failed'));
-    const { root } = await renderHome();
-    expect(host(root, 'home-wallet-balance')).toHaveLength(0);
-  });
-
-  it("l'encaissé du jour est relu au retour sur l'accueil (après un règlement, une remise)", async () => {
-    mockFetchCashSummary.mockResolvedValueOnce({ collectedToday: 8400 }).mockResolvedValueOnce({ collectedToday: 9900 });
-    const { root, navigation } = await renderHome();
-    const focus = navigation.addListener.mock.calls.find(([event]) => event === 'focus')?.[1] as () => void;
-    await act(async () => {
-      focus();
+  describe('28 novembre : le nombre de commandes du jour remplace l’encaissé', () => {
+    it("« N commande » tel qu'Odoo l'a compté, puis l'encaissé du jour en gras dessous, sans « Aujourd'hui »", async () => {
+      mockFetchActivity.mockResolvedValue(activityWith(0));
+      mockFetchCashSummary.mockResolvedValue({ collectedToday: 800 });
+      const { root } = await renderHome();
+      expect(host(root, 'home-today-rides')[0]!.props.children).toBe('0 commande');
+      const amount = host(root, 'home-today-amount')[0]!;
+      expect(amount.props.children).toBe(formatMoney(800));
+      expect(StyleSheet.flatten(amount.props.style).fontWeight).toBe('700');
+      expect(texts(root)).not.toContain('Encaissé');
+      expect(texts(root)).not.toContain('Aujourd’hui');
     });
-    expect(host(root, 'home-today-amount')[0]!.props.children).toBe(formatMoney(9900));
+
+    it('singulier jusqu’à 1, pluriel au-delà', async () => {
+      mockFetchActivity.mockResolvedValue(activityWith(1));
+      const { root } = await renderHome();
+      expect(host(root, 'home-today-rides')[0]!.props.children).toBe('1 commande');
+      mockFetchActivity.mockResolvedValue(activityWith(5));
+      const { root: other } = await renderHome();
+      expect(host(other, 'home-today-rides')[0]!.props.children).toBe('5 commandes');
+    });
+
+    it('sans réponse du serveur, des tirets -- jamais un zéro inventé', async () => {
+      mockFetchActivity.mockRejectedValue(new Error('fetch failed'));
+      mockFetchCashSummary.mockRejectedValue(new Error('fetch failed'));
+      const { root } = await renderHome();
+      expect(host(root, 'home-today-rides')[0]!.props.children).toBe('—');
+      expect(host(root, 'home-today-amount')[0]!.props.children).toBe('—');
+    });
+
+    it('relu au retour sur l’accueil (après un règlement)', async () => {
+      mockFetchActivity.mockResolvedValueOnce(activityWith(3)).mockResolvedValueOnce(activityWith(4));
+      const { root, navigation } = await renderHome();
+      const focus = navigation.addListener.mock.calls.find(([event]) => event === 'focus')?.[1] as () => void;
+      await act(async () => {
+        focus();
+      });
+      expect(host(root, 'home-today-rides')[0]!.props.children).toBe('4 commandes');
+    });
+
+    it('le solde n’est plus affiché sur la tuile, et jamais « prépayé »', async () => {
+      const { root } = await renderHome();
+      expect(texts(root)).not.toMatch(/prépay/i);
+    });
+  });
+
+  describe('28 novembre : carte fixe, recentrage et centre de sécurité', () => {
+    it('« recentrer » envoie un nouveau signal à la carte à chaque appui', async () => {
+      const { root } = await renderHome();
+      const map = () => root.root.findByProps({ testID: 'mock-map-view' });
+      const before = root.root.findAll((node) => node.props.recenterSignal !== undefined)[0]!.props.recenterSignal as number;
+      await act(async () => {
+        root.root.findByProps({ testID: 'map-recenter' }).props.onPress();
+      });
+      const after = root.root.findAll((node) => node.props.recenterSignal !== undefined)[0]!.props.recenterSignal as number;
+      expect(after).toBe(before + 1);
+      expect(map()).toBeTruthy();
+    });
+
+    it('« recentrer » est au-dessus du bouton de sécurité, en bas à droite', async () => {
+      const { root } = await renderHome();
+      const controls = host(root, 'home-map-controls')[0]!;
+      const order = controls
+        .findAll((node) => typeof node.type === 'string' && typeof node.props.testID === 'string')
+        .map((node) => node.props.testID as string);
+      expect(order.indexOf('map-recenter')).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf('security-button')).toBeGreaterThan(order.indexOf('map-recenter'));
+      const style = StyleSheet.flatten(controls.props.style);
+      expect(style.right).toBe(16);
+      expect(style.top).toBe(-(48 + 12 + 52 + 16));
+    });
+
+    it('au repos, le centre de sécurité propose la police mais pas l’alerte Babana (aucune course)', async () => {
+      const { root } = await renderHome();
+      await act(async () => {
+        root.root.findByProps({ testID: 'security-button' }).props.onPress();
+      });
+      expect(shown(root, 'security-call-police')).toBe(true);
+      expect(shown(root, 'security-alert-babana')).toBe(false);
+    });
   });
 
   describe('carte et boutons flottants', () => {

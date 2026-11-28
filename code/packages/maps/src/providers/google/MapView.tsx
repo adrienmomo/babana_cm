@@ -104,11 +104,12 @@ function BabanaMarker({ marker, rotation }: { marker: MapMarker; rotation: numbe
   );
 }
 
-export function GoogleMapView({ center, markers = [], route, onRegionChange, frameRoute = true, appearance = 'light', style }: MapViewProps) {
+export function GoogleMapView({ center, markers = [], route, onRegionChange, frameRoute = true, appearance = 'light', recenterSignal, style }: MapViewProps) {
   const mapRef = useRef<RNMapView | null>(null);
   const lastCenter = useRef<LatLng>(center);
   const lastCenterAt = useRef<number | null>(null);
   const routeKey = useRef<string | null>(null);
+  const lastRecenterSignal = useRef(recenterSignal);
   const headingFor = useRef(createHeadingTracker()).current;
 
   // Cadrer un itinéraire quand il change -- puis suivre le centre. Même règle que Leaflet : dans
@@ -128,11 +129,13 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
     const glideMs = changed ? glideDurationMs(lastCenter.current, center, lastCenterAt.current, nowMs) : 0;
     lastCenter.current = center;
     if (changed) lastCenterAt.current = nowMs;
-    if (changed && !framed) {
+    const recenter = recenterSignal !== lastRecenterSignal.current;
+    lastRecenterSignal.current = recenterSignal;
+    if ((changed || recenter) && !framed) {
       // Le centre seul : le zoom reste celui que le chauffeur ou le cadrage a choisi.
       mapRef.current?.animateCamera({ center }, { duration: glideMs > 0 ? glideMs : CAMERA_DURATION_MS });
     }
-  }, [center, route, frameRoute]);
+  }, [center, route, frameRoute, recenterSignal]);
 
   return (
     <RNMapView
@@ -141,6 +144,7 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
       style={style ?? styles.fill}
       customMapStyle={appearance === 'light' ? undefined : GOOGLE_DARK_STYLE}
       userInterfaceStyle={appearance === 'light' ? 'light' : 'dark'}
+      rotateEnabled={false}
       initialRegion={{
         latitude: center.latitude,
         longitude: center.longitude,

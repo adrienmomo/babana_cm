@@ -104,6 +104,22 @@ describe('la carte suit le centre', () => {
   });
 });
 
+describe('carte du chauffeur (28 novembre)', () => {
+  test('la carte ne tourne jamais : le nord reste en haut', async () => {
+    const { renderer } = await render({ center: DOUALA });
+    expect(renderer.root.findByType(RNMapView).props.rotateEnabled).toBe(false);
+  });
+
+  test('un nouveau signal de recentrage ramène la caméra sur le centre, même inchangé', async () => {
+    const { rerender } = await render({ center: DOUALA, recenterSignal: 0 });
+    await rerender({ center: DOUALA, recenterSignal: 0 });
+    expect(__camera.animateCamera).not.toHaveBeenCalled();
+    await rerender({ center: DOUALA, recenterSignal: 1 });
+    expect(__camera.animateCamera).toHaveBeenCalledTimes(1);
+    expect(__camera.animateCamera.mock.calls[0][0]).toEqual({ center: DOUALA });
+  });
+});
+
 describe('itinéraire', () => {
   const route = {
     points: [

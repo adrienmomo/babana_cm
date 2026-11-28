@@ -38,6 +38,8 @@ export interface LeafletState {
   /** `false` : ne jamais cadrer le tracé (`MapViewProps.frameRoute`). */
   frameRoute?: boolean;
   appearance?: MapAppearance;
+  /** `MapViewProps.recenterSignal` : une nouvelle valeur recentre, même centre inchangé. */
+  recenterSignal?: number;
 }
 
 /** JSON sûr à l'intérieur d'une balise <script> et d'une chaîne injectée. */
@@ -198,6 +200,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
   };
   var routeKey = null;
   var lastCenter = initial.center;
+  var lastRecenterSignal = initial.recenterSignal;
   var update = function (state) {
     document.documentElement.className = 'appearance-' + (state.appearance || 'light');
     layer.clearLayers();
@@ -275,7 +278,11 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
     var changed = Math.abs(lastCenter.latitude - state.center.latitude) > ${RECENTER_EPSILON} ||
       Math.abs(lastCenter.longitude - state.center.longitude) > ${RECENTER_EPSILON};
     lastCenter = state.center;
-    if (changed && !framed) {
+    var recenter = state.recenterSignal !== lastRecenterSignal;
+    lastRecenterSignal = state.recenterSignal;
+    if (recenter && !framed) {
+      map.setView([state.center.latitude, state.center.longitude], map.getZoom());
+    } else if (changed && !framed) {
       // La carte qui suit une moto glisse avec elle, au même rythme : la moto reste au centre au
       // lieu de partir du bord à chaque position.
       if (glideMs > 0) {

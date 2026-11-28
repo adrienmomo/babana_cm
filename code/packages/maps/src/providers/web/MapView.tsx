@@ -17,7 +17,7 @@ import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
  */
 const DEFAULT_ZOOM = 16;
 
-export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', style }: MapViewProps) {
+export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', recenterSignal, style }: MapViewProps) {
   // `View` (react-native-web) transmet son ref au noeud DOM sous-jacent au moment du montage
   // réel dans un navigateur -- ce que les types de `react-native` (natif) ne modélisent pas
   // (aucun paquet `react-native-web` en dépendance de type ici) : `any` assumé, jamais un import
@@ -73,6 +73,17 @@ export function WebMapView({ center, markers = [], route, onRegionChange, appear
     // La position initiale est capturée une seule fois (initialCenterRef) -- volontairement hors
     // des dépendances, même règle que ci-dessus.
   }, []);
+
+  // Bouton « recentrer » (28 novembre) : seule exception à la lecture unique de `center` -- un
+  // geste explicite, jamais une position qui arrive. Les cartes raster de Google ne tournent pas.
+  const centerRef = useRef(center);
+  centerRef.current = center;
+  const lastRecenterSignal = useRef(recenterSignal);
+  useEffect(() => {
+    if (!ready || recenterSignal === lastRecenterSignal.current) return;
+    lastRecenterSignal.current = recenterSignal;
+    mapRef.current?.setCenter({ lat: centerRef.current.latitude, lng: centerRef.current.longitude });
+  }, [ready, recenterSignal]);
 
   // Thème de l'app (15 novembre) : style sombre de Google, ou le style par défaut.
   useEffect(() => {

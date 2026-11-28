@@ -14,7 +14,8 @@ import { offlineRunner } from '../offline';
 import { getCurrentPosition } from '../location';
 import { rideTrace } from '../location/rideTraceSetup';
 import { CallButton } from '../components/CallButton';
-import { EmergencyButton } from '../components/EmergencyButton';
+import { RecenterButton } from '../components/RecenterButton';
+import { SecurityCenter } from '../components/SecurityCenter';
 import { SwipeButton } from '../components/SwipeButton';
 import { onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import { formatDistance } from '../format';
@@ -102,6 +103,8 @@ export interface ActiveRidePanelProps {
   onSettle: (params: DriverParamList['Settlement']) => void;
   /** La course s'est terminée autrement que par « Terminer » (annulée) : retour à l'accueil. */
   onEnded: () => void;
+  /** Bouton « recentrer » (28 novembre) : la carte appartient à l'accueil, qui recentre. */
+  onRecenter?: () => void;
 }
 
 interface SharedRoute {
@@ -152,7 +155,7 @@ function formatTripSummary(route: SharedRoute | null, position: LatLng | null): 
   return minutes === null ? formatDistance(distance) : `${formatDistance(distance)} · ≈ ${minutes} min`;
 }
 
-export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle, onEnded, resume }: ActiveRidePanelProps) {
+export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle, onEnded, onRecenter, resume }: ActiveRidePanelProps) {
   const buttonLabels = useButtonLabels();
   const buttons = useButtons();
   const styles = useStyles();
@@ -697,13 +700,12 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       ) : null}
       </View>
 
-      {/* Le bouton d'urgence reste toujours atteignable, loin du bouton principal, jamais confondu
-          avec lui (spécification L6-13). `getPosition` rappelle le GPS à l'instant. */}
-      <View style={styles.emergencyCorner}>
-        <EmergencyButton rideId={rideId} getPosition={getEmergencyPosition} />
-      </View>
-
       <View style={styles.sideActions}>
+        {/* Centre de sécurité (28 novembre), en haut de la colonne de droite, « recentrer » juste
+            au-dessus : l'alerte Babana (L8-04) y vit désormais, toujours atteignable, loin du bouton
+            principal, jamais confondue avec lui (L6-13). `getPosition` rappelle le GPS à l'instant. */}
+        {onRecenter ? <RecenterButton onPress={onRecenter} /> : null}
+        <SecurityCenter rideId={rideId} getPosition={getEmergencyPosition} />
         {stage !== 'transit' && !directClientName ? (
           <Pressable
             testID="active-ride-messages-toggle"
@@ -872,11 +874,6 @@ const useStyles = makeStyles((c) => ({
   },
   error: {
     color: c.dangerText,
-  },
-  emergencyCorner: {
-    position: 'absolute',
-    left: 16,
-    bottom: 104,
   },
   sideActions: {
     position: 'absolute',

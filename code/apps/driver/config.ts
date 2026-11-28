@@ -176,3 +176,10 @@ export const RIDE_TRACE_MAX_POINTS = Number(process.env.BABANA_RIDE_TRACE_MAX_PO
 /** Écrire la copie locale sur le stockage tous les N points, plutôt qu'à chaque relevé (batterie,
  * L6-17) -- une app tuée perd au plus ces derniers points, que le service temps réel a reçus. */
 export const RIDE_TRACE_PERSIST_EVERY = Number(process.env.BABANA_RIDE_TRACE_PERSIST_EVERY) || 6;
+
+/**
+ * Numéro appelé par « Appeler le 117 » du centre de sécurité (28 novembre) : la police au
+ * Cameroun. Un réglage plutôt qu'une constante d'écran (invariant 5), pour un autre pays ou une
+ * ligne d'urgence propre à l'exploitant.
+ */
+export const POLICE_PHONE_NUMBER = process.env.BABANA_POLICE_PHONE_NUMBER || '117';

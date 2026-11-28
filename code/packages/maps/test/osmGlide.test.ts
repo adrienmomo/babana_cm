@@ -172,3 +172,15 @@ test('la feuille de style de la page porte les filtres sombre et noir', () => {
   expect(html).toContain('html.appearance-dark .leaflet-tile-pane{filter:invert(1)');
   expect(html).toContain('html.appearance-black .leaflet-tile-pane{filter:invert(1)');
 });
+
+test('28 novembre : un nouveau signal de recentrage ramène la carte sur le centre, même inchangé', () => {
+  const page = runPage();
+  const at = { latitude: 4.05, longitude: 9.7 };
+  page.updateState({ center: at, markers: [], colors: {}, recenterSignal: 0 });
+  const before = page.setViews.length;
+  page.updateState({ center: at, markers: [], colors: {}, recenterSignal: 0 });
+  expect(page.setViews).toHaveLength(before);
+  page.updateState({ center: at, markers: [], colors: {}, recenterSignal: 1 });
+  expect(page.setViews).toHaveLength(before + 1);
+  expect(page.setViews[page.setViews.length - 1]).toEqual([4.05, 9.7]);
+});
