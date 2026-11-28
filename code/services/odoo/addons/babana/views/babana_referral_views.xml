@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parrainage des clients par les chauffeurs (28 novembre, amoa/questions/PARRAINAGE-2026-11-28.md) :
+     qui a parrainé qui, où en est chaque parrainage, et ce que chaque chauffeur a rapporté. -->
+<odoo>
+    <record id="babana_referral_view_list" model="ir.ui.view">
+        <field name="name">babana.referral.list</field>
+        <field name="model">babana.referral</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'rewarded'" decoration-muted="state == 'cancelled'" create="0" delete="0">
+                <field name="linked_at"/>
+                <field name="driver_id"/>
+                <field name="client_partner_id"/>
+                <field name="client_phone" optional="show"/>
+                <field name="code" optional="hide"/>
+                <field name="state" widget="badge"
+                    decoration-info="state == 'pending'" decoration-success="state == 'rewarded'"/>
+                <field name="reward_ride_id" optional="show"/>
+                <field name="rewarded_at" optional="show"/>
+                <field name="reward_amount" sum="Total des primes"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="babana_referral_view_form" model="ir.ui.view">
+        <field name="name">babana.referral.form</field>
+        <field name="model">babana.referral</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_cancel" type="object" string="Annuler le parrainage"
+                        invisible="state != 'pending'" groups="babana.group_babana_manager"
+                        confirm="Ce parrainage ne rapportera aucune prime. Continuer ?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,rewarded"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Parrainage">
+                            <field name="driver_id"/>
+                            <field name="client_partner_id"/>
+                            <field name="client_phone"/>
+                            <field name="code"/>
+                            <field name="linked_at"/>
+                        </group>
+                        <group string="Prime" invisible="state != 'rewarded'">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="reward_amount"/>
+                            <field name="rewarded_at"/>
+                            <field name="reward_ride_id"/>
+                            <field name="reward_movement_id"/>
+                        </group>
+                    </group>
+                    <group string="Annulation" invisible="state == 'rewarded'">
+                        <field name="cancel_reason" readonly="state != 'pending'"
+                            placeholder="Pourquoi ce parrainage ne doit rien rapporter (obligatoire pour annuler)"/>
+                        <field name="cancelled_by_id" invisible="state != 'cancelled'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="babana_referral_view_search" model="ir.ui.view">
+        <field name="name">babana.referral.search</field>
+        <field name="model">babana.referral</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="driver_id"/>
+                <field name="client_partner_id"/>
+                <field name="client_phone"/>
+                <field name="code"/>
+                <filter name="filter_pending" string="En attente" domain="[('state', '=', 'pending')]"/>
+                <filter name="filter_rewarded" string="Récompensés" domain="[('state', '=', 'rewarded')]"/>
+                <filter name="filter_cancelled" string="Annulés" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter name="filter_linked_at" string="Date de rattachement" date="linked_at"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_by_driver" string="Chauffeur" context="{'group_by': 'driver_id'}"/>
+                    <filter name="group_by_state" string="État" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_month" string="Mois" context="{'group_by': 'linked_at:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Performances des chauffeurs (tâche 134) : clients parrainés et primes, par chauffeur. -->
+    <record id="babana_referral_view_pivot" model="ir.ui.view">
+        <field name="name">babana.referral.pivot</field>
+        <field name="model">babana.referral</field>
+        <field name="arch" type="xml">
+            <pivot string="Parrainages par chauffeur" sample="1">
+                <field name="driver_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="reward_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="babana_referral_view_graph" model="ir.ui.view">
+        <field name="name">babana.referral.graph</field>
+        <field name="model">babana.referral</field>
+        <field name="arch" type="xml">
+            <graph string="Parrainages par chauffeur" type="bar" stacked="1" sample="1">
+                <field name="driver_id"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="babana_referral_action" model="ir.actions.act_window">
+        <field name="name">Parrainages</field>
+        <field name="res_model">babana.referral</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="search_view_id" ref="babana_referral_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucun parrainage pour le moment</p>
+            <p>Un client saisit le code de son chauffeur dans l'application, ou scanne son QR code.
+                Le chauffeur reçoit sa prime quand ce client règle sa première course avec un autre chauffeur.</p>
+        </field>
+    </record>
+
+    <record id="babana_referral_performance_action" model="ir.actions.act_window">
+        <field name="name">Performances de parrainage</field>
+        <field name="res_model">babana.referral</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="search_view_id" ref="babana_referral_view_search"/>
+    </record>
+
+    <menuitem id="babana_menu_referral_root" name="Parrainage" parent="babana_menu_root" sequence="18"/>
+    <menuitem id="babana_menu_referral" name="Parrainages" parent="babana_menu_referral_root"
+        action="babana_referral_action" sequence="10"/>
+    <menuitem id="babana_menu_referral_performance" name="Performances des chauffeurs" parent="babana_menu_referral_root"
+        action="babana_referral_performance_action" sequence="20"/>
+</odoo>

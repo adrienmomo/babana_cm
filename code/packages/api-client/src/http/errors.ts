@@ -81,6 +81,11 @@ export const USER_MESSAGES = {
   DOCUMENT_NOT_FOUND: "Ce document n'existe pas.",
   DOCUMENT_NOT_OWNED: "Ce document ne vous appartient pas.",
   DOCUMENT_TYPE_MISMATCH: "Le fichier envoyé ne correspond pas au type attendu.",
+
+  REFERRAL_CODE_UNKNOWN: "Ce code de parrainage n'existe pas. Vérifiez-le auprès de votre chauffeur.",
+  REFERRAL_ALREADY_LINKED: 'Votre compte a déjà un parrain.',
+  REFERRAL_WINDOW_CLOSED: 'Le code de parrainage ne peut plus être ajouté à votre compte.',
+  REFERRAL_NOT_ALLOWED: "Le parrainage est réservé aux comptes clients.",
 } satisfies Record<http.ErrorCode, string>;
 
 const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

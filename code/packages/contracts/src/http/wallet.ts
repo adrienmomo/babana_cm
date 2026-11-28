@@ -7,11 +7,12 @@ import { IsoDateTimeSchema, RideIdSchema } from './common';
  * `minimumBalance` inclus, le passage en ligne est refusé (`INSUFFICIENT_BALANCE`). L'app affiche,
  * elle ne calcule rien (invariant 3).
  */
-export const WalletMovementTypeSchema = z.enum(['topup', 'commission', 'adjustment']);
+/** `referral` : prime de parrainage (28 novembre), un crédit. */
+export const WalletMovementTypeSchema = z.enum(['topup', 'commission', 'adjustment', 'referral']);
 
 export const WalletMovementSchema = z.object({
   type: WalletMovementTypeSchema,
-  /** Positif : recharge ; négatif : commission. En FCFA. */
+  /** Positif : recharge ou prime ; négatif : commission. En FCFA. */
   amount: z.number().int(),
   at: IsoDateTimeSchema,
   rideId: RideIdSchema.nullable(),

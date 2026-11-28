@@ -11,7 +11,7 @@ from ..services.approach import (
     DEFAULT_APPROACH_DISTANCE_DEFAULT,
     DEFAULT_APPROACH_DISTANCE_PARAM,
 )
-from ..services import priority, stops
+from ..services import priority, referral, stops
 from ..services.dispatch import (
     PROPOSAL_WINDOW_DEFAULT,
     PROPOSAL_WINDOW_PARAM,
@@ -154,6 +154,21 @@ class ResConfigSettings(models.TransientModel):
         "rapporter au plus par jour. Au-delà, une course directe terminée ne rapporte plus rien "
         "jusqu'au lendemain.",
     )
+    # Parrainage (28 novembre, amoa/questions/PARRAINAGE-2026-11-28.md).
+    babana_referral_reward_amount = fields.Integer(
+        string="Prime de parrainage (FCFA)",
+        config_parameter=referral.REWARD_AMOUNT_PARAM,
+        default=referral.REWARD_AMOUNT_DEFAULT,
+        help="Créditée sur le solde prépayé du chauffeur parrain quand son client règle sa première "
+        "course avec un autre chauffeur. 0 met le programme en pause : les parrainages restent en attente.",
+    )
+    babana_referral_link_window_days = fields.Integer(
+        string="Délai pour saisir un code (jours)",
+        config_parameter=referral.LINK_WINDOW_DAYS_PARAM,
+        default=referral.LINK_WINDOW_DAYS_DEFAULT,
+        help="Comptés depuis l'inscription du client. Passé ce délai, ou après sa première course "
+        "réglée, il ne peut plus ajouter de code.",
+    )
     babana_priority_new_driver_points = fields.Integer(
         string="Bonus « nouveau chauffeur » (points)",
         config_parameter=priority.NEW_DRIVER_POINTS_PARAM,
@@ -267,6 +282,8 @@ class ResConfigSettings(models.TransientModel):
         "babana_priority_candidate_limit",
     )
     _BABANA_NON_NEGATIVE_FIELDS = (
+        "babana_referral_reward_amount",
+        "babana_referral_link_window_days",
         "babana_priority_miss_penalty",
         "babana_priority_completion_reward",
         "babana_priority_direct_daily_points_cap",

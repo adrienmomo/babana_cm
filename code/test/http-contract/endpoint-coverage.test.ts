@@ -536,6 +536,33 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     await client.request('cancelRide', { pathParams: { id: ride.id }, body: { reason: 'Le client a changé d’avis' } });
   },
 
+  // Parrainage (28 novembre) : le chauffeur lit son code et son QR code ; un client tout neuf
+  // le saisit, puis relit son parrainage.
+  driverReferral: async () => {
+    const { session } = await approvedDriverSession('driver-referral');
+    const referral = (await clientFor(session.accessToken).request('driverReferral')) as http.DriverReferralResponse;
+    assert.ok(referral.link.endsWith(`/r/${referral.code}`));
+    assert.ok(referral.qrCodePng.length > 0);
+  },
+
+  clientReferral: async () => {
+    const clientSession = await freshSession('client', 'client-referral');
+    const status = (await clientFor(clientSession.accessToken).request('clientReferral')) as http.ClientReferralResponse;
+    assert.equal(status.sponsor, null);
+    assert.equal(status.canEnterCode, true);
+  },
+
+  applyReferralCode: async () => {
+    const { session } = await approvedDriverSession('apply-referral-code');
+    const { code } = (await clientFor(session.accessToken).request('driverReferral')) as http.DriverReferralResponse;
+    const clientSession = await freshSession('client', 'apply-referral-code-client');
+    const linked = (await clientFor(clientSession.accessToken).request('applyReferralCode', {
+      body: { code: code.toLowerCase() },
+    })) as http.ClientReferralResponse;
+    assert.notEqual(linked.sponsor, null);
+    assert.equal(linked.canEnterCode, false);
+  },
+
   setAvailability: async () => {
     const { session } = await approvedDriverSession('set-availability');
     const client = clientFor(session.accessToken);

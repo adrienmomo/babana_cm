@@ -83,6 +83,12 @@ export const ErrorCode = z.enum([
   'DOCUMENT_NOT_FOUND',
   'DOCUMENT_NOT_OWNED',
   'DOCUMENT_TYPE_MISMATCH',
+
+  // Parrainage (28 novembre)
+  'REFERRAL_CODE_UNKNOWN',
+  'REFERRAL_ALREADY_LINKED',
+  'REFERRAL_WINDOW_CLOSED',
+  'REFERRAL_NOT_ALLOWED',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -143,6 +149,11 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   DOCUMENT_NOT_FOUND: 404,
   DOCUMENT_NOT_OWNED: 403,
   DOCUMENT_TYPE_MISMATCH: 400,
+
+  REFERRAL_CODE_UNKNOWN: 404,
+  REFERRAL_ALREADY_LINKED: 409,
+  REFERRAL_WINDOW_CLOSED: 409,
+  REFERRAL_NOT_ALLOWED: 403,
 };
 
 /** Description courte, pour la documentation générée et les messages par défaut. */
@@ -202,6 +213,12 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   DOCUMENT_NOT_FOUND: "Aucun document chauffeur pour cet identifiant.",
   DOCUMENT_NOT_OWNED: "Ce document n'appartient pas à l'appelant, et l'appelant n'est pas gestionnaire.",
   DOCUMENT_TYPE_MISMATCH: "Le type MIME réel du fichier ne correspond pas au type déclaré.",
+
+  REFERRAL_CODE_UNKNOWN: "Aucun chauffeur en activité n'a ce code de parrainage.",
+  REFERRAL_ALREADY_LINKED: "Ce compte client a déjà un parrain ; il n'en a qu'un.",
+  REFERRAL_WINDOW_CLOSED:
+    "Le code ne peut plus être ajouté : le délai après l'inscription (babana.referral_link_window_days) est passé, ou le client a déjà réglé une course.",
+  REFERRAL_NOT_ALLOWED: "Un compte chauffeur n'a pas de parrain.",
 };
 
 /** Enveloppe d'erreur commune à toutes les réponses non-2xx de l'API. */

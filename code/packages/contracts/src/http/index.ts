@@ -21,6 +21,7 @@ export * from './stops';
 export * from './track';
 export * from './priority';
 export * from './direct';
+export * from './referral';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -40,6 +41,7 @@ import * as priority from './priority';
 import * as stops from './stops';
 import * as track from './track';
 import * as direct from './direct';
+import * as referral from './referral';
 
 /**
  * Codes implicitement possibles sur tout endpoint, sans être répétés dans la liste
@@ -546,5 +548,35 @@ export const HTTP_ENDPOINTS = {
     errors: share.RevokeRideShareErrors,
     requestExample: null,
     responseExample: share.revokeRideShareResponseExample,
+  },
+  driverReferral: {
+    method: 'GET',
+    path: '/api/v1/drivers/me/referral',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: referral.DriverReferralResponseSchema,
+    errors: referral.DriverReferralErrors,
+    requestExample: null,
+    responseExample: referral.driverReferralResponseExample,
+  },
+  clientReferral: {
+    method: 'GET',
+    path: '/api/v1/clients/me/referral',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: referral.ClientReferralResponseSchema,
+    errors: referral.ClientReferralErrors,
+    requestExample: null,
+    responseExample: referral.clientReferralResponseExample,
+  },
+  applyReferralCode: {
+    method: 'POST',
+    path: '/api/v1/clients/me/referral',
+    requiresAuth: true,
+    requestSchema: referral.ApplyReferralCodeRequestSchema,
+    responseSchema: referral.ClientReferralResponseSchema,
+    errors: referral.ApplyReferralCodeErrors,
+    requestExample: referral.applyReferralCodeRequestExample,
+    responseExample: referral.applyReferralCodeResponseExample,
   },
 } satisfies Record<string, HttpEndpointDescriptor>;

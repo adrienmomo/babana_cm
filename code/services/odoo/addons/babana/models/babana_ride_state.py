@@ -673,6 +673,10 @@ class BabanaRideState(models.Model):
             # REPONSES-2026-08-19.md §2, critère 6 de L4-05) -- voir plus bas, après la sortie
             # réussie du savepoint.
             cash_limit_crossed = by_driver._babana_apply_cash_limit()
+            # Parrainage (28 novembre) : la première course du client réglée avec un autre
+            # chauffeur que son parrain crédite la prime du parrain -- dans ce savepoint, défaite
+            # avec l'encaissement si un effet échoue.
+            referral = self.env["babana.referral"]._babana_reward_on_settle(self)
 
         # D33 : cr.postcommit ignore les savepoints -- un rappel enregistré à l'intérieur y
         # survivrait même si le savepoint était annulé, dès lors que la transaction englobante
@@ -690,6 +694,10 @@ class BabanaRideState(models.Model):
         # au COMMIT, jamais depuis le savepoint qui vient de générer la facture (voir
         # babana_ride_invoice.py::_babana_settle_send_invoice_email_async pour le détail).
         self._babana_settle_send_invoice_email_async()
+
+        # Le parrain l'apprend app fermée -- au commit, hors du savepoint (D33), comme ci-dessus.
+        if referral:
+            referral.driver_id._babana_push_referral_reward(referral)
 
         self._babana_journalize("settlement", before_state="completed")
         return {"ride": self, "cash_limit_crossed": cash_limit_crossed}

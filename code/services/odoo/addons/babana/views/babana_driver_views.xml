@@ -68,6 +68,8 @@
                 <field name="cash_balance"/>
                 <field name="cash_limit" optional="hide"/>
                 <field name="last_ride_at"/>
+                <field name="referral_count" optional="show"/>
+                <field name="referral_earned" optional="hide"/>
                 <field name="cash_limit_reached" optional="hide"/>
                 <field name="document_expired" optional="hide"/>
                 <field name="currency_id" column_invisible="1"/>
@@ -123,6 +125,7 @@
                             <field name="employee_id"/>
                             <field name="user_id"/>
                             <field name="phone_verified"/>
+                            <field name="referral_code"/>
                             <field name="rejection_reason"
                                 invisible="state not in ('rejected', 'suspended')"/>
                         </group>
@@ -222,6 +225,30 @@
                                     <field name="reference"/>
                                     <field name="note"/>
                                     <field name="recorded_by_id"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <!-- Parrainage (28 novembre) : ses filleuls et ses primes. -->
+                        <page string="Parrainage" name="referral">
+                            <group>
+                                <group>
+                                    <field name="referral_count"/>
+                                    <field name="referral_pending_count"/>
+                                </group>
+                                <group>
+                                    <field name="referral_rewarded_count"/>
+                                    <field name="referral_earned"/>
+                                </group>
+                            </group>
+                            <field name="referral_ids" readonly="1">
+                                <list decoration-success="state == 'rewarded'" decoration-muted="state == 'cancelled'">
+                                    <field name="linked_at"/>
+                                    <field name="client_partner_id"/>
+                                    <field name="client_phone"/>
+                                    <field name="state"/>
+                                    <field name="rewarded_at"/>
+                                    <field name="reward_amount"/>
                                     <field name="currency_id" column_invisible="1"/>
                                 </list>
                             </field>

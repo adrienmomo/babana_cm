@@ -23,6 +23,9 @@ MOVEMENT_TYPES = [
     ("topup", "Recharge"),
     ("commission", "Commission de course"),
     ("adjustment", "Ajustement"),
+    # Parrainage (28 novembre) : crédit au parrain quand son filleul règle sa première course avec
+    # un autre chauffeur (babana_referral.py). Une écriture de plus pour la même décision humaine.
+    ("referral", "Prime de parrainage"),
 ]
 
 
@@ -38,7 +41,7 @@ class BabanaDriverWalletMovement(models.Model):
         currency_field="currency_id",
         required=True,
         readonly=True,
-        help="Positif pour une recharge, négatif pour une commission ; un ajustement peut être l'un ou l'autre.",
+        help="Positif pour une recharge ou une prime de parrainage, négatif pour une commission ; un ajustement peut être l'un ou l'autre.",
     )
     currency_id = fields.Many2one("res.currency", required=True, readonly=True, default=lambda self: self.env.ref("base.XAF"))
     ride_id = fields.Many2one("babana.ride", string="Course", readonly=True, index=True, ondelete="restrict")
@@ -55,6 +58,8 @@ class BabanaDriverWalletMovement(models.Model):
                 raise ValidationError("Une commission est un débit, rattaché à une course.")
             if record.movement_type == "adjustment" and not (record.note or "").strip():
                 raise ValidationError("Un ajustement dit pourquoi.")
+            if record.movement_type == "referral" and (record.amount <= 0 or not record.ride_id):
+                raise ValidationError("Une prime de parrainage est un crédit, rattaché à la course qui l'a déclenchée.")
 
     @api.constrains("ride_id", "movement_type")
     def _check_one_commission_per_ride(self):
