@@ -72,3 +72,17 @@ financière, lot L5) : pas de fusion sans revue.
 - **Contrat** : `referral.ts`, `WalletMovementType` gagne `referral`.
 - **Tests** : `test_referral.py` (31 tests, dont l'atomicité avec l'encaissement), couverture des
   trois endpoints contre le vrai Odoo (`endpoint-coverage.test.ts`).
+
+## Vu à l'écran (émulateurs)
+
+- **App Chauffeur** : « Parrainer un client » montre le QR code, le code (RZFBBP pour Emmanuel Ndoumbè), le partage, les compteurs et la liste des filleuls (prénom ou numéro masqué, annulé, récompensé).
+- **App Client** : Nadège (client existant) ne voit pas l'invitation et l'écran dit que le délai est passé. Un nouveau client de test (+237690220399, OTP 000000, créé sur la base de développement) voit l'invitation de l'accueil ; le code saisi en minuscules est accepté : « Parrainé par Emmanuel ». La marge de la bannière a été corrigée à cette occasion.
+- **Back-office** : vues vérifiées par la suite de tests et en shell Odoo seulement — **à ouvrir** (menu Parrainage, onglet de la fiche chauffeur, réglages).
+
+## Points ouverts
+
+- **Lien `/r/CODE` sur téléphone** : il ouvre l'export web. Sans App Link natif, le client qui a déjà l'app tape le code. Je propose d'ajouter les App Links Android / Universal Links iOS dans un lot séparé.
+- **Pendant le pilote, `WEB_ALLOWED_IPS` ferme `/r/`** au public : le QR code n'est utile qu'une fois l'export web ouvert.
+- **Prime par défaut de 500 FCFA** : à confirmer.
+- `tsc --noEmit` échoue dans `services/realtime/test` (`internal.test.ts:888`, `outbox.test.ts:449`), des fichiers que ce travail n'a pas touchés.
+- Nadège a été déconnectée de l'app Client sur l'émulateur 5554 pendant la vérification.
