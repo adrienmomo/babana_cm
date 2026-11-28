@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, Text, View } from 'react-native';
 import { POLICE_PHONE_NUMBER } from '../../config';
 import { makeStyles, radius, shadow } from '../theme';
 import { EmergencyButton } from './EmergencyButton';
@@ -20,12 +20,16 @@ import {
  * toucher qui partirait dans une poche).
  *
  * « Conflit » lance un enregistrement audio (Android), envoyé au back-office à l'arrêt
- * (`audioRecording.ts`) ; pendant l'enregistrement, le bouton passe au rouge (« REC »).
+ * (`audioRecording.ts`) ; pendant l'enregistrement, le bouton passe au rouge (« REC »). Au repos, il
+ * montre un bouclier.
  *
  * Le numéro appelé est un réglage (`BABANA_POLICE_PHONE_NUMBER`, invariant 5) ; l'appel passe par
  * le composeur du téléphone -- le chauffeur voit le numéro avant de lancer l'appel.
  */
 export const SECURITY_BUTTON_SIZE = 52;
+
+// Bouclier et point d'exclamation (dessin de l'app, 28 novembre) : masque teinté par le thème.
+const SHIELD_ICON = require('../assets/shield.png');
 
 function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -96,9 +100,13 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
           pressed ? styles.buttonPressed : null,
         ]}
       >
-        <Text style={[styles.buttonLabel, recording.status === 'recording' ? styles.buttonLabelRecording : null]} testID="security-button-label">
-          {recording.status === 'recording' ? 'REC' : 'SOS'}
-        </Text>
+        {recording.status === 'recording' ? (
+          <Text style={[styles.buttonLabel, styles.buttonLabelRecording]} testID="security-button-label">
+            REC
+          </Text>
+        ) : (
+          <Image source={SHIELD_ICON} style={styles.buttonIcon} testID="security-button-icon" accessibilityIgnoresInvertColors />
+        )}
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -185,6 +193,7 @@ const useStyles = makeStyles((c) => ({
     ...shadow,
   },
   buttonPressed: { backgroundColor: c.dangerSoft },
+  buttonIcon: { width: 28, height: 28, tintColor: c.dangerText },
   buttonRecording: { backgroundColor: c.danger },
   buttonLabelRecording: { color: c.onBrand },
   recordingText: { color: c.dangerText },

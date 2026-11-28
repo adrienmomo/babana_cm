@@ -57,6 +57,8 @@ const IDLE: Flow = { kind: 'idle' };
 // détouré en masque et teinté en vert par le thème, sur fond blanc. Assez grand pour un pouce
 // ganté, sans masquer la carte.
 const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
+// Portefeuille du bouton « Solde » (dessin de l'app, 28 novembre), teinté par le thème.
+const WALLET_ICON = require('../assets/wallet.png');
 const DIRECT_RIDE_BUTTON_SIZE = 56;
 const MAP_CONTROLS_GAP = 12;
 const MONEY_BUTTON_HEIGHT = 44;
@@ -425,6 +427,7 @@ export function HomeScreen({ navigation, route }: Props) {
               hitSlop={6}
               style={({ pressed }) => [styles.moneyButton, pressed ? styles.directRidePressed : null]}
             >
+              <Image source={WALLET_ICON} style={styles.moneyIcon} testID="home-wallet-icon" accessibilityIgnoresInvertColors />
               <Text style={styles.moneyLabel}>Solde</Text>
               <Text style={[styles.moneyAmount, wallet?.blocked ? styles.moneyBlocked : null]} testID="home-wallet-balance">
                 {wallet ? formatMoney(wallet.balance) : '—'}
@@ -629,6 +632,11 @@ const useStyles = makeStyles((c) => ({
     borderRadius: MONEY_BUTTON_HEIGHT / 2,
     backgroundColor: c.surface,
     ...shadow,
+  },
+  moneyIcon: {
+    width: 22,
+    height: 22,
+    tintColor: c.brand,
   },
   moneyLabel: {
     color: c.muted,

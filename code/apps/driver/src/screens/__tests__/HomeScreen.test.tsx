@@ -684,6 +684,7 @@ describe('HomeScreen (L6-11)', () => {
       const { root, navigation } = await renderHome();
       expect(host(root, 'home-wallet-balance')[0]!.props.children).toBe(formatMoney(4930));
       expect(texts(root)).toContain('"Solde"');
+      expect(shown(root, 'home-wallet-icon')).toBe(true);
       await act(async () => {
         root.root.findByProps({ testID: 'home-open-money' }).props.onPress();
       });

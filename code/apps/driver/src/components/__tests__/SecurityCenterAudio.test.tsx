@@ -49,7 +49,8 @@ async function render(rideId: string | null = null) {
 
 const has = (root: ReactTestRenderer, testID: string) =>
   root.root.findAll((node) => typeof node.type === 'string' && node.props.testID === testID).length > 0;
-const label = (root: ReactTestRenderer) => root.root.findByProps({ testID: 'security-button-label' }).props.children;
+const label = (root: ReactTestRenderer) =>
+  has(root, 'security-button-icon') ? 'bouclier' : root.root.findByProps({ testID: 'security-button-label' }).props.children;
 
 async function press(root: ReactTestRenderer, testID: string) {
   await act(async () => {
@@ -80,10 +81,15 @@ test('pendant l’enregistrement, le bouton dit REC et la feuille propose d’ar
   await press(root, 'security-record-audio');
   expect(mockStop).toHaveBeenCalled();
   emit({ status: 'idle', lastOutcome: 'queued' });
-  expect(label(root)).toBe('SOS');
+  expect(label(root)).toBe('bouclier');
   expect(root.root.findByProps({ testID: 'security-record-audio-subtitle' }).props.children).toBe(
     'Dernier enregistrement en attente du réseau'
   );
+});
+
+test('au repos, le bouton montre le bouclier', async () => {
+  const root = await render();
+  expect(label(root)).toBe('bouclier');
 });
 
 test('ce qui attend dans la file repart dès que le bouton est monté', async () => {
