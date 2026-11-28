@@ -183,3 +183,9 @@ export const RIDE_TRACE_PERSIST_EVERY = Number(process.env.BABANA_RIDE_TRACE_PER
  * ligne d'urgence propre à l'exploitant.
  */
 export const POLICE_PHONE_NUMBER = process.env.BABANA_POLICE_PHONE_NUMBER || '117';
+
+/**
+ * Durée maximale d'un enregistrement audio du centre de sécurité (28 novembre) : au-delà, il
+ * s'arrête de lui-même et part au back-office. Dix minutes font environ 2,4 Mo en AAC 32 kbit/s.
+ */
+export const AUDIO_RECORDING_MAX_MS = Number(process.env.BABANA_AUDIO_RECORDING_MAX_MS) || 10 * 60_000;

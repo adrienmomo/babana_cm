@@ -90,3 +90,6 @@ access_babana_driver_wallet_request_supervisor,babana.driver.wallet.request supe
 access_babana_driver_wallet_request_manager,babana.driver.wallet.request manager (validation et refus),model_babana_driver_wallet_request,group_babana_manager,1,1,1,0
 access_babana_driver_wallet_request_admin,babana.driver.wallet.request admin (validation et refus),model_babana_driver_wallet_request,group_babana_admin,1,1,1,0
 access_babana_driver_wallet_request_wizard_manager,babana.driver.wallet.request.wizard manager,model_babana_driver_wallet_request_wizard,group_babana_manager,1,1,1,1
+access_babana_driver_audio_recording_supervisor,babana.driver.audio.recording supervisor read-only,model_babana_driver_audio_recording,group_babana_supervisor,1,0,0,0
+access_babana_driver_audio_recording_manager,babana.driver.audio.recording manager read-only,model_babana_driver_audio_recording,group_babana_manager,1,0,0,0
+access_babana_driver_audio_recording_admin,babana.driver.audio.recording admin read-only,model_babana_driver_audio_recording,group_babana_admin,1,0,0,0

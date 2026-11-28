@@ -149,3 +149,64 @@ export function createDriverSelfieUploader(config: DriverDocumentUploaderConfig)
     },
   };
 }
+
+/**
+ * Enregistrement audio du centre de sécurité (28 novembre) : même corps multipart et même
+ * politique de renouvellement que le selfie, vers `POST /drivers/me/audio-recordings`. Idempotent
+ * par `clientId` : la file hors connexion de l'app peut le renvoyer sans doublon.
+ */
+export interface DriverAudioRecordingInput {
+  file: DriverDocumentFile;
+  clientId: string;
+  recordedAt: string;
+  durationSeconds: number;
+  rideId: string | null;
+}
+
+export interface DriverAudioUploader {
+  upload(input: DriverAudioRecordingInput): Promise<http.UploadDriverAudioRecordingResponse>;
+}
+
+const AUDIO_ENDPOINT = http.HTTP_ENDPOINTS.uploadDriverAudioRecording;
+
+export function createDriverAudioUploader(config: DriverDocumentUploaderConfig): DriverAudioUploader {
+  const fetchImpl = config.fetchImpl ?? fetch;
+  const FormDataImpl = config.formDataImpl ?? FormData;
+  const url = `${config.baseUrl.replace(/\/$/, '')}${AUDIO_ENDPOINT.path}`;
+
+  async function attempt(input: DriverAudioRecordingInput): Promise<http.UploadDriverAudioRecordingResponse> {
+    const form = new FormDataImpl();
+    form.append('contentType', input.file.mimeType);
+    form.append('clientId', input.clientId);
+    form.append('recordedAt', input.recordedAt);
+    form.append('durationSeconds', String(input.durationSeconds));
+    if (input.rideId) form.append('rideId', input.rideId);
+    form.append('file', { uri: input.file.uri, name: input.file.name, type: input.file.mimeType } as unknown as Blob);
+    const token = await config.getAccessToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetchImpl(url, { method: 'POST', headers, body: form as unknown as RequestInit['body'] });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      const parsed = http.ApiErrorSchema.safeParse(payload);
+      throw parsed.success
+        ? new ApiError(parsed.data.error.code, parsed.data.error.message, response.status, parsed.data.error.details)
+        : new ApiError('INTERNAL_ERROR', `Réponse d'erreur non reconnue (HTTP ${response.status})`, response.status, payload);
+    }
+    return AUDIO_ENDPOINT.responseSchema.parse(payload) as http.UploadDriverAudioRecordingResponse;
+  }
+
+  return {
+    async upload(input) {
+      try {
+        return await attempt(input);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'TOKEN_EXPIRED' && config.refreshAccessToken) {
+          await config.refreshAccessToken();
+          return attempt(input);
+        }
+        throw error;
+      }
+    },
+  };
+}

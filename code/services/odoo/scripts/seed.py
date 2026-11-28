@@ -1083,6 +1083,31 @@ def make_wallet_requests_demo(drivers):
     )))
 
 
+def make_audio_recording_demo(drivers):
+    """Enregistrement audio (28 novembre) : un vrai fichier .m4a (voix de synthèse, 4 s), reçu
+    d'Emmanuel Ndoumbè par le même chemin que l'application -- le menu « Enregistrements audio »
+    a une ligne, et « Écouter » joue un son (D63 : une ligne qui pointe vers rien n'est pas un
+    écran vu). Rejouable : le `clientId` fixe le rend idempotent."""
+    import os
+
+    path = "/mnt/extra-addons/babana/tests/fixtures/demo-recording.m4a"
+    if not os.path.exists(path):
+        info("enregistrement audio de démonstration : fichier absent (%s)" % path)
+        return
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = env["babana.driver.audio.recording"].sudo()._babana_receive(
+        drivers[0],
+        client_id="seed-demo-recording",
+        data=data,
+        declared_type="audio/mp4",
+        recorded_at=datetime.now() - timedelta(hours=2),
+        duration_seconds=4,
+        ride_public_id=None,
+    )
+    info("enregistrement audio de démonstration : #%s pour %s" % (record.id, drivers[0].display_name))
+
+
 def main():
     info("== seed babana : début ==")
     ensure_currency()
@@ -1095,6 +1120,7 @@ def main():
     new_invoice_ids += make_direct_ride(drivers, zones_by_name)
     new_invoice_ids += make_referral_demo(drivers, zones_by_name)
     make_wallet_requests_demo(drivers)
+    make_audio_recording_demo(drivers)
     make_priority_demo(client, drivers, zones_by_name)
 
     env["ir.config_parameter"].sudo().set_param(

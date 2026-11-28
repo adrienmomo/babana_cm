@@ -68,3 +68,4 @@ from . import test_driver_priority
 from . import test_direct_ride
 from . import test_referral
 from . import test_driver_wallet_request
+from . import test_driver_audio_recording

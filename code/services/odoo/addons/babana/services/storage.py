@@ -42,6 +42,15 @@ def sniff_mime_type(data: bytes) -> str | None:
     return None
 
 
+def sniff_audio_mime_type(data: bytes) -> str | None:
+    """Enregistrement audio du centre de sécurité (28 novembre) : conteneur MPEG-4 (AAC, `.m4a`),
+    reconnu à sa boîte `ftyp` en tête de fichier. À part de `sniff_mime_type` : une pièce ou un
+    selfie ne doit jamais être accepté sous la forme d'un fichier MPEG-4."""
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        return "audio/mp4"
+    return None
+
+
 def _client():
     return boto3.client(
         "s3",

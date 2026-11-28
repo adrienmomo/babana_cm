@@ -23,6 +23,7 @@ racine du dépôt pour le contexte complet.
         'views/babana_driver_views.xml',
         'views/babana_referral_views.xml',
         'views/babana_driver_wallet_request_views.xml',
+        'views/babana_driver_audio_recording_views.xml',
         'views/babana_driver_selfie_views.xml',
         'views/babana_assignment_views.xml',
         'data/fare_rule_default.xml',

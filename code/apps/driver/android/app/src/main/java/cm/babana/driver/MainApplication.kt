@@ -19,6 +19,7 @@ class MainApplication : Application(), ReactApplication {
           add(OnlineServicePackage())
           add(cm.babana.driver.ringtone.RingtonePackage())
           add(cm.babana.driver.bubble.FloatingBubblePackage())
+          add(cm.babana.driver.audio.AudioRecorderPackage())
         },
     )
   }

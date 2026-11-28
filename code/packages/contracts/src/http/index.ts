@@ -22,6 +22,7 @@ export * from './track';
 export * from './priority';
 export * from './direct';
 export * from './referral';
+export * from './audio';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -42,6 +43,7 @@ import * as stops from './stops';
 import * as track from './track';
 import * as direct from './direct';
 import * as referral from './referral';
+import * as audio from './audio';
 
 /**
  * Codes implicitement possibles sur tout endpoint, sans être répétés dans la liste
@@ -407,6 +409,17 @@ export const HTTP_ENDPOINTS = {
     errors: selfie.GetDriverSelfieErrors,
     requestExample: null,
     responseExample: selfie.driverSelfieStatusExample,
+  },
+  uploadDriverAudioRecording: {
+    method: 'POST',
+    path: '/api/v1/drivers/me/audio-recordings',
+    requiresAuth: true,
+    // multipart/form-data (fichier + champs), comme uploadDriverSelfie.
+    requestSchema: null,
+    responseSchema: audio.UploadDriverAudioRecordingResponseSchema,
+    errors: audio.UploadDriverAudioRecordingErrors,
+    requestExample: null,
+    responseExample: audio.uploadDriverAudioRecordingResponseExample,
   },
   uploadDriverSelfie: {
     method: 'POST',

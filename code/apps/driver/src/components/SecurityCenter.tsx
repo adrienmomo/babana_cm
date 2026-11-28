@@ -1,8 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, Text, View } from 'react-native';
 import { POLICE_PHONE_NUMBER } from '../../config';
 import { makeStyles, radius, shadow } from '../theme';
 import { EmergencyButton } from './EmergencyButton';
+import {
+  flushAudioQueue,
+  getRecordingState,
+  isAudioRecordingAvailable,
+  startRecording,
+  stopRecording,
+  subscribeRecording,
+  type RecordingState,
+} from '../audioRecording';
 
 /**
  * Centre de sécurité (28 novembre) : un bouton rond en bas à droite de la carte, au repos comme en
@@ -10,10 +19,27 @@ import { EmergencyButton } from './EmergencyButton';
  * la supervision Babana (`EmergencyButton`, L8-04 : toujours un appui maintenu, jamais un simple
  * toucher qui partirait dans une poche).
  *
+ * « Conflit » lance un enregistrement audio (Android), envoyé au back-office à l'arrêt
+ * (`audioRecording.ts`) ; pendant l'enregistrement, le bouton passe au rouge (« REC »).
+ *
  * Le numéro appelé est un réglage (`BABANA_POLICE_PHONE_NUMBER`, invariant 5) ; l'appel passe par
  * le composeur du téléphone -- le chauffeur voit le numéro avant de lancer l'appel.
  */
 export const SECURITY_BUTTON_SIZE = 52;
+
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+const OUTCOME_TEXT: Record<'sent' | 'queued' | 'denied' | 'failed', string> = {
+  sent: 'Dernier enregistrement envoyé à Babana',
+  queued: 'Dernier enregistrement en attente du réseau',
+  denied: 'Micro refusé : autorisez-le dans les réglages du téléphone',
+  failed: "L'enregistrement n'a pas pu se faire",
+};
 
 export interface SecurityCenterProps {
   /** Course en cours : ajoute « Alerter Babana ». `null` au repos. */
@@ -24,6 +50,32 @@ export interface SecurityCenterProps {
 export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
+  const [recording, setRecording] = useState<RecordingState>(getRecordingState);
+  const [, tick] = useState(0);
+  const audioAvailable = isAudioRecordingAvailable();
+
+  useEffect(() => {
+    const unsubscribe = subscribeRecording(setRecording);
+    // Ce qui attend encore depuis une coupure repart dès qu'un bouton de sécurité est à l'écran.
+    if (audioAvailable) flushAudioQueue().catch(() => undefined);
+    return unsubscribe;
+  }, [audioAvailable]);
+
+  // Le compteur avance chaque seconde, seulement pendant l'enregistrement.
+  useEffect(() => {
+    if (recording.status !== 'recording') return undefined;
+    const timer = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [recording.status]);
+
+  function toggleRecording() {
+    if (recording.status === 'recording') {
+      stopRecording().catch(() => undefined);
+    } else {
+      setOpen(false);
+      startRecording(rideId).catch(() => undefined);
+    }
+  }
 
   function callPolice() {
     setOpen(false);
@@ -35,12 +87,18 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
       <Pressable
         testID="security-button"
         accessibilityRole="button"
-        accessibilityLabel="Centre de sécurité"
+        accessibilityLabel={recording.status === 'recording' ? 'Centre de sécurité -- enregistrement en cours' : 'Centre de sécurité'}
         hitSlop={8}
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null]}
+        style={({ pressed }) => [
+          styles.button,
+          recording.status === 'recording' ? styles.buttonRecording : null,
+          pressed ? styles.buttonPressed : null,
+        ]}
       >
-        <Text style={styles.buttonLabel}>SOS</Text>
+        <Text style={[styles.buttonLabel, recording.status === 'recording' ? styles.buttonLabelRecording : null]} testID="security-button-label">
+          {recording.status === 'recording' ? 'REC' : 'SOS'}
+        </Text>
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -73,6 +131,31 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
               <Text style={styles.chevron}>›</Text>
             </Pressable>
 
+            {audioAvailable ? (
+              <Pressable
+                testID="security-record-audio"
+                accessibilityRole="button"
+                onPress={toggleRecording}
+                style={({ pressed }) => [styles.row, pressed ? styles.rowPressed : null]}
+              >
+                <View style={styles.rowText}>
+                  <Text style={[styles.rowTitle, recording.status === 'recording' ? styles.recordingText : null]}>
+                    {recording.status === 'recording'
+                      ? `Arrêter l'enregistrement · ${formatElapsed(Date.now() - recording.startedAtMs)}`
+                      : 'Conflit'}
+                  </Text>
+                  <Text style={styles.rowSubtitle} testID="security-record-audio-subtitle">
+                    {recording.status === 'recording'
+                      ? "L'audio part à Babana dès l'arrêt"
+                      : recording.lastOutcome
+                        ? OUTCOME_TEXT[recording.lastOutcome]
+                        : "Lancer l'enregistrement audio"}
+                  </Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            ) : null}
+
             {rideId ? (
               <View style={styles.row} testID="security-alert-babana">
                 <View style={styles.rowText}>
@@ -102,6 +185,9 @@ const useStyles = makeStyles((c) => ({
     ...shadow,
   },
   buttonPressed: { backgroundColor: c.dangerSoft },
+  buttonRecording: { backgroundColor: c.danger },
+  buttonLabelRecording: { color: c.onBrand },
+  recordingText: { color: c.dangerText },
   buttonLabel: { color: c.dangerText, fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
   sheet: {

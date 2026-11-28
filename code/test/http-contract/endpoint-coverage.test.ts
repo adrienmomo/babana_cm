@@ -681,6 +681,31 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(parsed.lastState, 'pending');
   },
 
+  // 28 novembre : enregistrement audio du centre de sécurité (en-tête MPEG-4 `ftyp`), rejouable.
+  uploadDriverAudioRecording: async () => {
+    const { session } = await approvedDriverSession('audio-upload');
+    const m4a = new Uint8Array([0, 0, 0, 0x1c, ...new TextEncoder().encode('ftypM4A '), ...new Array(48).fill(0)]);
+    const send = async () => {
+      const form = new FormData();
+      form.append('contentType', 'audio/mp4');
+      form.append('clientId', 'coverage-audio-1');
+      form.append('recordedAt', '2026-11-28T10:00:00Z');
+      form.append('durationSeconds', '12');
+      form.append('file', new Blob([m4a], { type: 'audio/mp4' }), 'recording.m4a');
+      const response = await fetch(`${ODOO_API_ROOT}/drivers/me/audio-recordings`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+        body: form,
+      });
+      const body = await response.json();
+      assert.equal(response.status, 201, JSON.stringify(body));
+      return http.UploadDriverAudioRecordingResponseSchema.parse(body);
+    };
+    const first = await send();
+    const replay = await send();
+    assert.equal(replay.id, first.id);
+  },
+
   listDriverDocuments: async () => {
     const { session } = await approvedDriverSession('list-documents');
     await fetch(`${ODOO_API_ROOT}/driver/documents`, {

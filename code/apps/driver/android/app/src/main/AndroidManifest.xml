@@ -28,6 +28,9 @@
     <!-- 15 novembre : icône flottante du chauffeur en ligne, app en arrière-plan, et retour au premier
          plan à l'arrivée d'une proposition (accordée par le chauffeur dans les réglages). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Centre de sécurité (28 novembre) : enregistrement audio en cas de conflit, demandé au
+         moment où le chauffeur le lance (audioRecording.ts). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
       android:name=".MainApplication"

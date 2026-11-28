@@ -1,4 +1,4 @@
-import { createDriverDocumentUploader } from '../../src/documents';
+import { createDriverAudioUploader, createDriverDocumentUploader } from '../../src/documents';
 import { ApiError } from '../../src/http/errors';
 
 /** `FormData` minimal -- Node en fournit un global, mais on veut inspecter ce qui a été
@@ -126,5 +126,55 @@ describe('createDriverDocumentUploader (L6-15)', () => {
 
     await expect(uploader.upload(LICENSE)).rejects.toMatchObject({ code: 'TOKEN_EXPIRED' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createDriverAudioUploader (28 novembre)', () => {
+  const INPUT = {
+    file: { uri: 'file:///data/audio/rec.m4a', name: 'rec.m4a', mimeType: 'audio/mp4' },
+    clientId: 'rec-1',
+    recordedAt: '2026-11-28T10:00:00.000Z',
+    durationSeconds: 42,
+    rideId: null as string | null,
+  };
+
+  function uploader(fetchImpl: jest.Mock, refreshAccessToken?: () => Promise<unknown>) {
+    return createDriverAudioUploader({
+      baseUrl: 'https://api.test',
+      getAccessToken: () => 'tok',
+      refreshAccessToken,
+      fetchImpl,
+      formDataImpl: FakeFormData as unknown as { new (): FormData },
+    });
+  }
+
+  it('poste le fichier et ses champs ; rideId seulement pendant une course', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(okResponse({ id: 3, clientId: 'rec-1', recordedAt: '2026-11-28T10:00:00+00:00' }));
+    await uploader(fetchImpl).upload(INPUT);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe('https://api.test/api/v1/drivers/me/audio-recordings');
+    expect((init.body as unknown as FakeFormData).entries).toEqual([
+      ['contentType', 'audio/mp4'],
+      ['clientId', 'rec-1'],
+      ['recordedAt', '2026-11-28T10:00:00.000Z'],
+      ['durationSeconds', '42'],
+      ['file', { uri: 'file:///data/audio/rec.m4a', name: 'rec.m4a', type: 'audio/mp4' }],
+    ]);
+
+    await uploader(fetchImpl).upload({ ...INPUT, rideId: 'ride-9' });
+    expect((fetchImpl.mock.calls[1][1].body as unknown as FakeFormData).entries).toContainEqual(['rideId', 'ride-9']);
+  });
+
+  it('un refus du serveur remonte en ApiError ; un jeton expiré est renouvelé une fois', async () => {
+    const refused = jest.fn().mockResolvedValue(errorResponse(400, 'DOCUMENT_TYPE_MISMATCH'));
+    await expect(uploader(refused).upload(INPUT)).rejects.toBeInstanceOf(ApiError);
+
+    const refresh = jest.fn().mockResolvedValue(undefined);
+    const expiredThenOk = jest
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401, 'TOKEN_EXPIRED'))
+      .mockResolvedValueOnce(okResponse({ id: 3, clientId: 'rec-1', recordedAt: '2026-11-28T10:00:00+00:00' }));
+    await expect(uploader(expiredThenOk, refresh).upload(INPUT)).resolves.toMatchObject({ id: 3 });
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
