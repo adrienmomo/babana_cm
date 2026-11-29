@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { ApiError, translateApiError } from '@babana/api-client';
@@ -149,8 +151,8 @@ export function WalletScreen(_props: Props) {
               <Text style={styles.muted}>Vous n'avez pas encore effectué d'opérations</Text>
             </View>
           ) : null}
-          {openRequests.map((request) => (
-            <View key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
+          {openRequests.map((request, rowIndex) => (
+            <Animated.View entering={enterUp(rowIndex)} key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
               <View style={styles.lineText}>
                 <Text style={styles.lineTitle}>{REQUEST_LABELS[request.type]}</Text>
                 <Text style={[styles.lineSubtitle, request.state === 'rejected' ? styles.danger : null]}>
@@ -160,10 +162,10 @@ export function WalletScreen(_props: Props) {
                 </Text>
               </View>
               <Text style={[styles.lineAmount, styles.pending]}>{formatMoney(request.amount)}</Text>
-            </View>
+            </Animated.View>
           ))}
           {wallet.movements.map((movement, index) => (
-            <View key={`movement-${index}`} style={styles.line} testID="wallet-movement">
+            <Animated.View entering={enterUp(index)} key={`movement-${index}`} style={styles.line} testID="wallet-movement">
               <View style={styles.lineText}>
                 <Text style={styles.lineTitle}>{MOVEMENT_LABELS[movement.type]}</Text>
                 <Text style={styles.lineSubtitle}>
@@ -172,7 +174,7 @@ export function WalletScreen(_props: Props) {
                 </Text>
               </View>
               <Text style={[styles.lineAmount, movement.amount > 0 ? styles.credit : null]}>{signedMoney(movement.amount)}</Text>
-            </View>
+            </Animated.View>
           ))}
         </View>
       </ScrollView>

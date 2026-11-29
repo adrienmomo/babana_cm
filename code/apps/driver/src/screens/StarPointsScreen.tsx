@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { makeStyles } from '../theme';
@@ -93,15 +95,15 @@ export function StarPointsScreen() {
 
       <View style={styles.card}>
         <Text style={styles.caption}>Paliers</Text>
-        {detail.tiers.map((tier) => (
-          <View key={tier.above} style={[styles.tier, tier.applied ? styles.tierApplied : null]} testID={`star-points-tier-${tier.above}`}>
+        {detail.tiers.map((tier, rowIndex) => (
+          <Animated.View entering={enterUp(rowIndex)} key={tier.above} style={[styles.tier, tier.applied ? styles.tierApplied : null]} testID={`star-points-tier-${tier.above}`}>
             <Text style={[styles.tierMark, tier.applied ? styles.tierMarkApplied : null]}>{tier.applied ? '✓' : '○'}</Text>
             <View style={styles.tierBody}>
               <Text style={styles.tierLabel}>{`Au-dessus de ★ ${decimal(tier.above, 1)}`}</Text>
               {tier.applied ? <Text style={styles.tierAppliedLabel}>Votre palier</Text> : null}
             </View>
             <Text style={styles.tierPoints}>{`+${tier.points}`}</Text>
-          </View>
+          </Animated.View>
         ))}
       </View>
     </ScrollView>

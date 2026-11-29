@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../../motion';
 import { makeStyles } from '../../theme';
 import { Button } from '@babana/ui';
 import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, type DocumentSlot, type RequiredDocumentType } from './state';
@@ -40,8 +42,8 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
           : "Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu."}
       </Text>
 
-      {slots.map((slot) => (
-        <View key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
+      {slots.map((slot, rowIndex) => (
+        <Animated.View entering={enterUp(rowIndex)} key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
           <Text style={styles.rowTitle}>{DOCUMENT_LABELS[slot.type]}</Text>
           <Text style={styles.status} testID={`pending-status-${slot.type}`}>
             {DOCUMENT_STATUS_LABELS[slot.status]}
@@ -58,7 +60,7 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
               testID={`pending-fix-${slot.type}`}
             />
           ) : null}
-        </View>
+        </Animated.View>
       ))}
 
       <Button

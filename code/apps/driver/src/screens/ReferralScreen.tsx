@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Share, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '@babana/ui';
 import type { http } from '@babana/contracts';
@@ -115,8 +117,8 @@ export function ReferralScreen(_props: Props) {
         </Text>
       ) : (
         <View style={styles.list}>
-          {referral.referrals.map((entry) => (
-            <View key={entry.id} testID={`referral-entry-${entry.id}`} style={styles.row}>
+          {referral.referrals.map((entry, rowIndex) => (
+            <Animated.View entering={enterUp(rowIndex)} key={entry.id} testID={`referral-entry-${entry.id}`} style={styles.row}>
               <View style={styles.rowMain}>
                 <Text style={styles.rowLabel}>{entry.clientLabel}</Text>
                 <Text style={[styles.rowState, entry.state === 'rewarded' ? styles.rewarded : null]}>
@@ -127,7 +129,7 @@ export function ReferralScreen(_props: Props) {
                 <Text style={styles.rowDate}>Inscrit le {formatLocalDay(entry.linkedAt)}</Text>
               </View>
               {entry.rewardAmount !== null ? <Text style={styles.amount}>+{formatMoney(entry.rewardAmount)}</Text> : null}
-            </View>
+            </Animated.View>
           ))}
         </View>
       )}

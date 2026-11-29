@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import { makeStyles } from '../theme';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '@babana/ui';
@@ -128,8 +130,8 @@ export function CashScreen({ navigation }: Props) {
           </Text>
         ) : (
           <>
-            {rides.rides.map((ride) => (
-              <View key={ride.id} style={styles.historyRow} testID={`cash-ride-${ride.id}`}>
+            {rides.rides.map((ride, rowIndex) => (
+              <Animated.View entering={enterUp(rowIndex)} key={ride.id} style={styles.historyRow} testID={`cash-ride-${ride.id}`}>
                 <View style={styles.rideText}>
                   <Text style={styles.rideTitle} numberOfLines={1}>
                     {ride.dropoffLabel ?? ride.reference}
@@ -139,7 +141,7 @@ export function CashScreen({ navigation }: Props) {
                 <Text style={styles.historyAmount} testID={`cash-ride-amount-${ride.id}`}>
                   {formatMoney(ride.amount)}
                 </Text>
-              </View>
+              </Animated.View>
             ))}
             {rides.truncated ? (
               <Text style={styles.historyEmpty} testID="cash-rides-truncated">

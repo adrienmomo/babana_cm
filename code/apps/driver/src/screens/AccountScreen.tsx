@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AccountMenu, Avatar, ThemePicker, formatRatingSummary } from '@babana/ui';
 import type { http } from '@babana/contracts';
@@ -166,8 +168,8 @@ export function AccountScreen({ navigation }: Props) {
           </Pressable>
         ) : null}
         {documents.status === 'loaded'
-          ? documents.slots.map((slot) => (
-              <View key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
+          ? documents.slots.map((slot, rowIndex) => (
+              <Animated.View entering={enterUp(rowIndex)} key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
                 <Text style={styles.rowLabel}>{DOCUMENT_LABELS[slot.type]}</Text>
                 <Text style={[styles.documentStatus, slot.status === 'rejected' ? styles.rejected : null]}>
                   {slot.expiresOn && slot.status !== 'missing'
@@ -195,7 +197,7 @@ export function AccountScreen({ navigation }: Props) {
                     {photoError}
                   </Text>
                 ) : null}
-              </View>
+              </Animated.View>
             ))
           : null}
       </View>

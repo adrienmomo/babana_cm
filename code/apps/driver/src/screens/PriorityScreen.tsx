@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { apiClient, authClient } from '../auth';
@@ -66,8 +68,8 @@ export function PriorityScreen({ navigation }: Props) {
       text: locked
         ? 'Période de bienvenue terminée : ces points sont verrouillés.'
         : priority.newDriverUntil
-          ? `Bonus de bienvenue jusqu'au ${formatLocalDay(priority.newDriverUntil)}.`
-          : 'Bonus de bienvenue.',
+        ? `Bonus de bienvenue jusqu'au ${formatLocalDay(priority.newDriverUntil)}.`
+        : 'Bonus de bienvenue.',
       locked,
     },
   ];
@@ -83,33 +85,35 @@ export function PriorityScreen({ navigation }: Props) {
         </Text>
         <PriorityBar priority={priority} />
         <Text style={styles.muted}>
-          Un chauffeur tout près du client reçoit la course en premier. Sinon, elle est proposée d'abord au chauffeur qui a le plus de points.
+          Un chauffeur tout près du client reçoit la course en premier. Sinon, elle est proposée d'abord au chauffeur qui a le plus de
+          points.
         </Text>
       </View>
 
-      {details.map((detail) => {
+      {details.map((detail, rowIndex) => {
         const target = detail.target;
         return (
-          <Pressable
-            key={detail.key}
-            testID={`priority-detail-${detail.key}`}
-            accessibilityRole={target ? 'button' : undefined}
-            disabled={!target}
-            onPress={target ? () => navigation.navigate(target) : undefined}
-            style={({ pressed }) => [styles.card, detail.locked ? styles.lockedCard : null, pressed ? styles.pressed : null]}
-          >
-            <View style={styles.detailHeader}>
-              <Text style={[styles.detailTitle, detail.locked ? styles.lockedText : null]}>
-                {detail.locked ? '🔒 ' : ''}
-                {detail.title}
-              </Text>
-              <View style={styles.detailEnd}>
-                <Text style={[styles.detailValue, detail.locked ? styles.lockedText : null]}>{detail.value}</Text>
-                {target ? <Text style={styles.chevron}>›</Text> : null}
+          <Animated.View key={detail.key} entering={enterUp(rowIndex + 1)}>
+            <Pressable
+              testID={`priority-detail-${detail.key}`}
+              accessibilityRole={target ? 'button' : undefined}
+              disabled={!target}
+              onPress={target ? () => navigation.navigate(target) : undefined}
+              style={({ pressed }) => [styles.card, detail.locked ? styles.lockedCard : null, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.detailHeader}>
+                <Text style={[styles.detailTitle, detail.locked ? styles.lockedText : null]}>
+                  {detail.locked ? '🔒 ' : ''}
+                  {detail.title}
+                </Text>
+                <View style={styles.detailEnd}>
+                  <Text style={[styles.detailValue, detail.locked ? styles.lockedText : null]}>{detail.value}</Text>
+                  {target ? <Text style={styles.chevron}>›</Text> : null}
+                </View>
               </View>
-            </View>
-            <Text style={styles.muted}>{detail.text}</Text>
-          </Pressable>
+              <Text style={styles.muted}>{detail.text}</Text>
+            </Pressable>
+          </Animated.View>
         );
       })}
     </ScrollView>

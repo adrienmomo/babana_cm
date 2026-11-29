@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import Animated, { BounceIn } from 'react-native-reanimated';
+import { enterUp, fadeOut, layout } from '../motion';
 import { StarRating } from '@babana/ui';
 import { Pressable, Text, View } from 'react-native';
 import { buttonLabelsOf, buttonsOf, makeStyles, radius } from '../theme';
@@ -96,19 +98,23 @@ export function SettlementScreen({ route, navigation }: Props) {
 
   return (
     <View style={styles.container} testID="settlement-screen">
-      <Text style={styles.title}>Encaissement espèces</Text>
+      <Animated.Text style={styles.title} entering={enterUp(0)}>
+        Encaissement espèces
+      </Animated.Text>
 
-      <View style={styles.amountBlock}>
+      {/* 29 novembre : le montant dans une carte teal, qui entre en premier -- c'est ce que le
+          chauffeur doit lire d'un coup d'œil, billets en main. */}
+      <Animated.View style={styles.amountBlock} entering={enterUp(1)}>
         <Text style={styles.amountLabel}>Montant à encaisser</Text>
         <Text style={styles.amount} testID="settlement-amount">
           {formatMoney(amount)}
         </Text>
         <Text style={styles.amountHint}>Confirmez le montant reçu du client.</Text>
-      </View>
+      </Animated.View>
 
       {/* Course directe (27 novembre) : le client n'a pas de compte -- rien à noter. */}
       {direct ? null : (
-      <View style={styles.ratingCard} testID="settlement-client-rating">
+      <Animated.View style={styles.ratingCard} testID="settlement-client-rating" entering={enterUp(2)} layout={layout}>
         <Text style={styles.ratingTitle}>Notez votre client</Text>
         <StarRating value={clientRating} onChange={handleRateClient} size={36} testIDPrefix="settlement-client" />
         {ratingPhase === 'saved' ? (
@@ -118,11 +124,14 @@ export function SettlementScreen({ route, navigation }: Props) {
         ) : ratingError ? (
           <Text style={styles.error}>{ratingError}</Text>
         ) : null}
-      </View>
+      </Animated.View>
       )}
 
       {phase === 'settled' ? (
-        <View style={styles.result} testID="settlement-result">
+        <Animated.View style={styles.result} testID="settlement-result" entering={enterUp(0)}>
+          <Animated.View style={styles.check} entering={BounceIn.duration(520)}>
+            <Text style={styles.checkMark}>✓</Text>
+          </Animated.View>
           <Text style={styles.resultLine} testID="settlement-confirmed">
             Encaissement enregistré.
           </Text>
@@ -134,16 +143,16 @@ export function SettlementScreen({ route, navigation }: Props) {
           >
             <Text style={styles.primaryLabel}>Terminé</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ) : phase === 'queued' ? (
-        <View style={styles.pending} testID="settlement-queued">
+        <Animated.View style={styles.pending} testID="settlement-queued" entering={enterUp(0)} exiting={fadeOut}>
           <Text style={styles.pendingText}>
             Encaissement en attente — il sera renvoyé dès que la connexion revient.
           </Text>
           <Pressable testID="settlement-retry" accessibilityRole="button" onPress={handleRetryNow} style={styles.primaryButton}>
             <Text style={styles.primaryLabel}>Réessayer maintenant</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ) : (
         <>
           {errorMessage ? (
@@ -184,15 +193,35 @@ const useStyles = makeStyles((c) => ({
   amountBlock: {
     gap: 6,
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    backgroundColor: c.brandSoft,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+  },
+  check: {
+    alignSelf: 'center',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: c.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkMark: {
+    color: c.onBrand,
+    fontSize: 34,
+    fontWeight: '800',
   },
   amountLabel: {
     color: c.muted,
   },
   amount: {
     color: c.ink,
-    fontSize: 34,
+    fontSize: 40,
     fontWeight: '800',
+    letterSpacing: -0.5,
   },
   amountHint: {
     color: c.muted,

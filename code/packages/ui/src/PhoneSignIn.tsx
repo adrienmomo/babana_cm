@@ -26,11 +26,14 @@ export interface PhoneSignInProps {
   describeError: (error: unknown) => string;
   /** Pourquoi l'utilisateur est ici (15 novembre : « compte connecté sur un autre téléphone »). */
   notice?: string | null;
+  /** En-tête propre à l'app (29 novembre : le logo de l'app Chauffeur) ; à défaut, `title` en texte. */
+  header?: React.ReactNode;
 }
 
 export function PhoneSignIn({
   title,
   notice = null,
+  header,
   phonePrefix = '+237',
   phoneDigits = 9,
   codeLength = 6,
@@ -70,7 +73,7 @@ export function PhoneSignIn({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+      {header ?? <Text style={styles.title}>{title}</Text>}
       {notice ? (
         <Text testID="sign-in-notice" style={styles.notice}>
           {notice}
