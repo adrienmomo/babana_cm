@@ -10,6 +10,7 @@ import { apiClient } from '../auth';
 import { offlineRunner } from '../offline';
 import { formatMoney, formatRideDate } from '../format';
 import { buttonLabelsOf, buttonsOf, makeStyles, radius } from '../theme';
+import { Chip, type Tone } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
 
 /**
@@ -28,6 +29,8 @@ export const DRIVER_STATUS_LABELS: Record<http.RideHistoryStatus, string> = {
   completed: 'Terminée',
   cancelled: 'Annulée',
 };
+
+const STATUS_TONES: Record<http.RideHistoryStatus, Tone> = { settled: 'brand', completed: 'neutral', cancelled: 'danger' };
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'loaded' };
 
@@ -127,23 +130,33 @@ export function RideHistoryScreen(_props: Props) {
         <Animated.View entering={enterUp(index)} testID={`history-row-${item.id}`} style={styles.row}>
           <View style={styles.rowHeader}>
             <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
-            <Text style={[styles.status, item.status === 'cancelled' ? styles.statusCancelled : null]}>
-              {DRIVER_STATUS_LABELS[item.status]}
+            <Chip label={DRIVER_STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />
+          </View>
+          {/* Maquette Stitch (29 novembre) : départ et arrivée en itinéraire vertical, le montant à droite. */}
+          <View style={styles.body}>
+            <View style={styles.route}>
+              <View style={styles.stop}>
+                <View style={[styles.dot, styles.dotFrom]} />
+                <Text style={styles.place} numberOfLines={1}>
+                  {item.pickupLabel ?? 'Départ'}
+                </Text>
+              </View>
+              <View style={styles.connector} />
+              <View style={styles.stop}>
+                <View style={[styles.dot, styles.dotTo]} />
+                <Text style={styles.place} numberOfLines={1}>
+                  {item.dropoffLabel ?? 'Arrivée'}
+                </Text>
+              </View>
+            </View>
+            <Text style={[styles.amount, item.status === 'cancelled' ? styles.amountCancelled : null]}>
+              {item.status === 'cancelled' ? '—' : formatMoney(item.amount)}
             </Text>
           </View>
-          <Text style={styles.route} numberOfLines={2}>
-            {item.pickupLabel ?? 'Départ'} → {item.dropoffLabel ?? 'Arrivée'}
-          </Text>
-          <Text style={styles.amount}>{item.status === 'cancelled' ? '—' : formatMoney(item.amount)}</Text>
           {item.clientRatingAllowed ? (
             <View style={styles.rating}>
               <Text style={styles.ratingLabel}>{item.clientRating === null ? 'Notez votre client' : 'Votre note du client'}</Text>
-              <StarRating
-                value={item.clientRating}
-                onChange={(value) => rate(item, value)}
-                size={28}
-                testIDPrefix={`history-${item.id}`}
-              />
+              <StarRating value={item.clientRating} onChange={(value) => rate(item, value)} size={28} testIDPrefix={`history-${item.id}`} />
               {errors[item.id] ? (
                 <Text testID={`history-${item.id}-error`} style={styles.error}>
                   {errors[item.id]}
@@ -162,19 +175,25 @@ const useStyles = makeStyles((c) => ({
   content: { padding: 16, gap: 12 },
   centered: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   row: {
-    gap: 6,
-    padding: 14,
-    borderRadius: radius.field,
+    gap: 10,
+    padding: 16,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
   },
-  rowHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  date: { color: c.muted, fontSize: 13 },
-  status: { color: c.brandText, fontWeight: '600', fontSize: 13 },
-  statusCancelled: { color: c.muted },
-  route: { color: c.ink, fontSize: 15, fontWeight: '600' },
-  amount: { color: c.ink, fontWeight: '700' },
+  rowHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  date: { color: c.muted, fontSize: 13, fontWeight: '600' },
+  body: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  route: { flex: 1 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  dotFrom: { backgroundColor: c.brand },
+  dotTo: { backgroundColor: c.ink },
+  connector: { width: 2, height: 10, marginLeft: 4, backgroundColor: c.border },
+  place: { flex: 1, color: c.ink, fontSize: 15, fontWeight: '600' },
+  amount: { color: c.ink, fontSize: 17, fontWeight: '800' },
+  amountCancelled: { color: c.muted },
   rating: { gap: 2, paddingTop: 6, borderTopWidth: 1, borderColor: c.border, marginTop: 4 },
   ratingLabel: { color: c.muted, fontSize: 13 },
   error: { color: c.dangerText },
