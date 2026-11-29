@@ -156,33 +156,46 @@ export function CashScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  // Langage des maquettes Stitch (29 novembre) : fond en retrait, blocs en cartes bordées,
+  // intitulés en petites capitales, montants en grand.
   container: {
     flex: 1,
-    backgroundColor: c.surface,
+    backgroundColor: c.canvas,
   },
   content: {
-    padding: 24,
-    gap: 20,
+    padding: 16,
+    gap: 12,
   },
   block: {
     gap: 4,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+    backgroundColor: c.brandSoft,
   },
   label: {
     color: c.muted,
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
   },
   amount: {
-    fontSize: 28,
+    fontSize: 36,
     fontWeight: '800',
+    letterSpacing: -0.6,
     color: c.ink,
   },
   historyBlock: {
     gap: 10,
   },
   historyTitle: {
-    color: c.ink,
-    fontSize: 16,
+    color: c.muted,
+    fontSize: 12,
     fontWeight: '700',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
   },
   historyEmpty: {
     color: c.muted,
@@ -191,10 +204,11 @@ const useStyles = makeStyles((c) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 10,
-    borderRadius: 8,
+    padding: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: c.border,
+    backgroundColor: c.surface,
   },
   rideText: {
     flex: 1,
@@ -209,7 +223,8 @@ const useStyles = makeStyles((c) => ({
     fontSize: 13,
   },
   historyAmount: {
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
     color: c.ink,
   },
   error: {
