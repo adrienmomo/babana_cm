@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AccountMenu, Avatar, ThemePicker, formatRatingSummary } from '@babana/ui';
 import type { http } from '@babana/contracts';
@@ -10,6 +8,7 @@ import { APP_NAME } from '../brand';
 import { formatDay } from '../format';
 import { signOutDriver } from '../signOut';
 import { makeStyles } from '../theme';
+import { Card, Chip, IconTile, SectionLabel, type Tone } from '../components/kit';
 import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, documentSlots, type DocumentSlot } from './onboarding/state';
 import { defaultImageSource } from './onboarding/imageSource';
 import { documentUploader } from '../onboarding';
@@ -91,7 +90,10 @@ export function AccountScreen({ navigation }: Props) {
         setPhotoError('La photo est trop lourde. Reprenez-la.');
         return;
       }
-      await documentUploader.upload({ documentType: 'profile_photo', file: { uri: picked.uri, name: picked.name, mimeType: picked.mimeType } });
+      await documentUploader.upload({
+        documentType: 'profile_photo',
+        file: { uri: picked.uri, name: picked.name, mimeType: picked.mimeType },
+      });
       await loadDocuments();
     } catch {
       setPhotoError("La photo n'a pas pu être envoyée. Réessayez.");
@@ -102,136 +104,151 @@ export function AccountScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.identity}>
-        <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={96} testID="account-avatar" />
+      {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
+          les pièces en cartes avec leur pastille d'état, l'apparence en dernier. */}
+      <Card tone="brand" index={0} style={styles.identity}>
+        <View style={styles.avatarRing}>
+          <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
+        </View>
         <Text style={styles.name}>{user?.displayName ?? ''}</Text>
         {user ? (
           <Text testID="account-rating" style={styles.rating}>
             {formatRatingSummary(user.rating)}
           </Text>
         ) : null}
-        <Text style={styles.status}>✓ Compte chauffeur validé</Text>
-      </View>
+        <Chip label="✓ Compte chauffeur validé" tone="brand" style={styles.centered} />
+      </Card>
 
-      <View style={styles.list}>
+      <Card index={1} style={styles.menu}>
         {user?.driverPriority ? (
-          <Pressable
+          <MenuRow
             testID="account-row-priority"
-            accessibilityRole="button"
+            glyph="▲"
+            label="Priorité"
+            value={`${user.driverPriority.total}/${user.driverPriority.max}`}
+            valueTestID="account-priority-value"
             onPress={() => navigation.navigate('Priority')}
-            style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-          >
-            <Text style={styles.rowLabel}>Priorité</Text>
-            <View style={styles.rowEnd}>
-              <Text testID="account-priority-value" style={styles.rowValue}>
-                {`${user.driverPriority.total}/${user.driverPriority.max}`}
-              </Text>
-              <Text style={styles.chevron}>›</Text>
-            </View>
-          </Pressable>
+          />
         ) : null}
-        <Pressable
-          testID="account-row-cash"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Cash')}
-          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.rowLabel}>Ma caisse</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-        <Pressable
-          testID="account-row-referral"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Referral')}
-          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.rowLabel}>Parrainer un client</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-        <Pressable
-          testID="account-row-history"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('RideHistory')}
-          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.rowLabel}>Mes courses</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-      </View>
+        <MenuRow testID="account-row-cash" glyph="▤" label="Ma caisse" onPress={() => navigation.navigate('Cash')} />
+        <MenuRow testID="account-row-referral" glyph="★" label="Parrainer un client" onPress={() => navigation.navigate('Referral')} />
+        <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('RideHistory')} last />
+      </Card>
 
-      <Text style={styles.sectionTitle}>Mes documents</Text>
-      <View style={styles.list}>
-        {documents.status === 'loading' ? <ActivityIndicator style={styles.loading} /> : null}
-        {documents.status === 'error' ? (
-          <Pressable testID="account-documents-error" accessibilityRole="button" onPress={loadDocuments} style={styles.row}>
+      <SectionLabel>Mes documents</SectionLabel>
+      {documents.status === 'loading' ? <ActivityIndicator style={styles.loading} /> : null}
+      {documents.status === 'error' ? (
+        <Pressable testID="account-documents-error" accessibilityRole="button" onPress={loadDocuments}>
+          <Card>
             <Text style={styles.muted}>Documents indisponibles pour le moment. Toucher pour réessayer.</Text>
-          </Pressable>
-        ) : null}
-        {documents.status === 'loaded'
-          ? documents.slots.map((slot, rowIndex) => (
-              <Animated.View entering={enterUp(rowIndex)} key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
+          </Card>
+        </Pressable>
+      ) : null}
+      {documents.status === 'loaded'
+        ? documents.slots.map((slot, rowIndex) => (
+            <Card index={rowIndex + 2} key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
+              <View style={styles.documentHead}>
+                <IconTile glyph={DOCUMENT_GLYPHS[slot.status]} tone={DOCUMENT_TONES[slot.status]} size={36} />
                 <Text style={styles.rowLabel}>{DOCUMENT_LABELS[slot.type]}</Text>
-                <Text style={[styles.documentStatus, slot.status === 'rejected' ? styles.rejected : null]}>
-                  {slot.expiresOn && slot.status !== 'missing'
-                    ? `${DOCUMENT_STATUS_LABELS[slot.status]} · expire le ${formatDay(slot.expiresOn)}`
-                    : DOCUMENT_STATUS_LABELS[slot.status]}
+              </View>
+              <Text style={[styles.documentStatus, slot.status === 'rejected' ? styles.rejected : null]}>
+                {slot.expiresOn && slot.status !== 'missing'
+                  ? `${DOCUMENT_STATUS_LABELS[slot.status]} · expire le ${formatDay(slot.expiresOn)}`
+                  : DOCUMENT_STATUS_LABELS[slot.status]}
+              </Text>
+              {slot.rejectionReason ? <Text style={styles.rejected}>{slot.rejectionReason}</Text> : null}
+              {slot.type === 'profile_photo' ? (
+                <Pressable
+                  testID="account-profile-photo"
+                  accessibilityRole="button"
+                  disabled={photoBusy}
+                  onPress={takeProfilePhoto}
+                  style={styles.photoButton}
+                >
+                  {photoBusy ? (
+                    <ActivityIndicator />
+                  ) : (
+                    <Text style={styles.photoButtonLabel}>{slot.status === 'missing' ? 'Ajouter ma photo' : 'Changer ma photo'}</Text>
+                  )}
+                </Pressable>
+              ) : null}
+              {slot.type === 'profile_photo' && photoError ? (
+                <Text testID="account-profile-photo-error" style={styles.rejected}>
+                  {photoError}
                 </Text>
-                {slot.rejectionReason ? <Text style={styles.rejected}>{slot.rejectionReason}</Text> : null}
-                {slot.type === 'profile_photo' ? (
-                  <Pressable
-                    testID="account-profile-photo"
-                    accessibilityRole="button"
-                    disabled={photoBusy}
-                    onPress={takeProfilePhoto}
-                    style={styles.photoButton}
-                  >
-                    {photoBusy ? (
-                      <ActivityIndicator />
-                    ) : (
-                      <Text style={styles.photoButtonLabel}>{slot.status === 'missing' ? 'Ajouter ma photo' : 'Changer ma photo'}</Text>
-                    )}
-                  </Pressable>
-                ) : null}
-                {slot.type === 'profile_photo' && photoError ? (
-                  <Text testID="account-profile-photo-error" style={styles.rejected}>
-                    {photoError}
-                  </Text>
-                ) : null}
-              </Animated.View>
-            ))
-          : null}
-      </View>
+              ) : null}
+            </Card>
+          ))
+        : null}
 
       {/* 15 novembre : clair, sombre, noir ou celui du téléphone -- gardé sur ce téléphone. */}
-      <View style={styles.appearance}>
+      <Card index={8}>
         <ThemePicker />
-      </View>
+      </Card>
     </ScrollView>
   );
 }
 
+const DOCUMENT_GLYPHS: Record<DocumentSlot['status'], string> = { missing: '+', pending: '…', verified: '✓', rejected: '!' };
+const DOCUMENT_TONES: Record<DocumentSlot['status'], Tone> = {
+  missing: 'neutral',
+  pending: 'warning',
+  verified: 'brand',
+  rejected: 'danger',
+};
+
+function MenuRow({
+  testID,
+  glyph,
+  label,
+  value,
+  valueTestID,
+  onPress,
+  last,
+}: {
+  testID: string;
+  glyph: string;
+  label: string;
+  value?: string;
+  valueTestID?: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, last ? null : styles.rowDivider, pressed ? styles.pressed : null]}
+    >
+      <IconTile glyph={glyph} tone="neutral" size={36} />
+      <Text style={styles.rowLabel}>{label}</Text>
+      {value ? (
+        <Text testID={valueTestID} style={styles.rowValue}>
+          {value}
+        </Text>
+      ) : null}
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.surface },
-  content: { paddingBottom: 32 },
-  identity: { alignItems: 'center', gap: 10, paddingTop: 28, paddingBottom: 24, paddingHorizontal: 16 },
-  name: { color: c.ink, fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  rating: { color: c.ink, fontSize: 16, fontWeight: '600' },
-  status: { color: c.brandText, fontSize: 14 },
-  list: { borderTopWidth: 1, borderColor: c.border },
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderColor: c.border,
-  },
-  pressed: { backgroundColor: c.canvas },
-  rowLabel: { color: c.ink, fontSize: 17, fontWeight: '600' },
-  chevron: { color: c.subtle, fontSize: 24 },
-  rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rowValue: { color: c.ink, fontSize: 17, fontWeight: '700' },
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, paddingBottom: 32, gap: 12 },
+  identity: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+  centered: { alignSelf: 'center' },
+  avatarRing: { padding: 4, borderRadius: 999, borderWidth: 2, borderColor: c.brand },
+  name: { color: c.ink, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  rating: { color: c.ink, fontSize: 15, fontWeight: '600' },
+  menu: { paddingVertical: 4, gap: 0 },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowDivider: { borderBottomWidth: 1, borderColor: c.border },
+  pressed: { opacity: 0.7 },
+  rowLabel: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
+  chevron: { color: c.subtle, fontSize: 22 },
+  rowValue: { color: c.ink, fontSize: 16, fontWeight: '800' },
   photoButton: {
     marginTop: 10,
     alignSelf: 'flex-start',
@@ -247,26 +264,8 @@ const useStyles = makeStyles((c) => ({
     color: c.brandText,
     fontWeight: '600',
   },
-  appearance: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  sectionTitle: {
-    color: c.muted,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 8,
-  },
-  documentRow: {
-    gap: 4,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderColor: c.border,
-  },
+  documentRow: { gap: 6 },
+  documentHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   documentStatus: { color: c.inkSoft, fontSize: 15 },
   rejected: { color: c.dangerText },
   muted: { color: c.muted, flexShrink: 1 },

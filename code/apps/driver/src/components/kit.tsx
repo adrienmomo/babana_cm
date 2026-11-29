@@ -88,10 +88,10 @@ export function BigFigure({
 }
 
 /** Pastille d'état : « En attente », « Validé », « À corriger »… Le ton, jamais la couleur seule. */
-export function Chip({ label, tone = 'neutral', testID }: { label: string; tone?: Tone; testID?: string }) {
+export function Chip({ label, tone = 'neutral', testID, style }: { label: string; tone?: Tone; testID?: string; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
   return (
-    <View testID={testID} style={[styles.chip, styles[`chip_${tone}`]]}>
+    <View testID={testID} style={[styles.chip, styles[`chip_${tone}`], style]}>
       <Text style={[styles.chipText, styles[`chipText_${tone}`]]} numberOfLines={1}>
         {label}
       </Text>
