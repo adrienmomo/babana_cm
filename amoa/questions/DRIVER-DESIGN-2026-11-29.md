@@ -61,3 +61,26 @@ git). Après un changement de palette, `npm run build -w @babana/ui -w @babana/m
 relancer Metro — sinon l'app garde l'ancienne couleur.
 
 Tests : Chauffeur 479/479, Client 243/243, cartes 92/92 ; `tsc --noEmit` propre.
+
+## Étape 2 — Accueil et commandes de course
+
+Gardé tel quel (déjà juste) : la carte plein écran, la feuille du bas, la bascule à glisser, les
+boutons ronds sur la carte et leur placement. Les tests qui fixent des choix antérieurs du maître
+d'ouvrage (accès du panneau de 48 à 56 dp, montant en gras 700, Solde au-dessus de la course
+directe) sont respectés, pas réécrits.
+
+- **Accueil** : la feuille monte du bord à l'ouverture (et redescend quand une proposition ou une
+  course prend sa place, qui montent à leur tour) ; poignée en tête de feuille ; « Priorité » et
+  « N commandes » deviennent deux cartes côte à côte ; les boutons de la carte apparaissent en
+  cascade et s'enfoncent sous le doigt ; une pastille d'état devant « Connexion au service
+  établie » (teal connecté, ambre qui bat en reconnexion, rouge hors connexion).
+- **Glisser pour…** : le curseur, sa traînée et le retour sur ressort tournent sur le fil de
+  l'interface ; à la confirmation, le curseur va au bout avant de revenir ; au repos il esquisse
+  le geste trois fois puis s'arrête (une animation sans fin consommait de la batterie et noyait
+  les minuteries des tests — constaté : 13 tests de course rouges, retrouvés verts).
+- **Compte à rebours** : le chiffre bat à chaque seconde, l'anneau pulse dans les dix dernières.
+- **Messages sous la bascule** (refus, selfie, solde) : entrent et sortent en fondu.
+
+Note de style : la configuration Prettier du dépôt est celle du modèle React Native (80 colonnes)
+alors que le code suit 140 colonnes ; je n'ai formaté que mes fichiers, dans le style du code
+existant.

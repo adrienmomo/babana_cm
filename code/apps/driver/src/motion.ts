@@ -1,4 +1,14 @@
-import { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
+import {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+  ReduceMotion,
+  SlideInDown,
+  SlideOutDown,
+  ZoomIn,
+} from 'react-native-reanimated';
 
 /**
  * Mouvement de l'app Chauffeur (29 novembre) : un seul vocabulaire, pour que chaque écran bouge de
@@ -26,7 +36,12 @@ export const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 export const EASE_IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
 
 /** Ressort des éléments qu'on manipule (bouton pressé, interrupteur, feuille). */
-export const SPRING = { damping: 18, stiffness: 240, mass: 0.8, reduceMotion: ReduceMotion.System } as const;
+export const SPRING = {
+  damping: 18,
+  stiffness: 240,
+  mass: 0.8,
+  reduceMotion: ReduceMotion.System,
+} as const;
 
 const STAGGER_MS = 45;
 const STAGGER_MAX = 8;
@@ -45,3 +60,17 @@ export const fadeOut = FadeOut.duration(DURATION.exit).reduceMotion(ReduceMotion
 
 /** Un bloc qui change de taille ou de place (bandeau qui apparaît, ligne retirée) glisse au lieu de sauter. */
 export const layout = LinearTransition.duration(DURATION.base).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+
+/** Feuille du bas (panneau d'accueil, proposition, course) : elle monte du bord de l'écran. */
+export const sheetIn = SlideInDown.duration(DURATION.enter + 60)
+  .easing(EASE_OUT)
+  .reduceMotion(ReduceMotion.System);
+export const sheetOut = SlideOutDown.duration(DURATION.base).easing(EASE_IN_OUT).reduceMotion(ReduceMotion.System);
+
+/** Bouton flottant sur la carte : il apparaît en grossissant, en cascade selon `index`. */
+export function popIn(index = 0) {
+  return ZoomIn.duration(DURATION.base)
+    .delay(120 + Math.min(index, STAGGER_MAX) * STAGGER_MS)
+    .easing(EASE_OUT)
+    .reduceMotion(ReduceMotion.System);
+}

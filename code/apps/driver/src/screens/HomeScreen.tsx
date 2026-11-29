@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { asRideId } from '@babana/navigation';
 import { Avatar } from '@babana/ui';
@@ -22,6 +23,8 @@ import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMes
 import { isProposalHandled, markProposalHandled } from '../proposalDedup';
 import { consumePendingProposalNavigation } from '../push/handlers';
 import { attachProposalHost } from '../proposalWatch';
+import { PressableScale } from '../components/PressableScale';
+import { EASE_IN_OUT, fadeIn, popIn, sheetIn, sheetOut } from '../motion';
 import type { ActiveRideParams, DriverParamList, ProposalParams } from '../navigation/types';
 
 /**
@@ -65,9 +68,7 @@ const MAP_CONTROLS_GAP = 12;
 /** La course que `session.synced` demande de rouvrir, ou `null`. L'attente « Sur place » est
  * mesurée entre deux heures du serveur, puis reportée sur l'horloge de ce téléphone -- même règle
  * que `driver.arrived` dans le panneau. */
-function resumedRideFrom(
-  payload: realtime.SessionSyncedMessage['payload']
-): { ride: ActiveRideParams; resume?: ActiveRideResume } | null {
+function resumedRideFrom(payload: realtime.SessionSyncedMessage['payload']): { ride: ActiveRideParams; resume?: ActiveRideResume } | null {
   const { activeRide, activeRideId, activeRideState } = payload;
   if (!payload.rideStateKnown || !activeRide || !activeRideId) return null;
   if (activeRideState !== 'assigned' && activeRideState !== 'in_progress') return null;
@@ -144,7 +145,10 @@ export function HomeScreen({ navigation, route }: Props) {
   const [collectedToday, setCollectedToday] = useState<number | null>(null);
   // Bouton « Solde » (28 novembre) : le solde tel qu'Odoo le tient, en rouge quand le passage en
   // ligne est bloqué (`blocked`, décidé par le serveur). `null` tant qu'il n'est pas connu.
-  const [wallet, setWallet] = useState<{ balance: number; blocked: boolean } | null>(null);
+  const [wallet, setWallet] = useState<{
+    balance: number;
+    blocked: boolean;
+  } | null>(null);
   // Bouton « recentrer » : chaque appui ramène la carte sur le chauffeur (`recenterSignal`).
   const [recenterSignal, setRecenterSignal] = useState(0);
   // 19 novembre : la priorité du chauffeur, telle que le serveur l'envoie (`GET /me`), relue avec
@@ -193,7 +197,11 @@ export function HomeScreen({ navigation, route }: Props) {
     // prête (`push/handlers.ts`) : la proposition en attente est ouverte ici, une fois montés.
     const pending = consumePendingProposalNavigation();
     if (pending) {
-      openProposal({ source: 'notification', rideId: asRideId(pending.rideId), expiresAt: pending.expiresAt });
+      openProposal({
+        source: 'notification',
+        rideId: asRideId(pending.rideId),
+        expiresAt: pending.expiresAt,
+      });
     }
 
     const unsubscribeConnectionState = onRealtimeConnectionStateChange(setConnectionState);
@@ -308,7 +316,11 @@ export function HomeScreen({ navigation, route }: Props) {
     changeFlow({
       kind: 'ride',
       ride: directRide.ride,
-      resume: { stage: 'arrived', arrivedAtLocalMs: Date.now(), noShowGraceSeconds: directRide.noShowGraceSeconds },
+      resume: {
+        stage: 'arrived',
+        arrivedAtLocalMs: Date.now(),
+        noShowGraceSeconds: directRide.noShowGraceSeconds,
+      },
     });
     navigation.setParams({ directRide: undefined });
   }, [directRide, changeFlow, navigation]);
@@ -335,10 +347,7 @@ export function HomeScreen({ navigation, route }: Props) {
     setInCourse(false);
     changeFlow(IDLE);
   }, [changeFlow]);
-  const handleSettle = useCallback(
-    (params: DriverParamList['Settlement']) => replaceWithSettlement(navigation, params),
-    [navigation]
-  );
+  const handleSettle = useCallback((params: DriverParamList['Settlement']) => replaceWithSettlement(navigation, params), [navigation]);
   const handleMapState = useCallback((state: RideMapState) => setRideMap(state), []);
   const handleRecenter = useCallback(() => setRecenterSignal((n) => n + 1), []);
   const getSecurityPosition = useCallback(() => getCurrentPosition(), []);
@@ -358,7 +367,12 @@ export function HomeScreen({ navigation, route }: Props) {
     );
     // L6-21 : les arrêts prévus restants, une épingle chacun, dès qu'ils sont connus.
     for (const stop of rideMap.stops) {
-      markers.push({ id: `stop-${stop.id}`, kind: 'stop', position: stop.position, label: stop.label ?? undefined });
+      markers.push({
+        id: `stop-${stop.id}`,
+        kind: 'stop',
+        position: stop.position,
+        label: stop.label ?? undefined,
+      });
     }
   }
   // La carte suit toujours le chauffeur, course comprise (demande du 6 novembre) : elle cadre
@@ -382,49 +396,58 @@ export function HomeScreen({ navigation, route }: Props) {
         <>
           {/* Avatar en haut à droite : le profil (priorité, documents, déconnexion). Seulement au
               repos -- pendant une proposition ou une course, rien ne doit détourner du déroulé. */}
-          <Pressable
-            testID="home-open-profile"
-            accessibilityRole="button"
-            accessibilityLabel="Mon profil"
-            onPress={() => navigation.navigate('Account')}
-            style={({ pressed }) => [styles.profileButton, pressed ? styles.profileButtonPressed : null]}
-          >
-            <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={44} testID="home-profile-avatar" />
-          </Pressable>
+          <Animated.View style={styles.profileButton} entering={popIn(0)}>
+            <PressableScale
+              testID="home-open-profile"
+              accessibilityRole="button"
+              accessibilityLabel="Mon profil"
+              pressedScale={0.92}
+              onPress={() => navigation.navigate('Account')}
+            >
+              <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={44} testID="home-profile-avatar" />
+            </PressableScale>
+          </Animated.View>
 
-          <View style={styles.statusChip} pointerEvents="none">
+          <Animated.View style={styles.statusChip} pointerEvents="none" entering={fadeIn}>
+            <StatusDot state={connectionState} />
             <Text style={styles.connectionState} testID="connection-state">
               {connectionState === 'connected'
                 ? 'Connexion au service établie'
                 : connectionState === 'connecting'
-                  ? 'Connexion en cours…'
-                  : 'Hors connexion'}
+                ? 'Connexion en cours…'
+                : 'Hors connexion'}
             </Text>
-          </View>
+          </Animated.View>
 
           {/* Panneau du bas, collé au bord de l'écran : la priorité (vers « Ma priorité ») et l'encaissé
               du jour (vers « Ma caisse ») sur une ligne, la bascule à glisser dessous -- au pouce, sur une moto, sans quitter la carte
               des yeux (D20). Pendant une proposition ou une course, le panneau du déroulé prend sa place. */}
-          <View style={styles.bottomPanel} testID="home-bottom-panel">
+          <Animated.View style={styles.bottomPanel} testID="home-bottom-panel" entering={sheetIn} exiting={sheetOut}>
             {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
                 l'application. Bouton rond flottant sur la carte, en bas à gauche, ancré au-dessus
                 du panneau -- il suit sa hauteur, quelle qu'elle soit. */}
             {/* Sécurité (28 novembre), en bas à droite, et « recentrer » juste au-dessus -- même
                 ancrage que la course directe, en face. */}
             <View style={styles.rightFloat} testID="home-map-controls">
-              <RecenterButton onPress={handleRecenter} />
-              <SecurityCenter rideId={null} getPosition={getSecurityPosition} />
+              <Animated.View entering={popIn(1)}>
+                <RecenterButton onPress={handleRecenter} />
+              </Animated.View>
+              <Animated.View entering={popIn(2)}>
+                <SecurityCenter rideId={null} getPosition={getSecurityPosition} />
+              </Animated.View>
             </View>
             {/* « Solde » (28 novembre), au-dessus de la course directe : ouvre « Argent ». L'icône seule,
                 ni libellé ni montant (demande du maître d'ouvrage) ; rouge quand le serveur dit le
                 passage en ligne bloqué, et le lecteur d'écran annonce le solde. */}
-            <Pressable
+            <PressableScale
               testID="home-open-money"
               accessibilityRole="button"
               accessibilityLabel={wallet ? `Solde : ${formatMoney(wallet.balance)}` : 'Solde'}
               onPress={() => navigation.navigate('Money')}
               hitSlop={6}
-              style={({ pressed }) => [styles.moneyButton, pressed ? styles.directRidePressed : null]}
+              pressedScale={0.9}
+              entering={popIn(1)}
+              style={() => styles.moneyButton}
             >
               <Image
                 source={WALLET_ICON}
@@ -432,24 +455,27 @@ export function HomeScreen({ navigation, route }: Props) {
                 testID="home-wallet-icon"
                 accessibilityIgnoresInvertColors
               />
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               testID="home-direct-ride"
               accessibilityRole="button"
               accessibilityLabel="Course directe : prendre un client sans l'application"
               onPress={() => navigation.navigate('DirectRide')}
               hitSlop={8}
-              style={({ pressed }) => [styles.directRide, pressed ? styles.directRidePressed : null]}
+              pressedScale={0.9}
+              entering={popIn(2)}
+              style={() => styles.directRide}
             >
               <Image source={DIRECT_RIDE_ICON} style={styles.directRideIcon} accessibilityIgnoresInvertColors />
-            </Pressable>
+            </PressableScale>
+            <View style={styles.handle} />
             <View style={styles.panelRow} testID="home-panel-row">
               <Pressable
                 testID="home-go-to-priority"
                 accessibilityRole="button"
                 accessibilityLabel={priority ? `Priorité : ${priority.total} sur ${priority.max} points` : 'Priorité'}
                 onPress={() => navigation.navigate('Priority')}
-                android_ripple={{ color: colors.border }}
+                android_ripple={{ color: colors.border, borderless: false }}
                 style={styles.panelTile}
               >
                 <View style={styles.tileLine}>
@@ -466,7 +492,7 @@ export function HomeScreen({ navigation, route }: Props) {
                 accessibilityRole="button"
                 onPress={() => navigation.navigate('Cash')}
                 android_ripple={{ color: colors.border }}
-                style={[styles.panelTile, styles.todayTotal]}
+                style={[styles.panelTile, styles.panelTileEnd]}
               >
                 <View testID="home-today-total" style={styles.todayTotal}>
                   <View style={styles.tileLine}>
@@ -482,35 +508,74 @@ export function HomeScreen({ navigation, route }: Props) {
               </Pressable>
             </View>
             <AvailabilityToggle inCourse={inCourse} onNavigateToWallet={goToWallet} />
-          </View>
+          </Animated.View>
         </>
       ) : null}
 
       {flow.kind === 'proposal' ? (
-        <ProposalPanel
-          // Une autre proposition (autre course) repart d'un panneau neuf.
-          key={flow.params.rideId}
-          params={flow.params}
-          onDismiss={handleDismissed}
-          onAccepted={handleAccepted}
-        />
+        <Animated.View
+          key={`proposal-${flow.params.rideId}`}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="box-none"
+          entering={sheetIn}
+          exiting={sheetOut}
+        >
+          <ProposalPanel
+            // Une autre proposition (autre course) repart d'un panneau neuf.
+            key={flow.params.rideId}
+            params={flow.params}
+            onDismiss={handleDismissed}
+            onAccepted={handleAccepted}
+          />
+        </Animated.View>
       ) : null}
 
       {flow.kind === 'ride' ? (
-        <ActiveRidePanel
-          key={flow.ride.rideId}
-          ride={flow.ride}
-          resume={flow.resume}
-          position={position}
-          settings={RIDE_SETTINGS}
-          onMapState={handleMapState}
-          onSettle={handleSettle}
-          onEnded={handleRideEnded}
-          onRecenter={handleRecenter}
-        />
+        <Animated.View
+          key={`ride-${flow.ride.rideId}`}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="box-none"
+          entering={sheetIn}
+          exiting={sheetOut}
+        >
+          <ActiveRidePanel
+            key={flow.ride.rideId}
+            ride={flow.ride}
+            resume={flow.resume}
+            position={position}
+            settings={RIDE_SETTINGS}
+            onMapState={handleMapState}
+            onSettle={handleSettle}
+            onEnded={handleRideEnded}
+            onRecenter={handleRecenter}
+          />
+        </Animated.View>
       ) : null}
     </View>
   );
+}
+
+/** Pastille d'état de la connexion : teal fixe connecté, ambre qui bat en reconnexion, rouge
+ * hors connexion -- l'état se lit du coin de l'œil, le libellé à côté le dit en toutes lettres. */
+function StatusDot({ state }: { state: ConnectionState }) {
+  const colors = useColors();
+  const beat = useSharedValue(1);
+  const connecting = state === 'connecting';
+  useEffect(() => {
+    if (!connecting) {
+      cancelAnimation(beat);
+      beat.value = withTiming(1);
+      return;
+    }
+    beat.value = withRepeat(
+      withSequence(withTiming(0.35, { duration: 520, easing: EASE_IN_OUT }), withTiming(1, { duration: 520, easing: EASE_IN_OUT })),
+      -1
+    );
+    return () => cancelAnimation(beat);
+  }, [connecting, beat]);
+  const style = useAnimatedStyle(() => ({ opacity: beat.value }));
+  const color = state === 'connected' ? colors.brand : connecting ? colors.warning : colors.danger;
+  return <Animated.View testID="connection-dot" style={[dotStyles.dot, { backgroundColor: color }, style]} />;
 }
 
 const useStyles = makeStyles((c) => ({
@@ -533,9 +598,7 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.surface,
     ...shadow,
   },
-  profileButtonPressed: {
-    opacity: 0.85,
-  },
+
   statusChip: {
     ...cardsOf(c).floating,
     position: 'absolute',
@@ -543,6 +606,9 @@ const useStyles = makeStyles((c) => ({
     alignSelf: 'center',
     paddingVertical: 6,
     paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   connectionState: {
     color: c.inkSoft,
@@ -559,23 +625,37 @@ const useStyles = makeStyles((c) => ({
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 10,
     paddingBottom: 20,
     gap: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: c.border,
     ...shadow,
     shadowOffset: { width: 0, height: -3 },
   },
   panelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'stretch',
+    gap: 10,
   },
+  // Deux cartes côte à côte (29 novembre) : un libellé discret, un grand chiffre.
   panelTile: {
-    minHeight: 48,
+    flex: 1,
+    // 48 à 56 dp (décision du 28 novembre : deux accès compacts).
+    minHeight: 56,
     justifyContent: 'center',
-    borderRadius: radius.card,
-    paddingHorizontal: 10,
+    gap: 2,
+    borderRadius: 16,
+    paddingHorizontal: 14,
     paddingVertical: 6,
+    backgroundColor: c.surfaceMuted,
+    borderWidth: 1,
+    borderColor: c.border,
+    overflow: 'hidden',
+  },
+  panelTileEnd: {
+    alignItems: 'flex-end',
   },
   tileLine: {
     flexDirection: 'row',
@@ -597,6 +677,14 @@ const useStyles = makeStyles((c) => ({
   todayLabel: {
     color: c.muted,
     fontSize: 13,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: c.borderStrong,
+    marginBottom: -4,
   },
   rightFloat: {
     position: 'absolute',
@@ -643,9 +731,6 @@ const useStyles = makeStyles((c) => ({
   moneyBlocked: {
     tintColor: c.danger,
   },
-  directRidePressed: {
-    backgroundColor: c.brandSoft,
-  },
   // Le dessin est large : à 32 px, ses coins restent à ~8 px du bord du cercle.
   directRideIcon: {
     width: 32,
@@ -654,7 +739,12 @@ const useStyles = makeStyles((c) => ({
   },
   todayAmount: {
     color: c.ink,
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
+    letterSpacing: -0.3,
   },
 }));
+
+const dotStyles = StyleSheet.create({
+  dot: { width: 8, height: 8, borderRadius: 4 },
+});

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { buttonLabelsOf, buttonsOf, makeStyles, radius } from '../theme';
 import { SwipeButton } from './SwipeButton';
 import { ApiError, translateApiError } from '@babana/api-client';
@@ -8,6 +8,8 @@ import { apiClient } from '../auth';
 import { locationTracker } from '../location';
 import { takeSelfie } from '../selfie';
 import { applyAvailability } from '../availability';
+import Animated from 'react-native-reanimated';
+import { enterUp, fadeOut, layout } from '../motion';
 
 /**
  * Bascule en ligne / hors ligne (L6-11, D7). Un curseur à glisser sur toute la largeur (D20,
@@ -89,7 +91,9 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet }: Availabilit
     setRefusalError(null);
     setNetworkError(false);
     try {
-      const response = (await apiClient.request('setAvailability', { body: { online: next } })) as http.SetAvailabilityResponse;
+      const response = (await apiClient.request('setAvailability', {
+        body: { online: next },
+      })) as http.SetAvailabilityResponse;
       // Odoo a autorisé -- applique réellement l'état côté service temps réel (voir le
       // commentaire de tête), et la capture GPS au même instant (L6-05) : jamais avant (un
       // chauffeur refusé ne doit jamais capturer sa position) ni en retard.
@@ -107,7 +111,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet }: Availabilit
   }
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={styles.container} layout={layout}>
       {/* Un glissement, pas un appui : passer hors ligne par un effleurement de poche ferait
           disparaître le chauffeur du pool sans qu'il le sache. L'état courant est dans le libellé
           (« Hors ligne » / « En ligne ») et dans la teinte -- jamais la couleur seule. */}
@@ -122,7 +126,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet }: Availabilit
       />
 
       {refusalError ? (
-        <View style={styles.refusal} testID="availability-refusal">
+        <Animated.View style={styles.refusal} testID="availability-refusal" entering={enterUp()} exiting={fadeOut}>
           <Text style={styles.refusalText}>{translateApiError(refusalError)}</Text>
           {refusalError.code === 'SELFIE_REQUIRED' ? (
             <Pressable
@@ -141,19 +145,24 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet }: Availabilit
             </Text>
           ) : null}
           {refusalError.code === 'INSUFFICIENT_BALANCE' ? (
-            <Pressable testID="availability-go-to-wallet" accessibilityRole="button" onPress={onNavigateToWallet} style={styles.actionButton}>
+            <Pressable
+              testID="availability-go-to-wallet"
+              accessibilityRole="button"
+              onPress={onNavigateToWallet}
+              style={styles.actionButton}
+            >
               <Text style={styles.actionButtonLabel}>Recharger mon solde</Text>
             </Pressable>
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
 
       {networkError ? (
-        <Text style={styles.explanation} testID="availability-network-error">
+        <Animated.Text style={styles.explanation} testID="availability-network-error" entering={enterUp()} exiting={fadeOut}>
           La mise à jour a échoué. Réessayez.
-        </Text>
+        </Animated.Text>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 

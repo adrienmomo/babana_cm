@@ -54,7 +54,10 @@ export function BrandSplash({ ready, onDone }: Props) {
   useEffect(() => {
     logoOpacity.value = withDelay(
       DURATION.enter,
-      withRepeat(withSequence(withTiming(0.72, { duration: 900, easing: EASE_IN_OUT }), withTiming(1, { duration: 900, easing: EASE_IN_OUT })), -1)
+      withRepeat(
+        withSequence(withTiming(0.72, { duration: 900, easing: EASE_IN_OUT }), withTiming(1, { duration: 900, easing: EASE_IN_OUT })),
+        -1
+      )
     );
     progressOpacity.value = withDelay(SHOW_PROGRESS_AFTER_MS, withTiming(1, { duration: DURATION.base }));
     progress.value = withDelay(SHOW_PROGRESS_AFTER_MS, withRepeat(withTiming(1, { duration: 1100, easing: EASE_IN_OUT }), -1));
@@ -68,8 +71,14 @@ export function BrandSplash({ ready, onDone }: Props) {
       cancelAnimation(logoOpacity);
       cancelAnimation(progress);
       progressOpacity.value = withTiming(0, { duration: DURATION.exit });
-      logoScale.value = withTiming(1.18, { duration: DURATION.splash, easing: EASE_OUT });
-      logoOpacity.value = withTiming(0, { duration: DURATION.splash - 80, easing: EASE_OUT });
+      logoScale.value = withTiming(1.18, {
+        duration: DURATION.splash,
+        easing: EASE_OUT,
+      });
+      logoOpacity.value = withTiming(0, {
+        duration: DURATION.splash - 80,
+        easing: EASE_OUT,
+      });
       backdrop.value = withDelay(
         120,
         withTiming(0, { duration: DURATION.splash - 120, easing: EASE_OUT }, (finished) => {
@@ -81,7 +90,10 @@ export function BrandSplash({ ready, onDone }: Props) {
   }, [ready, mountedAt, onDone, backdrop, logoOpacity, logoScale, progress, progressOpacity]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
-  const logoStyle = useAnimatedStyle(() => ({ opacity: logoOpacity.value, transform: [{ scale: logoScale.value }] }));
+  const logoStyle = useAnimatedStyle(() => ({
+    opacity: logoOpacity.value,
+    transform: [{ scale: logoScale.value }],
+  }));
   const barStyle = useAnimatedStyle(() => ({
     opacity: progressOpacity.value,
     transform: [{ translateX: -40 + progress.value * 80 }],
@@ -109,6 +121,19 @@ export function BrandSplash({ ready, onDone }: Props) {
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', zIndex: 10 },
   // Sous le logo, hors de son emplacement : le logo reste exactement là où le lancement natif l'a mis.
-  track: { position: 'absolute', top: '58%', width: 80, height: 3, borderRadius: 2, overflow: 'hidden' },
-  bar: { width: 40, height: 3, borderRadius: 2, backgroundColor: '#12A2A3', marginLeft: 20 },
+  track: {
+    position: 'absolute',
+    top: '58%',
+    width: 80,
+    height: 3,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  bar: {
+    width: 40,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: '#12A2A3',
+    marginLeft: 20,
+  },
 });

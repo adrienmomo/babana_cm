@@ -1,6 +1,16 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Text } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { makeStyles } from '../theme';
+import { EASE_OUT, SPRING } from '../motion';
 
 /**
  * Compte à rebours visuel (L6-12) -- purement indicatif, comme le rappelle l'écran appelant : le
@@ -20,14 +30,39 @@ export function CountdownRing({ remainingSeconds }: CountdownRingProps) {
   const styles = useStyles();
   const clamped = Math.max(0, remainingSeconds);
   const urgent = clamped <= URGENT_THRESHOLD_SECONDS;
+  // 29 novembre : chaque seconde fait battre le chiffre ; dans les dernières, tout l'anneau pulse
+  // -- l'urgence se voit du coin de l'œil, sans lire le nombre.
+  const tick = useSharedValue(1);
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    tick.value = withSequence(withTiming(1.12, { duration: 90, easing: EASE_OUT }), withSpring(1, SPRING));
+  }, [clamped, tick]);
+
+  useEffect(() => {
+    if (!urgent || clamped === 0) {
+      cancelAnimation(pulse);
+      pulse.value = withTiming(1);
+      return;
+    }
+    pulse.value = withRepeat(withSequence(withTiming(1.06, { duration: 420, easing: EASE_OUT }), withTiming(1, { duration: 420 })), -1);
+    return () => cancelAnimation(pulse);
+  }, [urgent, clamped, pulse]);
+
+  const ringStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value }],
+  }));
+  const valueStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: tick.value }],
+  }));
 
   return (
-    <View style={[styles.ring, urgent ? styles.ringUrgent : null]} testID="countdown-ring">
-      <Text style={styles.value} testID="countdown-value">
+    <Animated.View style={[styles.ring, urgent ? styles.ringUrgent : null, ringStyle]} testID="countdown-ring">
+      <Animated.Text style={[styles.value, valueStyle]} testID="countdown-value">
         {clamped}
-      </Text>
+      </Animated.Text>
       <Text style={styles.unit}>s</Text>
-    </View>
+    </Animated.View>
   );
 }
 
