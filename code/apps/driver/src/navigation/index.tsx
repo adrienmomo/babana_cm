@@ -39,6 +39,19 @@ import { pushRegistrar } from '../push/firebase';
 // et d'anciens imports le prennent encore ici. La définition vit dans `./ref` (voir ce fichier).
 export { navigationRef };
 
+/**
+ * Transitions entre écrans (29 novembre) : celles de la pile native (fil de l'interface, jamais le
+ * JavaScript), les mêmes partout -- un écran de détail glisse depuis la droite, la fin de course
+ * monte du bas. En-têtes sans ombre, titre appuyé : l'écran se lit comme une page, pas comme une
+ * barre d'outils.
+ */
+const STACK_MOTION = {
+  animation: 'slide_from_right',
+  animationDuration: 280,
+  headerShadowVisible: false,
+  headerTitleStyle: { fontWeight: '700' },
+} as const;
+
 const AuthStack = createNativeStackNavigator<AuthParamList>();
 const DriverStack = createNativeStackNavigator<DriverParamList>();
 const OnboardingStack = createNativeStackNavigator<DriverOnboardingParamList>();
@@ -107,13 +120,15 @@ function useSession() {
   return { session, handleSignedIn };
 }
 
+/** Sous le splash animé (BrandSplash, posé par App) : un simple fond, le splash couvre l'attente. */
 function LoadingScreen() {
-  return <PlaceholderScreen title={APP_NAME} task="chargement de la session" />;
+  const styles = useStyles();
+  return <View testID="session-loading" style={styles.signedInRoot} />;
 }
 
 function SignInStack({ onSignedIn }: { onSignedIn: (session: AuthState) => void }) {
   return (
-    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+    <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
       <AuthStack.Screen name="SignIn">{() => <SignInScreen onSignedIn={onSignedIn} />}</AuthStack.Screen>
     </AuthStack.Navigator>
   );
@@ -139,7 +154,7 @@ function OnboardingNavigator({ user }: { user: AuthUser }) {
   }
 
   return (
-    <OnboardingStack.Navigator initialRouteName={onboarding.initialRoute} screenOptions={{ headerShown: false }}>
+    <OnboardingStack.Navigator initialRouteName={onboarding.initialRoute} screenOptions={{ headerShown: false, ...STACK_MOTION }}>
       <OnboardingStack.Screen name="Profile">
         {({ navigation }) => (
           <ProfileScreen
@@ -191,9 +206,13 @@ function OnboardingNavigator({ user }: { user: AuthUser }) {
 
 function DriverNavigator() {
   return (
-    <DriverStack.Navigator initialRouteName="Home">
+    <DriverStack.Navigator initialRouteName="Home" screenOptions={STACK_MOTION}>
       <DriverStack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
-      <DriverStack.Screen name="Settlement" component={SettlementScreen} options={{ headerShown: false, gestureEnabled: false }} />
+      <DriverStack.Screen
+        name="Settlement"
+        component={SettlementScreen}
+        options={{ headerShown: false, gestureEnabled: false, animation: 'fade_from_bottom' }}
+      />
       <DriverStack.Screen name="Cash" component={CashScreen} options={{ title: 'Ma caisse' }} />
       <DriverStack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon profil' }} />
       <DriverStack.Screen name="RideHistory" component={RideHistoryScreen} options={{ title: 'Mes courses' }} />
@@ -219,10 +238,16 @@ function DriverAppSwitch({ user }: { user: AuthUser }) {
   return <OnboardingNavigator user={user} />;
 }
 
-export function AppNavigator() {
+export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => void } = {}) {
   const styles = useStyles();
   const { session, handleSignedIn } = useSession();
   const navigationTheme = useNavigationTheme();
+  const resolved = session.status !== 'loading';
+
+  // Le splash animé (App) s'efface quand la session est connue -- connecté ou non.
+  useEffect(() => {
+    if (resolved) onSessionResolved?.();
+  }, [resolved, onSessionResolved]);
 
   return (
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>

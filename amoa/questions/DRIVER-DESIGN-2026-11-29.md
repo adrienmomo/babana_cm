@@ -1,0 +1,63 @@
+# Refonte visuelle de l'app Chauffeur — 29 novembre 2026
+
+Demande du maître d'ouvrage :
+
+> start coding the driver app designs, use this logo to get the app icons. Use The B for the app
+> icons and use the full logo for the splash screens. Thing that you think worth keeping as it is
+> should be kept, use your motion skills or install them to get the smoothest transitions and
+> animations between the views
+
+Les maquettes de référence sont dans le projet Google Stitch « Babana Moto-Taxi App Suite »,
+revues et corrigées le même jour (couleurs, mentions inventées, règles métier absentes du code).
+
+Questions posées avant le code, et réponses :
+
+- **Couleur de marque** : le logo est teal (dégradé #17AEAF → #058B8C), l'app et les maquettes
+  étaient vertes (#1A9E5C). Réponse : **le teal du logo, dans les deux apps**.
+- **Animations** : outils de React Native seuls, ou Reanimated 4. Réponse : **installer Reanimated 4**.
+- **Thème par défaut** : les maquettes Chauffeur sont sombres. Réponse : **garder celui du
+  téléphone** (clair et sombre sont donc tous deux soignés).
+
+## Étape 1 — Marque et socle des animations
+
+**Icônes.** Le B du logo, en blanc, sur le dégradé teal du logo : icônes Android classiques
+(carrées arrondies et rondes), icône adaptative Android 8+ (fond, avant-plan, couche monochrome
+pour les icônes à thème d'Android 13), icône iOS 1024 unique. Tout est produit par
+`apps/driver/branding/generate.py` depuis `branding/babana-logo.png` (le fichier fourni) ; le
+script demande Pillow, il ne tourne jamais au build — ses sorties sont commitées.
+
+**Splash.** Le logo complet, 170 dp de large, centré, sur blanc (ou #121417 en thème sombre du
+téléphone) :
+
+- Android avant 12 : thème de lancement (`AppTheme.Launch`, fond `launch_screen`) ;
+- Android 12+ : écran de lancement du système (`values-v31`), le logo tient dans son cercle de
+  192 dp ;
+- iOS : `LaunchScreen.storyboard`, image `SplashLogo`, couleur `SplashBackground` claire/sombre ;
+- puis le splash animé de l'app (`BrandSplash`) reprend exactement la même image au même endroit :
+  le logo respire pendant le chargement de la session, une barre fine apparaît si l'attente
+  dépasse 0,9 s, puis le logo grandit et s'efface pour découvrir l'app.
+
+Piège trouvé à l'émulateur : entre l'écran natif et le splash animé, environ une seconde d'écran
+blanc (la racine de React Native est vide tant que le JavaScript charge). Correctif : le logo
+reste le fond de la fenêtre (`MainActivity`, `setBackgroundDrawableResource`) — chaque écran peint
+son propre fond par-dessus. Vu à l'émulateur : le logo ne quitte plus l'écran du lancement à
+l'accueil.
+
+**Couleur.** La palette partagée (`packages/ui/src/theme.tsx`) passe au teal du logo pour les
+thèmes clair, sombre et noir ; le repère « chauffeur » de la carte aussi
+(`packages/maps/src/markerColors.ts`). L'app Client change donc de couleur avec, sans autre
+changement. Ses icônes et son splash ne sont pas touchés (non demandé).
+
+**Animations.** `react-native-reanimated` 4.7.1 et `react-native-worklets` 0.13.1 (seule paire
+compatible avec React Native 0.86 ; les versions suivantes demandent 0.87). Plugin Babel des
+worklets, résolveur et minuteries Reanimated sous Jest. Le vocabulaire commun est dans
+`src/motion.ts` (durées, courbes, ressort, entrée en cascade, « Réduire les animations » du
+téléphone respecté partout) ; `PressableScale` donne à chaque bouton un enfoncement sur ressort.
+Transitions entre écrans : celles de la pile native (glissement depuis la droite, la fin de course
+monte du bas, fondu à la connexion), qui tournent hors du fil JavaScript.
+
+Point d'attention : `@babana/ui` et `@babana/maps` sont lus depuis leur `dist/` (non suivi par
+git). Après un changement de palette, `npm run build -w @babana/ui -w @babana/maps` avant de
+relancer Metro — sinon l'app garde l'ancienne couleur.
+
+Tests : Chauffeur 479/479, Client 243/243, cartes 92/92 ; `tsc --noEmit` propre.
