@@ -4,7 +4,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { fetchActivity, fetchWallet } from '../api/cash';
 import { formatMoney, ridesLabel } from '../format';
+import Animated from 'react-native-reanimated';
 import { makeStyles } from '../theme';
+import { enterUp } from '../motion';
+import { BigFigure, Card, IconTile, SectionLabel } from '../components/kit';
+import { PressableScale } from '../components/PressableScale';
 import type { DriverParamList } from '../navigation/types';
 
 /**
@@ -46,83 +50,77 @@ export function MoneyScreen({ navigation }: Props) {
   const day = days && selected !== null ? days[selected] : undefined;
   const isToday = days !== null && selected === days.length - 1;
 
+  // Hauteur des barres : relative au meilleur des sept jours -- un dessin, pas un chiffre (les
+  // montants affichés restent ceux d'Odoo).
+  const best = days ? Math.max(1, ...days.map((bucket) => bucket.collected)) : 1;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.top}>
-        <View style={styles.topRow}>
-          <View style={styles.amountBlock}>
-            <Text style={styles.amount} testID="money-day-amount" adjustsFontSizeToFit numberOfLines={1}>
-              {day ? formatMoney(day.collected) : '—'}
+      {/* Maquette Stitch (29 novembre) : le solde en tête, la recette du jour choisi sous ses
+          barres, puis les dernières commandes. */}
+      <PressableScale testID="money-wallet-card" accessibilityRole="button" onPress={() => navigation.navigate('Wallet')}>
+        <Card tone="brand" index={0}>
+          <SectionLabel trailing={<Text style={styles.chevron}>›</Text>}>Solde</SectionLabel>
+          <BigFigure testID="money-wallet-balance" value={wallet ? formatMoney(wallet.balance) : '—'} danger={wallet?.blocked} size={30} />
+          <Text style={styles.walletHint}>Recharger, retirer, historique</Text>
+        </Card>
+      </PressableScale>
+
+      <SectionLabel>Recette encaissée</SectionLabel>
+      <Card index={1}>
+        <View>
+          <BigFigure testID="money-day-amount" value={day ? formatMoney(day.collected) : '—'} size={36} />
+          <Text style={styles.dayLabel} testID="money-day-label">
+            {day ? (isToday ? 'Aujourd’hui' : dayTitle(day.start)) : ' '}
+          </Text>
+          {day ? (
+            <Text style={styles.rides} testID="money-day-rides">
+              {ridesLabel(day.rides)}
             </Text>
-            <Text style={styles.dayLabel} testID="money-day-label">
-              {day ? (isToday ? 'Aujourd’hui' : dayTitle(day.start)) : ' '}
-            </Text>
-            {day ? (
-              <Text style={styles.rides} testID="money-day-rides">
-                {ridesLabel(day.rides)}
-              </Text>
-            ) : null}
-          </View>
-          {days ? (
-            <View style={styles.days} testID="money-days">
-              {days.map((bucket, index) => {
-                const active = index === selected;
-                return (
-                  <Pressable
-                    key={bucket.start}
-                    testID={`money-day-${bucket.start}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={dayTitle(bucket.start)}
-                    onPress={() => setSelected(index)}
-                    hitSlop={4}
-                    style={styles.dayButton}
-                  >
-                    <View style={[styles.dayBar, active ? styles.dayBarActive : null]} />
-                    <Text style={[styles.dayNumber, active ? styles.dayNumberActive : null]}>
-                      {Number(bucket.start.slice(8, 10))}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
           ) : null}
         </View>
-
-        <Pressable
-          testID="money-latest-rides"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('RideHistory')}
-          style={({ pressed }) => [styles.rowCard, pressed ? styles.pressed : null]}
-        >
-          <View style={styles.rowIcon}>
-            <Text style={styles.rowIconText}>↺</Text>
+        {days ? (
+          <View style={styles.days} testID="money-days">
+            {days.map((bucket, index) => {
+              const active = index === selected;
+              return (
+                <Pressable
+                  key={bucket.start}
+                  testID={`money-day-${bucket.start}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={dayTitle(bucket.start)}
+                  onPress={() => setSelected(index)}
+                  hitSlop={4}
+                  style={styles.dayButton}
+                >
+                  <View style={styles.barTrack}>
+                    <Animated.View
+                      entering={enterUp(index)}
+                      style={[styles.bar, { height: `${Math.max(6, (bucket.collected / best) * 100)}%` }, active ? styles.barActive : null]}
+                    />
+                  </View>
+                  <Text style={[styles.dayNumber, active ? styles.dayNumberActive : null]}>{Number(bucket.start.slice(8, 10))}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-          <Text style={styles.rowTitle}>Dernières commandes</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.bottom}>
-        <Pressable
-          testID="money-wallet-card"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Wallet')}
-          style={({ pressed }) => [styles.walletCard, pressed ? styles.pressed : null]}
-        >
-          <View style={styles.walletRow}>
-            <Text style={styles.walletTitle}>Solde</Text>
-            <Text style={[styles.walletAmount, wallet?.blocked ? styles.danger : null]} testID="money-wallet-balance">
-              {wallet ? formatMoney(wallet.balance) : '—'}
-            </Text>
-          </View>
-          <Text style={styles.walletHint}>Recharger, retirer, historique ›</Text>
-        </Pressable>
-        {failed ? (
-          <Pressable testID="money-retry" accessibilityRole="button" onPress={load}>
-            <Text style={styles.error}>Données indisponibles pour le moment. Toucher pour réessayer.</Text>
-          </Pressable>
         ) : null}
-      </View>
+      </Card>
+
+      <PressableScale testID="money-latest-rides" accessibilityRole="button" onPress={() => navigation.navigate('RideHistory')}>
+        <Card index={2} style={styles.rowCard}>
+          <IconTile glyph="↺" tone="neutral" />
+          <Text style={styles.rowTitle}>Dernières commandes</Text>
+          <Text style={styles.chevron}>›</Text>
+        </Card>
+      </PressableScale>
+
+      {failed ? (
+        <Pressable testID="money-retry" accessibilityRole="button" onPress={load}>
+          <Text style={styles.error}>Données indisponibles pour le moment. Toucher pour réessayer.</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -138,58 +136,20 @@ export function dayTitle(start: string): string {
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.surfaceMuted },
-  content: { paddingBottom: 32, gap: 12 },
-  top: {
-    backgroundColor: c.surface,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 20,
-    gap: 12,
-  },
-  topRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
-  amountBlock: { flexShrink: 1 },
-  amount: { color: c.ink, fontSize: 44, fontWeight: '800' },
-  dayLabel: { color: c.ink, fontSize: 18, fontWeight: '500' },
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, paddingBottom: 32, gap: 12 },
+  chevron: { color: c.subtle, fontSize: 20, fontWeight: '600' },
+  walletHint: { color: c.inkSoft, fontSize: 14 },
+  dayLabel: { color: c.ink, fontSize: 16, fontWeight: '600', marginTop: 2 },
   rides: { color: c.muted, fontSize: 14, marginTop: 2 },
-  days: { flexDirection: 'row', gap: 4, paddingBottom: 2 },
-  dayButton: { alignItems: 'center', gap: 6, width: 26 },
-  dayBar: { width: 22, height: 4, borderRadius: 2, backgroundColor: c.border },
-  dayBarActive: { backgroundColor: c.brand },
-  dayNumber: { color: c.subtle, fontSize: 14, fontWeight: '600' },
-  dayNumberActive: { color: c.brandText },
-  rowCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 12,
-    borderRadius: 20,
-    backgroundColor: c.surfaceMuted,
-  },
-  rowIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: c.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowIconText: { color: c.ink, fontSize: 22, fontWeight: '700' },
-  rowTitle: { color: c.ink, fontSize: 18, fontWeight: '500' },
-  pressed: { opacity: 0.8 },
-  bottom: {
-    backgroundColor: c.surface,
-    borderRadius: 28,
-    padding: 16,
-    gap: 12,
-  },
-  walletCard: { borderRadius: 20, backgroundColor: c.surfaceMuted, padding: 18, gap: 24 },
-  walletRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  walletTitle: { color: c.ink, fontSize: 18, fontWeight: '600' },
-  walletAmount: { color: c.ink, fontSize: 22, fontWeight: '800' },
-  walletHint: { color: c.muted, fontSize: 14 },
-  danger: { color: c.dangerText },
+  days: { flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginTop: 4 },
+  dayButton: { flex: 1, alignItems: 'center', gap: 6 },
+  barTrack: { height: 72, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  bar: { width: '70%', minHeight: 4, borderRadius: 6, backgroundColor: c.border },
+  barActive: { backgroundColor: c.brand },
+  dayNumber: { color: c.subtle, fontSize: 13, fontWeight: '600' },
+  dayNumberActive: { color: c.brandText, fontWeight: '800' },
+  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  rowTitle: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
   error: { color: c.dangerText, textAlign: 'center' },
 }));
