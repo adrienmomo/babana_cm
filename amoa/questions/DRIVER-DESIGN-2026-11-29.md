@@ -115,3 +115,57 @@ le parcours client complet), l'encaissement, iOS (rien de lancé sur simulateur)
   Documents), reste à faire si le maître d'ouvrage le souhaite.
 - L'app Client a la nouvelle couleur mais garde ses anciennes icônes et son ancien lancement.
 - À vérifier sur un vrai téléphone d'entrée de gamme : fluidité des cascades sur les longues listes.
+
+## Étape 4 — Écrans d'après les maquettes Stitch (même jour, suite)
+
+Demande : « go on with the stitch design implementations in the driver app ».
+
+Les maquettes Stitch ne sont pas reprises pixel pour pixel : leur langage l'est (petits intitulés
+en capitales, grands chiffres, cartes bordées, pastilles d'état, tuiles d'icône), posé une fois
+dans `src/components/kit.tsx` et réutilisé partout. Ce qui existe dans l'app et pas dans la
+maquette reste (le QR code du parrainage, « Fonds disponibles », « Ma caisse » dans le profil,
+l'arrêt intermédiaire de la course directe) ; ce que la maquette montre et que l'app n'a pas
+n'est pas ajouté. Aucun libellé ni test n'a changé : les tests vérifient des identifiants et des
+textes, pas des styles.
+
+- **Solde** : carte vedette (solde, fonds disponibles) avec trois tuiles d'action, « Recharger »
+  en plein ; la limite en carte avec tuile ✓ / ! ; chaque opération en carte, avec tuile par type
+  et pastille « En attente » / « Refusée » sur les demandes.
+- **Argent** : la carte Solde en tête ; la recette du jour choisi au-dessus de sept barres
+  proportionnelles (la hauteur est un dessin ; les montants restent ceux d'Odoo) ; « Dernières
+  commandes » en ligne à tuile.
+- **Ma priorité** : total en carte vedette ; chaque sorte de points en carte avec tuile et jauge
+  de sa couleur.
+- **Mon profil** : identité en carte vedette (photo dans un anneau teal, pastille « Compte
+  chauffeur validé ») ; menu en lignes à tuiles ; une carte par pièce avec tuile d'état ;
+  l'apparence en carte.
+- **Mes courses** : pastille d'état (Encaissée / Terminée / Annulée), itinéraire vertical, montant
+  à droite.
+- **Parrainage** : filleuls en cartes avec tuile à l'initiale teintée par l'état ; tuiles de
+  chiffres bordées.
+- **Ma caisse, journal des points, note des clients** : mêmes cartes, mêmes intitulés.
+- **Course directe** : poignée et titre « Où va le client ? », destination en carte à tuile, prix
+  en carte teal avec pastille « Prix fixe » (masquée tant qu'il n'y a pas de devis), libellé
+  « NOM DU CLIENT ».
+- **Inscription** : étape 1 sur 2 avec barre ; documents en étape 2 sur 2 avec « N/3 déposées »
+  et une carte par pièce — et l'écran défile désormais (la troisième pièce sortait de l'écran) ;
+  attente de validation avec sablier et cartes ; dossier refusé / suspendu avec icône et motif en
+  carte.
+- **Connexion** : l'en-tête du logo n'est plus un bloc « accessible » (Android le surlignait en
+  gris au toucher) ; « Babana Pro » porte le rôle d'en-tête.
+
+Vu à l'émulateur : Solde, Argent (clair et sombre), Ma priorité, Mon profil, Mes courses,
+Parrainage, Ma caisse, journal des points, Course directe (avant et après devis), connexion,
+profil d'inscription, documents, dossier refusé, dossier en attente.
+
+Pour voir l'inscription, j'ai créé un chauffeur de test sur la base locale (+237690119977, en
+attente), l'ai passé « refusé » puis « en attente » avec trois pièces factices en SQL, puis j'ai
+supprimé ces pièces ; le chauffeur de test reste dans la base locale (jetable). Le chauffeur de
+démonstration est reconnecté sur l'émulateur, permissions de notification et de position rendues.
+
+Constaté en passant : `uiautomator dump` attend que l'écran soit immobile ; le splash animé, qui
+respire tant que la session se charge, l'a bloqué 18 minutes pendant que Metro reconstruisait le
+paquet. Sans effet pour un chauffeur, à savoir pour l'outillage de vérification.
+
+Reste : la proposition et la course en cours (maquettes sombres « tableau de bord ») et la feuille
+du centre de sécurité ne sont pas reprises — il faut un parcours client complet pour les voir.

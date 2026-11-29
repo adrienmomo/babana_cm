@@ -38,6 +38,10 @@ export function RejectedScreen({ status, reason, onResubmit }: RejectedScreenPro
 
   return (
     <View style={styles.container}>
+      {/* Maquette Stitch (29 novembre) : une icône calme, le titre, le motif en carte. */}
+      <View style={styles.hero}>
+        <Text style={styles.heroGlyph}>{status === 'suspended' ? '⏸' : '!'}</Text>
+      </View>
       <Text style={styles.title} testID="rejected-title">
         {status === 'suspended' ? 'Votre compte est suspendu' : "Votre dossier n'a pas été retenu"}
       </Text>
@@ -45,9 +49,7 @@ export function RejectedScreen({ status, reason, onResubmit }: RejectedScreenPro
       <View style={styles.reasonBox}>
         <Text style={styles.reasonLabel}>Motif</Text>
         <Text style={styles.reason} testID="rejected-reason">
-          {reason && reason.trim()
-            ? reason
-            : "Aucun motif n'a été communiqué. Contactez le support pour en savoir plus."}
+          {reason && reason.trim() ? reason : "Aucun motif n'a été communiqué. Contactez le support pour en savoir plus."}
         </Text>
       </View>
 
@@ -68,10 +70,22 @@ export function RejectedScreen({ status, reason, onResubmit }: RejectedScreenPro
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, gap: 16, padding: 24, justifyContent: 'center' },
-  title: { color: c.ink, fontSize: 22, fontWeight: '700' },
-  reasonBox: { gap: 6, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: c.dangerBorder, backgroundColor: c.dangerSoft },
-  reasonLabel: { fontSize: 12, fontWeight: '700', color: c.dangerText, textTransform: 'uppercase' },
+  container: { flex: 1, gap: 16, padding: 24, justifyContent: 'center', backgroundColor: c.canvas },
+  hero: {
+    alignSelf: 'center',
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.dangerSoft,
+    borderWidth: 1,
+    borderColor: c.dangerBorder,
+  },
+  heroGlyph: { fontSize: 32, fontWeight: '800', color: c.dangerText },
+  title: { color: c.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
+  reasonBox: { gap: 6, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.dangerBorder, backgroundColor: c.dangerSoft },
+  reasonLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 1.1, color: c.dangerText, textTransform: 'uppercase' },
   reason: { color: c.dangerText, fontSize: 16 },
-  help: { color: c.inkSoft },
+  help: { color: c.inkSoft, textAlign: 'center', lineHeight: 20 },
 }));

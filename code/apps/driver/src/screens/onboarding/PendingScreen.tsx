@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { enterUp } from '../../motion';
 import { makeStyles } from '../../theme';
+import { IconTile, type Tone } from '../../components/kit';
 import { Button } from '@babana/ui';
 import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, type DocumentSlot, type RequiredDocumentType } from './state';
 
@@ -34,18 +35,25 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+      {/* Maquette Stitch (29 novembre) : un sablier, le titre, puis une carte par pièce. */}
+      <View style={[styles.hero, needsAction ? styles.heroAction : null]}>
+        <Text style={styles.heroGlyph}>{needsAction ? '!' : '⏳'}</Text>
+      </View>
       <Text style={styles.title}>Dossier en cours de validation</Text>
       <Text style={styles.intro} testID="pending-summary">
         {needsAction
-          ? "Une pièce demande votre attention avant que le dossier puisse être validé."
-          : "Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu."}
+          ? 'Une pièce demande votre attention avant que le dossier puisse être validé.'
+          : 'Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu.'}
       </Text>
 
       {slots.map((slot, rowIndex) => (
         <Animated.View entering={enterUp(rowIndex)} key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
-          <Text style={styles.rowTitle}>{DOCUMENT_LABELS[slot.type]}</Text>
-          <Text style={styles.status} testID={`pending-status-${slot.type}`}>
+          <View style={styles.rowHead}>
+            <IconTile glyph={STATUS_GLYPHS[slot.status]} tone={STATUS_TONES[slot.status]} size={36} />
+            <Text style={styles.rowTitle}>{DOCUMENT_LABELS[slot.type]}</Text>
+          </View>
+          <Text style={[styles.status, styles[`status_${slot.status}`]]} testID={`pending-status-${slot.type}`}>
             {DOCUMENT_STATUS_LABELS[slot.status]}
           </Text>
           {slot.status === 'rejected' && slot.rejectionReason ? (
@@ -70,16 +78,43 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
         variant="secondary"
         testID="pending-refresh"
       />
-    </View>
+    </ScrollView>
   );
 }
 
+const STATUS_TONES: Record<DocumentSlot['status'], Tone> = {
+  missing: 'neutral',
+  pending: 'warning',
+  verified: 'brand',
+  rejected: 'danger',
+};
+const STATUS_GLYPHS: Record<DocumentSlot['status'], string> = { missing: '+', pending: '…', verified: '✓', rejected: '!' };
+
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, gap: 16, padding: 24 },
-  title: { color: c.ink, fontSize: 22, fontWeight: '700' },
-  intro: { color: c.inkSoft },
-  row: { gap: 6, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: c.border },
-  rowTitle: { color: c.ink, fontSize: 16, fontWeight: '600' },
-  status: { color: c.inkSoft },
+  scroll: { flex: 1, backgroundColor: c.canvas },
+  container: { gap: 14, padding: 16, paddingTop: 32, paddingBottom: 32 },
+  hero: {
+    alignSelf: 'center',
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.brandSoft,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+  },
+  heroAction: { backgroundColor: c.warningSoft, borderColor: c.warningBorder },
+  heroGlyph: { fontSize: 32, fontWeight: '800', color: c.warningText },
+  title: { color: c.ink, fontSize: 24, fontWeight: '800', textAlign: 'center' },
+  intro: { color: c.inkSoft, textAlign: 'center', lineHeight: 20 },
+  row: { gap: 10, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowTitle: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
+  status: { color: c.inkSoft, fontWeight: '600' },
+  status_missing: { color: c.inkSoft },
+  status_pending: { color: c.warningText },
+  status_verified: { color: c.brandText },
+  status_rejected: { color: c.dangerText },
   reason: { color: c.dangerText },
 }));

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { makeStyles } from '../../theme';
+import { SectionLabel } from '../../components/kit';
 import { Button } from '@babana/ui';
 
 /**
@@ -32,33 +33,40 @@ export function ProfileScreen({ user, onContinue }: ProfileScreenProps) {
 
   return (
     <View style={styles.container}>
+      {/* Maquette Stitch (29 novembre) : étape 1 sur 2, la photo dans un anneau teal. */}
+      <View style={styles.steps}>
+        <SectionLabel>Étape 1 sur 2 · Profil</SectionLabel>
+        <View style={styles.progress}>
+          <View style={styles.progressFill} />
+        </View>
+      </View>
       <Text style={styles.title}>Votre inscription</Text>
       <Text style={styles.intro}>
-        Vérifiez vos informations, puis déposez votre permis et votre pièce d'identité. Un
-        gestionnaire validera votre dossier.
+        Vérifiez vos informations, puis déposez votre permis et votre pièce d'identité. Un gestionnaire validera votre dossier.
       </Text>
 
       {user.photoUrl ? (
-        <Image source={{ uri: user.photoUrl }} style={styles.avatar} testID="profile-avatar" />
+        <View style={styles.avatarRing}>
+          <Image source={{ uri: user.photoUrl }} style={styles.avatar} testID="profile-avatar" />
+        </View>
       ) : null}
       <Text style={styles.name} testID="profile-name">
         {user.displayName || 'Compte sans nom'}
       </Text>
 
-      <Button
-        label={busy ? 'Un instant…' : 'Continuer'}
-        onPress={handleContinue}
-        disabled={busy}
-        testID="profile-continue"
-      />
+      <Button label={busy ? 'Un instant…' : 'Continuer'} onPress={handleContinue} disabled={busy} testID="profile-continue" />
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  title: { color: c.ink, fontSize: 22, fontWeight: '700' },
-  intro: { textAlign: 'center', color: c.inkSoft },
-  avatar: { width: 72, height: 72, borderRadius: 36 },
-  name: { color: c.ink, fontSize: 18, fontWeight: '600' },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, backgroundColor: c.canvas },
+  steps: { alignSelf: 'stretch', gap: 8, marginBottom: 8 },
+  progress: { height: 6, borderRadius: 3, backgroundColor: c.border, overflow: 'hidden' },
+  progressFill: { width: '50%', height: 6, borderRadius: 3, backgroundColor: c.brand },
+  title: { color: c.ink, fontSize: 24, fontWeight: '800' },
+  intro: { textAlign: 'center', color: c.inkSoft, lineHeight: 20 },
+  avatarRing: { padding: 4, borderRadius: 999, borderWidth: 2, borderColor: c.brand },
+  avatar: { width: 88, height: 88, borderRadius: 44 },
+  name: { color: c.ink, fontSize: 20, fontWeight: '700' },
 }));

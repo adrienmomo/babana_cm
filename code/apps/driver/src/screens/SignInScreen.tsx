@@ -40,10 +40,12 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
       title={APP_NAME}
       // 29 novembre : le logo du splash, à la même taille -- le splash s'efface sur lui.
       header={
-        <View style={styles.header} accessible accessibilityRole="header" accessibilityLabel={APP_NAME}>
-          <Animated.Image source={LOGO} resizeMode="contain" style={styles.logo} entering={fadeIn} />
+        <View style={styles.header}>
+          <Animated.Image source={LOGO} resizeMode="contain" style={styles.logo} entering={fadeIn} accessibilityIgnoresInvertColors />
           <Animated.View entering={enterUp(1)}>
-            <Text style={styles.subtitle}>{APP_NAME}</Text>
+            <Text style={styles.subtitle} accessibilityRole="header">
+              {APP_NAME}
+            </Text>
           </Animated.View>
         </View>
       }
