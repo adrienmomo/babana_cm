@@ -91,8 +91,9 @@ describe('MoneyScreen -- « Argent » (28 novembre)', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Wallet');
     await press(root, 'money-latest-rides');
     expect(navigation.navigate).toHaveBeenCalledWith('RideHistory');
-    await press(root, 'money-cash');
-    expect(navigation.navigate).toHaveBeenCalledWith('Cash');
+    // 29 novembre : plus de « Ma caisse » ici.
+    expect(has(root, 'money-cash')).toBe(false);
+    expect(allTexts(root)).not.toContain('Ma caisse');
   });
 
   it('jamais « revenus » ni « prépayé »', async () => {
@@ -187,11 +188,10 @@ describe('WalletScreen -- « Solde » (28 novembre)', () => {
     expect(text(root, 'wallet-error')).toBe('Ce montant dépasse vos fonds disponibles.');
   });
 
-  it('« Plus » explique la commission (taux du serveur) et mène à « Ma caisse »', async () => {
-    const { root, navigation } = await renderWallet();
+  it('« Plus » explique la commission (taux du serveur), sans lien vers « Ma caisse »', async () => {
+    const { root } = await renderWallet();
     await press(root, 'wallet-more');
     expect(text(root, 'wallet-commission')).toContain('10 %');
-    await press(root, 'wallet-open-cash');
-    expect(navigation.navigate).toHaveBeenCalledWith('Cash');
+    expect(has(root, 'wallet-open-cash')).toBe(false);
   });
 });

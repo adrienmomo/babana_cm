@@ -43,7 +43,7 @@ function signedMoney(amount: number): string {
   return amount > 0 ? `+${formatMoney(amount)}` : formatMoney(amount).replace('-', '−');
 }
 
-export function WalletScreen({ navigation }: Props) {
+export function WalletScreen(_props: Props) {
   const styles = useStyles();
   const [wallet, setWallet] = useState<http.DriverWalletResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -186,15 +186,6 @@ export function WalletScreen({ navigation }: Props) {
                 <Text style={styles.sheetBody} testID="wallet-commission">
                   {`Chaque course terminée débite ${wallet.commissionRatePercent.toLocaleString('fr-FR')} % de son prix. Au-dessous de la limite, le passage en ligne est refusé jusqu'à la prochaine recharge.`}
                 </Text>
-                <Button
-                  testID="wallet-open-cash"
-                  label="Ma caisse"
-                  variant="secondary"
-                  onPress={() => {
-                    setSheet(null);
-                    navigation.navigate('Cash');
-                  }}
-                />
               </>
             ) : (
               <>

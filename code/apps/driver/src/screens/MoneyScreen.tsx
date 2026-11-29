@@ -10,7 +10,7 @@ import type { DriverParamList } from '../navigation/types';
 /**
  * « Argent » (28 novembre, maquette du maître d'ouvrage) : ouvert par le bouton « Solde » de la
  * carte. En haut, la recette encaissée du jour choisi parmi les sept derniers (aujourd'hui par
- * défaut) ; puis « Dernières commandes », « Ma caisse » ; puis la carte « Solde », qui ouvre le
+ * défaut) ; puis « Dernières commandes » ; puis la carte « Solde », qui ouvre le
  * détail (`WalletScreen`).
  *
  * **« Recette encaissée », jamais « revenus »** (É6, comme « Ma caisse ») : tous les chiffres sont
@@ -99,17 +99,6 @@ export function MoneyScreen({ navigation }: Props) {
             <Text style={styles.rowIconText}>↺</Text>
           </View>
           <Text style={styles.rowTitle}>Dernières commandes</Text>
-        </Pressable>
-        <Pressable
-          testID="money-cash"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Cash')}
-          style={({ pressed }) => [styles.rowCard, pressed ? styles.pressed : null]}
-        >
-          <View style={styles.rowIcon}>
-            <Text style={styles.rowIconText}>₣</Text>
-          </View>
-          <Text style={styles.rowTitle}>Ma caisse</Text>
         </Pressable>
       </View>
 
