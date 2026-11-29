@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp, fadeIn, fadeOut, layout } from '../motion';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
 import { ApiError, QUICK_MESSAGE_LABELS, quickMessagesFor, translateApiError } from '@babana/api-client';
 import { CancelRideSheet, MessageBubble, QuickMessageChips } from '@babana/ui';
@@ -557,10 +559,10 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   return (
     <View style={styles.overlay} pointerEvents="box-none" testID="active-ride-screen">
       <View style={styles.topStack} pointerEvents="box-none">
-      <View style={styles.card}>
-        <Text style={styles.phaseTitle} testID="active-ride-phase">
+      <Animated.View style={styles.card} layout={layout}>
+        <Animated.Text key={stage} entering={fadeIn} style={styles.phaseTitle} testID="active-ride-phase">
           {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? (directClientName ? 'Course directe' : 'Sur place') : 'Course en cours'}
-        </Text>
+        </Animated.Text>
         {directClientName ? (
           <Text style={styles.summary} testID="active-ride-direct-client">
             Client : {directClientName}
@@ -689,14 +691,16 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
             {errorMessage}
           </Text>
         ) : null}
-      </View>
+      </Animated.View>
       {incomingMessage ? (
-        <MessageBubble
-          testID="active-ride-incoming-message"
-          author="Client"
-          text={QUICK_MESSAGE_LABELS[incomingMessage]}
-          onDismiss={() => setIncomingMessage(null)}
-        />
+        <Animated.View entering={enterUp()} exiting={fadeOut}>
+          <MessageBubble
+            testID="active-ride-incoming-message"
+            author="Client"
+            text={QUICK_MESSAGE_LABELS[incomingMessage]}
+            onDismiss={() => setIncomingMessage(null)}
+          />
+        </Animated.View>
       ) : null}
       </View>
 
@@ -752,9 +756,9 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       />
 
       {messagesOpen && stage !== 'transit' ? (
-        <View style={styles.messagesTray}>
+        <Animated.View style={styles.messagesTray} entering={enterUp()} exiting={fadeOut}>
           <QuickMessageChips options={DRIVER_QUICK_MESSAGES} onSend={handleSendQuickMessage} testID="active-ride-quick-messages" />
-        </View>
+        </Animated.View>
       ) : null}
 
       {/* Les trois décisions de la course se confirment d'un glissement, jamais d'un simple appui :

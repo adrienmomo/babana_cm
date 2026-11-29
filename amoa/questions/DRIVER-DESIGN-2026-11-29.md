@@ -84,3 +84,34 @@ directe) sont respectés, pas réécrits.
 Note de style : la configuration Prettier du dépôt est celle du modèle React Native (80 colonnes)
 alors que le code suit 140 colonnes ; je n'ai formaté que mes fichiers, dans le style du code
 existant.
+
+## Étape 3 — Écrans secondaires et course
+
+- **Connexion** : le logo complet en tête, à la taille du splash (le splash s'efface sur lui),
+  « Babana Pro » dessous (le test qui exige le nom de l'app est respecté). `PhoneSignIn`
+  (`@babana/ui`, partagé avec l'app Client et le web) gagne un emplacement `header` facultatif :
+  rien ne change côté Client.
+- **Encaissement** : le montant dans une carte teal, plus grand ; les blocs entrent l'un après
+  l'autre ; une coche qui rebondit à la confirmation ; l'attente réseau entre et sort en fondu.
+- **Listes** (Mes courses, Ma caisse, Solde, Argent, Priorité, historique des points, Note des
+  clients, Parrainage, Mon profil, dossier en attente) : les lignes entrent en cascade (plafonnée
+  à 8 lignes, pour ne pas retarder la lecture).
+- **Course et proposition** : la carte change de taille en glissant d'une étape à l'autre ; le titre
+  d'étape se fond ; les messages rapides et le message reçu du client entrent et sortent en fondu.
+- **Lancement (Android 12+)** : l'écran système fondait son logo avant de passer la main — un
+  clignement, puisque le même logo est déjà dessous. Il passe désormais la main d'un coup. Vu à
+  l'émulateur depuis le lanceur : le logo ne bouge plus de l'icône à l'app.
+
+Vu à l'émulateur (Android 14, clair et sombre du téléphone) : splash, accueil, Ma priorité,
+Argent, transitions entre écrans. Non vus à l'écran dans cette séance : la connexion (il aurait
+fallu déconnecter le compte de démonstration), une proposition et une course réelles (il faut
+le parcours client complet), l'encaissement, iOS (rien de lancé sur simulateur).
+
+## Ce qui reste
+
+- Les maquettes Stitch du Chauffeur sont sombres et plus « tableau de bord » ; cette séance a gardé
+  la structure actuelle des écrans (déjà validée écran par écran) et lui a donné la marque et le
+  mouvement. Une reprise plus profonde, écran par écran (Mon profil, Solde, Course directe,
+  Documents), reste à faire si le maître d'ouvrage le souhaite.
+- L'app Client a la nouvelle couleur mais garde ses anciennes icônes et son ancien lancement.
+- À vérifier sur un vrai téléphone d'entrée de gamme : fluidité des cascades sur les longues listes.

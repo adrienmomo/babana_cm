@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { layout } from '../motion';
 import { reverseGeocode } from '@babana/maps';
 import type { LatLng } from '@babana/maps';
 import type { realtime } from '@babana/contracts';
@@ -393,7 +395,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
 
   return (
     <View style={styles.overlay} pointerEvents="box-none" testID="proposal-screen">
-      <View style={styles.card}>
+      <Animated.View style={styles.card} layout={layout}>
         <Text style={styles.title}>Nouvelle proposition</Text>
 
         {details ? (
@@ -461,7 +463,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
             Envoi de votre acceptation…
           </Text>
         ) : null}
-      </View>
+      </Animated.View>
 
       {/* 18 novembre (maître d'ouvrage) : le chauffeur ne refuse plus une course -- plus de bouton
           « Refuser ». Accepter se confirme d'un glissement, comme les décisions de la course :
