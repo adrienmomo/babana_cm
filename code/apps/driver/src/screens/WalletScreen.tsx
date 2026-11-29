@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { ApiError, translateApiError } from '@babana/api-client';
 import { Button, TextField } from '@babana/ui';
 import { fetchWallet, requestWalletOperation } from '../api/cash';
 import { formatMoney, formatRideDate } from '../format';
-import { makeStyles } from '../theme';
+import { makeStyles, radius } from '../theme';
+import { BigFigure, Card, Chip, IconTile, SectionLabel } from '../components/kit';
+import { PressableScale } from '../components/PressableScale';
 import type { DriverParamList } from '../navigation/types';
 
 /**
@@ -38,6 +38,14 @@ export const MOVEMENT_LABELS: Record<http.WalletMovement['type'], string> = {
 const REQUEST_LABELS: Record<http.WalletRequest['type'], string> = {
   topup: 'Recharge demandée',
   withdrawal: 'Retrait demandé',
+};
+
+const MOVEMENT_GLYPHS: Record<http.WalletMovement['type'], string> = {
+  topup: '+',
+  commission: '%',
+  adjustment: '±',
+  referral: '★',
+  withdrawal: '↑',
 };
 
 /** « 4 930 FCFA » ou « −70 FCFA » / « +5 000 FCFA » pour un mouvement. */
@@ -109,27 +117,25 @@ export function WalletScreen(_props: Props) {
   return (
     <>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <View style={styles.top}>
-          <Text style={styles.balanceLabel}>Solde</Text>
-          <Text style={[styles.balance, wallet.blocked ? styles.danger : null]} testID="wallet-balance" adjustsFontSizeToFit numberOfLines={1}>
-            {formatMoney(wallet.balance)}
-          </Text>
-          <View style={styles.availablePill} testID="wallet-available">
+        {/* Maquette Stitch (29 novembre) : le solde en carte vedette, les trois actions en tuiles
+            dessous, puis la limite et l'historique en cartes. */}
+        <Card tone="brand" index={0}>
+          <SectionLabel trailing={<View style={[styles.liveDot, wallet.blocked ? styles.liveDotBlocked : null]} />}>Solde</SectionLabel>
+          <BigFigure testID="wallet-balance" value={formatMoney(wallet.balance)} danger={wallet.blocked} size={44} />
+          <View testID="wallet-available">
             <Text style={styles.availableText}>{`Fonds disponibles · ${formatMoney(wallet.availableForWithdrawal)}`}</Text>
           </View>
           <View style={styles.actions}>
-            <Action testID="wallet-topup" symbol="+" label="Recharger" onPress={() => open('topup')} />
+            <Action testID="wallet-topup" symbol="+" label="Recharger" primary onPress={() => open('topup')} />
             <Action testID="wallet-withdraw" symbol="↑" label="Retirer des fonds" onPress={() => open('withdrawal')} />
             <Action testID="wallet-more" symbol="•••" label="Plus" onPress={() => open('more')} />
           </View>
-        </View>
+        </Card>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Limite du solde</Text>
-          <View style={styles.limitCard} testID="wallet-limit">
-            <View style={[styles.limitBadge, wallet.blocked ? styles.limitBadgeBlocked : null]}>
-              <Text style={styles.limitBadgeText}>{wallet.blocked ? '!' : '✓'}</Text>
-            </View>
+        <SectionLabel>Limite du solde</SectionLabel>
+        <Card index={1} testID="wallet-limit">
+          <View style={styles.limitRow}>
+            <IconTile glyph={wallet.blocked ? '!' : '✓'} tone={wallet.blocked ? 'danger' : 'brand'} />
             <View style={styles.limitText}>
               <Text style={styles.limitTitle} testID="wallet-limit-title">
                 {wallet.blocked ? 'Solde insuffisant' : 'Tout semble être en ordre'}
@@ -141,42 +147,48 @@ export function WalletScreen(_props: Props) {
               </Text>
             </View>
           </View>
-        </View>
+        </Card>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Historique des opérations</Text>
-          {empty ? (
-            <View style={styles.empty} testID="wallet-history-empty">
-              <Text style={styles.emptyTitle}>Aucun résultat</Text>
-              <Text style={styles.muted}>Vous n'avez pas encore effectué d'opérations</Text>
+        <SectionLabel>Historique des opérations</SectionLabel>
+        {empty ? (
+          <Card index={2} testID="wallet-history-empty" style={styles.empty}>
+            <Text style={styles.emptyTitle}>Aucun résultat</Text>
+            <Text style={styles.muted}>Vous n'avez pas encore effectué d'opérations</Text>
+          </Card>
+        ) : null}
+        {openRequests.map((request, rowIndex) => (
+          <Card index={rowIndex + 2} key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
+            <IconTile glyph={request.type === 'topup' ? '+' : '↑'} tone={request.state === 'rejected' ? 'danger' : 'warning'} />
+            <View style={styles.lineText}>
+              <Text style={styles.lineTitle}>{REQUEST_LABELS[request.type]}</Text>
+              <Text style={[styles.lineSubtitle, request.state === 'rejected' ? styles.danger : null]}>
+                {request.state === 'pending'
+                  ? `${formatRideDate(request.at)} · en attente de l'agence`
+                  : `Refusée${request.rejectReason ? ` : ${request.rejectReason}` : ''}`}
+              </Text>
             </View>
-          ) : null}
-          {openRequests.map((request, rowIndex) => (
-            <Animated.View entering={enterUp(rowIndex)} key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
-              <View style={styles.lineText}>
-                <Text style={styles.lineTitle}>{REQUEST_LABELS[request.type]}</Text>
-                <Text style={[styles.lineSubtitle, request.state === 'rejected' ? styles.danger : null]}>
-                  {request.state === 'pending'
-                    ? `${formatRideDate(request.at)} · en attente de l'agence`
-                    : `Refusée${request.rejectReason ? ` : ${request.rejectReason}` : ''}`}
-                </Text>
-              </View>
+            <View style={styles.lineEnd}>
               <Text style={[styles.lineAmount, styles.pending]}>{formatMoney(request.amount)}</Text>
-            </Animated.View>
-          ))}
-          {wallet.movements.map((movement, index) => (
-            <Animated.View entering={enterUp(index)} key={`movement-${index}`} style={styles.line} testID="wallet-movement">
-              <View style={styles.lineText}>
-                <Text style={styles.lineTitle}>{MOVEMENT_LABELS[movement.type]}</Text>
-                <Text style={styles.lineSubtitle}>
-                  {formatRideDate(movement.at)}
-                  {movement.reference ? ` · reçu ${movement.reference}` : ''}
-                </Text>
-              </View>
-              <Text style={[styles.lineAmount, movement.amount > 0 ? styles.credit : null]}>{signedMoney(movement.amount)}</Text>
-            </Animated.View>
-          ))}
-        </View>
+              <Chip
+                label={request.state === 'pending' ? 'En attente' : 'Refusée'}
+                tone={request.state === 'pending' ? 'warning' : 'danger'}
+              />
+            </View>
+          </Card>
+        ))}
+        {wallet.movements.map((movement, index) => (
+          <Card index={index + 2 + openRequests.length} key={`movement-${index}`} style={styles.line} testID="wallet-movement">
+            <IconTile glyph={MOVEMENT_GLYPHS[movement.type]} tone={movement.amount > 0 ? 'brand' : 'neutral'} />
+            <View style={styles.lineText}>
+              <Text style={styles.lineTitle}>{MOVEMENT_LABELS[movement.type]}</Text>
+              <Text style={styles.lineSubtitle}>
+                {formatRideDate(movement.at)}
+                {movement.reference ? ` · reçu ${movement.reference}` : ''}
+              </Text>
+            </View>
+            <Text style={[styles.lineAmount, movement.amount > 0 ? styles.credit : null]}>{signedMoney(movement.amount)}</Text>
+          </Card>
+        ))}
       </ScrollView>
 
       <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
@@ -186,7 +198,9 @@ export function WalletScreen(_props: Props) {
               <>
                 <Text style={styles.sheetTitle}>Comment fonctionne le solde</Text>
                 <Text style={styles.sheetBody} testID="wallet-commission">
-                  {`Chaque course terminée débite ${wallet.commissionRatePercent.toLocaleString('fr-FR')} % de son prix. Au-dessous de la limite, le passage en ligne est refusé jusqu'à la prochaine recharge.`}
+                  {`Chaque course terminée débite ${wallet.commissionRatePercent.toLocaleString(
+                    'fr-FR'
+                  )} % de son prix. Au-dessous de la limite, le passage en ligne est refusé jusqu'à la prochaine recharge.`}
                 </Text>
               </>
             ) : (
@@ -226,85 +240,85 @@ export function WalletScreen(_props: Props) {
   );
 }
 
-function Action({ testID, symbol, label, onPress }: { testID: string; symbol: string; label: string; onPress: () => void }) {
+function Action({
+  testID,
+  symbol,
+  label,
+  onPress,
+  primary,
+}: {
+  testID: string;
+  symbol: string;
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+}) {
   const styles = useStyles();
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.action}>
-      {({ pressed }) => (
-        <>
-          <View style={[styles.actionCircle, pressed ? styles.actionPressed : null]}>
-            <Text style={styles.actionSymbol}>{symbol}</Text>
-          </View>
-          <Text style={styles.actionLabel}>{label}</Text>
-        </>
-      )}
-    </Pressable>
+    <PressableScale
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.action, primary ? styles.actionPrimary : null]}
+    >
+      <Text style={[styles.actionSymbol, primary ? styles.onBrand : null]}>{symbol}</Text>
+      <Text style={[styles.actionLabel, primary ? styles.onBrand : null]} numberOfLines={2}>
+        {label}
+      </Text>
+    </PressableScale>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.surfaceMuted },
-  content: { paddingBottom: 32, gap: 12 },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.surface },
-  top: {
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, paddingBottom: 32, gap: 12 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.canvas },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.brand },
+  liveDotBlocked: { backgroundColor: c.danger },
+  availableText: { color: c.inkSoft, fontSize: 14, fontWeight: '500' },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  action: {
+    flex: 1,
+    minHeight: 76,
+    borderRadius: 16,
     backgroundColor: c.surface,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 24,
-    gap: 6,
-  },
-  balanceLabel: { color: c.ink, fontSize: 18, fontWeight: '500' },
-  balance: { color: c.ink, fontSize: 48, fontWeight: '800' },
-  availablePill: {
-    marginTop: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 24,
-    backgroundColor: c.surfaceMuted,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  availableText: { color: c.ink, fontSize: 15, fontWeight: '500' },
-  actions: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch', marginTop: 20 },
-  action: { alignItems: 'center', gap: 8, flex: 1 },
-  actionCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: c.surfaceMuted,
     borderWidth: 1,
     borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
   },
-  actionPressed: { backgroundColor: c.border },
-  actionSymbol: { color: c.ink, fontSize: 24, fontWeight: '600' },
-  actionLabel: { color: c.ink, fontSize: 14, fontWeight: '500', textAlign: 'center' },
-  section: { backgroundColor: c.surface, borderRadius: 28, padding: 20, gap: 12 },
-  sectionTitle: { color: c.ink, fontSize: 22, fontWeight: '700' },
-  limitCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24, backgroundColor: c.surfaceMuted },
-  limitBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' },
-  limitBadgeBlocked: { backgroundColor: c.danger },
-  limitBadgeText: { color: c.onBrand, fontSize: 20, fontWeight: '800' },
+  actionPrimary: { backgroundColor: c.brand, borderColor: c.brand },
+  actionSymbol: { color: c.ink, fontSize: 22, fontWeight: '700' },
+  actionLabel: { color: c.ink, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  onBrand: { color: c.onBrand },
+  limitRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   limitText: { flex: 1, gap: 2 },
-  limitTitle: { color: c.ink, fontSize: 17, fontWeight: '600' },
+  limitTitle: { color: c.ink, fontSize: 16, fontWeight: '700' },
   limitSubtitle: { color: c.inkSoft, fontSize: 14 },
-  empty: { alignItems: 'center', gap: 4, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.border },
+  empty: { alignItems: 'center', gap: 4 },
   emptyTitle: { color: c.ink, fontSize: 17, fontWeight: '600' },
   muted: { color: c.muted, fontSize: 14, textAlign: 'center' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   lineText: { flex: 1, gap: 2 },
-  lineTitle: { color: c.ink, fontSize: 16, fontWeight: '500' },
+  lineEnd: { alignItems: 'flex-end', gap: 4 },
+  lineTitle: { color: c.ink, fontSize: 15, fontWeight: '700' },
   lineSubtitle: { color: c.muted, fontSize: 13 },
-  lineAmount: { color: c.ink, fontSize: 16, fontWeight: '700' },
+  lineAmount: { color: c.ink, fontSize: 15, fontWeight: '800' },
   credit: { color: c.brandText },
-  pending: { color: c.muted },
+  pending: { color: c.warningText },
   danger: { color: c.dangerText },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 28, gap: 14 },
+  sheet: {
+    backgroundColor: c.surface,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+    padding: 20,
+    paddingBottom: 28,
+    gap: 14,
+  },
   sheetTitle: { color: c.ink, fontSize: 20, fontWeight: '700' },
   sheetBody: { color: c.inkSoft, fontSize: 15, lineHeight: 21 },
   input: {
