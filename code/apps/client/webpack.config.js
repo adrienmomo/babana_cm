@@ -1,4 +1,5 @@
 const path = require('node:path');
+const webpack = require('webpack');
 
 /**
  * Export web (D22, complété par L6-18). `App.tsx` (donc `AppNavigator`, `@react-navigation/*`,
@@ -40,7 +41,7 @@ module.exports = {
       { test: /\.(png|jpe?g|gif|svg)$/, type: 'asset/resource' },
       {
         test: /\.[jt]sx?$/,
-        exclude: /node_modules\/(?!(react-native-web|@react-navigation|react-native-screens|react-native-safe-area-context)\/)/,
+        exclude: /node_modules\/(?!(react-native-web|@react-navigation|react-native-screens|react-native-safe-area-context|react-native-reanimated|react-native-worklets)\/)/,
         // Sans ce `type` explicite, webpack déduit `javascript/esm` pour les paquets ci-dessus
         // (leurs fichiers `lib/module/*.js` contiennent de la syntaxe `export`/`import`, et
         // aucun n'a `"type": "module"` dans son `package.json` pour le dire clairement) --
@@ -61,4 +62,9 @@ module.exports = {
       },
     ],
   },
+  plugins: [
+    // Reanimated (29 novembre) lit `__DEV__`, que Metro définit et webpack non : sans lui, le bundle
+    // web compile puis s'arrête au chargement (« __DEV__ is not defined »), page blanche (D38).
+    new webpack.DefinePlugin({ __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production') }),
+  ],
 };

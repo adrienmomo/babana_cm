@@ -1,20 +1,26 @@
-"""Builds the driver app's launcher icons and splash images from the supplied logo.
+"""Builds the apps' launcher icons and splash images from the supplied logo.
 
-    python3 apps/driver/branding/generate.py      (from code/, needs Pillow)
+    python3 branding/generate.py driver|client      (from code/, needs Pillow)
 
 Source: `babana-logo.png` (the full logo, supplied by the product owner on 29 November). The app
 icon uses the B alone, in white on the logo's teal gradient; the splash screens use the full
-logo. Everything this script writes is committed: the build never runs it.
+logo. The client also gets its web favicon. Everything this script writes is committed: the
+build never runs it.
 """
+import sys
 from collections import deque
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
-APP = HERE.parent
+APPS = {'driver': 'BabanaDriver', 'client': 'BabanaClient'}
+APP_NAME = sys.argv[1] if len(sys.argv) > 1 else ''
+if APP_NAME not in APPS:
+    sys.exit('usage: python3 branding/generate.py driver|client')
+APP = HERE.parent / 'apps' / APP_NAME
 RES = APP / 'android' / 'app' / 'src' / 'main' / 'res'
-IOS_ASSETS = APP / 'ios' / 'BabanaDriver' / 'Images.xcassets'
+IOS_ASSETS = APP / 'ios' / APPS[APP_NAME] / 'Images.xcassets'
 JS_ASSETS = APP / 'src' / 'assets'
 
 # The two ends of the gradient drawn on the logo's B (sampled from the file).
@@ -180,7 +186,16 @@ def ios_icon(b_white: Image.Image) -> None:
     )
 
 
+def web_icons(b_white: Image.Image) -> None:
+    """Client web export: favicon and home-screen icon, same B on teal."""
+    public = APP / 'public'
+    icon_square(512, b_white, 0.56).convert('RGB').save(public / 'icon-512.png')
+    icon_square(192, b_white, 0.56).convert('RGB').save(public / 'icon-192.png')
+    icon_square(64, b_white, 0.56).save(public / 'favicon.png')
+
+
 def main() -> None:
+    JS_ASSETS.mkdir(exist_ok=True)
     logo = load_logo()
     b = extract_b(logo)
     b_white = whiten(b)
@@ -189,7 +204,9 @@ def main() -> None:
     splash_images(logo)
     b_mark(b)
     ios_icon(b_white)
-    print('icons and splash images written')
+    if APP_NAME == 'client':
+        web_icons(b_white)
+    print(f'{APP_NAME}: icons and splash images written')
 
 
 if __name__ == '__main__':

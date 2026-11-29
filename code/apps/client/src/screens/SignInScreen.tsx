@@ -1,8 +1,14 @@
 import React, { useRef } from 'react';
-import { PhoneSignIn } from '@babana/ui';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { PhoneSignIn, makeStyles } from '@babana/ui';
 import { ApiError, translateApiError, type AuthState } from '@babana/api-client';
 import { authClient } from '../auth';
 import { APP_NAME } from '../brand';
+import { SPLASH_LOGO_WIDTH } from '../components/BrandSplash';
+import { fadeIn } from '../motion';
+
+const LOGO = require('../assets/logo.png');
 
 /**
  * Connexion par numéro de téléphone et code SMS (OTP). Toute la logique -- envoi du code, échange
@@ -23,11 +29,18 @@ export function describeSignInError(cause: unknown): string {
 }
 
 export function SignInScreen({ onSignedIn }: SignInScreenProps) {
+  const styles = useStyles();
   const verificationId = useRef<string | null>(null);
 
   return (
     <PhoneSignIn
       title={APP_NAME}
+      // 29 novembre : le logo du splash, à la même taille -- le splash s'efface sur lui.
+      header={
+        <View style={styles.header}>
+          <Animated.Image source={LOGO} resizeMode="contain" style={styles.logo} entering={fadeIn} accessibilityLabel={APP_NAME} accessibilityRole="header" />
+        </View>
+      }
       describeError={describeSignInError}
       requestCode={async (phoneNumber) => {
         const response = await authClient.requestOtp(phoneNumber, 'client');
@@ -40,3 +53,8 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
     />
   );
 }
+
+const useStyles = makeStyles(() => ({
+  header: { alignItems: 'center', gap: 10, marginBottom: 12 },
+  logo: { width: SPLASH_LOGO_WIDTH, height: (SPLASH_LOGO_WIDTH * 54) / 170 },
+}));

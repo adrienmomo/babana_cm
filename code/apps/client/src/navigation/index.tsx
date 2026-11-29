@@ -176,10 +176,16 @@ const resumeNavigation: ResumeNavigation = {
     navigationRef.reset({ index: 1, routes: [{ name: 'Home' }, { name: 'Tracking', params }] }),
 };
 
-export function AppNavigator() {
+export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => void } = {}) {
   const styles = useStyles();
   const { session, handleSignedIn } = useSession();
   useEffect(() => startRideResume(resumeNavigation), []);
+  const resolved = session.status !== 'loading';
+
+  // Le splash animé (App) s'efface quand la session est connue -- connecté ou non.
+  useEffect(() => {
+    if (resolved) onSessionResolved?.();
+  }, [resolved, onSessionResolved]);
   const navigationTheme = useNavigationTheme();
 
   return (

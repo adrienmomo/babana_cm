@@ -6,18 +6,27 @@
  * @format
  */
 
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@babana/ui';
 import { ThemedStatusBar, themeStorage } from './src/appearance';
 import { AppNavigator } from './src/navigation';
+import { BrandSplash } from './src/components/BrandSplash';
 
 function App() {
+  // Splash animé (29 novembre), le même que l'app Chauffeur : prend le relais de l'écran de
+  // lancement natif, s'efface quand la session est résolue, puis se démonte.
+  const [sessionResolved, setSessionResolved] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+  const onSessionResolved = useCallback(() => setSessionResolved(true), []);
+  const onSplashDone = useCallback(() => setSplashDone(true), []);
+
   return (
     <ThemeProvider storage={themeStorage}>
       <SafeAreaProvider>
         <ThemedStatusBar />
-        <AppNavigator />
+        <AppNavigator onSessionResolved={onSessionResolved} />
+        {splashDone ? null : <BrandSplash ready={sessionResolved} onDone={onSplashDone} />}
       </SafeAreaProvider>
     </ThemeProvider>
   );
