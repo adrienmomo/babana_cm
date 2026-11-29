@@ -13,6 +13,7 @@ import { getCurrentPosition, locationTracker } from '../location';
 import { labelFor } from '../placeLabel';
 import { formatDistance, formatMoney } from '../format';
 import { buttonLabelsOf, buttonsOf, cardsOf, makeStyles, radius, useColors } from '../theme';
+import { Chip, IconTile } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
 
 /**
@@ -192,13 +193,7 @@ export function DirectRideScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.mapWrap}>
-        <MapView
-          appearance={colors.scheme}
-          center={center}
-          markers={markers}
-          onRegionChange={setCenter}
-          style={styles.map}
-        />
+        <MapView appearance={colors.scheme} center={center} markers={markers} onRegionChange={setCenter} style={styles.map} />
         <View style={styles.reticle} pointerEvents="none">
           <View style={[styles.reticlePin, { backgroundColor: MAP_MARKER_COLORS.dropoff }]}>
             <View style={styles.reticlePinDot} />
@@ -208,6 +203,11 @@ export function DirectRideScreen({ navigation }: Props) {
       </View>
 
       <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
+        {/* Maquette Stitch (29 novembre) : poignée, titre, la destination en carte, le prix en carte. */}
+        <View style={styles.handle} />
+        <Text style={styles.sheetTitle} accessibilityRole="header">
+          Où va le client ?
+        </Text>
         <View style={styles.actions}>
           <Pressable
             testID="direct-ride-set-destination"
@@ -230,37 +230,53 @@ export function DirectRideScreen({ navigation }: Props) {
         </View>
 
         <View style={styles.points} testID="direct-ride-points">
-          {stops.map((stop, index) => (
-            <View key={`${stop.label}-${index}`} style={styles.pointRow}>
-              <Text style={styles.pointText} numberOfLines={1}>{`Arrêt ${index + 1} · ${stop.label}`}</Text>
-              <Pressable
-                testID={`direct-ride-remove-stop-${index}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Retirer l’arrêt ${index + 1}`}
-                hitSlop={12}
-                onPress={() => setStops((current) => current.filter((_, i) => i !== index))}
-              >
-                <Text style={styles.remove}>✕</Text>
-              </Pressable>
-            </View>
-          ))}
-          <Text style={[styles.pointText, destination ? styles.destination : styles.hint]} numberOfLines={1} testID="direct-ride-destination">
-            {destination ? `Destination · ${destination.label}` : 'Glissez la carte jusqu’à la destination du client'}
-          </Text>
+          <IconTile glyph="⌖" tone={destination ? 'brand' : 'neutral'} />
+          <View style={styles.pointsBody}>
+            <Text style={styles.pointsLabel}>DESTINATION</Text>
+            {stops.map((stop, index) => (
+              <View key={`${stop.label}-${index}`} style={styles.pointRow}>
+                <Text style={styles.pointText} numberOfLines={1}>{`Arrêt ${index + 1} · ${stop.label}`}</Text>
+                <Pressable
+                  testID={`direct-ride-remove-stop-${index}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Retirer l’arrêt ${index + 1}`}
+                  hitSlop={12}
+                  onPress={() => setStops((current) => current.filter((_, i) => i !== index))}
+                >
+                  <Text style={styles.remove}>✕</Text>
+                </Pressable>
+              </View>
+            ))}
+            <Text
+              style={[styles.pointText, destination ? styles.destination : styles.hint]}
+              numberOfLines={1}
+              testID="direct-ride-destination"
+            >
+              {destination ? `Destination · ${destination.label}` : 'Glissez la carte jusqu’à la destination du client'}
+            </Text>
+          </View>
         </View>
 
-        <View style={styles.price} testID="direct-ride-price">
+        <View style={[styles.price, quote || quoting ? null : styles.priceEmpty]} testID="direct-ride-price">
           {quoting ? <ActivityIndicator size="small" /> : null}
           {quote && !quoting ? (
             <>
-              <Text style={styles.amount} testID="direct-ride-amount">{formatMoney(quote.amount)}</Text>
+              <View style={styles.priceHead}>
+                <Text style={styles.amount} testID="direct-ride-amount">
+                  {formatMoney(quote.amount)}
+                </Text>
+                <Chip label="Prix fixe" tone="brand" />
+              </View>
               <Text style={styles.priceHint}>
-                {`${formatDistance(quote.distanceMeters)}${quote.stopCount > 0 ? ` · ${quote.stopCount} arrêt${quote.stopCount > 1 ? 's' : ''}` : ''} · à montrer au client`}
+                {`${formatDistance(quote.distanceMeters)}${
+                  quote.stopCount > 0 ? ` · ${quote.stopCount} arrêt${quote.stopCount > 1 ? 's' : ''}` : ''
+                } · à montrer au client`}
               </Text>
             </>
           ) : null}
         </View>
 
+        <Text style={styles.fieldLabel}>NOM DU CLIENT</Text>
         <TextField
           testID="direct-ride-client-name"
           style={styles.input}
@@ -320,7 +336,10 @@ const useStyles = makeStyles((c) => ({
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
   },
-  sheetContent: { padding: 16, gap: 12 },
+  sheetContent: { padding: 16, paddingTop: 8, gap: 12 },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
+  sheetTitle: { color: c.ink, fontSize: 20, fontWeight: '800' },
+  fieldLabel: { color: c.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.1, marginBottom: -6 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { ...buttonsOf(c).base, ...buttonsOf(c).md, flex: 1 },
   actionPrimary: buttonsOf(c).primary,
@@ -328,14 +347,37 @@ const useStyles = makeStyles((c) => ({
   actionPrimaryLabel: { ...buttonLabelsOf(c).base, ...buttonLabelsOf(c).primary },
   actionSecondaryLabel: { ...buttonLabelsOf(c).base, ...buttonLabelsOf(c).secondary },
   pressed: { opacity: 0.85 },
-  points: { gap: 4 },
+  points: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surfaceMuted,
+  },
+  pointsBody: { flex: 1, gap: 4 },
+  pointsLabel: { color: c.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1.1 },
   pointRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pointText: { color: c.inkSoft, flexShrink: 1 },
   destination: { color: c.ink, fontWeight: '700' },
   hint: { color: c.muted },
   remove: { color: c.dangerText, fontSize: 16, paddingHorizontal: 4 },
-  price: { alignItems: 'center', minHeight: 48, justifyContent: 'center' },
-  amount: { color: c.ink, fontSize: 32, fontWeight: '800' },
+  price: {
+    minHeight: 48,
+    justifyContent: 'center',
+    gap: 2,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+    backgroundColor: c.brandSoft,
+  },
+  // Avant le premier devis : rien à montrer, la carte ne prend pas de place.
+  priceEmpty: { display: 'none' },
+  priceHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  amount: { color: c.ink, fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
   priceHint: { color: c.muted, fontSize: 13 },
   input: {
     color: c.ink,
