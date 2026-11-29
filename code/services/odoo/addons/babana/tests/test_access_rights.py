@@ -90,20 +90,6 @@ class TestAccessRights(TransactionCase):
             {"license_plate": "BB-222-BB", "driver_id": cls.driver_b.id}
         )
 
-        cls.movement_a = cls.env["babana.cash.movement"].create(
-            {"driver_id": cls.driver_a.id, "movement_type": "collection", "amount": 1000}
-        )
-        cls.movement_b = cls.env["babana.cash.movement"].create(
-            {"driver_id": cls.driver_b.id, "movement_type": "collection", "amount": 1000}
-        )
-
-        cls.remittance_a = cls.env["babana.cash.remittance"].action_declare(
-            driver=cls.driver_a, declared_amount=1000
-        )
-        cls.remittance_b = cls.env["babana.cash.remittance"].action_declare(
-            driver=cls.driver_b, declared_amount=1000
-        )
-
         cls.invoice_a = cls._make_invoice(cls.client_a.partner_id)
         cls.invoice_b = cls._make_invoice(cls.client_b.partner_id)
 
@@ -115,8 +101,6 @@ class TestAccessRights(TransactionCase):
             "babana.driver": (cls.driver_a, cls.driver_b),
             "babana.driver.document": (cls.doc_a, cls.doc_b),
             "babana.motorcycle": (cls.moto_a, cls.moto_b),
-            "babana.cash.movement": (cls.movement_a, cls.movement_b),
-            "babana.cash.remittance": (cls.remittance_a, cls.remittance_b),
             "account.move": (cls.invoice_a, cls.invoice_b),
         }
         # res.partner : « mien » dépend du rôle -> résolu dans le test.
@@ -228,8 +212,6 @@ class TestAccessRights(TransactionCase):
             "babana.driver": {"is_online": True},
             "babana.driver.document": {"rejection_reason": "x"},
             "babana.motorcycle": {"brand": "x"},
-            "babana.cash.movement": {"reason": "x"},
-            "babana.cash.remittance": {"declared_amount": 1},
             "res.partner": {"comment": "x"},
             "account.move": {"ref": "x"},
         }
@@ -332,12 +314,12 @@ class TestAccessSpecialCases(TransactionCase):
             {"driver_id": cls.driver.id, "document_type": "id_card",
              "storage_key": "seed/sc/id.jpg", "mime_type": "image/jpeg"}
         )
-        cls.movement = cls.env["babana.cash.movement"].create(
-            {"driver_id": cls.driver.id, "movement_type": "collection", "amount": 1500}
+        # 29 novembre : le solde est le seul compte du chauffeur (l'encaisse à remettre a été
+        # retirée) -- ce sont ses mouvements et ses demandes que le chauffeur ne doit pas toucher.
+        cls.movement = cls.env["babana.driver.wallet.movement"].create(
+            {"driver_id": cls.driver.id, "movement_type": "topup", "amount": 1500, "reference": "R-SC"}
         )
-        cls.remittance = cls.env["babana.cash.remittance"].action_declare(
-            driver=cls.driver, declared_amount=1500
-        )
+        cls.wallet_request = cls.env["babana.driver.wallet.request"]._babana_request(cls.driver, "topup", 1500)
 
     # 1 -- Chauffeur tentant de lire le partenaire client APRÈS la fin de course --------------
     def test_driver_reads_client_partner_during_ride_but_not_after(self):
@@ -402,7 +384,7 @@ class TestAccessSpecialCases(TransactionCase):
 
     # 3 -- Chauffeur tentant de modifier son propre solde ----------------------------------
     def test_driver_cannot_touch_own_balance(self):
-        # Un mouvement est immuable pour tout le monde (UserError, babana_cash_movement.write),
+        # Un mouvement est immuable pour tout le monde (UserError, babana_driver_wallet.write),
         # et le portail n'a de toute façon aucun droit d'écriture. AccessError hérite de
         # UserError -> assertRaises(UserError) couvre les deux (l'assertRaises d'Odoo n'accepte
         # pas un tuple d'exceptions).
@@ -410,22 +392,21 @@ class TestAccessSpecialCases(TransactionCase):
             self.movement.with_user(self.driver_user).write({"amount": 999999})
         # Et il ne peut pas non plus se créer un ajustement : aucun droit `create` portail.
         with self.assertRaises(AccessError):
-            self.env["babana.cash.movement"].with_user(self.driver_user).create(
+            self.env["babana.driver.wallet.movement"].with_user(self.driver_user).create(
                 {"driver_id": self.driver.id, "movement_type": "adjustment",
-                 "amount": -100, "reason": "self-service"}
+                 "amount": 100, "note": "self-service"}
             )
 
-    # 4 -- Chauffeur tentant de valider sa propre remise ----------------------------------
-    def test_driver_cannot_validate_own_remittance(self):
-        # Par l'ORM : pas de droit d'écriture portail sur babana.cash.remittance.
+    # 4 -- Chauffeur tentant de valider sa propre demande de recharge ----------------------
+    def test_driver_cannot_validate_own_wallet_request(self):
+        # 29 novembre : la demande de recharge remplace la remise de caisse. Le portail n'a aucun
+        # droit sur babana.driver.wallet.request : ni lecture, ni écriture, ni la méthode qui
+        # crédite le solde. AccessError hérite de UserError -> assertRaises(UserError) couvre les deux.
         with self.assertRaises(AccessError):
-            self.remittance.with_user(self.driver_user).write({"counted_amount": 1500})
-        # Par la méthode métier : refus explicite avant toute écriture (L5-04, critère 2).
-        # AccessError hérite de UserError -> assertRaises(UserError) couvre les deux.
+            self.wallet_request.with_user(self.driver_user).read(["state"])
         with self.assertRaises(UserError):
-            self.remittance.with_user(self.driver_user).action_validate(
-                supervisor=self.driver_user, counted_amount=1500
-            )
+            self.wallet_request.with_user(self.driver_user)._babana_complete("R-SELF")
+        self.assertEqual(self.wallet_request.state, "pending")
 
     # 5 -- Utilisateur mobile tentant d'écrire directement `state` sur une course ----------
     def test_mobile_user_cannot_write_state_on_a_ride(self):
@@ -447,32 +428,22 @@ class TestAccessSpecialCases(TransactionCase):
     def test_suspension_blocks_working_not_reading(self):
         """D55 (amoa/questions/REPONSES-2026-09-08.md §3). Avant : `state = 'approved'` figurait
         dans toutes les règles, si bien qu'un chauffeur suspendu -- ou en attente -- perdait la
-        vue sur son compte courant, ses remises et la course qu'il était en train de faire.
+        vue sur la course qu'il était en train de faire. (Le compte courant et les remises, qui
+        figuraient ici, ont été retirés le 29 novembre ; le solde se lit par l'API, au nom du
+        chauffeur, jamais par l'ORM portail.)
         Retirer à un débiteur tout moyen de voir sa dette est le raisonnement de D29 retourné
         contre nous. Désormais la lecture de SES lignes reste, quel que soit l'état du dossier ;
         le blocage vit là où il doit, côté disponibilité."""
         Ride = self.env["babana.ride"]
-        Movement = self.env["babana.cash.movement"]
         Doc = self.env["babana.driver.document"]
-        Remittance = self.env["babana.cash.remittance"]
-        remittance = self.remittance
 
         for state in ("suspended", "rejected", "pending", "approved"):
             self.driver.write({"state": state})
 
-            # Il VOIT toujours ses propres lignes -- course en cours, compte courant, remises,
-            # documents, et sa propre fiche.
+            # Il VOIT toujours ses propres lignes -- course en cours, documents, et sa propre fiche.
             self.assertTrue(
                 Ride.with_user(self.driver_user).search([("id", "=", self.ride.id)]),
                 "état %s : le chauffeur ne voit plus sa course en cours" % state,
-            )
-            self.assertTrue(
-                Movement.with_user(self.driver_user).search([("id", "=", self.movement.id)]),
-                "état %s : le chauffeur ne voit plus son compte courant" % state,
-            )
-            self.assertTrue(
-                Remittance.with_user(self.driver_user).search([("id", "=", remittance.id)]),
-                "état %s : le chauffeur ne voit plus ses remises" % state,
             )
             self.assertTrue(
                 Doc.with_user(self.driver_user).search([("id", "=", self.doc.id)]),
@@ -480,13 +451,6 @@ class TestAccessSpecialCases(TransactionCase):
             )
             self.assertEqual(
                 self.driver.with_user(self.driver_user).read(["state"])[0]["state"], state
-            )
-            # ... mais jamais celles d'un autre : la règle reste « mes lignes ».
-            self.assertFalse(
-                Movement.with_user(self.driver_user).search(
-                    [("driver_id", "!=", self.driver.id)]
-                ),
-                "état %s : le chauffeur voit le compte courant d'un autre" % state,
             )
 
         # En revanche, hors de l'état 'approved', il ne peut pas TRAVAILLER : passer en ligne

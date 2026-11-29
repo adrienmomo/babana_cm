@@ -4,8 +4,7 @@ import { onRealtimeConnectionStateChange } from './realtime';
 
 /**
  * File des écritures REST autorisées hors connexion (L6-16) : confirmation d'encaissement
- * (`SettlementScreen`), fin de course (`ActiveRideScreen`), déclaration de remise
- * (`RemittanceScreen`). Un seul point de construction par app -- même convention que
+ * (`SettlementScreen`), fin de course (`ActiveRideScreen`), note du client. Un seul point de construction par app -- même convention que
  * `apiClient`/`authClient`/`realtimeClient` (`./auth.ts`, `./realtime.ts`) : les écrans
  * importent `offlineRunner` d'ici, jamais `createOfflineActionRunner` directement.
  *

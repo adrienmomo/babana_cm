@@ -597,11 +597,17 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(deactivated.deactivated, true);
   },
 
-  driverCash: async () => {
-    const { session } = await approvedDriverSession('driver-cash');
-    const cash = (await clientFor(session.accessToken).request('driverCash')) as http.DriverCashResponse;
-    assert.equal(typeof cash.balance, 'number');
-    assert.equal(typeof cash.limit, 'number');
+  // 29 novembre : les courses d'une barre du graphique de « Ma caisse ».
+  driverActivityRides: async () => {
+    const { session } = await approvedDriverSession('driver-activity-rides');
+    const client = clientFor(session.accessToken);
+    const activity = (await client.request('driverActivity')) as http.DriverActivityResponse;
+    const today = activity.day[activity.day.length - 1]!;
+    const rides = (await client.request('driverActivityRides', {
+      query: { view: 'day', start: today.start },
+    })) as http.DriverActivityRidesResponse;
+    assert.equal(rides.rides.length, today.rides);
+    assert.equal(rides.truncated, false);
   },
 
   driverActivity: async () => {
@@ -610,14 +616,6 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(activity.day.length, 7);
     assert.equal(activity.week.length, 7);
     assert.equal(activity.month.length, 7);
-  },
-
-  createRemittance: async () => {
-    const { session } = await approvedDriverSession('remittance');
-    const remittance = (await clientFor(session.accessToken).request('createRemittance', {
-      body: { amount: 500 },
-    })) as http.CreateRemittanceResponse;
-    assert.equal(remittance.status, 'pending');
   },
 
   // multipart/form-data, pas un corps JSON (voir packages/contracts/src/http/documents.ts,

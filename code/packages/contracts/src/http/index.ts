@@ -8,7 +8,6 @@ export * from './phone';
 export * from './quote';
 export * from './ride';
 export * from './settlement';
-export * from './remittance';
 export * from './driver';
 export * from './documents';
 export * from './devices';
@@ -29,7 +28,6 @@ import * as phone from './phone';
 import * as quote from './quote';
 import * as ride from './ride';
 import * as settlement from './settlement';
-import * as remittance from './remittance';
 import * as driver from './driver';
 import * as documents from './documents';
 import * as devices from './devices';
@@ -334,15 +332,15 @@ export const HTTP_ENDPOINTS = {
     requestExample: driver.setAvailabilityRequestExample,
     responseExample: driver.setAvailabilityResponseExample,
   },
-  driverCash: {
+  driverActivityRides: {
     method: 'GET',
-    path: '/api/v1/drivers/me/cash',
+    path: '/api/v1/drivers/me/activity/rides',
     requiresAuth: true,
-    requestSchema: null,
-    responseSchema: settlement.DriverCashResponseSchema,
-    errors: settlement.DriverCashErrors,
-    requestExample: null,
-    responseExample: settlement.driverCashResponseExample,
+    requestSchema: settlement.ActivityRidesQuerySchema,
+    responseSchema: settlement.DriverActivityRidesResponseSchema,
+    errors: settlement.DriverActivityRidesErrors,
+    requestExample: settlement.activityRidesRequestExample,
+    responseExample: settlement.driverActivityRidesResponseExample,
   },
   driverActivity: {
     method: 'GET',
@@ -354,16 +352,6 @@ export const HTTP_ENDPOINTS = {
     requestExample: null,
     responseExample: settlement.driverActivityResponseExample,
   },
-  createRemittance: {
-    method: 'POST',
-    path: '/api/v1/remittances',
-    requiresAuth: true,
-    requestSchema: remittance.CreateRemittanceRequestSchema,
-    responseSchema: remittance.CreateRemittanceResponseSchema,
-    errors: remittance.CreateRemittanceErrors,
-    requestExample: remittance.createRemittanceRequestExample,
-    responseExample: remittance.createRemittanceResponseExample,
-  },
   uploadDriverDocument: {
     method: 'POST',
     path: '/api/v1/driver/documents',
@@ -373,7 +361,7 @@ export const HTTP_ENDPOINTS = {
     requestSchema: null,
     responseSchema: documents.UploadDriverDocumentResponseSchema,
     errors: documents.UploadDriverDocumentErrors,
-    // Corps multipart, pas JSON : requestSchema est null (comme driverCash, GET sans body),
+    // Corps multipart, pas JSON : requestSchema est null (comme un GET sans body),
     // donc requestExample l'est aussi -- UploadDriverDocumentFieldsSchema/
     // uploadDriverDocumentFieldsExample restent exportés depuis documents.ts pour l'app, mais
     // hors de ce registre générique qui suppose un corps JSON pur.

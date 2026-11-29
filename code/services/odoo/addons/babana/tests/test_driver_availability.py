@@ -1,9 +1,7 @@
 # Tests de l'éligibilité à la bascule en ligne / hors ligne (L3-04, D7) : chaque condition de
 # refus renvoie un motif distinct (critère 1), un chauffeur en course ne peut pas se mettre hors
-# ligne (critère 2). Le critère 4 (plafond d'encaisse) ne peut pas être exercé avec de vraies
-# données ici : cash_balance est un champ-pont (toujours 0.0 tant que L5-01 n'existe pas) --
-# _check_online_eligibility() porte déjà la comparaison, prête pour ce jour-là (même situation
-# que promo_applied, L2-04).
+# ligne (critère 2). Le critère 4 (plafond d'encaisse) a disparu le 29 novembre avec l'encaisse
+# à remettre : le solde insuffisant (INSUFFICIENT_BALANCE) est désormais le seul motif d'argent.
 from __future__ import annotations
 
 from odoo.tests.common import TransactionCase, tagged

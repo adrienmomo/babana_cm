@@ -45,7 +45,6 @@ describe('critère 4 — catalogue d\'erreurs exhaustif', () => {
   test('le catalogue minimal exigé par la spécification est présent', () => {
     const required = [
       'DRIVER_ALREADY_TAKEN',
-      'CASH_LIMIT_REACHED',
       'RIDE_INVALID_TRANSITION',
       'NO_DRIVER_AVAILABLE',
       'QUOTE_EXPIRED',
@@ -170,7 +169,7 @@ describe('course directe (27 novembre) -- le chauffeur saisit un client pris dan
 
   test('la course naît « Sur place », et les refus du passage en ligne restent possibles', () => {
     assert.equal(book.responseExample.state, 'assigned');
-    for (const code of ['CASH_LIMIT_REACHED', 'SELFIE_REQUIRED', 'DRIVER_HAS_ACTIVE_RIDE'] as const) {
+    for (const code of ['INSUFFICIENT_BALANCE', 'SELFIE_REQUIRED', 'DRIVER_HAS_ACTIVE_RIDE'] as const) {
       assert.ok((book.errors as readonly string[]).includes(code), code);
     }
   });

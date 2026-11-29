@@ -47,19 +47,19 @@ class TestBabanaDriver(TransactionCase):
         driver.write({"state": "suspended", "is_online": True})
         self.assertFalse(driver.is_online)
 
-    # --- Critère 4 : une tentative d'écriture directe de cash_balance échoue ---------------
+    # --- Une tentative d'écriture directe du solde échoue (comme l'ancien cash_balance) -------
 
-    def test_direct_write_of_cash_balance_fails(self):
+    def test_direct_write_of_wallet_balance_fails(self):
         driver = self._make_driver()
         with self.assertRaises(Exception):
-            driver.write({"cash_balance": 1000})
+            driver.write({"wallet_balance": 1000})
 
-    def test_cash_balance_is_zero_without_any_movement(self):
+    def test_wallet_balance_is_zero_without_any_movement(self):
         driver = self._make_driver()
-        self.assertEqual(driver.cash_balance, 0.0)
+        self.assertEqual(driver.wallet_balance, 0.0)
 
     # --- D45 (amoa/questions/REPONSES-2026-08-29.md §1) : la borne du jour local se convertit
-    # en UTC avant d'interroger create_date -- "ce qui se teste, c'est la frontière" (CLAUDE.md) :
+    # en UTC avant d'interroger settled_at -- "ce qui se teste, c'est la frontière" (CLAUDE.md) :
     # `today` est figé par patch plutôt que laissé à l'horloge réelle, pour que le test échoue ou
     # réussisse de la même façon quelle que soit l'heure à laquelle il tourne. -------------------
 
@@ -76,28 +76,46 @@ class TestBabanaDriver(TransactionCase):
             {"employee_id": employee.id, "user_id": user.id}
         )
 
-    def _make_collection(self, driver, *, create_date):
-        movement = self.env["babana.cash.movement"].create(
-            {"driver_id": driver.id, "movement_type": "collection", "amount": 500}
+    def _make_collection(self, driver, *, settled_at):
+        """Une course réglée de 500 FCFA à l'instant UTC donné -- depuis le 29 novembre, la
+        recette du jour se lit sur les courses réglées (`_babana_activity`), plus sur un compte
+        d'encaisse."""
+        client = self.env["res.partner"].create({"name": "Client fuseau"})
+        ride = (
+            self.env["babana.ride"]
+            .with_context(babana_allow_state_write=True)
+            .create(
+                {
+                    "client_id": client.id,
+                    "driver_id": driver.id,
+                    "state": "settled",
+                    "final_amount": 500,
+                    "pickup_latitude": 4.05,
+                    "pickup_longitude": 9.70,
+                    "dropoff_latitude": 4.06,
+                    "dropoff_longitude": 9.77,
+                }
+            )
         )
-        self.env.cr.execute(
-            "UPDATE babana_cash_movement SET create_date = %s WHERE id = %s",
-            (create_date, movement.id),
-        )
-        movement.invalidate_recordset(["create_date"])
-        return movement
+        ride.flush_recordset()
+        self.env.cr.execute("UPDATE babana_ride SET settled_at = %s WHERE id = %s", (settled_at, ride.id))
+        ride.invalidate_recordset(["settled_at"])
+        return ride
+
+    def _collected_today(self, driver):
+        return driver.with_user(driver.user_id)._babana_activity()["day"][-1]["collected"]
 
     def test_collected_today_includes_a_movement_just_after_local_midnight(self):
         # Africa/Douala est UTC+1 : minuit local le 24 août correspond à 23h00 UTC le 23 août.
         # Un mouvement encaissé à 23h30 UTC le 23 est donc déjà dans le jour local du 24 --
         # exactement le mouvement qui « disparaissait » entre 22h et minuit UTC avant correctif.
         driver = self._make_driver_with_tz("Africa/Douala")
-        self._make_collection(driver, create_date="2026-08-23 23:30:00")
+        self._make_collection(driver, settled_at="2026-08-23 23:30:00")
 
         with unittest.mock.patch(
             "odoo.fields.Date.context_today", return_value=date(2026, 8, 24)
         ):
-            collected = driver.with_user(driver.user_id)._babana_cash_collected_today()
+            collected = self._collected_today(driver)
 
         self.assertEqual(collected, 500)
 
@@ -106,12 +124,12 @@ class TestBabanaDriver(TransactionCase):
         # sous l'ancien calcul (bornes naïves comparées telles quelles à create_date UTC), il
         # aurait été compté à tort dans la recette du 24.
         driver = self._make_driver_with_tz("Africa/Douala")
-        self._make_collection(driver, create_date="2026-08-24 23:30:00")
+        self._make_collection(driver, settled_at="2026-08-24 23:30:00")
 
         with unittest.mock.patch(
             "odoo.fields.Date.context_today", return_value=date(2026, 8, 24)
         ):
-            collected = driver.with_user(driver.user_id)._babana_cash_collected_today()
+            collected = self._collected_today(driver)
 
         self.assertEqual(collected, 0)
 
@@ -122,12 +140,12 @@ class TestBabanaDriver(TransactionCase):
         driver = self._make_driver_with_tz("Europe/Brussels")
         # 22h30 UTC le 23 août == 00h30 CEST le 24 août -- dans le jour local du 24 pour
         # Bruxelles, mais pas encore pour Douala (qui n'y entre qu'à 23h00 UTC).
-        self._make_collection(driver, create_date="2026-08-23 22:30:00")
+        self._make_collection(driver, settled_at="2026-08-23 22:30:00")
 
         with unittest.mock.patch(
             "odoo.fields.Date.context_today", return_value=date(2026, 8, 24)
         ):
-            collected = driver.with_user(driver.user_id)._babana_cash_collected_today()
+            collected = self._collected_today(driver)
 
         self.assertEqual(collected, 500)
 
@@ -184,20 +202,3 @@ class TestBabanaDriver(TransactionCase):
         # invalidation explicite avant lecture, comme le ferait une requête HTTP fraîche.
         driver.invalidate_recordset()
         self.assertEqual(driver.ride_count, 1)
-
-    def test_cash_limit_reads_the_single_fleet_wide_config_parameter(self):
-        self.env["ir.config_parameter"].sudo().set_param("babana.cash_limit", "75000")
-        driver = self._make_driver()
-        self.assertEqual(driver.cash_limit, 75000.0)
-
-    def test_cash_limit_is_the_same_for_every_driver(self):
-        # D28 : pas de plafond par chauffeur -- un seul paramètre pour toute la flotte.
-        self.env["ir.config_parameter"].sudo().set_param("babana.cash_limit", "30000")
-        driver_a = self._make_driver()
-        driver_b = self._make_driver()
-        self.assertEqual(driver_a.cash_limit, driver_b.cash_limit)
-
-    def test_direct_write_of_cash_limit_fails(self):
-        driver = self._make_driver()
-        with self.assertRaises(Exception):
-            driver.write({"cash_limit": 1000})

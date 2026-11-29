@@ -69,24 +69,22 @@ jest.mock('../../proposalAlert', () => ({
   dismissProposalAlert: jest.fn(),
 }));
 
-// « N Commandes » du panneau du bas (28 novembre) : la journée en cours de GET /drivers/me/activity.
+// « N commande » et, dessous, l'encaissé du jour (28-29 novembre) : la journée en cours de
+// GET /drivers/me/activity (courses réglées).
 const mockFetchActivity = jest.fn();
-// Dessous, en gras : l'encaissé du jour (GET /drivers/me/cash).
-const mockFetchCashSummary = jest.fn();
 // Bouton « Solde » (28 novembre) : GET /drivers/me/wallet.
 const mockFetchWallet = jest.fn();
 jest.mock('../../api/cash', () => ({
   fetchWallet: (...args: unknown[]) => mockFetchWallet(...args),
   fetchActivity: (...args: unknown[]) => mockFetchActivity(...args),
-  fetchCashSummary: (...args: unknown[]) => mockFetchCashSummary(...args),
 }));
 
-/** Réponse d'activité dont la dernière barre (aujourd'hui) compte `rides` courses. */
-function activityWith(rides: number) {
+/** Réponse d'activité dont la dernière barre (aujourd'hui) compte `rides` courses pour `collected`. */
+function activityWith(rides: number, collected = rides * 1200) {
   return {
     day: [
       { start: '2026-11-27', rides: 9, collected: 10800 },
-      { start: '2026-11-28', rides, collected: rides * 1200 },
+      { start: '2026-11-28', rides, collected },
     ],
     week: [],
     month: [],
@@ -200,8 +198,6 @@ beforeEach(() => {
   mockGetCurrentPosition.mockResolvedValue(null);
   mockFetchActivity.mockReset();
   mockFetchActivity.mockResolvedValue(activityWith(0));
-  mockFetchCashSummary.mockReset();
-  mockFetchCashSummary.mockResolvedValue({ collectedToday: 0 });
   mockFetchWallet.mockReset();
   mockFetchWallet.mockRejectedValue(new Error('hors connexion'));
   mockRefreshUser.mockReset();
@@ -603,7 +599,7 @@ describe('HomeScreen (L6-11)', () => {
     expect(shown(root, 'home-open-profile')).toBe(false);
   });
 
-  it("L5-07 -- l'encaissé du jour navigue vers « Ma caisse », accessible en permanence depuis l'accueil", async () => {
+  it("L5-07 -- l'encaissé du jour ouvre « Ma caisse », accessible en permanence depuis l'accueil", async () => {
     const { root, navigation } = await renderHome();
 
     await act(async () => {
@@ -634,8 +630,7 @@ describe('HomeScreen (L6-11)', () => {
 
   describe('28 novembre : le nombre de commandes du jour remplace l’encaissé', () => {
     it("« N commande » tel qu'Odoo l'a compté, puis l'encaissé du jour en gras dessous, sans « Aujourd'hui »", async () => {
-      mockFetchActivity.mockResolvedValue(activityWith(0));
-      mockFetchCashSummary.mockResolvedValue({ collectedToday: 800 });
+      mockFetchActivity.mockResolvedValue(activityWith(0, 800));
       const { root } = await renderHome();
       expect(host(root, 'home-today-rides')[0]!.props.children).toBe('0 commande');
       const amount = host(root, 'home-today-amount')[0]!;
@@ -656,7 +651,6 @@ describe('HomeScreen (L6-11)', () => {
 
     it('sans réponse du serveur, des tirets -- jamais un zéro inventé', async () => {
       mockFetchActivity.mockRejectedValue(new Error('fetch failed'));
-      mockFetchCashSummary.mockRejectedValue(new Error('fetch failed'));
       const { root } = await renderHome();
       expect(host(root, 'home-today-rides')[0]!.props.children).toBe('—');
       expect(host(root, 'home-today-amount')[0]!.props.children).toBe('—');

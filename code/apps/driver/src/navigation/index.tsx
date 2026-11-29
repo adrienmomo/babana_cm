@@ -11,14 +11,13 @@ import { ConnectionBanner } from '../components/ConnectionBanner';
 import { SignInScreen } from '../screens/SignInScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { SettlementScreen } from '../screens/SettlementScreen';
-import { CashScreen } from '../screens/CashScreen';
-import { RemittanceScreen } from '../screens/RemittanceScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { RideHistoryScreen } from '../screens/RideHistoryScreen';
 import { PriorityScreen } from '../screens/PriorityScreen';
 import { ReferralScreen } from '../screens/ReferralScreen';
 import { RidePointsScreen } from '../screens/RidePointsScreen';
 import { StarPointsScreen } from '../screens/StarPointsScreen';
+import { CashScreen } from '../screens/CashScreen';
 import { MoneyScreen } from '../screens/MoneyScreen';
 import { WalletScreen } from '../screens/WalletScreen';
 import { DirectRideScreen } from '../screens/DirectRideScreen';
@@ -196,7 +195,6 @@ function DriverNavigator() {
       <DriverStack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
       <DriverStack.Screen name="Settlement" component={SettlementScreen} options={{ headerShown: false, gestureEnabled: false }} />
       <DriverStack.Screen name="Cash" component={CashScreen} options={{ title: 'Ma caisse' }} />
-      <DriverStack.Screen name="Remittance" component={RemittanceScreen} options={{ title: 'Déclarer une remise' }} />
       <DriverStack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon profil' }} />
       <DriverStack.Screen name="RideHistory" component={RideHistoryScreen} options={{ title: 'Mes courses' }} />
       <DriverStack.Screen name="Priority" component={PriorityScreen} options={{ title: 'Ma priorité' }} />

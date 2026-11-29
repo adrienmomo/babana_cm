@@ -10,7 +10,6 @@ import { clearEngaged } from '../driver/engagement';
 import { endRideSessionForDriver } from '../tracking/session';
 import { reintegrateIfEligible } from '../redis/pool-eligibility';
 import { findNearby } from '../redis/geo-index';
-import { blockForCash, unblockForCash } from '../driver/cash-guard';
 import { holdDriver, releaseHold } from '../driver/admin-hold';
 import {
   broadcastRideStarted,
@@ -55,17 +54,11 @@ import { engageDirect } from '../ride/state';
  * - `POST /internal/drivers/offline` : hors ligne imposé par Odoo (15 novembre), l'app le voit aussitôt.
  * - `POST /internal/drivers/session` : nouvelle session d'un chauffeur (15 novembre, un appareil par
  *   chauffeur) -- ferme la connexion de l'appareil remplacé.
- * - `POST /internal/drivers/cash-blocked` : plafond d'encaisse franchi (D8, D28, L5-02), retire
- *   du pool et bloque toute acceptation en vol pour ce chauffeur.
- * - `POST /internal/drivers/cash-unblocked` : remise de caisse validée, le chauffeur repasse
- *   sous le plafond (D8, L5-04, critère 5) -- lève le blocage et le réintègre au pool s'il est
- *   par ailleurs toujours éligible (en ligne, positionné, ni engagé ni réservé). Ne le remet
- *   jamais en ligne lui-même -- symétrique de `cash-blocked`, jamais un ajout inconditionnel.
  * - `POST /internal/drivers/unavailable` : dossier chauffeur non habilité à travailler (D5, D31,
- *   D55, J33) -- suspension ou rejet côté Odoo. Retire du pool et bloque toute acceptation en vol,
- *   même patron que `cash-blocked`. Déclenché au COMMIT (D32) par `babana.driver.write()`.
+ *   D55, J33) -- suspension ou rejet côté Odoo. Retire du pool et bloque toute acceptation en vol.
+ *   Déclenché au COMMIT (D32) par `babana.driver.write()`.
  * - `POST /internal/drivers/available` : réactivation d'un chauffeur suspendu (J33) -- lève la
- *   non-habilitation. À la différence de `cash-unblocked`, NE réintègre PAS au pool : un chauffeur
+ *   non-habilitation. NE réintègre PAS au pool : un chauffeur
  *   réactivé se redéclare en ligne lui-même (D7, prompt J33).
  * - `POST /internal/rides/started` / `/internal/rides/completed` (L3-19) : pousse
  *   `ride.started`/`ride.completed` (C-02) au client suivi ET au chauffeur -- déclenché au
@@ -150,8 +143,6 @@ const RideUnmatchedRequestSchema = z.object({
 
 const ReleaseRequestSchema = z.object({ driverId: z.string().min(1) });
 const ClearEngagementRequestSchema = z.object({ driverId: z.string().min(1) });
-const CashBlockedRequestSchema = z.object({ driverId: z.string().min(1) });
-const CashUnblockedRequestSchema = z.object({ driverId: z.string().min(1) });
 const DriverUnavailableRequestSchema = z.object({ driverId: z.string().min(1) });
 const DriverAvailableRequestSchema = z.object({ driverId: z.string().min(1) });
 const DriverOfflineRequestSchema = z.object({ driverId: z.string().min(1) });
@@ -399,28 +390,6 @@ async function handleDriverSession(deps: InternalRouterDeps, rawBody: unknown, r
   sendJson(res, 200, { closed });
 }
 
-async function handleCashBlocked(deps: InternalRouterDeps, rawBody: unknown, res: ServerResponse): Promise<void> {
-  const parsed = CashBlockedRequestSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    sendJson(res, 400, { error: 'VALIDATION_ERROR', details: parsed.error.issues });
-    return;
-  }
-  await blockForCash(deps.redis, parsed.data.driverId);
-  sendJson(res, 200, { blocked: true });
-}
-
-async function handleCashUnblocked(deps: InternalRouterDeps, rawBody: unknown, res: ServerResponse): Promise<void> {
-  const parsed = CashUnblockedRequestSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    sendJson(res, 400, { error: 'VALIDATION_ERROR', details: parsed.error.issues });
-    return;
-  }
-  const { driverId } = parsed.data;
-  await unblockForCash(deps.redis, driverId);
-  await reintegrateIfEligible(deps.redis, driverId);
-  sendJson(res, 200, { unblocked: true });
-}
-
 async function handleDriverUnavailable(deps: InternalRouterDeps, rawBody: unknown, res: ServerResponse): Promise<void> {
   const parsed = DriverUnavailableRequestSchema.safeParse(rawBody);
   if (!parsed.success) {
@@ -437,7 +406,7 @@ async function handleDriverAvailable(deps: InternalRouterDeps, rawBody: unknown,
     sendJson(res, 400, { error: 'VALIDATION_ERROR', details: parsed.error.issues });
     return;
   }
-  // Pas de `reintegrateIfEligible` ici, contrairement à `handleCashUnblocked` (J33, prompt) :
+  // Pas de `reintegrateIfEligible` ici (J33, prompt) :
   // lever la non-habilitation ne recrée pas une disponibilité -- le chauffeur se redéclare en
   // ligne lui-même via `availability.set`.
   await releaseHold(deps.redis, parsed.data.driverId);
@@ -561,17 +530,11 @@ export function createInternalHandler(deps: InternalRouterDeps) {
       case '/internal/engagement/clear':
         await handleClearEngagement(deps, body, res);
         return;
-      case '/internal/drivers/cash-blocked':
-        await handleCashBlocked(deps, body, res);
-        return;
       case '/internal/drivers/offline':
         await handleDriverOffline(deps, body, res);
         return;
       case '/internal/drivers/session':
         await handleDriverSession(deps, body, res);
-        return;
-      case '/internal/drivers/cash-unblocked':
-        await handleCashUnblocked(deps, body, res);
         return;
       case '/internal/drivers/unavailable':
         await handleDriverUnavailable(deps, body, res);

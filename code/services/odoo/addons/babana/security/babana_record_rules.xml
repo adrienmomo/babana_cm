@@ -40,13 +40,13 @@
         elle agit sur la disponibilité (`babana_driver._check_online_eligibility`, la
         contrainte `_check_online_requires_approved`, `write()` qui force `is_online = False`),
         jamais sur la lecture. Un chauffeur suspendu doit continuer de voir son compte
-        courant, ses remises et la course qu'il est en train de faire ; un dossier `pending`
+        solde et la course qu'il est en train de faire ; un dossier `pending`
         doit voir ses propres documents (écran de suivi L6-15). Le seul lien à `user_id` /
         `driver_id.user_id` reste : « mes lignes, quel que soit l'état de mon dossier ».
 
         Les modèles absents d'ici (babana.quote, babana.incident, babana.ride.share,
         babana.assignment, babana.device.token, babana.phone.verification, babana.token, babana.fare.rule, babana.zone,
-        babana.route.cache, babana.idempotency.record, babana.cash.discrepancy,
+        babana.route.cache, babana.idempotency.record,
         babana.ride.rejection) n'ont aucune ligne `base.group_portal` dans ir.model.access.csv :
         un utilisateur mobile ne peut pas les lire du tout par l'ORM. La matrice
         (tests/fixtures/access_matrix.json) le fige et le prouve.
@@ -106,37 +106,6 @@
     <record id="babana_motorcycle_rule_mobile" model="ir.rule">
         <field name="name">babana.motorcycle : le chauffeur ne voit que sa moto affectee</field>
         <field name="model_id" ref="model_babana_motorcycle"/>
-        <field name="groups" eval="[Command.link(ref('base.group_portal'))]"/>
-        <field name="global" eval="False"/>
-        <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="False"/>
-        <field name="perm_create" eval="False"/>
-        <field name="perm_unlink" eval="False"/>
-        <field name="domain_force">
-            [('driver_id.user_id', '=', user.id)]
-        </field>
-    </record>
-
-    <!-- babana.cash.movement : le compte courant du chauffeur. Personne ne lit celui d'un
-         autre : ni un chauffeur celui d'un collegue, ni un client quoi que ce soit. -->
-    <record id="babana_cash_movement_rule_mobile" model="ir.rule">
-        <field name="name">babana.cash.movement : le chauffeur ne voit que ses mouvements</field>
-        <field name="model_id" ref="model_babana_cash_movement"/>
-        <field name="groups" eval="[Command.link(ref('base.group_portal'))]"/>
-        <field name="global" eval="False"/>
-        <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="False"/>
-        <field name="perm_create" eval="False"/>
-        <field name="perm_unlink" eval="False"/>
-        <field name="domain_force">
-            [('driver_id.user_id', '=', user.id)]
-        </field>
-    </record>
-
-    <!-- babana.cash.remittance : les remises du chauffeur. -->
-    <record id="babana_cash_remittance_rule_mobile" model="ir.rule">
-        <field name="name">babana.cash.remittance : le chauffeur ne voit que ses remises</field>
-        <field name="model_id" ref="model_babana_cash_remittance"/>
         <field name="groups" eval="[Command.link(ref('base.group_portal'))]"/>
         <field name="global" eval="False"/>
         <field name="perm_read" eval="True"/>

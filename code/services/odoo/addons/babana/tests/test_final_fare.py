@@ -371,9 +371,11 @@ class TestFinalFareAtCompletion(TransactionCase):
         self.assertEqual(self.notify_ride_completed.call_args.kwargs["amount"], round(ride.final_amount))
         self.assertEqual(ride._babana_billed_breakdown().wait_fare, 60.0)
 
-    # --- Critère 7 : le plafond d'encaisse voit le montant final, attente comprise ------------
+    # --- Critère 7 : l'encaissement porte le montant final, attente comprise -----------------
+    # (Le plafond d'encaisse qui le lisait a été retiré le 29 novembre ; l'activité du chauffeur
+    # lit désormais ce même montant final sur la course réglée.)
 
-    def test_settlement_and_cash_movement_use_the_final_amount(self):
+    def test_settlement_uses_the_final_amount(self):
         ride, _client, driver = self._ride()
         ride.action_mark_arrived(by_driver=driver)
         ride.action_start(by_driver=driver)
@@ -384,8 +386,9 @@ class TestFinalFareAtCompletion(TransactionCase):
         with self.assertRaises(UserError):
             ride.action_settle(by_driver=driver, amount_collected=ride.estimated_amount)
         ride.action_settle(by_driver=driver, amount_collected=ride.final_amount)
-        movement = self.env["babana.cash.movement"].search([("ride_id", "=", ride.id)])
-        self.assertEqual(abs(movement.amount), ride.final_amount)
+        self.assertEqual(ride.state, "settled")
+        today = driver._babana_activity()["day"][-1]
+        self.assertEqual(today["collected"], round(ride.final_amount))
 
     # --- Critère 9 : rejeu depuis les seuls champs stockés -----------------------------------
 

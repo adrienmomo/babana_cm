@@ -1,31 +1,25 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { makeStyles } from '../theme';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '@babana/ui';
 import type { http } from '@babana/contracts';
-import { fetchActivity, fetchCashSummary } from '../api/cash';
-import { ActivityChart } from '../components/ActivityChart';
-import { formatMoney } from '../format';
+import { fetchActivity, fetchActivityRides } from '../api/cash';
+import { ActivityChart, type ActivityView } from '../components/ActivityChart';
+import { formatMoney, formatRideDate } from '../format';
 import type { DriverParamList } from '../navigation/types';
 
 /**
- * Écran de recette (L5-07). **« Recette encaissée », jamais « revenus »** (É6) : un chauffeur
- * salarié (D5) n'a pas de gain variable par course, il détient l'argent de l'entreprise le temps
- * de le remettre. Le mot change ce que le chauffeur comprend de sa situation -- vérifié par un
- * test qui recherche « revenus », « gains », « salaire » et « bénéfice » dans les libellés
- * (critère 1).
+ * Écran de recette « Ma caisse » (L5-07). **« Recette encaissée », jamais « revenus »** (É6) --
+ * vérifié par un test qui recherche « revenus », « gains », « salaire » et « bénéfice » dans les
+ * libellés (critère 1).
  *
- * **La marge avant plafond est le chiffre qui compte** (brief de la nuit) : c'est lui qui dit au
- * chauffeur combien de courses il peut encore faire avant d'être bloqué. Affichée en premier
- * après le solde, avec un repère visuel de proximité -- même esprit que le bandeau de
- * `SettlementScreen.tsx` quand le plafond est déjà atteint, mais visible ici *avant* le blocage
- * (spécification : « l'approche du plafond est visible avant le blocage »).
- *
- * Toutes les données viennent de `GET /drivers/me/cash` à chaque affichage (critère 3) : `balance`,
- * `marginRemaining` et `collectedToday` sont ceux qu'Odoo a calculés, jamais recalculés ici -- y
- * compris l'indicateur de proximité, qui ne fait que colorer `marginRemaining`/`limit`, deux
- * valeurs déjà serveur, sans en dériver une troisième donnée financière.
+ * 29 novembre : l'encaisse à remettre a été retirée (le solde prépayé est le seul compte du
+ * chauffeur). Plus de « Solde à remettre », de marge avant plafond ni de remise : à leur place,
+ * sous le graphique, **la liste des courses réglées de la période affichée** -- jour, semaine ou
+ * mois, et la barre choisie. Le serveur pose les bornes de la période (`GET /drivers/me/activity/
+ * rides`, D45) : la liste et la barre comptent exactement les mêmes courses, l'app ne calcule
+ * aucune date (invariant 3).
  */
 
 type Props = NativeStackScreenProps<DriverParamList, 'Cash'>;
@@ -33,52 +27,58 @@ type Props = NativeStackScreenProps<DriverParamList, 'Cash'>;
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
-  // `activity` null : son chargement a échoué -- la caisse s'affiche quand même, c'est elle qui
-  // dit au chauffeur s'il peut continuer à travailler.
-  | { status: 'loaded'; cash: http.DriverCashResponse; activity: http.DriverActivityResponse | null };
+  | { status: 'loaded'; activity: http.DriverActivityResponse };
 
-const STATUS_LABELS: Record<http.RemittanceHistoryEntry['status'], string> = {
-  pending: 'En attente',
-  validated: 'Validée',
-  rejected: 'Contestée',
-};
-
-function proximityLevel(marginRemaining: number, limit: number): 'safe' | 'warning' | 'danger' {
-  if (limit <= 0) return 'safe';
-  const ratio = marginRemaining / limit;
-  if (ratio <= 0.2) return 'danger';
-  if (ratio <= 0.5) return 'warning';
-  return 'safe';
-}
-
-function formatDeclaredAt(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
+type RidesState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'loaded'; rides: http.ActivityRide[]; truncated: boolean };
 
 export function CashScreen({ navigation }: Props) {
   const styles = useStyles();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [period, setPeriod] = useState<http.ActivityRidesQuery | null>(null);
+  const [rides, setRides] = useState<RidesState>({ status: 'loading' });
+  // La dernière période demandée : une réponse lente d'une période déjà quittée ne doit pas
+  // remplacer la liste de celle qu'on regarde.
+  const requested = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
     try {
-      const [cash, activity] = await Promise.all([fetchCashSummary(), fetchActivity().catch(() => null)]);
-      setState({ status: 'loaded', cash, activity });
+      setState({ status: 'loaded', activity: await fetchActivity() });
     } catch {
-      // Réseau ou erreur serveur -- même écran d'erreur pour les deux, aucune distinction utile
-      // au chauffeur ici (rien à réessayer différemment), contrairement à SettlementScreen où
-      // l'écriture elle-même doit se rejouer.
       setState({ status: 'error' });
     }
   }, []);
 
   useEffect(() => {
     load();
-    // Rafraîchit au retour de l'écran de déclaration de remise (une remise fraîchement déclarée
-    // doit apparaître dans l'historique sans que le chauffeur doive quitter puis rouvrir l'écran).
-    const unsubscribe = navigation.addListener('focus', load);
-    return unsubscribe;
+    // Relu au retour sur l'écran : une course vient peut-être d'être réglée.
+    return navigation.addListener('focus', load);
   }, [navigation, load]);
+
+  const loadRides = useCallback(async (query: http.ActivityRidesQuery) => {
+    const key = `${query.view}:${query.start}`;
+    requested.current = key;
+    setRides({ status: 'loading' });
+    try {
+      const response = await fetchActivityRides(query);
+      if (requested.current === key) setRides({ status: 'loaded', rides: response.rides, truncated: response.truncated });
+    } catch {
+      if (requested.current === key) setRides({ status: 'error' });
+    }
+  }, []);
+
+  const handleSelect = useCallback((view: ActivityView, bucket: http.ActivityBucket) => {
+    setPeriod((current) =>
+      current && current.view === view && current.start === bucket.start ? current : { view, start: bucket.start }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (period) loadRides(period);
+  }, [period, loadRides]);
 
   if (state.status === 'loading') {
     return (
@@ -99,8 +99,8 @@ export function CashScreen({ navigation }: Props) {
     );
   }
 
-  const { cash, activity } = state;
-  const level = proximityLevel(cash.marginRemaining, cash.limit);
+  const { activity } = state;
+  const today = activity.day[activity.day.length - 1];
 
   return (
     <ScrollView style={styles.container} testID="cash-screen" contentContainerStyle={styles.content}>
@@ -108,70 +108,45 @@ export function CashScreen({ navigation }: Props) {
       <View style={styles.block}>
         <Text style={styles.label}>Recette encaissée aujourd’hui</Text>
         <Text style={styles.amount} testID="cash-collected-today">
-          {formatMoney(cash.collectedToday)}
+          {today ? formatMoney(today.collected) : '—'}
         </Text>
       </View>
 
-      {activity ? (
-        <ActivityChart activity={activity} />
-      ) : (
-        <Text style={styles.historyEmpty} testID="activity-unavailable">
-          Activité indisponible pour le moment.
-        </Text>
-      )}
+      <ActivityChart activity={activity} onSelect={handleSelect} />
 
-      <View style={styles.block}>
-        <Text style={styles.label}>Solde à remettre</Text>
-        <Text style={styles.amount} testID="cash-balance">
-          {formatMoney(cash.balance)}
-        </Text>
-      </View>
-
-      <View
-        style={[styles.marginBlock, styles[MARGIN_LEVEL_STYLE_KEY[level]]]}
-        testID="cash-margin-block"
-      >
-        <Text style={styles.label}>Marge avant plafond</Text>
-        <Text style={styles.amount} testID="cash-margin-remaining">
-          {formatMoney(cash.marginRemaining)}
-        </Text>
-        <Text style={styles.marginHint} testID="cash-limit">
-          Plafond d’encaisse : {formatMoney(cash.limit)}
-        </Text>
-        {level !== 'safe' ? (
-          <Text style={styles.marginWarning} testID="cash-margin-warning">
-            {level === 'danger'
-              ? 'Plafond proche : pensez à faire une remise avant de continuer.'
-              : 'Le plafond approche.'}
-          </Text>
-        ) : null}
-      </View>
-
-      <Button
-        label="Déclarer une remise"
-        onPress={() => navigation.navigate('Remittance')}
-        testID="cash-declare-remittance"
-      />
-
-      <View style={styles.historyBlock}>
-        <Text style={styles.historyTitle}>Historique des remises</Text>
-        {cash.remittances.length === 0 ? (
-          <Text style={styles.historyEmpty} testID="cash-history-empty">
-            Aucune remise déclarée pour le moment.
+      <View style={styles.historyBlock} testID="cash-period-rides">
+        <Text style={styles.historyTitle}>Courses de la période</Text>
+        {rides.status === 'loading' ? (
+          <ActivityIndicator testID="cash-rides-loading" />
+        ) : rides.status === 'error' ? (
+          <Pressable testID="cash-rides-retry" accessibilityRole="button" onPress={() => period && loadRides(period)}>
+            <Text style={styles.error}>Liste indisponible pour le moment. Toucher pour réessayer.</Text>
+          </Pressable>
+        ) : rides.rides.length === 0 ? (
+          <Text style={styles.historyEmpty} testID="cash-rides-empty">
+            Aucune course réglée sur cette période.
           </Text>
         ) : (
-          cash.remittances.map((entry) => (
-            <View key={entry.id} style={styles.historyRow} testID={`cash-history-row-${entry.id}`}>
-              <Text style={styles.historyDate}>{formatDeclaredAt(entry.declaredAt)}</Text>
-              <Text style={styles.historyAmount}>{formatMoney(entry.amount)}</Text>
-              <Text style={styles.historyStatus} testID={`cash-history-status-${entry.id}`}>
-                {STATUS_LABELS[entry.status]}
+          <>
+            {rides.rides.map((ride) => (
+              <View key={ride.id} style={styles.historyRow} testID={`cash-ride-${ride.id}`}>
+                <View style={styles.rideText}>
+                  <Text style={styles.rideTitle} numberOfLines={1}>
+                    {ride.dropoffLabel ?? ride.reference}
+                  </Text>
+                  <Text style={styles.historyDate}>{formatRideDate(ride.settledAt)}</Text>
+                </View>
+                <Text style={styles.historyAmount} testID={`cash-ride-amount-${ride.id}`}>
+                  {formatMoney(ride.amount)}
+                </Text>
+              </View>
+            ))}
+            {rides.truncated ? (
+              <Text style={styles.historyEmpty} testID="cash-rides-truncated">
+                Seules les courses les plus récentes de la période sont affichées.
               </Text>
-              <Text style={styles.historySupervisor}>
-                {entry.supervisorName ?? 'Pas encore compté'}
-              </Text>
-            </View>
-          ))
+            ) : null}
+          </>
         )}
       </View>
     </ScrollView>
@@ -199,29 +174,6 @@ const useStyles = makeStyles((c) => ({
     fontWeight: '800',
     color: c.ink,
   },
-  marginBlock: {
-    gap: 4,
-    padding: 14,
-    borderRadius: 10,
-  },
-  marginSafe: {
-    backgroundColor: c.brandSoft,
-  },
-  marginWarningLevel: {
-    backgroundColor: c.warningSoft,
-  },
-  marginDanger: {
-    backgroundColor: c.dangerSoft,
-  },
-  marginHint: {
-    color: c.muted,
-    fontSize: 12,
-  },
-  marginWarning: {
-    color: c.dangerText,
-    fontWeight: '600',
-    marginTop: 4,
-  },
   historyBlock: {
     gap: 10,
   },
@@ -235,33 +187,30 @@ const useStyles = makeStyles((c) => ({
   },
   historyRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: 12,
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: c.border,
   },
+  rideText: {
+    flex: 1,
+    gap: 2,
+  },
+  rideTitle: {
+    color: c.ink,
+    fontWeight: '600',
+  },
   historyDate: {
     color: c.inkSoft,
+    fontSize: 13,
   },
   historyAmount: {
     fontWeight: '700',
     color: c.ink,
   },
-  historyStatus: {
-    color: c.inkSoft,
-  },
-  historySupervisor: {
-    color: c.muted,
-  },
   error: {
     color: c.dangerText,
   },
 }));
-
-const MARGIN_LEVEL_STYLE_KEY = {
-  safe: 'marginSafe',
-  warning: 'marginWarningLevel',
-  danger: 'marginDanger',
-} as const;

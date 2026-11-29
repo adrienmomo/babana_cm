@@ -106,16 +106,12 @@ export type DriverParamList = {
   Home: { proposal?: ProposalParams; directRide?: DirectRideStart } | undefined;
   /** `direct` : course directe (27 novembre) -- son client n'a pas de compte, il ne se note pas. */
   Settlement: { rideId: RideId; amount: number; direct?: boolean };
-  /** Écran de recette (L5-07) : encaissé du jour, solde dû, marge avant plafond, historique des
-   * remises. Point d'entrée permanent depuis Home, pas seulement quand le plafond bloque -- à la
-   * différence de `Remittance` ci-dessous. */
+  /** « Ma caisse » (L5-07) : recette encaissée du jour, graphique d'activité et, sous lui, les
+   * courses de la période choisie (29 novembre, à la place du solde à remettre retiré). Ouvert
+   * par la tuile de l'accueil et depuis le profil. */
   Cash: undefined;
-  /** Déclaration de remise (L5-07) -- réservée dès L6-11, qui y propose déjà un accès direct
-   * quand le motif de refus de passage en ligne est le plafond d'encaisse (L3-04), et `Cash`
-   * ci-dessus y mène aussi depuis le bouton « Déclarer une remise ». */
-  Remittance: undefined;
-  /** Profil (2 novembre) : ouvert par l'avatar en haut à droite de la carte -- « Ma caisse »,
-   * « Mes documents », déconnexion. */
+  /** Profil (2 novembre) : ouvert par l'avatar en haut à droite de la carte -- priorité,
+   * parrainage, « Mes courses », documents, déconnexion. */
   Account: undefined;
   /** « Mes courses » (2 novembre) : l'historique du chauffeur, où il pose ou corrige la note
    * donnée à chaque client. */

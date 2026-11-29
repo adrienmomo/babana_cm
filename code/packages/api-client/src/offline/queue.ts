@@ -10,7 +10,7 @@ import type { RequestOptions } from '../http/client';
  * **Généralise `incident/offlineQueue.ts`**, qui documentait explicitement ne pas vouloir
  * généraliser `realtime/queue.ts` pour un seul consommateur (« un module minuscule qu'il est
  * plus sûr de dupliquer que d'étirer »). Ce motif ne tient plus une fois quatre écrans
- * (`SettlementScreen`, `ActiveRideScreen`, `RemittanceScreen`, `RideSummaryScreen`) à porter le
+ * (`SettlementScreen`, `ActiveRideScreen`, `RideSummaryScreen`) à porter le
  * même besoin générique -- REST, une clé d'idempotence par action, rejeu dans l'ordre. La file
  * d'urgence (`incident/offlineQueue.ts`) reste telle quelle : elle porte des champs propres
  * (position, horodatage de déclenchement) que cette forme générique n'a pas à connaître, et la

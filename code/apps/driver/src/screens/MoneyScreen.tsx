@@ -13,7 +13,7 @@ import type { DriverParamList } from '../navigation/types';
  * défaut) ; puis « Dernières commandes » ; puis la carte « Solde », qui ouvre le
  * détail (`WalletScreen`).
  *
- * **« Recette encaissée », jamais « revenus »** (É6, comme « Ma caisse ») : tous les chiffres sont
+ * **« Recette encaissée », jamais « revenus »** (É6) : tous les chiffres sont
  * ceux d'Odoo (`GET /drivers/me/activity`, `GET /drivers/me/wallet`), rien n'est recalculé.
  */
 type Props = NativeStackScreenProps<DriverParamList, 'Money'>;

@@ -1,21 +1,15 @@
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
-import { offlineRunner } from '../offline';
 
 /**
- * Enveloppe fine autour de `apiClient`/`offlineRunner` pour le domaine caisse (L5-07) -- le
- * premier module `api/` de cette app. Les écrans (`CashScreen.tsx`, `RemittanceScreen.tsx`)
- * n'appellent jamais `apiClient` ni `offlineRunner` directement : ce fichier est le seul endroit
- * qui sait quel endpoint sert quelle donnée, même raison que `auth.ts` est le seul endroit qui
- * construit `apiClient` lui-même.
+ * Enveloppe fine autour de `apiClient` pour l'argent du chauffeur : son solde, ses demandes de
+ * recharge et de retrait, son activité encaissée. Les écrans n'appellent jamais `apiClient`
+ * directement : ce fichier est le seul endroit qui sait quel endpoint sert quelle donnée.
+ * (29 novembre : le compte d'encaisse et les remises de caisse ont été retirés.)
  *
- * Aucune règle métier ici (invariant 3) -- ni calcul de solde, ni décision de blocage : les deux
+ * Aucune règle métier ici (invariant 3) -- ni calcul de solde, ni décision de blocage : ces
  * fonctions ne font que relayer la requête et retourner ce qu'Odoo a répondu, tel quel.
  */
-
-export async function fetchCashSummary(): Promise<http.DriverCashResponse> {
-  return (await apiClient.request('driverCash')) as http.DriverCashResponse;
-}
 
 /** Solde (15 novembre) : recharges à l'agence moins commissions et retraits, tel qu'Odoo le tient. */
 export async function fetchWallet(): Promise<http.DriverWalletResponse> {
@@ -39,19 +33,8 @@ export async function fetchActivity(): Promise<http.DriverActivityResponse> {
   return (await apiClient.request('driverActivity')) as http.DriverActivityResponse;
 }
 
-/**
- * `declareRemittance` est autorisée hors connexion (L6-16, spécification) : passe par
- * `offlineRunner`, jamais `apiClient` directement -- mise en file automatique sur un réseau
- * absent, rejouée à la reconnexion avec une clé d'idempotence stable posée par le gestionnaire
- * lui-même (plus besoin que l'écran en garde une). `onQueued` bascule l'affichage de l'écran
- * dès la mise en file, sans attendre un succès qui peut survenir bien plus tard.
- */
-export async function declareRemittance(
-  amount: number,
-  onQueued?: () => void
-): Promise<http.CreateRemittanceResponse> {
-  return (await offlineRunner.attempt('createRemittance', {
-    body: { amount },
-    onQueued,
-  })) as http.CreateRemittanceResponse;
+/** Les courses réglées d'une période du graphique (« Ma caisse », 29 novembre) -- le serveur pose
+ * les bornes de la période, l'app ne calcule aucune date. */
+export async function fetchActivityRides(query: http.ActivityRidesQuery): Promise<http.DriverActivityRidesResponse> {
+  return (await apiClient.request('driverActivityRides', { query })) as http.DriverActivityRidesResponse;
 }

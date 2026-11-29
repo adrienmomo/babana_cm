@@ -68,7 +68,14 @@ function ridesLabel(rides: number): string {
   return `${rides} course${rides > 1 ? 's' : ''}`;
 }
 
-export function ActivityChart({ activity }: { activity: http.DriverActivityResponse }) {
+export interface ActivityChartProps {
+  activity: http.DriverActivityResponse;
+  /** La période affichée (vue et barre choisies) : « Ma caisse » liste ses courses dessous
+   * (29 novembre). Appelée au montage puis à chaque changement de vue ou de barre. */
+  onSelect?: (view: ActivityView, bucket: http.ActivityBucket) => void;
+}
+
+export function ActivityChart({ activity, onSelect }: ActivityChartProps) {
   const styles = useStyles();
   const [view, setView] = useState<ActivityView>('day');
   const buckets = activity[view];
@@ -81,6 +88,10 @@ export function ActivityChart({ activity }: { activity: http.DriverActivityRespo
 
   const highest = Math.max(0, ...buckets.map((bucket) => bucket.collected));
   const current = buckets[selected];
+
+  useEffect(() => {
+    if (current) onSelect?.(view, current);
+  }, [view, current, onSelect]);
 
   return (
     <View style={styles.card} testID="activity-chart">

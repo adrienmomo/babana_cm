@@ -26,10 +26,8 @@ from . import test_ride_controller
 from . import test_internal_controller
 from . import test_internal_profiles_controller
 from . import test_realtime_commit_hook
-from . import test_cash_balance
 from . import test_settlement
 from . import test_invoice
-from . import test_cash_limit
 from . import test_partition_invariant
 from . import test_routing
 from . import test_quote_controller
@@ -38,11 +36,6 @@ from . import test_ride_stops
 from . import test_final_fare
 from . import test_ride_track
 from . import test_ride_completion
-from . import test_remittance_model
-from . import test_remittance_validation
-from . import test_remittance_accounting
-from . import test_discrepancy
-from . import test_driver_cash_controller
 from . import test_incident
 from . import test_ride_share
 from . import test_me_controller
@@ -69,3 +62,4 @@ from . import test_direct_ride
 from . import test_referral
 from . import test_driver_wallet_request
 from . import test_driver_audio_recording
+from . import test_driver_activity_rides

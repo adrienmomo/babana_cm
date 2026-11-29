@@ -467,8 +467,7 @@ class TestRealtimeCommitHook(HttpCase):
 
     # --- notify_driver_unavailable / notify_driver_available (J33) --------------------------
     #
-    # Câblage suspension/rejet/réactivation -> service temps réel. Même patron que
-    # notify_cash_limit_reached : la preuve porte sur le POINT D'ACCROCHE (rollback n'appelle
+    # Câblage suspension/rejet/réactivation -> service temps réel. La preuve porte sur le POINT D'ACCROCHE (rollback n'appelle
     # jamais, commit appelle exactement une fois). Le comportement Redis une fois l'appel arrivé
     # (retrait du vivier, blocage de l'acceptation, levée sans réintégration) est prouvé côté
     # service temps réel (services/realtime/test/admin-hold.test.ts).
@@ -509,7 +508,7 @@ class TestRealtimeCommitHook(HttpCase):
 class TestRealtimeCommitHookLint(HttpCase):
     """Vérifié par le lint (CLAUDE.md, frontière D32) : « Aucun appel sortant vers le service
     temps réel hors d'un point d'accroche au commit ». La protection réelle est déjà structurelle
-    -- `clear_engagement`/`notify_cancellation_async`/`notify_cash_limit_reached` exigent `env` en
+    -- `clear_engagement`/`notify_cancellation_async`/`notify_driver_unavailable` exigent `env` en
     premier argument, un appel sans lui échoue à l'exécution (TypeError) -- mais une règle de
     lint qui échoue vaut mieux qu'une revue qui oublie (CLAUDE.md) : ce test balaie les
     contrôleurs ET les modèles par recherche plutôt que de faire confiance à la revue, même
@@ -528,8 +527,6 @@ class TestRealtimeCommitHookLint(HttpCase):
     GATED_CALLS = (
         "clear_engagement",
         "notify_cancellation_async",
-        "notify_cash_limit_reached",
-        "notify_cash_limit_cleared",
         "notify_ride_started",
         "notify_ride_completed",
         "notify_ride_cancelled",

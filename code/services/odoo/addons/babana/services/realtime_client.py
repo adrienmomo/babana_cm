@@ -4,7 +4,7 @@
 # (jamais construit, hors périmètre), pas un second à inventer.
 #
 # D32 (amoa/questions/REPONSES-2026-08-18.md §4) : tout appel d'ici déclenché APRÈS une transition
-# Odoo (clear_engagement, notify_cancellation_async, notify_cash_limit_reached,
+# Odoo (clear_engagement, notify_cancellation_async,
 # notify_driver_unavailable/notify_driver_available -- J33) part au commit de la transaction
 # appelante, jamais pendant -- voir leurs docstrings. Deux fonctions font exception :
 # `reserve_nearest_and_propose` PRÉCÈDE délibérément la transition, puisque c'est son résultat qui
@@ -270,64 +270,6 @@ def notify_cancellation_async(env, driver_public_id: str) -> None:
     )
 
 
-def _notify_cash_limit_reached_now(driver_public_id: str) -> None:
-    try:
-        _post("/internal/drivers/cash-blocked", {"driverId": driver_public_id})
-    except RealtimeUnavailable:
-        _logger.warning(
-            "échec du signalement de plafond d'encaisse pour le chauffeur %s -- il pourrait "
-            "rester visible jusqu'à la prochaine tentative (L5-02).",
-            driver_public_id,
-        )
-
-
-def notify_cash_limit_reached(env, *, driver_public_id: str) -> None:
-    """Plafond d'encaisse franchi (D8, D28, L5-02) : signale au service temps réel qu'il doit
-    retirer ce chauffeur du pool ET refuser toute acceptation déjà en vol pour lui -- les deux
-    points de blocage que la spécification exige, tous deux obligatoires (une proposition émise
-    juste avant le franchissement resterait sinon acceptable). Appelée par
-    `babana_ride_state.py::action_settle`, APRÈS la sortie réussie de son savepoint -- jamais
-    depuis `babana.driver._babana_apply_cash_limit` elle-même, qui se contente d'écrire
-    `is_online` et de renvoyer si le plafond a été franchi (D33, amoa/questions/
-    REPONSES-2026-08-19.md §2) : `cr.postcommit` ignore les savepoints, un appel enregistré à
-    l'intérieur y survivrait même si ce savepoint précis était annulé.
-
-    **D32** : au COMMIT, jamais pendant -- même raisonnement que `clear_engagement` : la
-    disponibilité future de ce chauffeur ne doit changer côté temps réel que si le franchissement
-    est réellement acté côté Odoo (une transaction d'encaissement rejouée ou annulée n'a pas fait
-    franchir quoi que ce soit)."""
-    env.cr.postcommit.add(lambda: _notify_cash_limit_reached_now(driver_public_id=driver_public_id))
-
-
-def _notify_cash_limit_cleared_now(driver_public_id: str) -> None:
-    try:
-        _post("/internal/drivers/cash-unblocked", {"driverId": driver_public_id})
-    except RealtimeUnavailable:
-        _logger.warning(
-            "échec du dé-blocage de plafond d'encaisse pour le chauffeur %s -- il resterait "
-            "invisible jusqu'à la prochaine tentative (L5-04).",
-            driver_public_id,
-        )
-
-
-def notify_cash_limit_cleared(env, *, driver_public_id: str) -> None:
-    """Remise de caisse validée, le chauffeur repasse sous le plafond (D8, L5-04, critère
-    d'acceptation 5) : symétrique de `notify_cash_limit_reached` -- retire la clé de blocage
-    côté temps réel (`cash-guard.ts::unblockForCash`, exportée depuis L5-02 spécifiquement pour
-    cet appel) et réintègre le chauffeur au pool géo-indexé s'il redevient éligible (même
-    fonction que `clear_engagement`, `reintegrateIfEligible`, jamais un ajout inconditionnel).
-    Ne remet jamais `is_online` à vrai côté temps réel ou Odoo -- le blocage retire une
-    disponibilité, le lever n'en recrée pas une : le chauffeur redevient visible seulement s'il
-    repasse en ligne lui-même.
-
-    Appelée par `babana_cash_remittance.py::action_validate`, APRÈS la sortie réussie de son
-    savepoint -- même discipline D33 que `notify_cash_limit_reached`.
-
-    **D32** : au COMMIT, jamais pendant -- une validation rejouée ou finalement annulée n'a pas
-    réellement fait repasser le chauffeur sous le plafond."""
-    env.cr.postcommit.add(lambda: _notify_cash_limit_cleared_now(driver_public_id=driver_public_id))
-
-
 def _notify_driver_unavailable_now(driver_public_id: str) -> None:
     try:
         _post("/internal/drivers/unavailable", {"driverId": driver_public_id})
@@ -342,8 +284,8 @@ def _notify_driver_unavailable_now(driver_public_id: str) -> None:
 def notify_driver_unavailable(env, *, driver_public_id: str) -> None:
     """Dossier chauffeur non habilité à travailler (D5, D31, D55, J33) : suspension ou rejet côté
     Odoo. Signale au service temps réel qu'il doit retirer ce chauffeur du vivier géo-indexé ET
-    refuser toute acceptation déjà en vol pour lui -- même patron que `notify_cash_limit_reached`
-    (prompt J33 : « applique-le, ne le réinvente pas »). Appelée par `babana.driver.write()` dès
+    refuser toute acceptation déjà en vol pour lui -- même patron que l'ancien blocage pour
+    plafond d'encaisse (prompt J33, retiré le 29 novembre avec l'encaisse). Appelée par `babana.driver.write()` dès
     qu'un `state` sort de `approved`, à côté du forçage `is_online = False` qui, lui, n'agit que
     côté Odoo.
 
@@ -387,8 +329,7 @@ def notify_driver_forced_offline(env, *, driver_public_id: str) -> None:
 def notify_driver_available(env, *, driver_public_id: str) -> None:
     """Réactivation d'un chauffeur suspendu (D5, D31, D55, J33) : lève la non-habilitation côté
     temps réel. Symétrique de `notify_driver_unavailable`, à une différence près voulue par le
-    prompt J33 -- elle NE réintègre PAS le chauffeur au vivier (contrairement à
-    `notify_cash_limit_cleared`) : « c'est au chauffeur de se redéclarer en ligne » (D7). Appelée
+    prompt J33 -- elle NE réintègre PAS le chauffeur au vivier : « c'est au chauffeur de se redéclarer en ligne » (D7). Appelée
     par `babana.driver.write()` dès qu'un `state` (re)devient `approved` ; sans effet si aucune
     non-habilitation n'était posée (approbation d'une candidature jamais suspendue).
 

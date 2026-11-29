@@ -126,7 +126,7 @@ describe('withTransparentRefresh (critères 2 et 3)', () => {
     const refreshSpy = jest.spyOn(auth, 'refresh');
     const wrapped = withTransparentRefresh(base, auth);
 
-    const result = await wrapped.request('driverCash', {});
+    const result = await wrapped.request('driverActivity', {});
 
     expect(result).toEqual({ ok: true });
     expect(refreshSpy).toHaveBeenCalledTimes(1);
@@ -142,7 +142,7 @@ describe('withTransparentRefresh (critères 2 et 3)', () => {
     await auth.establishSession(SESSION_RESPONSE);
     const wrapped = withTransparentRefresh(base, auth);
 
-    await expect(wrapped.request('driverCash', {})).rejects.toBe(secondError);
+    await expect(wrapped.request('driverActivity', {})).rejects.toBe(secondError);
     expect(base.request).toHaveBeenCalledTimes(2);
   });
 
@@ -161,7 +161,7 @@ describe('withTransparentRefresh (critères 2 et 3)', () => {
     await auth.establishSession(SESSION_RESPONSE);
     const wrapped = withTransparentRefresh(base, auth);
 
-    await expect(wrapped.request('driverCash', {})).rejects.toBe(originalError);
+    await expect(wrapped.request('driverActivity', {})).rejects.toBe(originalError);
 
     expect(auth.getAccessToken()).toBeNull();
     expect(storage.peek()).toBeNull();
@@ -175,7 +175,7 @@ describe('withTransparentRefresh (critères 2 et 3)', () => {
     const refreshSpy = jest.spyOn(auth, 'refresh');
     const wrapped = withTransparentRefresh(base, auth);
 
-    await expect(wrapped.request('driverCash', {})).rejects.toBe(otherError);
+    await expect(wrapped.request('driverActivity', {})).rejects.toBe(otherError);
     expect(refreshSpy).not.toHaveBeenCalled();
   });
 });
@@ -225,7 +225,7 @@ describe('15 novembre : un appareil par chauffeur', () => {
     httpRequest.mockClear();
     const base: HttpClient = { request: jest.fn().mockRejectedValue(new ApiError('SESSION_REPLACED', 'ailleurs', 401)) };
 
-    await expect(withTransparentRefresh(base, auth).request('driverCash', {})).rejects.toMatchObject({ code: 'SESSION_REPLACED' });
+    await expect(withTransparentRefresh(base, auth).request('driverActivity', {})).rejects.toMatchObject({ code: 'SESSION_REPLACED' });
 
     expect(onSessionLost).toHaveBeenCalledWith('replaced');
     expect(auth.getAccessToken()).toBeNull();

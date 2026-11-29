@@ -35,18 +35,6 @@ access_babana_idempotency_record_admin,babana.idempotency.record admin,model_bab
 access_babana_quote_manager,babana.quote manager,model_babana_quote,group_babana_manager,1,1,1,0
 access_babana_quote_admin,babana.quote admin,model_babana_quote,group_babana_admin,1,1,1,1
 access_babana_route_cache_admin,babana.route.cache admin,model_babana_route_cache,group_babana_admin,1,1,1,1
-access_babana_cash_movement_supervisor,babana.cash.movement supervisor,model_babana_cash_movement,group_babana_supervisor,1,0,0,0
-access_babana_cash_movement_manager,babana.cash.movement manager,model_babana_cash_movement,group_babana_manager,1,0,1,0
-access_babana_cash_movement_admin,babana.cash.movement admin,model_babana_cash_movement,group_babana_admin,1,0,1,0
-access_babana_cash_remittance_supervisor,babana.cash.remittance supervisor,model_babana_cash_remittance,group_babana_supervisor,1,1,0,0
-access_babana_cash_remittance_manager,babana.cash.remittance manager,model_babana_cash_remittance,group_babana_manager,1,0,0,0
-access_babana_cash_remittance_admin,babana.cash.remittance admin,model_babana_cash_remittance,group_babana_admin,1,1,1,0
-access_babana_cash_discrepancy_supervisor,babana.cash.discrepancy supervisor,model_babana_cash_discrepancy,group_babana_supervisor,1,1,0,0
-access_babana_cash_discrepancy_manager,babana.cash.discrepancy manager,model_babana_cash_discrepancy,group_babana_manager,1,0,0,0
-access_babana_cash_discrepancy_admin,babana.cash.discrepancy admin,model_babana_cash_discrepancy,group_babana_admin,1,1,1,0
-access_babana_cash_dashboard_supervisor,babana.cash.dashboard supervisor,model_babana_cash_dashboard,group_babana_supervisor,1,1,1,1
-access_babana_cash_dashboard_manager,babana.cash.dashboard manager,model_babana_cash_dashboard,group_babana_manager,1,1,1,1
-access_babana_cash_dashboard_admin,babana.cash.dashboard admin,model_babana_cash_dashboard,group_babana_admin,1,1,1,1
 access_babana_incident_supervisor,babana.incident supervisor,model_babana_incident,group_babana_supervisor,1,1,0,0
 access_babana_incident_manager,babana.incident manager,model_babana_incident,group_babana_manager,1,0,0,0
 access_babana_incident_admin,babana.incident admin,model_babana_incident,group_babana_admin,1,1,1,0
@@ -57,8 +45,6 @@ access_babana_ride_portal,babana.ride portal read-only (ir.rule filtered),model_
 access_babana_driver_portal,babana.driver portal read-only own record,model_babana_driver,base.group_portal,1,0,0,0
 access_babana_driver_document_portal,babana.driver.document portal read-only own docs,model_babana_driver_document,base.group_portal,1,0,0,0
 access_babana_motorcycle_portal,babana.motorcycle portal read-only assigned,model_babana_motorcycle,base.group_portal,1,0,0,0
-access_babana_cash_movement_portal,babana.cash.movement portal read-only own,model_babana_cash_movement,base.group_portal,1,0,0,0
-access_babana_cash_remittance_portal,babana.cash.remittance portal read-only own,model_babana_cash_remittance,base.group_portal,1,0,0,0
 access_babana_phone_verification_admin,babana.phone.verification admin,model_babana_phone_verification,group_babana_admin,1,1,1,1
 access_babana_rating_supervisor,babana.rating supervisor,model_babana_rating,group_babana_supervisor,1,0,0,0
 access_babana_rating_manager,babana.rating manager,model_babana_rating,group_babana_manager,1,0,0,0

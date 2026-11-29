@@ -34,14 +34,13 @@ export interface AvailabilityToggleProps {
    * ce composant ne porte aucun état de course.
    */
   inCourse: boolean;
-  /** Le motif de refus est le plafond d'encaisse -- propose l'accès à la déclaration de remise
-   * (L5-07). Écarté ce soir (amoa/questions/L6-11.md) : L5-07 n'a pas encore d'écran, cette
-   * fonction navigue vers l'espace réservé qui l'attend (même discipline que L8-04 pour
-   * `getPosition`, injecté plutôt que supposé). */
-  onNavigateToRemittance: () => void;
+  /** Le motif de refus est le solde insuffisant -- propose d'ouvrir l'écran « Solde » pour
+   * demander une recharge (29 novembre : remplace l'accès à la remise de caisse, retirée avec
+   * l'encaisse). Injecté plutôt que supposé : ce composant ne connaît pas la navigation. */
+  onNavigateToWallet: () => void;
 }
 
-export function AvailabilityToggle({ inCourse, onNavigateToRemittance }: AvailabilityToggleProps) {
+export function AvailabilityToggle({ inCourse, onNavigateToWallet }: AvailabilityToggleProps) {
   const styles = useStyles();
   // Repart de l'état réellement appliqué (la capture GPS suit la disponibilité, L6-05), jamais
   // de « hors ligne » par défaut : l'accueil est remonté après l'encaissement, et un chauffeur
@@ -131,9 +130,9 @@ export function AvailabilityToggle({ inCourse, onNavigateToRemittance }: Availab
               accessibilityRole="button"
               disabled={selfieBusy}
               onPress={takeSelfieThenGoOnline}
-              style={styles.remittanceButton}
+              style={styles.actionButton}
             >
-              <Text style={styles.remittanceButtonLabel}>{selfieBusy ? 'Envoi du selfie…' : 'Prendre mon selfie'}</Text>
+              <Text style={styles.actionButtonLabel}>{selfieBusy ? 'Envoi du selfie…' : 'Prendre mon selfie'}</Text>
             </Pressable>
           ) : null}
           {selfieError ? (
@@ -141,9 +140,9 @@ export function AvailabilityToggle({ inCourse, onNavigateToRemittance }: Availab
               {selfieError}
             </Text>
           ) : null}
-          {refusalError.code === 'CASH_LIMIT_REACHED' ? (
-            <Pressable testID="availability-go-to-remittance" accessibilityRole="button" onPress={onNavigateToRemittance} style={styles.remittanceButton}>
-              <Text style={styles.remittanceButtonLabel}>Faire une remise</Text>
+          {refusalError.code === 'INSUFFICIENT_BALANCE' ? (
+            <Pressable testID="availability-go-to-wallet" accessibilityRole="button" onPress={onNavigateToWallet} style={styles.actionButton}>
+              <Text style={styles.actionButtonLabel}>Recharger mon solde</Text>
             </Pressable>
           ) : null}
         </View>
@@ -185,14 +184,14 @@ const useStyles = makeStyles((c) => ({
     color: c.dangerText,
     textAlign: 'center',
   },
-  remittanceButton: {
+  actionButton: {
     ...buttonsOf(c).base,
     ...buttonsOf(c).md,
     ...buttonsOf(c).primary,
     ...buttonsOf(c).floating,
     minWidth: 200,
   },
-  remittanceButtonLabel: {
+  actionButtonLabel: {
     ...buttonLabelsOf(c).base,
     ...buttonLabelsOf(c).primary,
   },

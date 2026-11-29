@@ -12,7 +12,7 @@ import {
  * Rejoue une écriture autorisée hors connexion si le réseau manque, sans que l'écran appelant
  * n'ait à gérer lui-même une file, un redémarrage de l'app, ou une seconde tentative (L6-16,
  * critères 2, 4 et 6). Généralise le patron déjà écrit trois fois à la main
- * (`SettlementScreen.tsx`, `RemittanceScreen.tsx` -- voir leurs commentaires de tête, « la file
+ * (`SettlementScreen.tsx` -- voir son commentaire de tête, « la file
  * persistante qui survit à un redémarrage de l'app est L6-16 »).
  */
 export interface OfflineActionRunnerConfig {

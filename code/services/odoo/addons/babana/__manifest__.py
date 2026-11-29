@@ -1,6 +1,6 @@
 {
     'name': 'Babana',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.0',
     'category': 'Babana',
     'summary': "Domaine métier de l'application de moto-taxi babana.cm",
     'description': """
@@ -16,7 +16,6 @@ racine du dépôt pour le contexte complet.
         'security/ir.model.access.csv',
         'security/babana_record_rules.xml',
         'data/babana_ride_sequence.xml',
-        'data/babana_cash_remittance_sequence.xml',
         'data/cron.xml',
         'data/driver_priority.xml',
         'views/babana_motorcycle_views.xml',
@@ -30,8 +29,6 @@ racine du dépôt pour le contexte complet.
         'views/babana_fare_rule_views.xml',
         'data/babana_zone_default.xml',
         'views/babana_zone_views.xml',
-        'views/babana_remittance_views.xml',
-        'views/babana_discrepancy_views.xml',
         'views/babana_incident_views.xml',
         'views/babana_ride_views.xml',
         'views/babana_rating_views.xml',

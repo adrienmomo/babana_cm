@@ -1,5 +1,5 @@
 # Tests du journal d'audit immuable (L8-09, D67). CLAUDE.md place ce lot sous vigilance
-# particulière : un litige pendant le pilote (une remise contestée, un montant discuté) ne se
+# particulière : un litige pendant le pilote (une recharge contestée, un montant discuté) ne se
 # tranche que si le journal existe, ne ment jamais sur ce qui s'est passé (avant/après
 # exploitables), et ne peut être trafiqué -- même par un administrateur.
 from __future__ import annotations
@@ -75,59 +75,52 @@ class TestAuditLogCoversRequiredEvents(TestAuditLogBase):
         self.assertTrue(entries, "aucune entrée pour la création de la course (transition)")
         self.assertEqual(entries[0].event, "ride.request_creation")
 
-    def test_cash_movement_produces_an_entry(self):
-        driver = self._make_driver()
-        movement = self.env["babana.cash.movement"].create(
-            {"driver_id": driver.id, "movement_type": "collection", "amount": 1500}
+    def _topup(self, driver, amount):
+        return self.env["babana.driver.wallet.movement"].create(
+            {"driver_id": driver.id, "movement_type": "topup", "amount": amount, "reference": "R-TEST"}
         )
 
-        entries = self._entries_for("babana.cash.movement", movement.id)
-        self.assertTrue(entries, "aucune entrée pour un mouvement de compte courant")
-        self.assertEqual(entries[0].event, "cash_movement.collection")
+    def test_wallet_movement_produces_an_entry(self):
+        # 29 novembre : le solde est le seul compte d'argent du chauffeur -- ses mouvements
+        # prennent la place des mouvements de compte courant dans la liste obligatoire.
+        driver = self._make_driver()
+        movement = self._topup(driver, 1500)
+
+        entries = self._entries_for("babana.driver.wallet.movement", movement.id)
+        self.assertTrue(entries, "aucune entrée pour un mouvement du solde")
+        self.assertEqual(entries[0].event, "wallet_movement.topup")
 
     def test_adjustment_movement_produces_an_entry(self):
-        # Un ajustement est un babana.cash.movement comme un autre (movement_type='adjustment')
-        # -- pas une catégorie à journaliser séparément.
+        # Un ajustement est un mouvement du solde comme un autre (movement_type='adjustment').
         driver = self._make_driver()
-        movement = self.env["babana.cash.movement"].create(
-            {
-                "driver_id": driver.id,
-                "movement_type": "adjustment",
-                "amount": -500,
-                "reason": "Correction de test",
-            }
+        movement = self.env["babana.driver.wallet.movement"].create(
+            {"driver_id": driver.id, "movement_type": "adjustment", "amount": -500, "note": "Correction de test"}
         )
 
-        entries = self._entries_for("babana.cash.movement", movement.id)
-        self.assertEqual(entries[0].event, "cash_movement.adjustment")
+        entries = self._entries_for("babana.driver.wallet.movement", movement.id)
+        self.assertEqual(entries[0].event, "wallet_movement.adjustment")
 
-    def test_remittance_declare_and_validate_each_produce_an_entry(self):
+    def test_wallet_request_and_its_validation_each_produce_an_entry(self):
         driver = self._make_driver()
-        self.env["babana.cash.movement"].create(
-            {"driver_id": driver.id, "movement_type": "collection", "amount": 1200}
-        )
-        driver.invalidate_recordset()
+        Request = self.env["babana.driver.wallet.request"]
+        with patch("odoo.addons.babana.services.push.notify_users_async"):
+            request = Request._babana_request(driver, "topup", 1200)
+            request_entries = self._entries_for("babana.driver.wallet.request", request.id)
+            self.assertEqual([e.event for e in request_entries], ["wallet_request.request"])
 
-        remittance = self.env["babana.cash.remittance"].action_declare(
-            driver=driver, declared_amount=1200
-        )
-        declare_entries = self._entries_for("babana.cash.remittance", remittance.id)
-        self.assertEqual(
-            [e.event for e in declare_entries], ["cash_remittance.declare"],
-            "la déclaration doit produire exactement une entrée",
-        )
+            request._babana_complete("R-1")
+        events = sorted(e.event for e in self._entries_for("babana.driver.wallet.request", request.id))
+        self.assertEqual(events, ["wallet_request.complete", "wallet_request.request"])
+        # Et le mouvement créé par la validation a la sienne.
+        self.assertTrue(self._entries_for("babana.driver.wallet.movement", request.movement_id.id))
 
-        supervisor = self._make_supervisor()
-        remittance.with_user(supervisor).action_validate(
-            supervisor=supervisor, counted_amount=1200
-        )
-        all_entries = self._entries_for("babana.cash.remittance", remittance.id)
-        events = sorted(e.event for e in all_entries)
-        self.assertEqual(
-            events,
-            ["cash_remittance.declare", "cash_remittance.validate"],
-            "la déclaration ET la validation doivent chacune produire leur entrée",
-        )
+    def test_wallet_request_rejection_produces_an_entry(self):
+        driver = self._make_driver()
+        with patch("odoo.addons.babana.services.push.notify_users_async"):
+            request = self.env["babana.driver.wallet.request"]._babana_request(driver, "topup", 1200)
+            request._babana_reject("Jamais venu")
+        events = sorted(e.event for e in self._entries_for("babana.driver.wallet.request", request.id))
+        self.assertEqual(events, ["wallet_request.reject", "wallet_request.request"])
 
     def test_driver_state_change_produces_an_entry(self):
         driver = self._make_driver()
@@ -210,13 +203,13 @@ class TestAuditLogNeverBlocksBusinessOperation(TestAuditLogBase):
         # Et, sans surprise, rien n'a été journalisé pour cette course précise.
         self.assertFalse(self._entries_for("babana.ride", ride.id))
 
-    def test_cash_movement_creation_succeeds_even_if_audit_log_write_fails(self):
+    def test_wallet_movement_creation_succeeds_even_if_audit_log_write_fails(self):
         driver = self._make_driver()
         AuditLogModel = type(self.env["babana.audit.log"])
 
         with patch.object(AuditLogModel, "create", side_effect=RuntimeError("panne simulée")):
-            movement = self.env["babana.cash.movement"].create(
-                {"driver_id": driver.id, "movement_type": "collection", "amount": 800}
+            movement = self.env["babana.driver.wallet.movement"].create(
+                {"driver_id": driver.id, "movement_type": "topup", "amount": 800, "reference": "R-1"}
             )
 
         self.assertTrue(movement.exists())
@@ -236,8 +229,7 @@ class TestAuditLogNeverBlocksBusinessOperation(TestAuditLogBase):
 class TestAuditLogFailureVisibility(TestAuditLogBase):
     def _health(self):
         # Même geste que l'ouverture réelle de l'écran (babana_audit_log_views.xml) : create({})
-        # sur le TransientModel déclenche default_get(), même patron que
-        # babana.cash.dashboard dans test_cash_backoffice.py.
+        # sur le TransientModel déclenche default_get().
         return self.env["babana.audit.log.health"].create({})
 
     def test_no_failure_before_anything_broke(self):
@@ -270,12 +262,12 @@ class TestAuditLogFailureVisibility(TestAuditLogBase):
         AuditLogModel = type(self.env["babana.audit.log"])
 
         with patch.object(AuditLogModel, "create", side_effect=RuntimeError("panne 1")):
-            self.env["babana.cash.movement"].create(
-                {"driver_id": driver.id, "movement_type": "collection", "amount": 500}
+            self.env["babana.driver.wallet.movement"].create(
+                {"driver_id": driver.id, "movement_type": "topup", "amount": 500, "reference": "R-1"}
             )
         with patch.object(AuditLogModel, "create", side_effect=RuntimeError("panne 2")):
-            self.env["babana.cash.movement"].create(
-                {"driver_id": driver.id, "movement_type": "collection", "amount": 500}
+            self.env["babana.driver.wallet.movement"].create(
+                {"driver_id": driver.id, "movement_type": "topup", "amount": 500, "reference": "R-2"}
             )
 
         health = self._health()
@@ -340,17 +332,18 @@ class TestAuditLogBeforeAfter(TestAuditLogBase):
         self.assertEqual(json.loads(entry.before)["state"], "proposed")
         self.assertEqual(json.loads(entry.after)["state"], "assigned")
 
-    def test_cash_movement_after_reflects_written_values(self):
+    def test_wallet_movement_after_reflects_written_values(self):
         driver = self._make_driver()
-        movement = self.env["babana.cash.movement"].create(
-            {"driver_id": driver.id, "movement_type": "collection", "amount": 950}
+        movement = self.env["babana.driver.wallet.movement"].create(
+            {"driver_id": driver.id, "movement_type": "topup", "amount": 950, "reference": "R-9"}
         )
 
-        entry = self._entries_for("babana.cash.movement", movement.id)[0]
+        entry = self._entries_for("babana.driver.wallet.movement", movement.id)[0]
         self.assertFalse(entry.before, "une création n'a pas d'état antérieur")
         after = json.loads(entry.after)
         self.assertEqual(after["amount"], 950)
-        self.assertEqual(after["movement_type"], "collection")
+        self.assertEqual(after["movement_type"], "topup")
+        self.assertEqual(after["reference"], "R-9")
         self.assertEqual(after["driver_id"], driver.id)
 
 

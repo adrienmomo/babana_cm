@@ -141,7 +141,7 @@ class TestInvoice(TransactionCase):
 
         self.assertEqual(ride.state, "completed", "l'échec de la facture ne doit rien appliquer")
         self.assertFalse(ride.invoice_id)
-        self.assertFalse(self.env["babana.cash.movement"].search([("ride_id", "=", ride.id)]))
+        self.assertFalse(ride.settled_at)
 
     # --- Le montant facturé est celui de la course, gelé --------------------------------------
 

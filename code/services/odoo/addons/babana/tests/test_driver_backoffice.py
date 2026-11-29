@@ -51,9 +51,9 @@ class TestDriverBackoffice(TransactionCase):
 
     def test_list_fields_are_readable_without_the_form(self):
         driver = self._driver()
-        row = driver.read(["display_name", "state", "cash_balance", "is_online", "last_ride_at"])[0]
+        row = driver.read(["display_name", "state", "wallet_balance", "is_online", "last_ride_at"])[0]
         self.assertEqual(row["state"], "pending")
-        self.assertEqual(row["cash_balance"], 0.0)
+        self.assertEqual(row["wallet_balance"], 0.0)
         # display_name : jamais « babana.driver,3 ».
         self.assertNotIn("babana.driver,", row["display_name"])
 
@@ -69,22 +69,6 @@ class TestDriverBackoffice(TransactionCase):
         found_with = self.env["babana.driver"].search([("motorcycle_id", "!=", False)])
         self.assertIn(with_moto, found_with)
         self.assertNotIn(without, found_with)
-
-    def test_filter_cash_limit_reached(self):
-        self.env["ir.config_parameter"].sudo().set_param("babana.cash_limit", "10000")
-        at_limit = self._driver()
-        self._approve(at_limit)
-        self.env["babana.cash.movement"].create(
-            {"driver_id": at_limit.id, "movement_type": "collection", "amount": 12000}
-        )
-        under = self._driver()
-        self._approve(under)
-        reached = self.env["babana.driver"].search([("cash_limit_reached", "=", True)])
-        self.assertIn(at_limit, reached)
-        self.assertNotIn(under, reached)
-        not_reached = self.env["babana.driver"].search([("cash_limit_reached", "=", False)])
-        self.assertIn(under, not_reached)
-        self.assertNotIn(at_limit, not_reached)
 
     def test_filter_documents_expiring(self):
         soon = self._driver()
@@ -218,7 +202,6 @@ class TestDriverBackoffice(TransactionCase):
     # --- Critère 5 : les états critiques sont visuellement distincts (champs de décoration) --
 
     def test_critical_state_flags(self):
-        self.env["ir.config_parameter"].sudo().set_param("babana.cash_limit", "5000")
         driver = self._driver()
         # Un seul permis, expiré (pas de _approve, qui en créerait un valide à la même seconde).
         self.env["babana.driver.document"].create(
@@ -249,10 +232,5 @@ class TestDriverBackoffice(TransactionCase):
         self._motorcycle().write({"driver_id": driver.id})
         driver.invalidate_recordset()
         driver.action_approve(new_employee_name="Employé test")
-        # Plafond atteint.
-        self.env["babana.cash.movement"].create(
-            {"driver_id": driver.id, "movement_type": "collection", "amount": 6000}
-        )
         driver.invalidate_recordset()
         self.assertTrue(driver.document_expired)
-        self.assertTrue(driver.cash_limit_reached)

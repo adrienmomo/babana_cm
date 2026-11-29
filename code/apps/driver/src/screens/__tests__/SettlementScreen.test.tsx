@@ -58,17 +58,12 @@ function texts(root: ReactTestRenderer): string {
   return root.root.findAllByType(Text).map((n) => JSON.stringify(n.props.children)).join(' ');
 }
 
-// J24 (amoa/questions/L6-14.md) : la réponse de `settle` porte désormais le plafond, la marge et
-// le franchissement -- l'écran n'infère plus rien et ne fait plus de second GET /drivers/me/cash.
+// Réponse de `settle` (29 novembre : plus de solde dû, de plafond ni de marge).
 function settleResponse(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     rideId: RIDE_ID,
     state: 'settled',
     amountCollected: 1500,
-    driverCashBalance: 9000,
-    cashLimit: 15000,
-    cashLimitReached: false,
-    marginRemaining: 6000,
     ...overrides,
   };
 }
@@ -94,53 +89,27 @@ describe('SettlementScreen (L6-14)', () => {
     );
   });
 
-  it('critère 2 -- solde et marge viennent de la réponse de settle, sans second appel (J24)', async () => {
-    mockRequest.mockResolvedValueOnce(
-      settleResponse({ driverCashBalance: 9000, marginRemaining: 6000 })
-    );
+  it('29 novembre : après confirmation, ni solde à remettre ni plafond -- « Encaissement enregistré »', async () => {
+    mockRequest.mockResolvedValueOnce(settleResponse());
     const { root } = await renderSettlement();
 
     await act(async () => {
       root.root.findByProps({ testID: 'settlement-confirm' }).props.onPress();
     });
 
-    expect(root.root.findByProps({ testID: 'settlement-balance' }).props.children).toContain(formatMoney(9000));
-    expect(root.root.findByProps({ testID: 'settlement-margin' }).props.children).toContain(formatMoney(6000));
-    // Aucun GET /drivers/me/cash : la réponse de settle porte déjà tout.
-    expect(mockRequest.mock.calls.filter((c) => c[0] === 'driverCash')).toHaveLength(0);
+    expect(root.root.findByProps({ testID: 'settlement-confirmed' }).props.children).toBe('Encaissement enregistré.');
+    expect(texts(root)).not.toMatch(/remettre|plafond|remise/i);
+    expect(root.root.findAllByProps({ testID: 'settlement-cap-reached' })).toHaveLength(0);
     expect(mockRequest.mock.calls.filter((c) => c[0] === 'settleRide')).toHaveLength(1);
   });
 
-  it('critère 3 -- cashLimitReached annonce le passage hors ligne, avec un accès à la remise (J24)', async () => {
-    mockRequest.mockResolvedValueOnce(
-      settleResponse({ driverCashBalance: 15500, cashLimitReached: true, marginRemaining: 0 })
-    );
+  it('un bouton « Terminé » ramène à l’accueil', async () => {
+    mockRequest.mockResolvedValueOnce(settleResponse());
     const { root, navigation } = await renderSettlement();
 
     await act(async () => {
       root.root.findByProps({ testID: 'settlement-confirm' }).props.onPress();
     });
-
-    expect(root.root.findByProps({ testID: 'settlement-cap-reached' })).toBeTruthy();
-    expect(texts(root)).toContain('hors ligne');
-    // Pas de marge affichée quand le plafond est franchi.
-    expect(root.root.findAllByProps({ testID: 'settlement-margin' })).toHaveLength(0);
-
-    await act(async () => {
-      root.root.findByProps({ testID: 'settlement-go-to-remittance' }).props.onPress();
-    });
-    expect(navigation.navigate).toHaveBeenCalledWith('Remittance');
-  });
-
-  it('sous le plafond -- pas de bannière hors ligne, un bouton « Terminé » ramène à l’accueil', async () => {
-    mockRequest.mockResolvedValueOnce(settleResponse({ cashLimitReached: false }));
-    const { root, navigation } = await renderSettlement();
-
-    await act(async () => {
-      root.root.findByProps({ testID: 'settlement-confirm' }).props.onPress();
-    });
-    expect(root.root.findAllByProps({ testID: 'settlement-cap-reached' })).toHaveLength(0);
-
     await act(async () => {
       root.root.findByProps({ testID: 'settlement-done' }).props.onPress();
     });

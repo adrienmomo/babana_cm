@@ -71,7 +71,6 @@ export const USER_MESSAGES = {
   RATING_NOT_ALLOWED: 'Vous pourrez noter la course dès que le chauffeur aura confirmé le paiement.',
   RIDE_NOT_ACTIVE: "Cette action n'est possible que pendant une course en cours.",
 
-  CASH_LIMIT_REACHED: "Votre plafond d'encaisse est atteint. Faites une remise pour continuer.",
   SELFIE_REQUIRED: 'Prenez un selfie pour passer en ligne.',
   WALLET_REQUEST_PENDING: "Une demande de ce type est déjà en attente. Passez à l'agence pour la finaliser.",
   WALLET_INSUFFICIENT_FUNDS: 'Ce montant dépasse vos fonds disponibles.',

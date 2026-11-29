@@ -1,8 +1,8 @@
 # Journal d'audit immuable (L8-09, D67). Point d'écriture unique pour les événements que la
 # spécification rend obligatoires : chaque transition de course (relayée par
-# babana_ride_state.py::_babana_journalize, en place depuis le premier jour), chaque mouvement de
-# compte courant, chaque remise et sa validation, chaque changement d'état de chauffeur, chaque
-# ajustement (un mouvement de compte courant comme un autre), et chaque accès à un document
+# babana_ride_state.py::_babana_journalize, en place depuis le premier jour), chaque mouvement du
+# solde (recharge, commission, ajustement, prime, retrait), chaque demande de recharge ou de
+# retrait et son traitement, chaque changement d'état de chauffeur, et chaque accès à un document
 # chauffeur (controllers/documents.py, babana_driver_document.py -- le seul de la liste qui ne
 # passe par aucune transition).
 #

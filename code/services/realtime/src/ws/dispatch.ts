@@ -5,7 +5,6 @@ import type { Config } from '../config';
 import type { ConnectionContext } from './auth';
 import { ingestPosition, plausibilityConfigFrom, accumulationConfigFrom } from '../tracking/ingest';
 import { setOnline, setOffline } from '../driver/availability';
-import { isCashBlocked } from '../driver/cash-guard';
 import { isOnAdminHold } from '../driver/admin-hold';
 import type { NearbyManager } from '../nearby/handler';
 import type { ProposalLifecycle } from '../proposal/lifecycle';
@@ -87,21 +86,11 @@ export function createMessageDispatcher(
         // `rideId` du message n'est jamais une identité, seulement la donnée que la résolution
         // atomique fait correspondre à la proposition active de CE chauffeur (ride/state.lua).
         if (context.role !== 'driver' || !context.driverId) return;
-        // Point de blocage 2 (D8, D28, L5-02) : un chauffeur au plafond ne peut pas accepter,
-        // même une proposition déjà en vol -- sans ce contrôle, une proposition émise juste avant
-        // le franchissement resterait acceptable (le pool, lui, l'a déjà exclu, mais une
-        // proposition en vol n'y repasse pas). Traité comme un refus explicite : le chauffeur est
-        // déjà hors service pour ce plafond, la proposition doit revenir au client comme n'importe
-        // quel refus, pas rester bloquée sans réponse.
-        if (await isCashBlocked(redis, context.driverId)) {
-          await proposals.reject(context.driverId, message.payload.rideId, 'plafond d’encaisse atteint (L5-02)');
-          return;
-        }
-        // Même point de blocage (J33) pour un dossier non habilité à travailler -- suspendu ou
+        // Point de blocage (J33) pour un dossier non habilité à travailler -- suspendu ou
         // rejeté côté Odoo entre l'émission de la proposition et cette acceptation. Le pool l'a
         // déjà exclu (`holdDriver` -> `removeFromPool`), mais une proposition en vol n'y repasse
-        // pas : sans ce contrôle elle resterait acceptable. Traité comme un refus explicite,
-        // exactement comme le plafond d'encaisse ci-dessus.
+        // pas : sans ce contrôle elle resterait acceptable. Traité comme un refus explicite : la
+        // proposition revient au client comme n'importe quel refus, sans rester bloquée.
         if (await isOnAdminHold(redis, context.driverId)) {
           await proposals.reject(context.driverId, message.payload.rideId, 'chauffeur non habilité (suspension/rejet, J33)');
           return;

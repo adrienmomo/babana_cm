@@ -250,49 +250,29 @@ test (`test/http.test.ts`) valide chaque exemple contre son schéma à chaque ex
 
 ---
 
-## Caisse — `settlement.ts`
+## Encaissement — `settlement.ts`
 
 ### `POST /rides/{id}/settle`
 
 Transition `completed → settled`. Espèces uniquement (D9).
 
 - Requête : `{ amountCollected: MoneyAmount }`
-- Réponse : `{ rideId, state: "settled", amountCollected, driverCashBalance, cashLimit, cashLimitReached, marginRemaining }`
-- Erreurs : `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL`, `SETTLEMENT_AMOUNT_MISMATCH`, `CASH_LIMIT_REACHED`
+- Réponse : `{ rideId, state: "settled", amountCollected }`
+- Erreurs : `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL`, `SETTLEMENT_AMOUNT_MISMATCH`
 
-La réponse **dit ce qui s'est passé** (J24, `amoa/questions/L6-14.md`) : `cashLimitReached` est
-vrai si cet encaissement a franchi le plafond (le chauffeur passe hors ligne dans la même
-transaction, L5-02) — l'écran n'a plus à le déduire en comparant le solde à un plafond qu'il
-allait chercher par un second `GET /drivers/me/cash`. `cashLimit` et `marginRemaining`
-(`max(0, cashLimit − driverCashBalance)`) sont portés ici pour la même raison.
-
-### `GET /drivers/me/cash`
-
-- Réponse : `{ balance, limit, collectedToday }`
-- Erreurs : `DRIVER_NOT_APPROVED`
-
-`limit` est une valeur métier en base (D21, invariant 5) — jamais codée en dur dans le service.
+Depuis le 29 novembre, il n'y a plus de compte d'encaisse ni de plafond (D8 retiré au profit du
+solde prépayé) : la réponse ne porte plus `driverCashBalance`, `cashLimit`, `cashLimitReached`
+ni `marginRemaining`, et `GET /drivers/me/cash` et `POST /remittances` ont disparu.
 
 ### `GET /drivers/me/activity`
 
 - Réponse : `{ day: Bucket[7], week: Bucket[7], month: Bucket[7] }`, `Bucket = { start: "AAAA-MM-JJ", rides, collected }`
 - Erreurs : `DRIVER_NOT_APPROVED`
 
-Recette encaissée (mouvements `collection`, comme `collectedToday`) par jour, semaine (du
-lundi) et mois, du plus ancien au plus récent, bornée dans le fuseau du compte (D45). Les trois
-vues en une réponse : basculer de l'une à l'autre ne coûte aucun appel.
-
----
-
-## Remise de caisse — `remittance.ts`
-
-### `POST /remittances`
-
-- Requête : `{ amount: MoneyAmount }`
-- Réponse : `{ id, amount, status: "pending" | "validated" | "rejected", driverCashBalance }`
-- Erreurs : `DRIVER_NOT_APPROVED`
-
-La validation par un superviseur est un flux back-office Odoo natif, hors de ce contrat mobile.
+Recette encaissée (courses réglées, montant final) par jour, semaine (du lundi) et mois, du plus
+ancien au plus récent, bornée dans le fuseau du compte (D45). Les trois vues en une réponse :
+basculer de l'une à l'autre ne coûte aucun appel. La dernière barre « jour » est l'encaissé
+d'aujourd'hui.
 
 ---
 
@@ -334,7 +314,7 @@ Le chauffeur enregistre lui-même un client rencontré dans la rue, qui n'a pas 
 - Réponse : le résumé de course, à l'état `assigned`, avec `distanceMeters`, `clientName`,
   `arrivedAt` (« Sur place », posé à la création) et `noShowGraceSeconds`
 - Erreurs : `QUOTE_EXPIRED`, `QUOTE_NOT_FOUND`, `DRIVER_HAS_ACTIVE_RIDE` (une proposition vient de
-  lui être réservée, ou il est en course), les refus du passage en ligne (`CASH_LIMIT_REACHED`,
+  lui être réservée, ou il est en course), les refus du passage en ligne (`INSUFFICIENT_BALANCE`,
   `SELFIE_REQUIRED`, …). Un chauffeur hors ligne passe en ligne.
 
 ---
@@ -541,7 +521,6 @@ Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici 
 | `PROPOSAL_EXPIRED` | 410 | Délai d'acceptation dépassé |
 | `RATING_ALREADY_SUBMITTED` | 409 | Course déjà notée |
 | `RATING_NOT_ALLOWED` | 403 | Notation impossible avant `settled` |
-| `CASH_LIMIT_REACHED` | 409 | Plafond d'encaisse dépassé |
 | `SETTLEMENT_AMOUNT_MISMATCH` | 400 | Montant déclaré ≠ montant dû |
 | `LOCATION_REQUIRED` | 400 | Position requise et absente |
 | `DOCUMENT_NOT_FOUND` | 404 | Document chauffeur inconnu |

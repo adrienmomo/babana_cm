@@ -18,24 +18,13 @@ from odoo.exceptions import UserError, ValidationError
 from ..services import priority, realtime_client
 from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
 
-# D28 (amoa/questions/REPONSES-2026-08-18.md, 01-architecture.md §7) : plafond FIXE POUR TOUTE LA
-# FLOTTE, jamais par chauffeur -- un plafond individuel créerait une inégalité que quelqu'un
-# devrait justifier à voix haute. Un seul paramètre système, jamais codé en dur (invariant 5) ;
-# 50 000 FCFA au départ, à confirmer en pilote (L9-06, back-office, hors de ce lot).
-CASH_LIMIT_PARAM = "babana.cash_limit"
-CASH_LIMIT_FALLBACK = 50000.0
 # Nombre de barres de chaque vue de l'activité (GET /drivers/me/activity) : 7 jours, 7 semaines,
 # 7 mois -- une constante d'affichage (« les sept derniers jours »), pas un réglage métier.
 ACTIVITY_BUCKETS = 7
-
-# L9-05 (tableau de bord de caisse, "chauffeurs proches du plafond") : même paramètre que celui
-# que L9-06 exposera un jour dans les réglages ("seuil d'alerte de plafond, en pourcentage") --
-# défini ici, à l'usage, plutôt qu'en attendant L9-06, même précédent que CASH_LIMIT_PARAM
-# lui-même. Repère purement visuel pour ce lot ; L7-05 (hors de ce soir) réutilisera le même
-# paramètre pour la notification d'approche. Repli à 80 %, même ordre de grandeur que
-# QUOTA_ALERT_RATIO_DEFAULT (services/routing.py) pour une alerte d'approche.
-CASH_LIMIT_ALERT_RATIO_PARAM = "babana.cash_limit_alert_ratio"
-CASH_LIMIT_ALERT_RATIO_FALLBACK = 0.8
+# Courses listées sous le graphique pour la période choisie (« Ma caisse », 29 novembre) : un mois
+# chargé tient sous ce plafond ; au-delà, la liste dit qu'elle est tronquée (`truncated`).
+ACTIVITY_RIDES_LIMIT = 200
+ACTIVITY_VIEWS = ("day", "week", "month")
 
 # L1-01, critère 10 : limitation de débit sur la création de candidature -- par adresse IP, le
 # vecteur concret décrit par la spécification (« n'importe quel compte Google appelant
@@ -185,26 +174,9 @@ class BabanaDriver(models.Model):
         default=lambda self: self.env.company.currency_id.id,
         required=True,
     )
-    movement_ids = fields.One2many(
-        "babana.cash.movement",
-        "driver_id",
-        string="Mouvements de compte courant",
-        help="Déclaré pour que cash_balance (@api.depends) sache s'invalider quand un mouvement "
-        "est créé -- sans lien déclaré, l'ORM ne peut pas deviner qu'un babana.cash.movement "
-        "fraîchement créé rend le cash_balance déjà lu (et mis en cache) pour ce chauffeur "
-        "périmé, la création n'écrivant aucun champ de babana.driver lui-même.",
-    )
-    cash_balance = fields.Monetary(
-        string="Solde dû à l'entreprise",
-        currency_field="currency_id",
-        compute="_compute_cash_balance",
-        inverse="_inverse_cash_balance",
-        help="Jamais écrit directement (D8, L5-01) : somme du journal des mouvements de compte "
-        "courant (babana.cash.movement). L'ajout ultérieur d'un solde de commission (É3) n'exige "
-        "aucune migration : un champ calculé de plus, indépendant de celui-ci.",
-    )
-    # Solde prépayé (15 novembre) : recharges à l'agence moins commissions de course. Même
-    # discipline que cash_balance : calculé depuis le journal, jamais écrit directement.
+    # Solde (15 novembre) : recharges à l'agence moins commissions de course et retraits.
+    # Calculé depuis son journal, jamais écrit directement. Depuis le 29 novembre, c'est le seul
+    # compte du chauffeur : l'encaisse à remettre (D8) a été retirée.
     wallet_movement_ids = fields.One2many("babana.driver.wallet.movement", "driver_id", string="Mouvements du solde")
     wallet_balance = fields.Monetary(
         string="Solde",
@@ -213,15 +185,6 @@ class BabanaDriver(models.Model):
         inverse="_inverse_wallet_balance",
         help="Recharges en espèces à l'agence moins commissions de course. À 0 FCFA ou moins "
         "(babana.wallet_min_balance), le chauffeur ne peut plus passer en ligne.",
-    )
-    cash_limit = fields.Monetary(
-        string="Plafond d'encaisse",
-        currency_field="currency_id",
-        compute="_compute_cash_limit",
-        inverse="_inverse_cash_limit",
-        help="Plafond fixe pour toute la flotte (D28) : reflète le paramètre système "
-        "babana.cash_limit, jamais une valeur propre à ce chauffeur -- pas de plafond "
-        "individuel (L9-06, back-office, hors de ce lot, ajustera le paramètre, pas ce champ).",
     )
     phone_verified = fields.Boolean(
         string="Numéro vérifié",
@@ -252,26 +215,11 @@ class BabanaDriver(models.Model):
         "recalculé à l'affichage -- suffisant à l'échelle du pilote, l'indicateur d'activité "
         "agrégé est L9-07.",
     )
-    cash_limit_reached = fields.Boolean(
-        string="Plafond atteint",
-        compute="_compute_cash_limit_reached",
-        search="_search_cash_limit_reached",
-        help="Le solde dû atteint ou dépasse le plafond d'encaisse de la flotte (D8, D28). "
-        "Filtrable et utilisé pour le code couleur de la liste back-office (L9-01).",
-    )
     document_expired = fields.Boolean(
         string="Document expiré",
         compute="_compute_document_expired",
         help="Le permis le plus récent est expiré (L1-10). Code couleur de la liste (L9-01).",
     )
-    cash_limit_near = fields.Boolean(
-        string="Plafond proche",
-        compute="_compute_cash_limit_near",
-        help="Le solde dû a franchi babana.cash_limit_alert_ratio du plafond, sans encore "
-        "l'atteindre (L9-05, tableau de bord de caisse). Purement indicatif ici -- L7-05 (hors "
-        "de ce lot) reprendra le même paramètre pour la notification d'approche.",
-    )
-
     _sql_constraints = [
         (
             "babana_driver_employee_unique",
@@ -285,66 +233,61 @@ class BabanaDriver(models.Model):
         ),
     ]
 
-    def _babana_cash_balance(self) -> float:
-        """Somme du journal des mouvements (L5-01, critère 6) -- méthode Python plutôt que le
-        champ calculé lui-même : babana_cash_movement.py::_check_collection_and_remittance_
-        never_go_negative en a besoin AVANT que le compute du champ n'ait tourné (le mouvement
-        qu'elle valide n'est pas encore visible d'un browse() mis en cache)."""
-        self.ensure_one()
-        movements = self.env["babana.cash.movement"].sudo().search([("driver_id", "=", self.id)])
-        return sum(movements.mapped("amount"))
-
-    def _babana_cash_collected_today(self) -> float:
-        """Recette encaissée aujourd'hui (GET /drivers/me/cash, C-01) -- somme des mouvements
-        `collection` du jour, pas des courses `settled` du jour : un mouvement `collection` n'est
-        créé qu'à l'encaissement (L4-05), donc les deux ensembles coïncident déjà, mais interroger
-        le journal du compte courant reste la source unique du solde (L5-01) plutôt que
-        d'introduire une seconde façon de compter.
-
-        `fields.Date.context_today(self)`, pas `fields.Date.today()` : ce calcul répond à un
-        chauffeur qui regarde effectivement son écran dans son propre fuseau horaire -- exactement
-        le cas réservé à `context_today()` par code/docs/odoo-pitfalls.md, à l'inverse d'un cron ou
-        d'une valeur par défaut sans utilisateur réel connecté.
-
-        D45 (amoa/questions/REPONSES-2026-08-29.md §1) -- la moitié qui manquait : les deux bornes
-        du jour calendaire local sont construites comme des datetime naïfs puis comparées telles
-        quelles à `create_date`, stocké en UTC. Entre 22h et minuit UTC (l'avance du fuseau sur
-        UTC, qu'il vaille +1 comme Africa/Douala ou +2 comme Europe/Brussels en été), la fenêtre
-        interrogée ne contient plus les mouvements du jour local en cours -- une course encaissée
-        à l'instant disparaît de l'écran. `pytz` localise chaque borne dans le fuseau du compte
-        avant de la convertir en UTC ; les deux bornes sont recalculées séparément (`combine` sur
-        `today` puis sur `today + 1 jour`) plutôt qu'un simple `start + timedelta(days=1)`, pour
-        rester correct un jour de changement d'heure (sans objet pour Africa/Douala, qui n'en a
-        pas, mais Europe/Brussels -- le repli si le paramètre n'est pas posé -- si)."""
+    def _babana_activity_rides(self, view: str, start) -> dict:
+        """Les courses réglées d'une période du graphique d'activité (`view` : day/week/month,
+        `start` : premier jour local de la période, tel que `_babana_activity` le donne), les plus
+        récentes d'abord. Mêmes bornes locales que l'activité (D45) : la liste et la barre comptent
+        exactement les mêmes courses. L'app n'a aucune date à calculer (invariant 3)."""
         self.ensure_one()
         tz_name = self.env.context.get("tz") or self.env.user.tz or "UTC"
         try:
             tz = pytz.timezone(tz_name)
         except pytz.UnknownTimeZoneError:
             tz = pytz.UTC
-        today = fields.Date.context_today(self)
-        start = tz.localize(datetime.combine(today, time.min)).astimezone(pytz.UTC).replace(
-            tzinfo=None
-        )
-        end = tz.localize(datetime.combine(today + timedelta(days=1), time.min)).astimezone(
-            pytz.UTC
-        ).replace(tzinfo=None)
-        movements = self.env["babana.cash.movement"].sudo().search(
+        if view == "day":
+            end = start + timedelta(days=1)
+        elif view == "week":
+            end = start + timedelta(days=7)
+        else:
+            end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
+        start_utc = tz.localize(datetime.combine(start, time.min)).astimezone(pytz.UTC).replace(tzinfo=None)
+        end_utc = tz.localize(datetime.combine(end, time.min)).astimezone(pytz.UTC).replace(tzinfo=None)
+        rides = self.env["babana.ride"].sudo().search(
             [
                 ("driver_id", "=", self.id),
-                ("movement_type", "=", "collection"),
-                ("create_date", ">=", start),
-                ("create_date", "<", end),
-            ]
+                ("state", "=", "settled"),
+                ("settled_at", ">=", start_utc),
+                ("settled_at", "<", end_utc),
+            ],
+            order="settled_at desc, id desc",
+            limit=ACTIVITY_RIDES_LIMIT + 1,
         )
-        return sum(movements.mapped("amount"))
+        return {
+            "rides": [
+                {
+                    "id": ride.public_id,
+                    "reference": ride.reference,
+                    "settledAt": ride.settled_at,
+                    "pickupLabel": ride.pickup_label or None,
+                    "dropoffLabel": ride.dropoff_label or None,
+                    "amount": round(ride.final_amount or 0),
+                }
+                for ride in rides[:ACTIVITY_RIDES_LIMIT]
+            ],
+            "truncated": len(rides) > ACTIVITY_RIDES_LIMIT,
+        }
 
     def _babana_activity(self, buckets: int = ACTIVITY_BUCKETS) -> dict:
         """Recette encaissée par période (GET /drivers/me/activity) : les `buckets` derniers jours,
         semaines (du lundi) et mois, du plus ancien au plus récent, la période en cours en dernier.
-        Même source que `_babana_cash_collected_today` -- les mouvements `collection` -- et mêmes
-        bornes locales (D45) : `_read_group` regroupe `create_date:day` dans le fuseau du contexte,
-        une seule requête pour les trois vues, réparties ensuite par jour local."""
+
+        Source : les courses réglées du chauffeur (`settled_at`, `final_amount`) -- depuis le
+        29 novembre, il n'y a plus de compte d'encaisse (D8 retiré au profit du solde) ; une
+        course réglée est exactement l'argent que le client a remis au chauffeur.
+
+        Bornes locales (D45) : `_read_group` regroupe `settled_at:day` dans le fuseau du contexte
+        (celui du compte du chauffeur), une seule requête pour les trois vues, réparties ensuite
+        par jour local -- une course réglée à 23 h 30 UTC compte le lendemain à Douala."""
         self.ensure_one()
         tz_name = self.env.context.get("tz") or self.env.user.tz or "UTC"
         try:
@@ -365,18 +308,24 @@ class BabanaDriver(models.Model):
 
         earliest = min(day_starts[0], week_starts[0], month_starts[0])
         start_utc = tz.localize(datetime.combine(earliest, time.min)).astimezone(pytz.UTC).replace(tzinfo=None)
+        # Borne haute : la fin du jour local d'aujourd'hui (D45) -- une course réglée après minuit
+        # local appartient au lendemain, jamais à la barre du jour en cours.
+        end_utc = tz.localize(datetime.combine(today + timedelta(days=1), time.min)).astimezone(pytz.UTC).replace(
+            tzinfo=None
+        )
         groups = (
-            self.env["babana.cash.movement"]
+            self.env["babana.ride"]
             .sudo()
             .with_context(tz=tz_name)
             ._read_group(
                 [
                     ("driver_id", "=", self.id),
-                    ("movement_type", "=", "collection"),
-                    ("create_date", ">=", start_utc),
+                    ("state", "=", "settled"),
+                    ("settled_at", ">=", start_utc),
+                    ("settled_at", "<", end_utc),
                 ],
-                groupby=["create_date:day"],
-                aggregates=["__count", "amount:sum"],
+                groupby=["settled_at:day"],
+                aggregates=["__count", "final_amount:sum"],
             )
         )
         per_day = [(day.date() if isinstance(day, datetime) else day, count, amount) for day, count, amount in groups]
@@ -396,12 +345,6 @@ class BabanaDriver(models.Model):
             return result
 
         return {"day": series(day_starts), "week": series(week_starts), "month": series(month_starts)}
-
-    @api.model
-    def _cash_limit(self) -> float:
-        return float(
-            self.env["ir.config_parameter"].sudo().get_param(CASH_LIMIT_PARAM, CASH_LIMIT_FALLBACK)
-        )
 
     @api.depends("employee_id.name", "user_id.name")
     def _compute_display_name(self):
@@ -460,7 +403,7 @@ class BabanaDriver(models.Model):
         """Points de course qu'une course directe peut encore rapporter aujourd'hui (27 novembre,
         `babana.priority_direct_daily_points_cap`) : le plafond moins ce que les courses directes
         terminées ont déjà rapporté depuis minuit, dans le fuseau du compte du chauffeur -- même
-        construction des bornes que `_babana_cash_collected_today` (D45)."""
+        construction des bornes que `_babana_activity` (D45)."""
         self.ensure_one()
         params = self.env["ir.config_parameter"].sudo()
         tz_name = self.user_id.tz or params.get_param(DEFAULT_ACCOUNT_TZ_PARAM) or DEFAULT_ACCOUNT_TZ_FALLBACK
@@ -534,40 +477,6 @@ class BabanaDriver(models.Model):
             )
             record.last_ride_at = last_ride.create_date if last_ride else False
 
-    def _compute_cash_limit_reached(self):
-        limit = self._cash_limit()
-        for record in self:
-            record.cash_limit_reached = bool(limit) and record.cash_balance >= limit
-
-    def _search_cash_limit_reached(self, operator, value):
-        # cash_balance n'est pas stocké (D8, L5-01) : le filtre « plafond atteint » de L9-01
-        # passe donc par un balayage Python. Acceptable à l'échelle du pilote -- l'agrégat de
-        # caisse temps réel est L9-05/L9-07.
-        if operator not in ("=", "!="):
-            raise ValueError("Filtre 'plafond atteint' : opérateur non supporté.")
-        wants_reached = (operator == "=" and value) or (operator == "!=" and not value)
-        limit = self._cash_limit()
-        reached_ids = [
-            driver.id
-            for driver in self.search([])
-            if limit and driver.cash_balance >= limit
-        ]
-        return [("id", "in" if wants_reached else "not in", reached_ids)]
-
-    @api.model
-    def _cash_limit_alert_ratio(self) -> float:
-        return float(
-            self.env["ir.config_parameter"]
-            .sudo()
-            .get_param(CASH_LIMIT_ALERT_RATIO_PARAM, CASH_LIMIT_ALERT_RATIO_FALLBACK)
-        )
-
-    def _compute_cash_limit_near(self):
-        limit = self._cash_limit()
-        ratio = self._cash_limit_alert_ratio()
-        for record in self:
-            record.cash_limit_near = bool(limit) and limit * ratio <= record.cash_balance < limit
-
     def _compute_document_expired(self):
         today = fields.Date.today()
         for record in self:
@@ -598,29 +507,6 @@ class BabanaDriver(models.Model):
         )
         return [("id", "in", matching.mapped("driver_id").ids)]
 
-    @api.depends("movement_ids.amount")
-    def _compute_cash_balance(self):
-        # Un compute sans inverse FONCTIONNEL est en lecture seule dans l'ORM Odoo : c'est ce qui
-        # rend une écriture directe impossible (L5-01, critère d'acceptation 1), pas une
-        # vérification ajoutée à côté -- _inverse_cash_balance ci-dessous existe uniquement pour
-        # lever une erreur explicite (un compute sans inverse DU TOUT est ignoré silencieusement
-        # par write(), ce qui ne prouverait rien).
-        #
-        # @api.depends("movement_ids.amount"), pas un recalcul manuel via _babana_cash_balance() :
-        # sans dépendance déclarée, l'ORM ne sait jamais qu'un babana.cash.movement fraîchement
-        # créé rend ce champ périmé pour ce chauffeur (aucun champ de babana.driver lui-même
-        # n'est écrit par cette création) -- un cash_balance lu avant le mouvement resterait alors
-        # en cache, à zéro, pour le reste de la transaction. Constaté en écrivant
-        # _babana_apply_cash_limit (L5-02) : le franchissement du plafond n'était jamais détecté.
-        for record in self:
-            record.cash_balance = sum(record.movement_ids.mapped("amount"))
-
-    def _inverse_cash_balance(self):
-        raise UserError(
-            "cash_balance ne s'écrit jamais directement : il se calcule depuis le journal des "
-            "mouvements de compte courant (D8, L5-01)."
-        )
-
     @api.depends("wallet_movement_ids.amount")
     def _compute_wallet_balance(self):
         for record in self:
@@ -639,20 +525,6 @@ class BabanaDriver(models.Model):
             "target": "new",
             "context": {"default_driver_id": self.id},
         }
-
-    def _compute_cash_limit(self):
-        # Même discipline que cash_balance : compute + inverse-qui-lève, pour qu'une écriture
-        # directe échoue explicitement (D28 -- pas de plafond par chauffeur, un seul paramètre
-        # système pour toute la flotte).
-        limit = self._cash_limit()
-        for record in self:
-            record.cash_limit = limit
-
-    def _inverse_cash_limit(self):
-        raise UserError(
-            "cash_limit ne s'écrit jamais par chauffeur : le plafond d'encaisse est un montant "
-            "unique pour toute la flotte, réglé par le paramètre système babana.cash_limit (D28)."
-        )
 
     @api.constrains("state", "employee_id")
     def _check_employee_required_once_approved(self):
@@ -736,46 +608,6 @@ class BabanaDriver(models.Model):
         )
         return document.expires_on if document else False
 
-    @api.constrains("is_online")
-    def _check_online_requires_cash_under_limit(self):
-        # Même famille que les trois contraintes voisines (approbation, assurance, permis) --
-        # ajoutée pour L3-04, critère 4. Un chauffeur au plafond ne peut pas se déclarer en ligne
-        # via /drivers/me/availability -- complémentaire des deux points de blocage exigés par
-        # L5-02 (nearby.drivers, acceptation), qui vivent côté temps réel : celle-ci empêche en
-        # plus la reconnexion explicite côté Odoo.
-        for record in self:
-            if record.is_online and record.cash_limit and record.cash_balance >= record.cash_limit:
-                raise ValidationError(
-                    "Ce chauffeur ne peut pas passer en ligne : le plafond d'encaisse est "
-                    "atteint (D8)."
-                )
-
-    def _babana_apply_cash_limit(self) -> bool:
-        """Effet 4 de l'encaissement (L4-05, D8, D28) : si l'encaissement qui vient de se
-        produire fait franchir le plafond, le chauffeur passe hors ligne IMMÉDIATEMENT, dans la
-        MÊME transaction que l'encaissement (L5-02, critère 3) -- appelée depuis le bloc
-        savepoint d'action_settle, jamais isolément.
-
-        Une course en cours n'est jamais interrompue par ce franchissement (L5-02, critère 4) :
-        rien ici ne touche babana.ride, seulement la disponibilité FUTURE de ce chauffeur.
-
-        Le passage hors ligne côté Odoo ne suffit pas seul (L5-02, "deux points de blocage, tous
-        deux obligatoires") : le service temps réel garde son propre état (pool géo-indexé,
-        engagement), indépendant d'is_online (deux systèmes délibérément découplés, voir
-        driver/availability.ts côté temps réel).
-
-        N'appelle plus notify_cash_limit_reached elle-même (D33, amoa/questions/
-        REPONSES-2026-08-19.md §2) : cet appel s'accroche au commit (cr.postcommit), qui ignore
-        les savepoints -- l'enregistrer ici, à l'intérieur du savepoint d'action_settle, le
-        ferait survivre à l'annulation de ce savepoint. Renvoie donc seulement si le
-        franchissement a eu lieu ; c'est action_settle qui enregistre l'appel sortant, une fois
-        le savepoint sorti avec succès."""
-        self.ensure_one()
-        if not (self.is_online and self.cash_limit and self.cash_balance >= self.cash_limit):
-            return False
-        self.write({"is_online": False})
-        return True
-
     def _has_active_ride(self) -> bool:
         # DRIVER_ACTIVE_STATES (babana_ride.py, L4-01) : la même définition d'« en course » que
         # l'index unique partiel qui empêche une deuxième course active pour ce chauffeur --
@@ -805,8 +637,6 @@ class BabanaDriver(models.Model):
         expires_on = self._current_license_expires_on()
         if expires_on and expires_on < fields.Date.today():
             return "LICENSE_EXPIRED", "Le permis a expiré."
-        if self.cash_limit and self.cash_balance >= self.cash_limit:
-            return "CASH_LIMIT_REACHED", "Le plafond d'encaisse est atteint."
         # 15 novembre : solde prépayé épuisé (recharge en espèces à l'agence).
         if self.wallet_balance <= self.env["babana.driver.wallet.movement"]._min_balance():
             return "INSUFFICIENT_BALANCE", "Votre solde est épuisé : rechargez-le à l'agence."
@@ -886,8 +716,8 @@ class BabanaDriver(models.Model):
         # is_online=False ci-dessus n'agit QUE côté Odoo : le service temps réel garde son propre
         # vivier géo-indexé (Redis), qui ne dépend pas d'is_online. Sans ce signal, un chauffeur
         # suspendu reste sélectionnable et continue de recevoir des propositions jusqu'à
-        # l'expiration de sa dernière position. Même patron que _babana_apply_cash_limit +
-        # notify_cash_limit_reached (L5-02), appliqué au cas voisin.
+        # l'expiration de sa dernière position. Même patron que l'ancien signalement de plafond
+        # d'encaisse (L5-02, retiré le 29 novembre), appliqué au cas voisin.
         #
         # Toute entrée dans 'approved' lève la non-habilitation (réactivation, ou approbation
         # d'une candidature) ; toute sortie la pose (suspension, rejet). Placé ici plutôt que

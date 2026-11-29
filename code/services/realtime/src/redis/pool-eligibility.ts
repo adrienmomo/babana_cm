@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type Redis from 'ioredis';
 import { AVAILABLE_DRIVERS_KEY } from './geo-index';
-import { onlineFlagKey, cashBlockedKey, adminHoldKey } from '../driver/keys';
+import { onlineFlagKey, adminHoldKey } from '../driver/keys';
 import { rideStateKey } from '../ride/state';
 import { getPosition } from './positions';
 
@@ -29,11 +29,10 @@ export async function addEligibleToPool(
 ): Promise<boolean> {
   const result = await redis.eval(
     POOL_ELIGIBILITY_SCRIPT,
-    5,
+    4,
     AVAILABLE_DRIVERS_KEY,
     onlineFlagKey(driverId),
     rideStateKey(driverId),
-    cashBlockedKey(driverId),
     adminHoldKey(driverId),
     driverId,
     longitude,

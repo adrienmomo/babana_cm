@@ -26,7 +26,7 @@ describe('OfflineActionQueue (L6-16, critères 2 et 4)', () => {
   it("createAsyncStorageOfflineQueue() survit à une nouvelle instance -- même stockage sous-jacent (critère 4, \"survit au redémarrage\")", async () => {
     const storage = createAsyncStorageOfflineQueue();
     const firstSession = new OfflineActionQueue(storage);
-    await firstSession.enqueue({ id: 'a1', endpoint: 'createRemittance', options: {}, queuedAt: '2026-01-01T00:00:00Z' });
+    await firstSession.enqueue({ id: 'a1', endpoint: 'settleRide', options: {}, queuedAt: '2026-01-01T00:00:00Z' });
 
     const secondSession = new OfflineActionQueue(createAsyncStorageOfflineQueue());
     expect((await secondSession.list()).map((a) => a.id)).toEqual(['a1']);

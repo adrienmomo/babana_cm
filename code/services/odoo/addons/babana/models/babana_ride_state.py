@@ -601,25 +601,22 @@ class BabanaRideState(models.Model):
     # --- 8. completed -> settled ---------------------------------------------------------------
 
     def action_settle(self, *, by_driver, amount_collected):
-        """Encaissement espèces (L4-05, D9). Quatre effets dans une transaction unique : la
-        transition elle-même, la génération de la facture (L4-06), l'incrément du compte
-        courant (L5-01), le contrôle de plafond (L5-02) -- L4-06 rejoint enfin ce savepoint,
+        """Encaissement espèces (L4-05, D9). Effets dans une transaction unique : la transition
+        elle-même, la génération de la facture (L4-06) et la prime de parrainage -- L4-06 rejoint ce savepoint,
         comme amoa/questions/L4-05.md le recommandait (option 1) : la facture est composée
         AVANT la transition (voir babana_ride_invoice.py::_babana_generate_invoice pour la
         raison -- `write()` interdit toute écriture, y compris `invoice_id`, une fois `state`
         posé à 'settled'), et `invoice_id` voyage dans le même `_babana_write_transition` que
         `state`/`settled_at`, jamais un second write() après coup.
 
-        **Un cinquième effet, hors de ce savepoint** : l'envoi automatique de la facture par
-        email (D57), enregistré au commit comme le signalement de plafond ci-dessous -- ce
-        n'est pas une écriture PostgreSQL, un ROLLBACK ne peut pas le défaire (voir
-        babana_ride_invoice.py::_babana_settle_send_invoice_email_async).
+        **Un effet hors de ce savepoint** : l'envoi automatique de la facture par email (D57),
+        enregistré au commit -- ce n'est pas une écriture PostgreSQL, un ROLLBACK ne peut pas le
+        défaire (voir babana_ride_invoice.py::_babana_settle_send_invoice_email_async).
 
-        **Renvoie un dict `{"ride": self, "cash_limit_crossed": bool}`** plutôt que `self` seul
-        (J24, amoa/questions/L6-14.md) : franchir le plafond n'est pas une erreur, la transition
-        réussit, mais la réponse d'encaissement doit le dire pour que l'app n'ait pas à l'inférer
-        en comparant le solde à un plafond qu'elle irait chercher ailleurs. `cash_limit_crossed`
-        est la valeur réelle calculée par `_babana_apply_cash_limit`, jamais une reconstitution."""
+        **Plus de compte d'encaisse depuis le 29 novembre** (décision du maître d'ouvrage : le
+        solde seul) : l'argent remis par le client reste au chauffeur, Babana prélève sa
+        commission sur le solde à la fin de course. Ni mouvement de compte courant, ni plafond
+        d'encaisse ici."""
         self.ensure_one()
         self._lock_for_update()
 
@@ -643,10 +640,8 @@ class BabanaRideState(models.Model):
         if self.currency_id.compare_amounts(amount_collected, expected_amount) != 0:
             raise UserError("SETTLEMENT_AMOUNT_MISMATCH")
 
-        # Savepoint : si un effet échoue (compte non configuré pour la facture, mouvement de
-        # compte courant qui refuse un solde négatif -- improbable pour un encaissement toujours
-        # positif mais vérifié par construction plutôt que par confiance), AUCUN des quatre n'est
-        # appliqué -- même mécanisme que action_propose ci-dessus (critère d'acceptation 2 de
+        # Savepoint : si un effet échoue (compte non configuré pour la facture, par exemple),
+        # AUCUN n'est appliqué -- même mécanisme que action_propose ci-dessus (critère d'acceptation 2 de
         # L4-05 : "l'échec d'un effet annule tous les autres").
         with self.env.cr.savepoint():
             # En premier, et AVANT la transition (voir le docstring ci-dessus) : la facture ne
@@ -659,40 +654,17 @@ class BabanaRideState(models.Model):
                     "invoice_id": invoice.id,
                 }
             )
-            self.env["babana.cash.movement"].sudo().create(
-                {
-                    "driver_id": by_driver.id,
-                    "movement_type": "collection",
-                    "amount": amount_collected,
-                    "ride_id": self.id,
-                }
-            )
-            # Critère 3 de L5-02 : la mise hors ligne elle-même est un effet Odoo, défait avec les
-            # deux autres si l'un d'eux échoue -- elle reste donc dans ce savepoint. L'appel
-            # sortant qu'elle déclenche, lui, n'y est plus : D33 (amoa/questions/
-            # REPONSES-2026-08-19.md §2, critère 6 de L4-05) -- voir plus bas, après la sortie
-            # réussie du savepoint.
-            cash_limit_crossed = by_driver._babana_apply_cash_limit()
             # Parrainage (28 novembre) : la première course du client réglée avec un autre
             # chauffeur que son parrain crédite la prime du parrain -- dans ce savepoint, défaite
             # avec l'encaissement si un effet échoue.
             referral = self.env["babana.referral"]._babana_reward_on_settle(self)
 
-        # D33 : cr.postcommit ignore les savepoints -- un rappel enregistré à l'intérieur y
-        # survivrait même si le savepoint était annulé, dès lors que la transaction englobante
-        # commite quand même (ce dépôt le fait délibérément, voir _lock_for_update ci-dessus).
-        # L'intention (« ce chauffeur a franchi son plafond ») est donc retenue pendant le
-        # savepoint sous la forme d'un simple booléen, et l'appel sortant n'est enregistré
-        # qu'après sa sortie réussie -- pas avant, puisque c'est précisément l'endroit où l'on ne
-        # sait pas encore si l'effet a vraiment eu lieu.
-        if cash_limit_crossed:
-            realtime_client.notify_cash_limit_reached(self.env, driver_public_id=by_driver.public_id)
-
         # D57 (amoa/questions/REPONSES-2026-09-13.md §5) : la facture part automatiquement,
-        # sans attendre que le client la réclame. Même raisonnement D32/D33 que ci-dessus,
+        # sans attendre que le client la réclame. Même raisonnement que D32/D33 pour le temps réel,
         # appliqué à un second effet irréversible (un envoi SMTP, pas une écriture PostgreSQL) --
         # au COMMIT, jamais depuis le savepoint qui vient de générer la facture (voir
-        # babana_ride_invoice.py::_babana_settle_send_invoice_email_async pour le détail).
+        # babana_ride_invoice.py::_babana_settle_send_invoice_email_async pour le détail). D33 :
+        # cr.postcommit ignore les savepoints, d'où l'enregistrement après sa sortie réussie.
         self._babana_settle_send_invoice_email_async()
 
         # Le parrain l'apprend app fermée -- au commit, hors du savepoint (D33), comme ci-dessus.
@@ -700,7 +672,7 @@ class BabanaRideState(models.Model):
             referral.driver_id._babana_push_referral_reward(referral)
 
         self._babana_journalize("settlement", before_state="completed")
-        return {"ride": self, "cash_limit_crossed": cash_limit_crossed}
+        return self
 
     # --- 9-13. * -> cancelled -------------------------------------------------------------------
 

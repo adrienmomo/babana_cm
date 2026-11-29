@@ -1,5 +1,5 @@
 // Non-habilitation du dossier chauffeur (D5, D31, D55, J33) -- suspension ou rejet côté Odoo.
-// Contre un Redis réel, comme cash-guard.test.ts dont ce fichier est le jumeau : une imitation en
+// Contre un Redis réel (comme l'ancien cash-guard.test.ts, retiré le 29 novembre) : une imitation en
 // mémoire ne prouverait rien de la composition avec le script d'éligibilité ni avec la résolution
 // d'acceptation.
 import { test, describe, before, after } from 'node:test';

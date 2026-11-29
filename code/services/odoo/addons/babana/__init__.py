@@ -190,44 +190,14 @@ def _post_init_hook(env):
 
 _XAF_XMLID = "base.XAF"
 
-# Comptes et journal de la remise de caisse (D8, L5-05). Repris tels quels de l'ancien
-# data/accounting_config.xml : mêmes codes, mêmes libellés, mêmes clés de paramètre. La
-# numérotation « famille OHADA classe 4 » reste purement indicative -- valeurs par défaut
-# explicitement provisoires, repointées vers un vrai plan OHADA au pilote via les quatre
+# Comptes et journal babana, posés à l'installation. Les comptes et le journal de la remise de
+# caisse (D8, L5-05) ont été retirés le 29 novembre avec l'encaisse à remettre : seul le solde
+# du chauffeur subsiste. La numérotation OHADA reste indicative, repointée au pilote via les
 # ir.config_parameter, sans toucher au code (invariant 5).
 _BABANA_ACCOUNTS = [
     {
-        "xmlid": "babana_cash_remittance_cash_account",
-        "name": "Caisse chauffeurs (babana)",
-        "code": "57101",
-        "account_type": "asset_cash",
-        "param": "babana.cash_remittance_cash_account_id",
-    },
-    {
-        "xmlid": "babana_cash_remittance_receivable_account",
-        "name": "Créances sur les chauffeurs (babana)",
-        "code": "42101",
-        "account_type": "asset_receivable",
-        "reconcile": True,
-        "param": "babana.cash_remittance_receivable_account_id",
-    },
-    {
-        # asset_receivable + reconcile : Odoo 18 refuse un compte de tiers non lettrable
-        # ("You cannot have a receivable/payable account that is not reconcilable"). L'ancien
-        # data/accounting_config.xml le posait non lettrable et passait -- la contrainte se
-        # déclenche désormais par ce chemin de création. Un compte d'écart lettrable est de
-        # toute façon correct : on le solde quand le chauffeur régularise (L5-06).
-        "xmlid": "babana_cash_remittance_discrepancy_account",
-        "name": "Écarts de caisse constatés (babana)",
-        "code": "47101",
-        "account_type": "asset_receivable",
-        "reconcile": True,
-        "param": "babana.cash_remittance_discrepancy_account_id",
-    },
-    {
-        # L4-06 : compte de produit des courses, porté par chaque ligne de facture. "income",
-        # pas "asset_*" comme les trois comptes ci-dessus -- ceux-là suivaient un mouvement de
-        # trésorerie/créance, celui-ci reconnaît un produit. Même réserve OHADA que le reste de
+        # L4-06 : compte de produit des courses, porté par chaque ligne de facture ("income" :
+        # il reconnaît un produit). Même réserve OHADA que le reste de
         # ce fichier (numérotation "classe 7" indicative, provisoire au sens de D21).
         "xmlid": "babana_invoice_income_account",
         "name": "Prestations de transport (babana)",
@@ -236,19 +206,9 @@ _BABANA_ACCOUNTS = [
         "param": "babana.invoice_income_account_id",
     },
 ]
-# Deux journaux : celui de la remise de caisse (existant, D8) et celui de la facturation des
-# courses (L4-06). `default_account_xmlid` remplace un indexage dans _BABANA_ACCOUNTS (fragile
-# dès qu'on y ajoute une entrée, comme ci-dessus) par une référence explicite au compte que
-# chaque journal doit porter par défaut.
+# Le journal de facturation des courses (L4-06). `default_account_xmlid` désigne explicitement
+# le compte que le journal porte par défaut.
 _BABANA_JOURNALS = [
-    {
-        "xmlid": "babana_cash_remittance_journal",
-        "name": "Caisse chauffeurs (babana)",
-        "code": "BCAI",
-        "type": "cash",
-        "param": "babana.cash_remittance_journal_id",
-        "default_account_xmlid": "babana_cash_remittance_cash_account",
-    },
     {
         "xmlid": "babana_invoice_journal",
         "name": "Facturation courses (babana)",

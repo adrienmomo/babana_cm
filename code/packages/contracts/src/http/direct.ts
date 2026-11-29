@@ -81,7 +81,6 @@ export const CreateDirectRideErrors = [
   'MOTORCYCLE_NOT_ASSIGNED',
   'INSURANCE_EXPIRED',
   'LICENSE_EXPIRED',
-  'CASH_LIMIT_REACHED',
   'INSUFFICIENT_BALANCE',
   'SELFIE_REQUIRED',
 ] as const;

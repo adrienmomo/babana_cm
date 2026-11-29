@@ -24,7 +24,7 @@ INCIDENT_STATUSES = [
 
 class BabanaIncident(models.Model):
     _name = "babana.incident"
-    # Même défaut que babana.cash.remittance et babana.cash.discrepancy : sans ceci, le
+    # Sans ceci, le
     # formulaire back-office (<chatter/>, babana_incident_views.xml) plante à l'ouverture
     # (AttributeError sur _get_thread_with_access) -- constaté en revue visuelle du 2 septembre.
     _inherit = ["mail.thread"]

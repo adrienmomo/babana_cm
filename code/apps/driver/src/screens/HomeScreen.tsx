@@ -15,7 +15,7 @@ import { ProposalPanel } from '../rideFlow/ProposalPanel';
 import { ActiveRidePanel, type ActiveRideResume, type RideFlowSettings, type RideMapState } from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
 import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
-import { fetchActivity, fetchCashSummary, fetchWallet } from '../api/cash';
+import { fetchActivity, fetchWallet } from '../api/cash';
 import { formatMoney, ridesLabel } from '../format';
 import { apiClient, authClient } from '../auth';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
@@ -139,7 +139,8 @@ export function HomeScreen({ navigation, route }: Props) {
   // de `GET /drivers/me/activity`, la journée en cours), jamais recompté ici (invariant 3). `null`
   // tant qu'il n'est pas connu, affiché « — » plutôt qu'un zéro inventé.
   const [ridesToday, setRidesToday] = useState<number | null>(null);
-  // Dessous, en gras : l'encaissé du jour, le chiffre d'Odoo (`collectedToday`), jamais recalculé.
+  // Dessous, en gras : l'encaissé du jour -- la même dernière barre d'activité (montant des courses
+  // réglées aujourd'hui), le chiffre d'Odoo, jamais recalculé.
   const [collectedToday, setCollectedToday] = useState<number | null>(null);
   // Bouton « Solde » (28 novembre) : le solde tel qu'Odoo le tient, en rouge quand le passage en
   // ligne est bloqué (`blocked`, décidé par le serveur). `null` tant qu'il n'est pas connu.
@@ -263,16 +264,10 @@ export function HomeScreen({ navigation, route }: Props) {
   }, [changeFlow]);
 
   // Relu à l'ouverture et à chaque retour sur l'accueil : après un règlement (qui remplace la pile,
-  // donc remonte cet écran) ou une remise déclarée depuis « Ma caisse ».
+  // donc remonte cet écran) ou une demande faite depuis l'écran « Solde ».
   useEffect(() => {
     let cancelled = false;
     const load = () => {
-      fetchCashSummary().then(
-        (cash) => {
-          if (!cancelled) setCollectedToday(cash.collectedToday);
-        },
-        () => undefined
-      );
       fetchWallet().then(
         (next) => {
           if (!cancelled) setWallet({ balance: next.balance, blocked: next.blocked });
@@ -282,7 +277,10 @@ export function HomeScreen({ navigation, route }: Props) {
       fetchActivity().then(
         (activity) => {
           const today = activity.day[activity.day.length - 1];
-          if (!cancelled && today) setRidesToday(today.rides);
+          if (!cancelled && today) {
+            setRidesToday(today.rides);
+            setCollectedToday(today.collected);
+          }
         },
         () => undefined // hors connexion : on garde le dernier chiffre connu
       );
@@ -345,8 +343,8 @@ export function HomeScreen({ navigation, route }: Props) {
   const handleRecenter = useCallback(() => setRecenterSignal((n) => n + 1), []);
   const getSecurityPosition = useCallback(() => getCurrentPosition(), []);
 
-  function goToRemittance() {
-    navigation.navigate('Remittance');
+  function goToWallet() {
+    navigation.navigate('Wallet');
   }
 
   const ride = flow.kind === 'ride' ? flow.ride : null;
@@ -382,7 +380,7 @@ export function HomeScreen({ navigation, route }: Props) {
 
       {flow.kind === 'idle' ? (
         <>
-          {/* Avatar en haut à droite : le profil (« Ma caisse », documents, déconnexion). Seulement au
+          {/* Avatar en haut à droite : le profil (priorité, documents, déconnexion). Seulement au
               repos -- pendant une proposition ou une course, rien ne doit détourner du déroulé. */}
           <Pressable
             testID="home-open-profile"
@@ -483,7 +481,7 @@ export function HomeScreen({ navigation, route }: Props) {
                 </View>
               </Pressable>
             </View>
-            <AvailabilityToggle inCourse={inCourse} onNavigateToRemittance={goToRemittance} />
+            <AvailabilityToggle inCourse={inCourse} onNavigateToWallet={goToWallet} />
           </View>
         </>
       ) : null}

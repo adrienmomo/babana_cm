@@ -32,9 +32,6 @@
     "babana.driver.decision":     { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.motorcycle":          { "client": ["none", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
     "babana.assignment":          { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
-    "babana.cash.movement":       { "client": ["none", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
-    "babana.cash.remittance":     { "client": ["none", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
-    "babana.cash.discrepancy":    { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.incident":            { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.ride.share":          { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.rating":              { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
@@ -62,8 +59,7 @@
     "babana.referral":            { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.fare.simulator":      { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.audit.log":           { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
-    "babana.audit.log.health":    { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
-    "babana.cash.dashboard":      { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] }
+    "babana.audit.log.health":    { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] }
   },
   "inherited_models": {
     "_comment": "Modèles Odoo standard exposés au mobile par héritage ou relation (L8-01, critère 6). Mêmes règles, testés au même titre.",

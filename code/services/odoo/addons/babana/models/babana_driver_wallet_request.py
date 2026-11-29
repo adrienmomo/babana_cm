@@ -176,6 +176,7 @@ class BabanaDriverWalletRequest(models.Model):
         if request_type == "withdrawal" and amount > self._babana_available_for_withdrawal(driver):
             raise WalletRequestError("WALLET_INSUFFICIENT_FUNDS", "montant supérieur aux fonds disponibles", 409)
         request = self.sudo().create({"driver_id": driver.id, "request_type": request_type, "amount": amount})
+        request._babana_audit("wallet_request.request")
         driver.sudo().message_post(
             body="%s demandée depuis l'application : %s FCFA." % (dict(REQUEST_TYPES)[request_type], amount)
         )
@@ -215,6 +216,7 @@ class BabanaDriverWalletRequest(models.Model):
         self.driver_id.message_post(
             body="%s de %s FCFA effectuée (reçu %s)." % (dict(REQUEST_TYPES)[self.request_type], round(self.amount), reference)
         )
+        self._babana_audit("wallet_request.complete")
         self._babana_push_outcome()
         return movement
 
@@ -229,7 +231,26 @@ class BabanaDriverWalletRequest(models.Model):
             {"state": "rejected", "reject_reason": reason, "processed_at": fields.Datetime.now(), "processed_by_id": self.env.uid}
         )
         self.driver_id.message_post(body="%s refusée : %s" % (dict(REQUEST_TYPES)[self.request_type], reason))
+        self._babana_audit("wallet_request.reject")
         self._babana_push_outcome()
+
+    def _babana_audit(self, event):
+        """L8-09 : la demande, sa validation et son refus laissent chacun une trace immuable --
+        la place qu'occupaient la déclaration et la validation d'une remise de caisse."""
+        self.env["babana.audit.log"]._babana_record(
+            event=event,
+            model_name="babana.driver.wallet.request",
+            res_id=self.id,
+            record_reference=self.driver_id.display_name,
+            after={
+                "driver_id": self.driver_id.id,
+                "request_type": self.request_type,
+                "amount": self.amount,
+                "state": self.state,
+                "movement_id": self.movement_id.id or None,
+                "reject_reason": self.reject_reason or None,
+            },
+        )
 
     def _babana_push_outcome(self):
         user = self.driver_id.user_id

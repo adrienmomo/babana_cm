@@ -20,8 +20,9 @@ export const ErrorCode = z.enum([
   'DRIVER_NOT_APPROVED',
 
   // Bascule en ligne / hors ligne (L3-04) -- chaque condition de refus a son propre code
-  // (spécification, critère 1) : DRIVER_NOT_APPROVED (ci-dessus) et CASH_LIMIT_REACHED
-  // (plus bas, partagé avec la caisse) complètent cette liste.
+  // (spécification, critère 1) : DRIVER_NOT_APPROVED (ci-dessus) complète cette liste. Le
+  // plafond d'encaisse (CASH_LIMIT_REACHED) a été retiré le 29 novembre avec l'encaisse ;
+  // le solde insuffisant (INSUFFICIENT_BALANCE) est désormais le seul refus d'argent.
   'MOTORCYCLE_NOT_ASSIGNED',
   'INSURANCE_EXPIRED',
   'LICENSE_EXPIRED',
@@ -70,7 +71,6 @@ export const ErrorCode = z.enum([
   'INVOICE_EMAIL_FAILED',
 
   // Caisse
-  'CASH_LIMIT_REACHED',
   'SETTLEMENT_AMOUNT_MISMATCH',
   // Selfie de contrôle et solde prépayé (15 novembre)
   'SELFIE_REQUIRED',
@@ -143,7 +143,6 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   RATING_NOT_ALLOWED: 403,
   RIDE_NOT_ACTIVE: 409,
 
-  CASH_LIMIT_REACHED: 409,
   SETTLEMENT_AMOUNT_MISMATCH: 400,
   SELFIE_REQUIRED: 403,
   INSUFFICIENT_BALANCE: 403,
@@ -210,7 +209,6 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   RATING_NOT_ALLOWED: "Une course ne peut être notée qu'une fois encaissée (settled).",
   RIDE_NOT_ACTIVE: "Cette action n'est possible que pendant une course affectée ou en cours.",
 
-  CASH_LIMIT_REACHED: "Cet encaissement dépasserait le plafond de caisse du chauffeur (D8).",
   SELFIE_REQUIRED: "Un selfie de contrôle est à prendre avant de passer en ligne (15 novembre).",
   INSUFFICIENT_BALANCE: "Le solde prépayé du chauffeur est épuisé : recharge en espèces à l'agence (15 novembre).",
   SETTLEMENT_AMOUNT_MISMATCH: "Le montant déclaré ne correspond pas au montant dû.",

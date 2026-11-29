@@ -13,7 +13,6 @@
  */
 
 const ONLINE_FLAG_PREFIX = 'babana:driver:online:';
-const CASH_BLOCKED_KEY_PREFIX = 'babana:driver:cash-blocked:';
 const ADMIN_HOLD_KEY_PREFIX = 'babana:driver:admin-hold:';
 
 export function onlineFlagKey(driverId: string): string {
@@ -21,25 +20,14 @@ export function onlineFlagKey(driverId: string): string {
 }
 
 /**
- * Plafond d'encaisse franchi (D8, D28, L5-02) : posée par `driver/cash-guard.ts` sur signal
- * d'Odoo (`POST /internal/drivers/cash-blocked`), consultée par le script d'éligibilité du pool
- * (`redis/pool-eligibility.lua`, point de blocage 1) et par la résolution d'acceptation
- * (`proposal/lifecycle.ts` via `ws/dispatch.ts`, point de blocage 2).
- */
-export function cashBlockedKey(driverId: string): string {
-  return `${CASH_BLOCKED_KEY_PREFIX}${driverId}`;
-}
-
-/**
  * Dossier chauffeur non habilité à travailler -- suspendu ou rejeté côté Odoo (D5, D31, D55, J33).
  * Posée par `driver/admin-hold.ts` sur signal d'Odoo (`POST /internal/drivers/unavailable`, au
  * commit de la transition d'état -- D32), consultée par le script d'éligibilité du pool
- * (`redis/pool-eligibility.lua`, troisième porte de blocage) et par la résolution d'acceptation
- * (`proposal/lifecycle.ts` via `ws/dispatch.ts`). Levée par `POST /internal/drivers/available`
- * (réactivation) -- mais, à la différence de `cash-unblocked`, sans réintégration au pool : un
- * chauffeur réactivé se redéclare en ligne lui-même (D7, prompt J33). Sans TTL, comme
- * `cashBlockedKey` : rien ne fait réapparaître un chauffeur non habilité sans une décision
- * explicite côté Odoo.
+ * (`redis/pool-eligibility.lua`) et par la résolution d'acceptation (`proposal/lifecycle.ts` via
+ * `ws/dispatch.ts`). Levée par `POST /internal/drivers/available` (réactivation), sans
+ * réintégration au pool : un chauffeur réactivé se redéclare en ligne lui-même (D7, prompt J33).
+ * Sans TTL : rien ne fait réapparaître un chauffeur non habilité sans une décision explicite côté
+ * Odoo.
  */
 export function adminHoldKey(driverId: string): string {
   return `${ADMIN_HOLD_KEY_PREFIX}${driverId}`;

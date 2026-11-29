@@ -11,7 +11,6 @@ from . import internal
 from . import internal_profiles
 from . import otp
 from . import quote
-from . import remittance
 from . import ride
 from . import share
 from . import selfie

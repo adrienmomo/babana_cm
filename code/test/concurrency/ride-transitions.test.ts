@@ -303,9 +303,9 @@ test(
 
 // --- Scénario 3 : encaissement concurrent --------------------------------------------------
 // Deux action_settle réellement simultanés sur la même course 'completed'. Exclusion mutuelle
-// réelle (contrairement au scénario 2) : un seul encaissement peut jamais réussir. "Une seule
-// facture" (spécification) n'est pas vérifié ici -- L4-06 (génération de facture) est hors de ce
-// lot, voir amoa/questions/L4-05.md ; "un seul mouvement de compte courant" l'est.
+// réelle (contrairement au scénario 2) : un seul encaissement peut jamais réussir, et une seule
+// facture existe pour la course (le compte courant, vérifié ici jusqu'au 29 novembre, a été
+// retiré avec l'encaisse).
 
 test(
   `scénario 3 -- encaissement concurrent (${ITERATIONS} itérations)`,
@@ -342,15 +342,18 @@ test(
       const finalState = await readRideState(ridePublicId);
       assert.equal(finalState, 'settled', `itération ${iteration} : état final incohérent (${finalState})`);
 
+      // 29 novembre : plus de mouvement de compte courant (encaisse retirée) -- l'effet unique à
+      // prouver est la facture : une seule pièce portant la référence de la course.
       // eslint-disable-next-line no-await-in-loop
-      const movementCount = await execute<number>('babana.cash.movement', 'search_count', [
-        [['ride_id.public_id', '=', ridePublicId]],
+      const [ride] = await execute<{ reference: string }[]>('babana.ride', 'search_read', [
+        [['public_id', '=', ridePublicId]],
+        ['reference'],
       ]);
-      assert.equal(
-        movementCount,
-        1,
-        `itération ${iteration} : un seul mouvement de compte courant attendu, obtenu ${movementCount}`,
-      );
+      // eslint-disable-next-line no-await-in-loop
+      const invoiceCount = await execute<number>('account.move', 'search_count', [
+        [['ref', '=', ride!.reference], ['move_type', '=', 'out_invoice']],
+      ]);
+      assert.equal(invoiceCount, 1, `itération ${iteration} : une seule facture attendue, obtenu ${invoiceCount}`);
     }
   },
 );

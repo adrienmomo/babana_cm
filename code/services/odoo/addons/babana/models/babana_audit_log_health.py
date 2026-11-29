@@ -1,5 +1,5 @@
 # État du journal d'audit (D68, 01-architecture.md §9 decies). Non stocké, recalculé à chaque
-# ouverture -- même patron que babana_cash_dashboard.py : un TransientModel dont default_get()
+# ouverture : un TransientModel dont default_get()
 # lit un état externe, pas un modèle persistant à tenir à jour.
 #
 # Le support qu'il lit (ir.config_parameter, écrit par
@@ -68,8 +68,7 @@ class BabanaAuditLogHealth(models.TransientModel):
 
     def action_refresh(self):
         # Rouvre une instance fraîche : default_get() ci-dessus relit le signal -- rien à
-        # écrire sur l'enregistrement transitoire existant (même geste que
-        # babana_cash_dashboard.py::action_refresh).
+        # écrire sur l'enregistrement transitoire existant.
         return {
             "type": "ir.actions.act_window",
             "name": "État du journal d'audit",

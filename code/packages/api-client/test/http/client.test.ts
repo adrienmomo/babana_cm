@@ -16,7 +16,7 @@ function apiErrorBody(code: string, message = 'technical') {
 
 // DriverCashResponseSchema (L5-07, settlement.ts) : les cinq champs requis, dont l'historique des
 // remises -- un objet incomplet ferait échouer le parse Zod avant même d'atteindre l'assertion.
-const DRIVER_CASH_FIXTURE = { balance: 0, limit: 100000, marginRemaining: 100000, collectedToday: 0, remittances: [] };
+const DRIVER_ACTIVITY_FIXTURE = { day: [], week: [], month: [] };
 
 describe('createHttpClient -- réessais (L6-03, critère 2)', () => {
   it('réessaie sur une erreur serveur (>= 500), avec temporisation croissante', async () => {
@@ -25,12 +25,12 @@ describe('createHttpClient -- réessais (L6-03, critère 2)', () => {
       .fn()
       .mockResolvedValueOnce(jsonResponse(503, apiErrorBody('ROUTE_UNAVAILABLE')))
       .mockResolvedValueOnce(jsonResponse(503, apiErrorBody('ROUTE_UNAVAILABLE')))
-      .mockResolvedValueOnce(jsonResponse(200, DRIVER_CASH_FIXTURE));
+      .mockResolvedValueOnce(jsonResponse(200, DRIVER_ACTIVITY_FIXTURE));
     const client = createHttpClient({ baseUrl: 'https://api.test', fetchImpl, wait, retryBaseDelayMs: 100 });
 
-    const result = await client.request('driverCash');
+    const result = await client.request('driverActivity');
 
-    expect(result).toEqual(DRIVER_CASH_FIXTURE);
+    expect(result).toEqual(DRIVER_ACTIVITY_FIXTURE);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(wait).toHaveBeenNthCalledWith(1, 100);
     expect(wait).toHaveBeenNthCalledWith(2, 200);
@@ -40,16 +40,16 @@ describe('createHttpClient -- réessais (L6-03, critère 2)', () => {
     const fetchImpl = jest
       .fn()
       .mockRejectedValueOnce(new TypeError('network down'))
-      .mockResolvedValueOnce(jsonResponse(200, DRIVER_CASH_FIXTURE));
+      .mockResolvedValueOnce(jsonResponse(200, DRIVER_ACTIVITY_FIXTURE));
     const client = createHttpClient({
       baseUrl: 'https://api.test',
       fetchImpl,
       wait: jest.fn().mockResolvedValue(undefined),
     });
 
-    const result = await client.request('driverCash');
+    const result = await client.request('driverActivity');
 
-    expect(result).toEqual(DRIVER_CASH_FIXTURE);
+    expect(result).toEqual(DRIVER_ACTIVITY_FIXTURE);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
@@ -62,7 +62,7 @@ describe('createHttpClient -- réessais (L6-03, critère 2)', () => {
       maxRetries: 2,
     });
 
-    await expect(client.request('driverCash')).rejects.toBeInstanceOf(ApiError);
+    await expect(client.request('driverActivity')).rejects.toBeInstanceOf(ApiError);
     expect(fetchImpl).toHaveBeenCalledTimes(3); // tentative initiale + 2 réessais
   });
 
@@ -91,18 +91,18 @@ describe('createHttpClient -- réessais (L6-03, critère 2)', () => {
       'déjà faite sans le moindre espoir de succès -- le même défaut de schéma se reproduit à ' +
       "l'identique à chaque tentative.",
     async () => {
-      // balance doit être un nombre (DriverCashResponseSchema) -- réponse 200 malformée,
+      // day doit être un tableau (DriverActivityResponseSchema) -- réponse 200 malformée,
       // exactement la forme du défaut réel : Odoo répond, la requête a réussi, c'est la lecture
       // de la réponse qui échoue.
       const fetchImpl = jest
         .fn()
         .mockResolvedValue(
-          jsonResponse(200, { ...DRIVER_CASH_FIXTURE, balance: 'not-a-number' })
+          jsonResponse(200, { ...DRIVER_ACTIVITY_FIXTURE, day: 'not-an-array' })
         );
       const wait = jest.fn();
       const client = createHttpClient({ baseUrl: 'https://api.test', fetchImpl, wait });
 
-      const error = await client.request('driverCash').catch((e) => e);
+      const error = await client.request('driverActivity').catch((e) => e);
 
       expect(error).toBeInstanceOf(ZodError);
       expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -125,10 +125,10 @@ describe('createHttpClient -- idempotence (L6-03, critère 3)', () => {
   });
 
   it("une lecture (GET) ne porte pas d'identifiant d'idempotence -- elle n'en a pas besoin", async () => {
-    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, DRIVER_CASH_FIXTURE));
+    const fetchImpl = jest.fn().mockResolvedValue(jsonResponse(200, DRIVER_ACTIVITY_FIXTURE));
     const client = createHttpClient({ baseUrl: 'https://api.test', fetchImpl });
 
-    await client.request('driverCash');
+    await client.request('driverActivity');
 
     const [, init] = fetchImpl.mock.calls[0] as [unknown, RequestInit];
     const headers = init.headers as Record<string, string>;

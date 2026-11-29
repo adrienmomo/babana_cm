@@ -245,7 +245,7 @@ describe('POST /internal/drivers/unavailable|available (suspension/rejet/réacti
     assert.equal(status, 200);
     assert.equal(body.released, true);
     assert.equal(await redis.exists(`babana:driver:admin-hold:${driverId}`), 0);
-    // Contrairement à /internal/drivers/cash-unblocked : pas de reintegrateIfEligible ici.
+    // Pas de reintegrateIfEligible ici : le chauffeur réactivé se redéclare en ligne lui-même.
     assert.equal(await isInPool(redis, driverId), false, 'pas de réintégration automatique (D7, J33)');
   });
 

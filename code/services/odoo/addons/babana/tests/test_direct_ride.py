@@ -353,12 +353,12 @@ class TestDirectRideEndpoints(_DirectFixtures, HttpCase):
         self.assertEqual((response.status_code, response.json()["error"]["code"]), (403, "SELFIE_REQUIRED"))
         self.assertFalse(self._rides_of(driver))
 
-    def test_the_cash_limit_blocks_a_direct_ride(self):
-        driver, token = self._driver_user("sub-direct-cash")
+    def test_an_exhausted_balance_blocks_a_direct_ride(self):
+        driver, token = self._driver_user("sub-direct-balance")
         quote_id = self._quote(token).json()["quoteId"]
-        with patch.object(type(driver), "_check_online_eligibility", return_value=("CASH_LIMIT_REACHED", "plafond")):
+        with patch.object(type(driver), "_check_online_eligibility", return_value=("INSUFFICIENT_BALANCE", "solde")):
             response = self._book(token, quote_id)
-        self.assertEqual(response.json()["error"]["code"], "CASH_LIMIT_REACHED")
+        self.assertEqual(response.json()["error"]["code"], "INSUFFICIENT_BALANCE")
         self.assertFalse(self._rides_of(driver))
 
     def test_a_pending_proposal_refuses_the_booking_and_leaves_no_ride(self):

@@ -100,10 +100,9 @@ class _GeneratedTransitionMatrixBase(TransactionCase):
             "dropoff_latitude": 4.06,
             "dropoff_longitude": 9.77,
             "state": state,
-            # Non nul : action_settle (L4-05) crée un mouvement de compte courant du montant dû,
-            # et babana.cash.movement refuse un montant à zéro (L5-01) -- une course fabriquée
-            # directement à 'completed' sans passer par le vrai calcul de tarif (L2-04/L4-04)
-            # aurait sinon un final_amount/estimated_amount nul par défaut.
+            # Non nul : une course fabriquée directement à 'completed' sans passer par le vrai
+            # calcul de tarif (L2-04/L4-04) aurait sinon un final_amount/estimated_amount nul
+            # par défaut -- et un encaissement de zéro n'a pas de sens.
             "estimated_amount": 1200,
             "final_amount": 1200,
         }

@@ -3,8 +3,7 @@
     <!--
         L8-04, critère d'acceptation 3 : « l'alerte apparaît au back-office sans délai ».
         Non listée dans les fichiers de la tâche (models/controllers/composants d'app
-        seulement), ajoutée quand même : sans une vue, ce critère n'est pas vérifiable, même
-        principe que babana_discrepancy_views.xml (L5-06).
+        seulement), ajoutée quand même : sans une vue, ce critère n'est pas vérifiable.
     -->
     <record id="babana_incident_view_list" model="ir.ui.view">
         <field name="name">babana.incident.list</field>

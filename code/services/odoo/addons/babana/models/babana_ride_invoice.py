@@ -71,9 +71,7 @@ class BabanaRide(models.Model):
         et surtout pas via un rappel enregistré au commit (`env.cr.postcommit`, D32/D33) : ces
         deux règles gouvernent les appels sortants vers le SERVICE TEMPS RÉEL, dont l'écriture
         (Redis) ne peut pas être annulée si la transaction Odoo l'est ensuite -- voir l'en-tête
-        de `services/realtime_client.py`. Une facture est une écriture Odoo ordinaire, comme la
-        pièce comptable de la remise de caisse (`babana_cash_remittance.py::
-        _babana_post_accounting_entry`, même patron, déjà en production) : la protéger par le
+        de `services/realtime_client.py`. Une facture est une écriture Odoo ordinaire : la protéger par le
         savepoint existant d'`action_settle` est le comportement normal d'un effet qui doit
         s'annuler avec les autres s'il échoue -- exactement ce que demandait la spécification
         d'origine de L4-05 (« effets, dans une transaction unique ») et la recommandation
@@ -251,8 +249,7 @@ class BabanaRide(models.Model):
         self.env.cr.postcommit.add(lambda: _spawn_invoice_email(dbname, ride_id))
 
     def button_send_invoice_email(self):
-        """Bouton du formulaire (`views/babana_ride_views.xml`) -- même patron que
-        `babana.cash.remittance.button_validate` : sans argument, l'action ne dépend que de
+        """Bouton du formulaire (`views/babana_ride_views.xml`) -- sans argument, l'action ne dépend que de
         l'enregistrement affiché. Rattrapage depuis D57 (l'envoi part désormais automatiquement
         à l'encaissement) : un clic donne un retour immédiat, contrairement à l'envoi
         automatique qui ne fait qu'enregistrer un état visible (`invoice_email_state`).

@@ -8,7 +8,7 @@
 // HTTP (`@babana/api-client`, comme test/http-contract) ou le VRAI WebSocket (comme
 // test/concurrency) -- jamais un raccourci RPC pour une transition qu'un vrai client
 // déclencherait. Les seuls appels RPC directs (`execute()`) servent à PRÉPARER un fixture
-// (approbation de dossier, paramètre de plafond) ou à LIRE un état pour vérification -- jamais à
+// (approbation de dossier, paramètre de solde minimum) ou à LIRE un état pour vérification -- jamais à
 // écrire une transition de course à la place de l'API.
 //
 // Écart documenté (amoa/questions/L10-01.md), à lire avant de modifier ce fichier : deux points
@@ -32,7 +32,6 @@ import { acceptProposalOverWs, bringDriverOnline, resync, sendPosition, waitForD
 import { spotSequence, type LatLng } from '../concurrency/helpers/spots';
 import {
   closeAllSockets,
-  ensureSupervisor,
   rejectProposalOverWs,
   setUpRideActors,
   trackRideAndAwaitPosition,
@@ -139,7 +138,8 @@ test('scénario nominal -- boucle complète, encaissement espèces', { timeout: 
   assert.equal(settled.state, 'settled');
   assert.equal(await readRideState(ride.id), 'settled');
 
-  // 9. Vérification : facture générée, solde chauffeur incrémenté.
+  // 9. Vérification : facture générée, recette du jour du chauffeur incrémentée (29 novembre :
+  // lue sur ses courses réglées -- l'encaisse à remettre a été retirée).
   // (« journal d'audit complet » n'est pas vérifiable aujourd'hui -- amoa/questions/L10-01.md.)
   const rideIds = await execute<number[]>('babana.ride', 'search', [[['public_id', '=', ride.id]]]);
   const [rideRecord] = await execute<{ invoice_id: [number, string] | false }[]>('babana.ride', 'read', [
@@ -148,11 +148,11 @@ test('scénario nominal -- boucle complète, encaissement espèces', { timeout: 
   ]);
   assert.ok(rideRecord!.invoice_id, 'une facture (account.move) doit être liée à la course encaissée');
 
-  const driverIds = await execute<number[]>('babana.driver', 'search', [[['public_id', '=', actors.driverPublicId]]]);
-  const [driverRecord] = await execute<{ cash_balance: number }[]>('babana.driver', 'read', [driverIds, ['cash_balance']]);
+  const activity = (await actors.driverClient.request('driverActivity')) as http.DriverActivityResponse;
+  const today = activity.day[activity.day.length - 1]!;
   assert.ok(
-    driverRecord!.cash_balance >= completed.amount,
-    `solde chauffeur attendu >= ${completed.amount}, obtenu ${driverRecord!.cash_balance}`,
+    today.collected >= completed.amount,
+    `recette du jour attendue >= ${completed.amount}, obtenue ${today.collected}`,
   );
 });
 
@@ -254,20 +254,23 @@ test('variante -- annulation par le client après affectation', { timeout: 120_0
   await waitForDriverVisible(actors.clientSocket, actors.driverPublicId, spot);
 });
 
-// --- Variante : franchissement du plafond d'encaisse, blocage, puis remise de caisse -------------
+// --- Variante : solde prépayé -- commission, solde épuisé, recharge validée à l'agence ----------
+//
+// 29 novembre : le plafond d'encaisse et la remise de caisse (D8) ont été retirés au profit du
+// solde seul. Ce scénario prend leur place dans la boucle de bout en bout (L10-01) : la course
+// débite la commission, un solde sous le minimum refuse le passage en ligne, une recharge demandée
+// depuis l'app puis validée au back-office le rend possible.
 
 test(
-  "variante -- franchissement du plafond d'encaisse, blocage, puis remise de caisse",
+  "variante -- commission débitée, solde épuisé, puis recharge validée à l'agence",
   { timeout: 120_000 },
   async () => {
     const spot = nextSpot();
-    const actors = await setUpRideActors('plafond', spot);
-
-    // Même repli que CASH_LIMIT_PARAM côté modèle (babana_driver.py) -- get_param le retourne
-    // déjà si la clé n'a jamais été posée, pas besoin de le deviner ici.
-    const originalLimit = await execute<string>('ir.config_parameter', 'get_param', ['babana.cash_limit', '50000.0']);
+    const actors = await setUpRideActors('solde', spot);
+    const originalMinimum = await execute<string>('ir.config_parameter', 'get_param', ['babana.wallet_min_balance', '0']);
 
     try {
+      const before = (await actors.driverClient.request('driverWallet')) as http.DriverWalletResponse;
       const ride = await quoteAndCreateRide(actors.client, spot);
       await dispatchRide(actors, ride.id);
       await acceptProposalOverWs(actors.driverSocket, ride.id);
@@ -276,70 +279,44 @@ test(
         pathParams: { id: ride.id },
         body: {},
       })) as http.CompleteRideResponse;
-
-      // Plafond posé SOUS le montant réellement dû (paramétrable, invariant 5) : un seul
-      // encaissement le franchit alors à coup sûr, quelle que soit la grille tarifaire du jour.
-      await execute('ir.config_parameter', 'set_param', ['babana.cash_limit', String(Math.max(1, completed.amount - 100))]);
-
       const settled = (await actors.driverClient.request('settleRide', {
         pathParams: { id: ride.id },
         body: { amountCollected: completed.amount },
       })) as http.SettleRideResponse;
-      assert.equal(settled.cashLimitReached, true, "le plafond, posé sous le montant dû, doit être franchi (L5-02)");
+      assert.equal(settled.state, 'settled');
 
-      const driverIds = await execute<number[]>('babana.driver', 'search', [[['public_id', '=', actors.driverPublicId]]]);
-      const [driverAfterBlock] = await execute<{ cash_limit_reached: boolean }[]>('babana.driver', 'read', [
-        driverIds,
-        ['cash_limit_reached'],
-      ]);
-      assert.equal(driverAfterBlock!.cash_limit_reached, true);
+      // La commission de la course est un débit du solde, rattaché à la course.
+      const after = (await actors.driverClient.request('driverWallet')) as http.DriverWalletResponse;
+      const commission = after.movements.find((m) => m.type === 'commission' && m.rideId === ride.id);
+      assert.ok(commission, 'la fin de course débite la commission sur le solde');
+      assert.equal(after.balance, before.balance + commission!.amount);
 
-      // Point de blocage 1 (L5-02, critère 1) : un chauffeur au plafond n'apparaît plus dans
-      // nearby.drivers -- attend l'ABSENCE plutôt que la présence (waitForDriverVisible rejette
-      // après son délai si le chauffeur n'apparaît jamais, ce qui est le résultat attendu ici).
+      // Un minimum au-dessus du solde (paramétrable, invariant 5) : le passage en ligne est refusé.
+      await actors.driverClient.request('setAvailability', { body: { online: false } });
+      await execute('ir.config_parameter', 'set_param', ['babana.wallet_min_balance', String(after.balance + 1000)]);
       await assert.rejects(
-        waitForDriverVisible(actors.clientSocket, actors.driverPublicId, spot, { maxWaitMs: 12_000 }),
-        /jamais apparu/,
-        'un chauffeur au plafond ne doit plus apparaître dans nearby.drivers',
+        actors.driverClient.request('setAvailability', { body: { online: true } }),
+        (error: { code?: string }) => error.code === 'INSUFFICIENT_BALANCE',
       );
 
-      // Remise de caisse (L5-04) : le chauffeur déclare par le vrai endpoint mobile...
-      const cash = (await actors.driverClient.request('driverCash')) as http.DriverCashResponse;
-      const remittance = (await actors.driverClient.request('createRemittance', {
-        body: { amount: cash.balance },
-      })) as http.CreateRemittanceResponse;
-      assert.equal(remittance.status, 'pending');
-
-      // ...le superviseur compte et valide depuis le back-office (L5-04 : "flux back-office Odoo
-      // natif, hors de ce contrat mobile" -- aucune route publique n'existe pour ce geste,
-      // babana_cash_remittance.py::button_validate en est le seul chemin RPC-sûr, sans recordset
-      // en argument).
-      await ensureSupervisor();
-      const [remittanceId] = await execute<number[]>('babana.cash.remittance', 'search', [
-        [['public_id', '=', remittance.id]],
+      // Le chauffeur demande une recharge depuis l'app ; l'agence la valide avec le reçu.
+      const requested = (await actors.driverClient.request('createWalletRequest', {
+        body: { type: 'topup', amount: 5000 },
+      })) as http.DriverWalletResponse;
+      const request = requested.requests.find((r) => r.state === 'pending' && r.type === 'topup');
+      assert.ok(request, 'la demande est en attente');
+      const wizardId = await execute<number>('babana.driver.wallet.request.wizard', 'create', [
+        { request_id: request!.id, decision: 'complete', reference: 'E2E-RECU' },
       ]);
-      await execute('babana.cash.remittance', 'write', [[remittanceId], { counted_amount: cash.balance }]);
-      await execute('babana.cash.remittance', 'button_validate', [[remittanceId]]);
+      await execute('babana.driver.wallet.request.wizard', 'action_confirm', [[wizardId]]);
 
-      const [driverAfterRemittance] = await execute<{ cash_balance: number; cash_limit_reached: boolean }[]>(
-        'babana.driver',
-        'read',
-        [driverIds, ['cash_balance', 'cash_limit_reached']],
-      );
-      assert.equal(driverAfterRemittance!.cash_balance, 0, 'une remise complète remet le solde à zéro (D8)');
-      assert.equal(driverAfterRemittance!.cash_limit_reached, false, 'le chauffeur doit être débloqué (critère 5, L5-04)');
-
-      // Débloqué : `unblockForCash` (cash-guard.ts) lève seulement le marqueur, sans réinsérer
-      // dans le pool géographique -- c'est la PROCHAINE position émise qui GEOADD à nouveau
-      // (pool-eligibility.lua). Un vrai chauffeur continue d'émettre ; ce test en provoque une
-      // tout de suite plutôt que d'attendre le prochain rafraîchissement périodique (20 s,
-      // bringDriverOnline) et de risquer de le manquer de peu.
-      sendPosition(actors.driverSocket, spot);
-      await waitForDriverVisible(actors.clientSocket, actors.driverPublicId, spot);
+      const credited = (await actors.driverClient.request('driverWallet')) as http.DriverWalletResponse;
+      assert.equal(credited.balance, after.balance + 5000);
+      assert.equal(credited.blocked, false);
+      const online = (await actors.driverClient.request('setAvailability', { body: { online: true } })) as http.SetAvailabilityResponse;
+      assert.equal(online.online, true);
     } finally {
-      // Ne pas laisser un plafond de test affecter les autres scénarios de ce fichier (exécutés
-      // dans le même processus, sur la même base) ni une exécution ultérieure de test/http-contract.
-      await execute('ir.config_parameter', 'set_param', ['babana.cash_limit', originalLimit]);
+      await execute('ir.config_parameter', 'set_param', ['babana.wallet_min_balance', originalMinimum]);
     }
   },
 );

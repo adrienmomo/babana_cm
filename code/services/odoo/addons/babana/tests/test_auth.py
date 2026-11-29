@@ -210,7 +210,7 @@ class TestGoogleAuth(HttpCase):
 
     # --- D45 (amoa/questions/REPONSES-2026-08-29.md §1) : le fuseau se pose à la création,
     # paramétrable -- sans lui, tout compte hérite du défaut Odoo (Europe/Brussels) et sa
-    # "recette du jour" (babana_driver.py::_babana_cash_collected_today) se décale de plusieurs
+    # "recette du jour" (babana_driver.py::_babana_activity) se décale de plusieurs
     # heures par jour à Douala. ---------------------------------------------------------------
 
     def test_new_account_gets_the_configured_default_timezone(self):

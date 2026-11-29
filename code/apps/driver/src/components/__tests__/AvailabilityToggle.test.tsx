@@ -46,11 +46,11 @@ function texts(root: ReactTestRenderer): string {
     .join(' ');
 }
 
-async function renderToggle(props: Partial<{ inCourse: boolean; onNavigateToRemittance: () => void }> = {}): Promise<ReactTestRenderer> {
+async function renderToggle(props: Partial<{ inCourse: boolean; onNavigateToWallet: () => void }> = {}): Promise<ReactTestRenderer> {
   let root!: ReactTestRenderer;
   await act(async () => {
     root = create(
-      <AvailabilityToggle inCourse={props.inCourse ?? false} onNavigateToRemittance={props.onNavigateToRemittance ?? jest.fn()} />
+      <AvailabilityToggle inCourse={props.inCourse ?? false} onNavigateToWallet={props.onNavigateToWallet ?? jest.fn()} />
     );
   });
   return root;
@@ -155,21 +155,20 @@ describe('AvailabilityToggle (L6-11, D7)', () => {
     }
   });
 
-  it('critère 2 -- le motif « plafond » propose l’accès à la déclaration de remise (L5-07)', async () => {
-    mockRequest.mockRejectedValue(new ApiError('CASH_LIMIT_REACHED', 'x', 403));
-    const onNavigateToRemittance = jest.fn();
-    const root = await renderToggle({ onNavigateToRemittance });
+  it('29 novembre : solde insuffisant -- propose d’ouvrir « Solde » pour recharger (plus de remise de caisse)', async () => {
+    mockRequest.mockRejectedValue(new ApiError('INSUFFICIENT_BALANCE', 'x', 403));
+    const onNavigateToWallet = jest.fn();
+    const root = await renderToggle({ onNavigateToWallet });
 
     await press(root);
 
-    expect(texts(root)).toContain("Votre plafond d'encaisse est atteint. Faites une remise pour continuer.");
-    const remittanceButton = root.root.findByProps({ testID: 'availability-go-to-remittance' });
-    expect(remittanceButton).toBeTruthy();
-
+    expect(texts(root)).toContain("Votre solde est épuisé. Rechargez-le à l'agence pour passer en ligne.");
+    expect(root.root.findAllByProps({ testID: 'availability-go-to-remittance' })).toHaveLength(0);
+    const walletButton = root.root.findByProps({ testID: 'availability-go-to-wallet' });
     await act(async () => {
-      remittanceButton.props.onPress();
+      walletButton.props.onPress();
     });
-    expect(onNavigateToRemittance).toHaveBeenCalledTimes(1);
+    expect(onNavigateToWallet).toHaveBeenCalledTimes(1);
   });
 
   it('15 novembre : selfie demandé -- pris depuis la bascule, puis la mise en ligne repart seule', async () => {

@@ -639,10 +639,6 @@ def make_history(client_user, drivers, zones_by_name):
              when + timedelta(minutes=2), when + timedelta(minutes=17),
              when + timedelta(minutes=18), ride.id),
         )
-        env.cr.execute(
-            "UPDATE babana_cash_movement SET create_date = %s WHERE ride_id = %s",
-            (when + timedelta(minutes=18), ride.id),
-        )
         # Le +1 de la fin de course (priorité, 19 novembre) date de la fin de course, pas du seed.
         env.cr.execute(
             "UPDATE babana_driver_priority_movement SET occurred_at = %s WHERE ride_id = %s",

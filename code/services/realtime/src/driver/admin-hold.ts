@@ -4,12 +4,12 @@ import { removeFromPool } from '../redis/geo-index';
 
 /**
  * Dossier chauffeur non habilité à travailler -- suspension ou rejet côté Odoo (D5, D31, D55, J33).
- * Odoo est la source de vérité (D27, comme pour l'engagement et le plafond d'encaisse) : ce module
+ * Odoo est la source de vérité (D27, comme pour l'engagement) : ce module
  * ne décide de rien, il applique ce qu'Odoo signale au commit de la transition d'état
  * (`babana.driver.write()`, D32 -- voir `http/internal.ts::/internal/drivers/unavailable`).
  *
- * Construit sur le patron de `driver/cash-guard.ts` (prompt J33 : « applique-le, ne le
- * réinvente pas »), avec ses deux points de blocage :
+ * Construit sur le patron de l'ancien blocage pour plafond d'encaisse (prompt J33, retiré le
+ * 29 novembre avec l'encaisse), avec ses deux points de blocage :
  * 1. `holdDriver` retire IMMÉDIATEMENT le chauffeur du pool -- il n'apparaît plus dans
  *    `nearby.drivers` pour aucun nouveau client à partir de cet instant, sans attendre
  *    l'expiration de sa dernière position.
@@ -17,10 +17,10 @@ import { removeFromPool } from '../redis/geo-index';
  *    et par `ws/dispatch.ts` avant de résoudre un `proposal.accept` : une proposition émise
  *    juste avant la suspension ne doit pas rester acceptable.
  *
- * Sans TTL, comme le marqueur d'engagement (D26) et le blocage d'encaisse (L5-02) : rien ne doit
+ * Sans TTL, comme le marqueur d'engagement (D26) : rien ne doit
  * faire réapparaître un chauffeur non habilité sans une décision explicite côté Odoo. `releaseHold`
  * est levée par la réactivation (`POST /internal/drivers/available`) ; elle ne réintègre PAS le
- * chauffeur au pool -- contrairement à `unblockForCash`, un chauffeur réactivé se redéclare en
+ * chauffeur au pool -- un chauffeur réactivé se redéclare en
  * ligne lui-même (D7, prompt J33 : « c'est au chauffeur de se redéclarer en ligne »).
  */
 

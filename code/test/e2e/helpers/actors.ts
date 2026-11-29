@@ -5,14 +5,13 @@
 // (test/concurrency/helpers/odoo-session.ts) et le câblage temps réel réel -- connexion WS
 // persistante, abonnement nearby, acceptation par `proposal.accept` (test/concurrency/helpers/
 // realtime.ts). Ce fichier n'ajoute que ce qu'aucun des deux ne porte déjà : le VRAI client HTTP
-// du contrat (`@babana/api-client`, comme test/http-contract), le refus `proposal.reject`, la
-// bascule superviseur pour la remise de caisse (L5-04), et le suivi `ride.track`.
+// du contrat (`@babana/api-client`, comme test/http-contract), le refus `proposal.reject`, et le
+// suivi `ride.track`.
 import { randomUUID } from 'node:crypto';
 import type WebSocket from 'ws';
 import { createHttpClient } from '@babana/api-client/dist/http';
 import {
   ODOO_HTTP_ROOT,
-  execute,
   signIn,
   approveDriver,
   Session,
@@ -61,16 +60,10 @@ export async function setUpRideActors(label: string, position = ORIGIN): Promise
   const { driverPublicId } = await approveDriver(driverSession, label);
   const driverClient = clientFor(driverSession.accessToken);
 
-  // Deux signaux INDÉPENDANTS, délibérément découplés (babana_driver.py::
-  // _babana_apply_cash_limit, commentaire : "le service temps réel garde son propre état... ,
-  // indépendant d'is_online") : `POST /drivers/me/availability` pose `babana.driver.is_online`
-  // côté Odoo -- lu par le franchissement du plafond d'encaisse (L5-02) et par l'éligibilité de
-  // mise en ligne -- tandis que `availability.set` (WS, bringDriverOnline ci-dessous) entre le
-  // chauffeur dans le pool géo-indexé du service temps réel. Un vrai chauffeur en ligne déclenche
-  // les deux ; test/concurrency n'a jamais eu besoin du premier (ses scénarios ne lisent jamais
-  // is_online), ce qui a caché l'absence de cet appel jusqu'à ce que le scénario du plafond
-  // d'encaisse (L10-01) le révèle : `_babana_apply_cash_limit` ne détecte JAMAIS un franchissement
-  // pour un chauffeur dont `is_online` est resté à `False`.
+  // Deux signaux INDÉPENDANTS, délibérément découplés : `POST /drivers/me/availability` pose
+  // `babana.driver.is_online` côté Odoo -- lu par l'éligibilité de mise en ligne et la conformité
+  // -- tandis que `availability.set` (WS, bringDriverOnline ci-dessous) entre le chauffeur dans le
+  // pool géo-indexé du service temps réel. Un vrai chauffeur en ligne déclenche les deux.
   await driverClient.request('setAvailability', { body: { online: true } });
 
   const driverSocket = await bringDriverOnline(driverSession.accessToken, position);
@@ -160,28 +153,4 @@ export async function trackRideAndAwaitPosition(clientSocket: WebSocket, rideId:
     };
     clientSocket.on('message', onMessage);
   });
-}
-
-let supervisorEnsured = false;
-
-/** Ajoute l'admin technique (celui que `execute()` utilise déjà, odoo-session.ts::adminUid) au
- * groupe `group_babana_supervisor` -- idempotent, même patron que adminUid() pour
- * group_babana_admin. Nécessaire pour `babana.cash.remittance::button_validate` (L5-04) : "pas de
- * sudo() : l'appartenance à group_babana_supervisor est ce qui autorise l'écriture". Un groupe
- * séparé de group_babana_admin (déjà acquis par execute()) : les deux sont des habilitations
- * indépendantes (L8-01/L8-02), un administrateur technique n'est pas superviseur par défaut. */
-export async function ensureSupervisor(): Promise<void> {
-  if (supervisorEnsured) return;
-  const [groupDataRecord] = await execute<{ res_id: number }[]>('ir.model.data', 'search_read', [
-    [['module', '=', 'babana'], ['name', '=', 'group_babana_supervisor']],
-    ['res_id'],
-  ]);
-  const groupId = groupDataRecord!.res_id;
-  // Même repli que ODOO_ADMIN_LOGIN dans odoo-session.ts (non exporté) : execute() authentifie
-  // toujours ce même identifiant -- retrouver le uid par ce login, plutôt que d'exporter l'uid
-  // caché de odoo-session.ts pour ce seul usage.
-  const adminLogin = process.env.ODOO_ADMIN_LOGIN ?? 'admin';
-  const [adminUserId] = await execute<number[]>('res.users', 'search', [[['login', '=', adminLogin]]]);
-  await execute('res.users', 'write', [[adminUserId], { groups_id: [[4, groupId]] }]);
-  supervisorEnsured = true;
 }

@@ -1,7 +1,7 @@
 // Mesure du délai d'acheminement d'une proposition (L7-04, critère 4).
 //
 // Deux niveaux : la classe de compteurs (unité pure), puis le câblage `proposal.seen` ->
-// `proposalDeliveryMetrics` dans le dispatcher (contre un Redis réel, comme cash-guard.test.ts --
+// `proposalDeliveryMetrics` dans le dispatcher (contre un Redis réel --
 // le dispatcher construit de vraies dépendances).
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';

@@ -270,7 +270,7 @@ class BabanaFareRule(models.Model):
         # has_overlap n'est pas stocké (même raison que overlap_rule_ids : recalculé à chaque
         # lecture, le nombre de règles d'un pilote reste faible) -- le filtre "En recouvrement"
         # de la vue de recherche passe donc par un balayage Python, même patron que
-        # babana_driver.py::_search_cash_limit_reached pour "plafond atteint".
+        # l'ancien filtre "plafond atteint" des chauffeurs (retiré le 29 novembre).
         if operator not in ("=", "!="):
             raise ValueError("Filtre 'recouvrement' : opérateur non supporté.")
         wants_overlap = (operator == "=" and value) or (operator == "!=" and not value)
@@ -394,7 +394,7 @@ class BabanaFareRule(models.Model):
         la création (models/res_users.py), réutilisé ici plutôt que dupliqué -- une règle
         tarifaire n'a pas d'utilisateur connecté à sa propre échelle (une cotation anonyme, un
         cron), donc pas de `env.user.tz` significatif à lire, contrairement à
-        babana_driver.py::_babana_cash_collected_today qui, lui, répond à un compte précis."""
+        babana_driver.py::_babana_activity qui, lui, répond à un compte précis."""
         tz_name = (
             self.env["ir.config_parameter"]
             .sudo()

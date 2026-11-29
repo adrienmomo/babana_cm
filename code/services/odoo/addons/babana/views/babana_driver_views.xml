@@ -56,7 +56,7 @@
         <field name="name">babana.driver.list</field>
         <field name="model">babana.driver</field>
         <field name="arch" type="xml">
-            <list decoration-danger="state == 'suspended' or cash_limit_reached or document_expired"
+            <list decoration-danger="state == 'suspended' or document_expired"
                   decoration-muted="state == 'rejected'">
                 <field name="display_name" string="Chauffeur"/>
                 <field name="state"/>
@@ -65,12 +65,10 @@
                 <field name="rating_avg" string="Note"/>
                 <field name="priority_total"/>
                 <field name="ride_count" string="Courses"/>
-                <field name="cash_balance"/>
-                <field name="cash_limit" optional="hide"/>
+                <field name="wallet_balance"/>
                 <field name="last_ride_at"/>
                 <field name="referral_count" optional="show"/>
                 <field name="referral_earned" optional="hide"/>
-                <field name="cash_limit_reached" optional="hide"/>
                 <field name="document_expired" optional="hide"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
@@ -114,8 +112,6 @@
                         invisible="state != 'suspended'"/>
                     <widget name="web_ribbon" title="Rejeté" bg_color="text-bg-danger"
                         invisible="state != 'rejected'"/>
-                    <widget name="web_ribbon" title="Plafond atteint" bg_color="text-bg-warning"
-                        invisible="not cash_limit_reached"/>
                     <div class="oe_title">
                         <h1><field name="display_name" readonly="1"/></h1>
                     </div>
@@ -159,11 +155,8 @@
                             <field name="priority_star_average"/>
                         </group>
                     </group>
-                    <group string="Caisse">
+                    <group string="Solde">
                         <field name="currency_id" invisible="1"/>
-                        <field name="cash_balance"/>
-                        <field name="cash_limit"/>
-                        <field name="cash_limit_reached"/>
                         <field name="wallet_balance"/>
                     </group>
                     <notebook>
@@ -253,17 +246,6 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Mouvements de caisse" name="cash">
-                            <field name="movement_ids" readonly="1">
-                                <list>
-                                    <field name="create_date" string="Date"/>
-                                    <field name="movement_type"/>
-                                    <field name="amount"/>
-                                    <field name="ride_id"/>
-                                    <field name="reason"/>
-                                </list>
-                            </field>
-                        </page>
                     </notebook>
                 </sheet>
                 <chatter/>
@@ -286,8 +268,6 @@
                 <filter name="filter_rejected" string="Rejetés" domain="[('state', '=', 'rejected')]"/>
                 <separator/>
                 <filter name="filter_online" string="En ligne" domain="[('is_online', '=', True)]"/>
-                <filter name="filter_cash_limit" string="Plafond atteint"
-                    domain="[('cash_limit_reached', '=', True)]"/>
                 <filter name="filter_no_motorcycle" string="Sans moto affectée"
                     domain="[('motorcycle_id', '=', False)]"/>
                 <filter name="filter_documents_expiring" string="Documents expirant"

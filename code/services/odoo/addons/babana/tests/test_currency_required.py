@@ -18,9 +18,6 @@ _EXPECTED_CURRENCY = "XAF"
 _MONETARY_MODELS = [
     "babana.ride",
     "babana.quote",
-    "babana.cash.movement",
-    "babana.cash.remittance",
-    "babana.cash.discrepancy",
     "babana.driver",
 ]
 
@@ -28,10 +25,6 @@ _MONETARY_MODELS = [
 # enregistrement réellement présent (le chargement de generic_coa en fin d'installation a
 # longtemps supprimé ceux de l'ancien accounting_config.xml en laissant les clés pendantes).
 _ACCOUNTING_PARAMS = [
-    ("babana.cash_remittance_journal_id", "account.journal"),
-    ("babana.cash_remittance_cash_account_id", "account.account"),
-    ("babana.cash_remittance_receivable_account_id", "account.account"),
-    ("babana.cash_remittance_discrepancy_account_id", "account.account"),
     ("babana.invoice_journal_id", "account.journal"),
     ("babana.invoice_income_account_id", "account.account"),
 ]

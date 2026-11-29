@@ -2,9 +2,9 @@
 -- (GEOADD) sur la clé du pool, dans tout le service. Un chauffeur entre dans le pool si et
 -- seulement si, dans la même exécution : il est marqué en ligne, il n'a ni réservation ni
 -- engagement actifs (L3-18, état de course unifié -- amoa/specs/L3-temps-reel.md, L3-06, section
--- "Ce n'est pas la réservation qu'il faut rendre atomique, c'est le pool"), il n'est pas
--- bloqué pour plafond d'encaisse (D8, D28, L5-02, point de blocage 1 -- driver/cash-guard.ts),
--- et son dossier est habilité à travailler (ni suspendu ni rejeté -- D55, J33, driver/admin-hold.ts).
+-- "Ce n'est pas la réservation qu'il faut rendre atomique, c'est le pool"), et son dossier est
+-- habilité à travailler (ni suspendu ni rejeté -- D55, J33, driver/admin-hold.ts). Le blocage pour
+-- plafond d'encaisse (D8, L5-02) a été retiré le 29 novembre avec l'encaisse à remettre.
 --
 -- Sans cette garantie unique, un chauffeur réservé ou engagé qui émet une position normale
 -- (L3-02, un chauffeur en attente de proposition ou en course continue d'émettre) reviendrait
@@ -18,20 +18,18 @@
 -- KEYS[3] : état de course unifié du chauffeur (ride/state.ts, rideStateKey -- L3-18) : réservé
 --           OU engagé, une seule existence de clé tranche les deux cas que quatre clés
 --           distinguaient avant cette tâche
--- KEYS[4] : clé de blocage pour plafond d'encaisse (driver/keys.ts, cashBlockedKey)
--- KEYS[5] : clé de non-habilitation du dossier (driver/keys.ts, adminHoldKey -- suspension/rejet)
+-- KEYS[4] : clé de non-habilitation du dossier (driver/keys.ts, adminHoldKey -- suspension/rejet)
 -- ARGV[1] : identifiant du chauffeur
 -- ARGV[2] : longitude
 -- ARGV[3] : latitude
 --
 -- Renvoie 1 si le chauffeur a été (ré)inséré dans le pool, 0 sinon -- 0 n'est PAS une erreur :
--- c'est le cas normal et attendu d'un chauffeur réservé, engagé, bloqué ou non habilité qui vient
+-- c'est le cas normal et attendu d'un chauffeur réservé, engagé ou non habilité qui vient
 -- d'émettre une position, ou d'un chauffeur pas encore marqué en ligne.
 
 if redis.call('EXISTS', KEYS[2]) == 1
   and redis.call('EXISTS', KEYS[3]) == 0
   and redis.call('EXISTS', KEYS[4]) == 0
-  and redis.call('EXISTS', KEYS[5]) == 0
 then
   redis.call('GEOADD', KEYS[1], ARGV[2], ARGV[3], ARGV[1])
   return 1

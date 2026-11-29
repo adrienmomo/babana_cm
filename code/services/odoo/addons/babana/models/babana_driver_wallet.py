@@ -1,7 +1,7 @@
 # Solde prépayé du chauffeur (15 novembre, demande du maître d'ouvrage) : le chauffeur recharge en
 # espèces à l'agence (le back-office l'enregistre), chaque course terminée débite une commission en
-# pourcentage de son prix, et à 0 FCFA ou moins il ne peut plus passer en ligne. Le plafond
-# d'encaisse (D8, babana.cash.movement) reste : ce sont deux comptes distincts.
+# pourcentage de son prix, et à 0 FCFA ou moins il ne peut plus passer en ligne. Depuis le
+# 29 novembre, c'est le seul compte du chauffeur : l'encaisse à remettre (D8) a été retirée.
 #
 # **Modifie D5** (« chauffeurs salariés en phase 1, commission en phase ultérieure ») : proposé au
 # débrief dans le rapport du 15 novembre, pas tranché ici.
@@ -71,6 +71,28 @@ class BabanaDriverWalletMovement(models.Model):
         for record in self.filtered(lambda r: r.movement_type == "commission"):
             if self.search_count([("ride_id", "=", record.ride_id.id), ("movement_type", "=", "commission")]) > 1:
                 raise ValidationError("Une course n'est commissionnée qu'une fois.")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        # L8-09 : chaque mouvement d'argent laisse une trace immuable -- depuis le 29 novembre,
+        # ceux du solde (l'encaisse à remettre, journalisée jusque-là, a été retirée).
+        for record in records:
+            self.env["babana.audit.log"]._babana_record(
+                event=f"wallet_movement.{record.movement_type}",
+                model_name="babana.driver.wallet.movement",
+                res_id=record.id,
+                record_reference=record.driver_id.display_name,
+                after={
+                    "driver_id": record.driver_id.id,
+                    "movement_type": record.movement_type,
+                    "amount": record.amount,
+                    "ride_id": record.ride_id.id if record.ride_id else None,
+                    "reference": record.reference or None,
+                    "note": record.note or None,
+                },
+            )
+        return records
 
     def write(self, vals):
         raise UserError("Un mouvement du solde ne se modifie pas : corrigez par un ajustement.")
