@@ -8,6 +8,7 @@ import { apiClient, authClient } from '../auth';
 import { PriorityBar, newDriverPointsLocked } from '../components/PriorityBar';
 import { formatLocalDay } from '../format';
 import { makeStyles } from '../theme';
+import { Card, IconTile, SectionLabel, type Tone } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
 
 /**
@@ -18,7 +19,24 @@ import type { DriverParamList } from '../navigation/types';
  */
 type Props = NativeStackScreenProps<DriverParamList, 'Priority'>;
 
-type Detail = { key: string; title: string; value: string; text: string; locked?: boolean; target?: 'RidePoints' | 'StarPoints' };
+type Detail = {
+  key: 'rides' | 'stars' | 'new';
+  title: string;
+  value: string;
+  ratio: number;
+  text: string;
+  locked?: boolean;
+  target?: 'RidePoints' | 'StarPoints';
+};
+
+/** Même couleur par sorte de points que la barre du total (`PriorityBar`). */
+const DETAIL_GLYPHS: Record<Detail['key'], string> = { rides: '✓', stars: '★', new: '+' };
+const DETAIL_TONES: Record<Detail['key'], Tone> = { rides: 'brand', stars: 'warning', new: 'neutral' };
+
+/** Part remplie d'une jauge : un dessin des chiffres du serveur, rien de recalculé. */
+function share(points: number, max: number): number {
+  return max > 0 ? Math.min(1, Math.max(0, points / max)) : 0;
+}
 
 export function PriorityScreen({ navigation }: Props) {
   const styles = useStyles();
@@ -51,6 +69,7 @@ export function PriorityScreen({ navigation }: Props) {
       key: 'rides',
       title: 'Courses acceptées',
       value: `${priority.ridePoints} / ${priority.ridePointsMax}`,
+      ratio: share(priority.ridePoints, priority.ridePointsMax),
       text: 'Une proposition laissée sans réponse fait perdre des points. Chaque course terminée en rend.',
       target: 'RidePoints',
     },
@@ -58,6 +77,7 @@ export function PriorityScreen({ navigation }: Props) {
       key: 'stars',
       title: 'Note des clients',
       value: `${priority.starPoints} / ${priority.starPointsMax}`,
+      ratio: share(priority.starPoints, priority.starPointsMax),
       text: 'Une bonne note moyenne de vos clients vous rapporte des points.',
       target: 'StarPoints',
     },
@@ -65,6 +85,7 @@ export function PriorityScreen({ navigation }: Props) {
       key: 'new',
       title: 'Nouveau chauffeur',
       value: `${priority.newDriverPoints} / ${priority.newDriverPointsMax}`,
+      ratio: share(priority.newDriverPoints, priority.newDriverPointsMax),
       text: locked
         ? 'Période de bienvenue terminée : ces points sont verrouillés.'
         : priority.newDriverUntil
@@ -77,8 +98,10 @@ export function PriorityScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="priority-screen">
-      <View style={styles.card}>
-        <Text style={styles.caption}>Votre priorité</Text>
+      {/* Maquette Stitch (29 novembre) : le total en carte vedette, chaque sorte de points en
+          carte avec sa tuile et sa propre jauge. */}
+      <Card tone="brand" index={0}>
+        <SectionLabel>Votre priorité</SectionLabel>
         <Text testID="priority-total" style={styles.total}>
           {priority.total}
           <Text style={styles.totalMax}> / {priority.max} points</Text>
@@ -88,7 +111,7 @@ export function PriorityScreen({ navigation }: Props) {
           Un chauffeur tout près du client reçoit la course en premier. Sinon, elle est proposée d'abord au chauffeur qui a le plus de
           points.
         </Text>
-      </View>
+      </Card>
 
       {details.map((detail, rowIndex) => {
         const target = detail.target;
@@ -102,14 +125,24 @@ export function PriorityScreen({ navigation }: Props) {
               style={({ pressed }) => [styles.card, detail.locked ? styles.lockedCard : null, pressed ? styles.pressed : null]}
             >
               <View style={styles.detailHeader}>
-                <Text style={[styles.detailTitle, detail.locked ? styles.lockedText : null]}>
-                  {detail.locked ? '🔒 ' : ''}
-                  {detail.title}
-                </Text>
+                <IconTile
+                  glyph={detail.locked ? '🔒' : DETAIL_GLYPHS[detail.key]}
+                  tone={detail.locked ? 'neutral' : DETAIL_TONES[detail.key]}
+                />
+                <Text style={[styles.detailTitle, detail.locked ? styles.lockedText : null]}>{detail.title}</Text>
                 <View style={styles.detailEnd}>
                   <Text style={[styles.detailValue, detail.locked ? styles.lockedText : null]}>{detail.value}</Text>
                   {target ? <Text style={styles.chevron}>›</Text> : null}
                 </View>
+              </View>
+              <View style={styles.meter}>
+                <View
+                  style={[
+                    styles.meterFill,
+                    { width: `${detail.ratio * 100}%` },
+                    detail.locked ? styles.meterLocked : styles[`meter_${detail.key}`],
+                  ]}
+                />
               </View>
               <Text style={styles.muted}>{detail.text}</Text>
             </Pressable>
@@ -126,18 +159,24 @@ const useStyles = makeStyles((c) => ({
   empty: { alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: {
     backgroundColor: c.surface,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: c.border,
     padding: 16,
-    gap: 10,
+    gap: 12,
   },
   lockedCard: { backgroundColor: c.surfaceMuted },
   caption: { color: c.muted, fontSize: 13, fontWeight: '600', textTransform: 'uppercase' },
-  total: { color: c.ink, fontSize: 40, fontWeight: '800' },
+  total: { color: c.ink, fontSize: 44, fontWeight: '800', letterSpacing: -0.8 },
   totalMax: { color: c.muted, fontSize: 18, fontWeight: '600' },
-  detailHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  detailTitle: { color: c.ink, fontSize: 17, fontWeight: '700', flexShrink: 1 },
+  detailHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  detailTitle: { color: c.ink, fontSize: 16, fontWeight: '700', flex: 1 },
+  meter: { height: 6, borderRadius: 3, backgroundColor: c.surfaceMuted, overflow: 'hidden' },
+  meterFill: { height: 6, borderRadius: 3 },
+  meter_rides: { backgroundColor: c.brand },
+  meter_stars: { backgroundColor: c.warning },
+  meter_new: { backgroundColor: c.info },
+  meterLocked: { backgroundColor: c.borderStrong },
   detailValue: { color: c.ink, fontSize: 17, fontWeight: '700' },
   lockedText: { color: c.muted },
   pressed: { opacity: 0.7 },
