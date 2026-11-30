@@ -235,3 +235,39 @@ comportement déjà couvert par `tests/test_otp_login.py`.
   numéro semé se connecte avec ce code. Acceptable pour des données de démonstration ; à retirer
   (vider la variable, redémarrer Odoo) le jour où le serveur porte de vraies données ou un vrai
   fournisseur SMS.
+
+## DEVSERVER — site public sur l'apex babana.dev (30 novembre, à ta demande)
+
+L'apex pointe désormais sur le serveur. Il sert le site web de la **même instance Odoo** que
+`admin.babana.dev`, avec la séparation demandée : l'admin sur `admin.`, le seul contenu du site sur
+l'apex.
+
+- **Odoo** : module standard `website` installé dans la base `babana` (Odoo arrêté une minute
+  pendant l'installation). Il n'est **pas** ajouté au manifeste `babana` : ni la pile locale ni les
+  suites ne changent. `website.domain` reste vide, pour que l'édition se fasse depuis `admin.`
+  (application Site Web) sans connexion sur l'apex.
+- **nginx** : bloc `babana.dev` dans `10-babana-https.conf`, `www.` redirigé vers l'apex. Passent
+  les pages et ce qu'elles chargent sous `/web` (`assets`, `image`, `content`, `static`). Répondent
+  404 : `/odoo`, `/web` et tout le reste dessous (connexion, inscription, gestionnaire de bases,
+  `call_kw`), `/xmlrpc`, `/jsonrpc`, `/json`, `/api`, `/my`, `/websocket`, `/mail`, `/report`,
+  `/website/force`. Certificat `babana-devserver` étendu à six noms.
+- **Test** : `test/config/devserver-nginx.test.sh` exerce maintenant le routage avec un faux Odoo
+  derrière le nginx d'Ubuntu 24.04 (33 routes). Vu rouge avant la configuration (30 échecs), vert
+  après.
+- **Vérifié** : depuis l'extérieur, mêmes réponses que le test ; `admin.`, `api.` et thc-it.cm
+  inchangés. Ouvert dans Chrome : accueil et `/contactus` rendus, 12 requêtes en 200, console
+  sans erreur.
+- **Serveur** : les trois fichiers nginx y sont copiés sans commit (contenu identique à ce
+  commit). Avant le prochain `git pull` : `git checkout -- infra/devserver/nginx/`.
+
+À savoir :
+
+- Le site est le gabarit vide d'Odoo (« My Website », logo « Your Logo », coordonnées fictives) :
+  le contenu reste à écrire depuis `admin.`.
+- Le bouton « Sign in » de l'en-tête mène à `/web/login`, donc à une 404 sur l'apex : le masquer
+  dans l'éditeur (en-tête → bouton de connexion).
+- `admin.babana.dev/` affiche lui aussi la page d'accueil du site — c'est par elle que passe
+  l'aperçu de l'éditeur ; le back-office reste `admin.babana.dev/odoo`.
+- La doctrine (04, §6) réservait l'apex au partage de trajet et à `assetlinks.json`, avec un
+  « site vitrine ultérieur ». Sur ce serveur, le partage reste sur `share.` ; aucun
+  `/.well-known/assetlinks.json` n'est servi aujourd'hui (il ne l'était pas avant non plus).

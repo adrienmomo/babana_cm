@@ -50,3 +50,47 @@ if grep -q '\[warn\]' /tmp/nginx-t.log; then
   exit 1
 fi
 echo "ok -- nginx -t accepte 00-babana-http.conf et 10-babana-https.conf, sans avertissement"
+
+# ---------------------------------------------------------------------------------------------
+# Routage de l'apex (site public, 30 novembre). babana.dev et admin.babana.dev servent la même base
+# Odoo : seul nginx empêche l'apex d'ouvrir le back-office. Un faux Odoo sur 127.0.0.1:8069 répond
+# 200 à tout ; ce qui revient 404 a donc été arrêté par nginx.
+apt-get install -y -qq --no-install-recommends curl >/dev/null
+cat > /etc/nginx/conf.d/fake-odoo.conf <<'EOF'
+server { listen 127.0.0.1:8069; location / { return 200 "odoo\n"; } }
+EOF
+nginx
+
+FAILS=0
+expect() {  # expect <code> <host> <path>
+  got=$(curl -sk -o /dev/null -w '%{http_code}' --resolve "$2:443:127.0.0.1" "https://$2$3" || true)
+  if [ "$got" = "$1" ]; then echo "ok -- $2$3 -> $got"
+  else echo "not ok -- $2$3 -> $got, attendu $1" >&2; FAILS=$((FAILS + 1)); fi
+}
+
+# Le site et ce dont ses pages ont besoin.
+expect 200 babana.dev /
+expect 200 babana.dev /contactus
+expect 200 babana.dev /web/assets/1/web.assets_frontend.min.css
+expect 200 babana.dev /web/image/website/1/logo
+expect 200 babana.dev /web/content/42
+expect 200 babana.dev /web/static/img/placeholder.png
+expect 200 babana.dev /website/static/src/img/snippets_demo/s_cover.jpg
+expect 200 babana.dev /website/translations
+expect 200 babana.dev /website/form/mail.mail
+# Le back-office, la connexion, le gestionnaire de bases et les API : jamais depuis l'apex.
+for p in /odoo /odoo/action-website.website_preview /web /web/login /web/signup \
+         /web/reset_password /web/database/selector /web/database/manager \
+         /web/dataset/call_kw /web/session/authenticate /xmlrpc/2/common /jsonrpc \
+         /json/2/res.partner /api/v1/auth/otp/request /my /my/home /websocket /mail/view \
+         /report/pdf/x /website/force/1; do
+  expect 404 babana.dev "$p"
+done
+expect 301 www.babana.dev /
+# Le back-office reste entier sur admin.
+expect 200 admin.babana.dev /odoo
+expect 200 admin.babana.dev /web/login
+
+nginx -s stop
+[ "$FAILS" -eq 0 ] || { echo "not ok -- $FAILS route(s) de l'apex mal servie(s)" >&2; exit 1; }
+echo "ok -- l'apex sert le site public et rien du back-office"

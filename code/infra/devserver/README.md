@@ -17,8 +17,11 @@ Décisions et écarts : `amoa/questions/DEVSERVER-2026-11-05.md`.
 | `/etc/babana/babana.env` | configuration et secrets (`640 root:babana`), écrit une seule fois par `gen-env.sh` |
 | `/var/lib/babana` | données de `babana` : filestore Odoo, `~/.pm2`, journaux pm2 |
 
-Domaines : `api.`, `admin.`, `storage.` et `share.babana.dev`. L'apex `babana.dev` est sur une autre
-machine. Accès SSH : port 44646 (`infra/production/bootstrap.sh`, deux passages).
+Domaines : `api.`, `admin.`, `storage.` et `share.babana.dev`, plus l'apex `babana.dev` (et
+`www.`, redirigé) qui sert le site web Odoo de la même base. Sur l'apex, nginx ne laisse passer que
+les pages publiques : back-office, connexion, gestionnaire de bases, RPC et API y répondent 404
+(`nginx/10-babana-https.conf`, `test/config/devserver-nginx.test.sh`). Le site s'édite depuis
+`admin.babana.dev`, application Site Web. Accès SSH : port 44646 (`infra/production/bootstrap.sh`, deux passages).
 
 ## Commandes, depuis `/var/www/babana_cm/code`
 
@@ -41,9 +44,11 @@ Jamais une cible `make` ici : elles visent la pile locale (`infra/compose.yaml`)
    et `sudo env PATH=$PATH pm2 startup systemd -u babana --hp /var/lib/babana`.
 6. nginx, HTTP d'abord : lier `nginx/00-babana-http.conf` dans `sites-enabled`, `nginx -t`, recharger.
 7. Certificat (DNS propagé d'abord — `dig +short api.babana.dev` doit rendre l'IP du serveur) :
-   `sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name babana-devserver --email yannick.m@htc-it.cm --agree-tos -n -d api.babana.dev -d admin.babana.dev -d storage.babana.dev -d share.babana.dev --deploy-hook "systemctl reload nginx"`
+   `sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name babana-devserver --email yannick.m@htc-it.cm --agree-tos -n -d api.babana.dev -d admin.babana.dev -d storage.babana.dev -d share.babana.dev -d babana.dev -d www.babana.dev --deploy-hook "systemctl reload nginx"`
 8. Lier `nginx/10-babana-https.conf`, `nginx -t`, recharger.
 9. Données de démonstration : `$ODOO shell -d babana --no-http < services/odoo/scripts/seed.py`
+10. Site web de l'apex (module standard, propre à ce serveur — absent du manifeste `babana`) :
+    `sudo systemctl stop babana-odoo && $ODOO -d babana -i website --stop-after-init --no-http && sudo systemctl start babana-odoo`
 
 ### Mise à jour du code
 

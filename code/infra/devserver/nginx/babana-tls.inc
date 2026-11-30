@@ -1,4 +1,4 @@
-# One certificate for the four names (certbot --cert-name babana-devserver, README.md).
+# One certificate for the six names (apex, www, api, admin, storage, share) (certbot --cert-name babana-devserver, README.md).
 ssl_certificate     /etc/letsencrypt/live/babana-devserver/fullchain.pem;
 ssl_certificate_key /etc/letsencrypt/live/babana-devserver/privkey.pem;
 ssl_protocols TLSv1.2 TLSv1.3;
