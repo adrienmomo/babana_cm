@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enterUp, fadeOut, layout, sheetIn } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import { labelFor } from '../placeLabel';
@@ -300,75 +302,9 @@ export function HomeScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.pointsRow}>
-        <PointButton
-          testID="departure-slot"
-          title="Départ"
-          value={locating ? 'Localisation…' : (departure?.label ?? 'Glissez la carte ou recherchez')}
-          active={activeSlot === 'departure'}
-          onPress={() => activateSlot('departure')}
-        />
-        <PointButton
-          testID="arrival-slot"
-          title="Arrivée"
-          value={arrival?.label ?? 'Où allez-vous ?'}
-          active={activeSlot === 'arrival'}
-          onPress={() => activateSlot('arrival')}
-        />
-      </View>
-
-      {stops.map((stop, index) => (
-        <View key={`stop-${index}`} style={styles.stopRow} testID={`stop-row-${index}`}>
-          <PointButton
-            testID={`stop-slot-${index}`}
-            title={`Arrêt ${index + 1}`}
-            value={stop.label}
-            active={activeSlot === `stop-${index}`}
-            onPress={() => activateSlot(`stop-${index}`)}
-          />
-          <Pressable testID={`stop-up-${index}`} accessibilityLabel="Monter l’arrêt" onPress={() => moveStop(index, -1)} style={styles.stopAction} disabled={index === 0}>
-            <Text style={[styles.stopActionText, index === 0 ? styles.stopActionDisabled : null]}>↑</Text>
-          </Pressable>
-          <Pressable testID={`stop-down-${index}`} accessibilityLabel="Descendre l’arrêt" onPress={() => moveStop(index, 1)} style={styles.stopAction} disabled={index === stops.length - 1}>
-            <Text style={[styles.stopActionText, index === stops.length - 1 ? styles.stopActionDisabled : null]}>↓</Text>
-          </Pressable>
-          <Pressable testID={`stop-remove-${index}`} accessibilityLabel="Retirer l’arrêt" onPress={() => removeStop(index)} style={styles.stopAction}>
-            <Text style={styles.stopActionText}>✕</Text>
-          </Pressable>
-        </View>
-      ))}
-
-      {departure && arrival ? (
-        <Pressable testID="add-stop" accessibilityRole="button" onPress={addStop} style={styles.addStop}>
-          <Text style={styles.addStopText}>+ Ajouter un arrêt</Text>
-        </Pressable>
-      ) : null}
-
-      {locationError ? (
-        <View style={styles.locationErrorBanner} testID="location-error">
-          <Text style={styles.locationErrorText}>{LOCATION_ERROR_MESSAGES[locationError]}</Text>
-          <Button testID="retry-location" label="Réessayer" variant="secondary" onPress={retryLocation} />
-        </View>
-      ) : null}
-
-      {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
-      <ReferralPrompt onOpen={() => navigation.navigate('Referral')} />
-
-      <PlacePicker
-        key={activeSlot}
-        placeholder={
-          activeSlot === 'departure'
-            ? 'Rechercher le point de départ'
-            : stopIndexOf(activeSlot) !== null
-              ? 'Rechercher l’arrêt'
-              : 'Rechercher la destination'
-        }
-        onSelect={handlePlaceSelected}
-      />
-
-      {/* Trajets habituels : un geste au lieu d'une recherche, pendant le choix de l'arrivée. */}
-      {activeSlot === 'arrival' ? <RecentDestinations onSelect={handlePlaceSelected} /> : null}
-
+      {/* Maquette Stitch (29 novembre) : la carte en grand, la recherche flottante en haut, les
+          points du trajet dans une feuille en bas. La carte reste un bloc à part entière (pas un
+          fond sous la feuille) : le réticule marque ainsi toujours son centre exact. */}
       <View style={styles.mapWrap}>
         <MapView appearance={colors.scheme} center={region} markers={markers} onRegionChange={handleRegionChange} style={styles.map} />
         {/* Réticule = l'épingle du point en cours de désignation, à la couleur de son rôle (même
@@ -392,28 +328,109 @@ export function HomeScreen({ navigation }: Props) {
           </View>
         </View>
         {geocoding ? <ActivityIndicator style={styles.geocoding} size="small" /> : null}
+
+        <View style={styles.searchFloat}>
+          <PlacePicker
+            key={activeSlot}
+            placeholder={
+              activeSlot === 'departure'
+                ? 'Rechercher le point de départ'
+                : stopIndexOf(activeSlot) !== null
+                  ? 'Rechercher l’arrêt'
+                  : 'Rechercher la destination'
+            }
+            onSelect={handlePlaceSelected}
+          />
+        </View>
       </View>
 
-      <View style={styles.driversSection}>
-        {/* 24 octobre : aucun message quand personne n'est à proximité, aucun bouton
-            « Réessayer » -- les points sur la carte suffisent, et le réabonnement est automatique. */}
-        {subscribeRefusal ? (
-          <Text style={styles.noDriversText} testID="subscribe-refused">
-            {`Votre demande n’a pas été prise en compte, nouvelle tentative dans ${Math.ceil(subscribeRefusal.retryAfterMs / 1000)} s.`}
-          </Text>
-        ) : nearbyDrivers.length === 0 ? null : (
-          // Maquette produit (25 octobre) : le libellé à gauche, la pastille « N en ligne » à droite.
-          <View style={styles.driversRow} testID="nearby-count">
-            <Text style={styles.driversLabel}>{nearbyDrivers.length === 1 ? 'Moto disponible' : 'Motos disponibles'}</Text>
-            <View style={styles.onlineBadge}>
-              <View style={styles.onlineDot} testID="nearby-online-dot" />
-              <Text style={styles.onlineText}>{`${nearbyDrivers.length} en ligne`}</Text>
-            </View>
+      <Animated.View style={styles.sheet} entering={sheetIn} layout={layout}>
+        <View style={styles.handle} />
+
+        {locationError ? (
+          <View style={styles.locationErrorBanner} testID="location-error">
+            <Text style={styles.locationErrorText}>{LOCATION_ERROR_MESSAGES[locationError]}</Text>
+            <Button testID="retry-location" label="Réessayer" variant="secondary" onPress={retryLocation} />
           </View>
-        )}
-      </View>
+        ) : null}
 
-      <Button testID="next-button" label="Suivant" onPress={handleNext} disabled={!departure || !arrival} />
+        {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
+        <ReferralPrompt onOpen={() => navigation.navigate('Referral')} />
+
+        {/* Le trajet en étapes verticales : départ, arrêts, arrivée -- chacune se touche pour la
+            désigner sur la carte. */}
+        <View style={styles.route}>
+          <PointButton
+            testID="departure-slot"
+            title="Départ"
+            value={locating ? 'Localisation…' : (departure?.label ?? 'Glissez la carte ou recherchez')}
+            active={activeSlot === 'departure'}
+            color={MAP_MARKER_COLORS.pickup}
+            onPress={() => activateSlot('departure')}
+          />
+
+          {stops.map((stop, index) => (
+            <Animated.View key={`stop-${index}`} style={styles.stopRow} testID={`stop-row-${index}`} entering={enterUp()} exiting={fadeOut} layout={layout}>
+              <PointButton
+                testID={`stop-slot-${index}`}
+                title={`Arrêt ${index + 1}`}
+                value={stop.label}
+                active={activeSlot === `stop-${index}`}
+                color={MAP_MARKER_COLORS.stop}
+                onPress={() => activateSlot(`stop-${index}`)}
+              />
+              <Pressable testID={`stop-up-${index}`} accessibilityLabel="Monter l’arrêt" onPress={() => moveStop(index, -1)} style={styles.stopAction} disabled={index === 0}>
+                <Text style={[styles.stopActionText, index === 0 ? styles.stopActionDisabled : null]}>↑</Text>
+              </Pressable>
+              <Pressable testID={`stop-down-${index}`} accessibilityLabel="Descendre l’arrêt" onPress={() => moveStop(index, 1)} style={styles.stopAction} disabled={index === stops.length - 1}>
+                <Text style={[styles.stopActionText, index === stops.length - 1 ? styles.stopActionDisabled : null]}>↓</Text>
+              </Pressable>
+              <Pressable testID={`stop-remove-${index}`} accessibilityLabel="Retirer l’arrêt" onPress={() => removeStop(index)} style={styles.stopAction}>
+                <Text style={styles.stopActionText}>✕</Text>
+              </Pressable>
+            </Animated.View>
+          ))}
+
+          <PointButton
+            testID="arrival-slot"
+            title="Arrivée"
+            value={arrival?.label ?? 'Où allez-vous ?'}
+            active={activeSlot === 'arrival'}
+            color={MAP_MARKER_COLORS.dropoff}
+            onPress={() => activateSlot('arrival')}
+          />
+        </View>
+
+        {departure && arrival ? (
+          <Pressable testID="add-stop" accessibilityRole="button" onPress={addStop} style={styles.addStop}>
+            <Text style={styles.addStopText}>+ Ajouter un arrêt</Text>
+          </Pressable>
+        ) : null}
+
+        {/* Trajets habituels : un geste au lieu d'une recherche, pendant le choix de l'arrivée. */}
+        {activeSlot === 'arrival' ? <RecentDestinations onSelect={handlePlaceSelected} /> : null}
+
+        <View style={styles.driversSection}>
+          {/* 24 octobre : aucun message quand personne n'est à proximité, aucun bouton
+              « Réessayer » -- les points sur la carte suffisent, et le réabonnement est automatique. */}
+          {subscribeRefusal ? (
+            <Text style={styles.noDriversText} testID="subscribe-refused">
+              {`Votre demande n’a pas été prise en compte, nouvelle tentative dans ${Math.ceil(subscribeRefusal.retryAfterMs / 1000)} s.`}
+            </Text>
+          ) : nearbyDrivers.length === 0 ? null : (
+            // Maquette produit (25 octobre) : le libellé à gauche, la pastille « N en ligne » à droite.
+            <View style={styles.driversRow} testID="nearby-count">
+              <Text style={styles.driversLabel}>{nearbyDrivers.length === 1 ? 'Moto disponible' : 'Motos disponibles'}</Text>
+              <View style={styles.onlineBadge}>
+                <View style={styles.onlineDot} testID="nearby-online-dot" />
+                <Text style={styles.onlineText}>{`${nearbyDrivers.length} en ligne`}</Text>
+              </View>
+            </View>
+          )}
+        </View>
+
+        <Button testID="next-button" label="Suivant" onPress={handleNext} disabled={!departure || !arrival} />
+      </Animated.View>
     </View>
   );
 }
@@ -423,12 +440,15 @@ function PointButton({
   title,
   value,
   active,
+  color,
   onPress,
 }: {
   testID: string;
   title: string;
   value: string;
   active: boolean;
+  /** Couleur du rôle du point, la même que son épingle sur la carte. */
+  color: string;
   onPress: () => void;
 }) {
   const styles = useStyles();
@@ -440,10 +460,13 @@ function PointButton({
       onPress={onPress}
       style={[styles.pointButton, active ? styles.pointButtonActive : null]}
     >
-      <Text style={styles.pointTitle}>{title}</Text>
-      <Text style={styles.pointValue} numberOfLines={1}>
-        {value}
-      </Text>
+      <View style={[styles.pointDot, { backgroundColor: color }]} />
+      <View style={styles.pointText}>
+        <Text style={styles.pointTitle}>{title.toLocaleUpperCase('fr-FR')}</Text>
+        <Text style={styles.pointValue} numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -451,17 +474,51 @@ function PointButton({
 const useStyles = makeStyles((c) => ({
   container: {
     flex: 1,
-    gap: 8,
-    padding: 12,
+    backgroundColor: c.canvas,
   },
-  pointsRow: {
-    flexDirection: 'row',
-    gap: 8,
+  searchFloat: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    zIndex: 2,
+    borderRadius: 16,
+    backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  // Feuille du bas, qui chevauche légèrement la carte : coins du haut arrondis, une ombre.
+  sheet: {
+    marginTop: -20,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -3 },
+    elevation: 8,
+  },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
+  route: {
+    gap: 2,
+    padding: 4,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surfaceMuted,
   },
   stopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 2,
   },
   stopAction: {
     paddingHorizontal: 10,
@@ -484,41 +541,49 @@ const useStyles = makeStyles((c) => ({
   },
   pointButton: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
     borderWidth: 1,
-    borderColor: c.borderStrong,
-    borderRadius: 8,
-    padding: 8,
+    borderColor: 'transparent',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   pointButtonActive: {
-    borderColor: c.brand,
-    backgroundColor: c.brandSoft,
+    borderColor: c.brandBorder,
+    backgroundColor: c.surface,
   },
+  pointDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: c.surface },
+  pointText: { flex: 1 },
   locationErrorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
     backgroundColor: c.warningSoft,
-    borderRadius: 8,
-    padding: 8,
+    borderRadius: 14,
+    padding: 10,
   },
   locationErrorText: {
     flex: 1,
     color: c.warningText,
   },
   pointTitle: {
-    fontSize: 12,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
     color: c.muted,
   },
   pointValue: {
     color: c.ink,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
   },
   mapWrap: {
     flex: 1,
     minHeight: 220,
-    borderRadius: 8,
-    overflow: 'hidden',
   },
   map: {
     flex: 1,
@@ -563,7 +628,6 @@ const useStyles = makeStyles((c) => ({
     right: 8,
   },
   driversSection: {
-    minHeight: 40,
     justifyContent: 'center',
   },
   driversRow: {
@@ -572,8 +636,8 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: c.surfaceMuted,
+    borderRadius: 14,
+    backgroundColor: c.brandSoft,
   },
   driversLabel: {
     fontSize: 17,
