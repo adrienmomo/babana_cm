@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button, TextField, makeStyles } from '@babana/ui';
+import { MAP_MARKER_COLORS } from '@babana/maps';
+import Animated from 'react-native-reanimated';
+import { PressableScale } from '../components/PressableScale';
+import { enterUp, layout } from '../motion';
 import { asRideId } from '@babana/navigation';
 import { ApiError, USER_MESSAGES, translateApiError, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
@@ -163,31 +167,51 @@ export function QuoteScreen({ route, navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.pointsSummary}>
-        <Text style={styles.pointText} numberOfLines={1}>
-          Départ : {origin.label}
-        </Text>
-        {stops.map((stop, index) => (
-          <Text key={`stop-${index}`} style={styles.pointText} numberOfLines={1} testID={`quote-stop-${index}`}>
-            Arrêt {index + 1} : {stop.label}
+      {/* Maquette Stitch (29 novembre) : le trajet en étapes, les deux gammes en cartes à
+          choisir, le prix en carte vedette. Le prix n'est demandé que pour la gamme choisie : il
+          s'affiche dans la carte du devis, pas sur chaque gamme. */}
+      <Animated.View style={styles.pointsSummary} entering={enterUp(0)}>
+        <View style={styles.stop}>
+          <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
+          <Text style={styles.pointText} numberOfLines={1}>
+            Départ : {origin.label}
           </Text>
+        </View>
+        {stops.map((stop, index) => (
+          <View key={`stop-${index}`} style={styles.stop}>
+            <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.stop }]} />
+            <Text style={styles.pointText} numberOfLines={1} testID={`quote-stop-${index}`}>
+              Arrêt {index + 1} : {stop.label}
+            </Text>
+          </View>
         ))}
-        <Text style={styles.pointText} numberOfLines={1}>
-          Arrivée : {destination.label}
-        </Text>
-      </View>
+        <View style={styles.stop}>
+          <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
+          <Text style={styles.pointText} numberOfLines={1}>
+            Arrivée : {destination.label}
+          </Text>
+        </View>
+      </Animated.View>
 
-      <View style={styles.classRow}>
-        {VEHICLE_CLASSES.map((candidate) => (
-          <Button
-            key={candidate}
-            testID={`vehicle-class-${candidate}`}
-            label={VEHICLE_CLASS_LABELS[candidate]}
-            variant={candidate === vehicleClass ? 'primary' : 'secondary'}
-            onPress={() => setVehicleClass(candidate)}
-          />
-        ))}
-      </View>
+      <Animated.View style={styles.classRow} entering={enterUp(1)}>
+        {VEHICLE_CLASSES.map((candidate) => {
+          const selected = candidate === vehicleClass;
+          return (
+            <PressableScale
+              key={candidate}
+              testID={`vehicle-class-${candidate}`}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => setVehicleClass(candidate)}
+              style={[styles.classCard, selected ? styles.classCardSelected : null]}
+            >
+              <Text style={styles.classGlyph}>{candidate === 'premium' ? '★' : '◆'}</Text>
+              <Text style={[styles.classLabel, selected ? styles.classLabelSelected : null]}>{VEHICLE_CLASS_LABELS[candidate]}</Text>
+              {selected ? <Text style={styles.classCheck}>✓</Text> : null}
+            </PressableScale>
+          );
+        })}
+      </Animated.View>
 
       {loading ? <ActivityIndicator testID="quote-loading" size="large" /> : null}
 
@@ -199,7 +223,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       ) : null}
 
       {quote && !loading ? (
-        <View style={styles.quoteBox} testID="quote-box">
+        <Animated.View style={styles.quoteBox} testID="quote-box" entering={enterUp(2)} layout={layout}>
           {/* D20 : le montant et le détail dominent l'écran -- pas une exigence esthétique. */}
           <Text style={styles.amount}>{formatMoney(quote.amount)}</Text>
           <Text style={styles.payment} testID="quote-payment">
@@ -237,7 +261,7 @@ export function QuoteScreen({ route, navigation }: Props) {
               Valable {Math.max(1, Math.ceil(remainingSeconds(quote, receivedAt.current) / 60))} min
             </Text>
           )}
-        </View>
+        </Animated.View>
       ) : null}
 
       {quote && !loading && !expired ? (
@@ -271,31 +295,61 @@ export function QuoteScreen({ route, navigation }: Props) {
 const useStyles = makeStyles((c) => ({
   container: {
     flex: 1,
+    backgroundColor: c.canvas,
   },
   content: {
     padding: 16,
-    gap: 16,
+    gap: 14,
   },
   pointsSummary: {
-    gap: 4,
+    gap: 8,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   pointText: {
-    color: c.inkSoft,
+    flex: 1,
+    color: c.ink,
+    fontWeight: '600',
   },
   classRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
+  classCard: {
+    flex: 1,
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  classCardSelected: { borderColor: c.brand, borderWidth: 2, backgroundColor: c.brandSoft },
+  classGlyph: { color: c.brandText, fontSize: 18, fontWeight: '800' },
+  classLabel: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
+  classLabelSelected: { color: c.brandText },
+  classCheck: { color: c.brandText, fontSize: 18, fontWeight: '800' },
   quoteBox: {
     gap: 8,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: c.surfaceMuted,
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+    backgroundColor: c.surface,
   },
   amount: {
     color: c.ink,
-    fontSize: 32,
-    fontWeight: '700',
+    fontSize: 40,
+    fontWeight: '800',
+    letterSpacing: -0.8,
   },
   breakdown: {
     gap: 2,
