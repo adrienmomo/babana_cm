@@ -8,6 +8,8 @@ const mockMapProps = jest.fn();
 jest.mock('@babana/maps', () => {
   const { View } = jest.requireActual('react-native');
   return {
+    // Même table que les autres tests d'écran : l'écran colore les étapes du trajet comme les épingles.
+    MAP_MARKER_COLORS: { pickup: '#3E7BFA', dropoff: '#E5484D', stop: '#F59E0B', driver: '#078A8B', client: '#3E7BFA', reticle: '#6B7280' },
     MapView: (props: unknown) => {
       mockMapProps(props);
       return <View testID="mock-map" />;

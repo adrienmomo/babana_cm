@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MapView, type LatLng, type MapMarker } from '@babana/maps';
+import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
+import Animated from 'react-native-reanimated';
+import { layout, sheetIn } from '../motion';
 import { ApiError, QUICK_MESSAGE_LABELS, StreamLivenessWatchdog, quickMessagesFor, translateApiError, type ConnectionState } from '@babana/api-client';
 import { Button, CancelRideSheet, MessageBubble, QuickMessageChips, makeStyles, useTheme, Avatar } from '@babana/ui';
 import type { http, realtime } from '@babana/contracts';
@@ -357,6 +359,33 @@ export function TrackingScreen({ route, navigation }: Props) {
 
   return (
     <View style={styles.container}>
+      <View style={styles.mapWrap} testID="tracking-map">
+        {mapCenter ? (
+          <MapView
+            appearance={colors.scheme}
+            center={mapCenter}
+            markers={markers}
+            route={mapRoute}
+            style={styles.map}
+          />
+        ) : (
+          <View style={styles.mapLoading}>
+            <ActivityIndicator size="large" />
+            <Text style={styles.mapLoadingText}>En attente de la position du chauffeur…</Text>
+          </View>
+        )}
+      </View>
+
+      {!disconnected && !positionStreamStale && lastPositionAt !== null ? (
+        <Text style={styles.freshness} testID="tracking-freshness">
+          Position mise à jour il y a {secondsSince(lastPositionAt)} s
+        </Text>
+      ) : null}
+
+      {/* Maquette Stitch (29 novembre) : la carte en haut, une feuille dessous -- l'étape, le
+          chauffeur, les actions, le trajet. */}
+      <Animated.View style={styles.sheet} entering={sheetIn} layout={layout}>
+      <View style={styles.handle} />
       <Text style={styles.phaseTitle} testID="tracking-phase">
         {phase === 'course' ? 'Course en cours' : driverArrived ? 'Votre chauffeur est arrivé' : 'Votre chauffeur arrive'}
       </Text>
@@ -459,36 +488,19 @@ export function TrackingScreen({ route, navigation }: Props) {
         <EmergencyButton rideId={rideId} />
       </View>
 
-      <View style={styles.mapWrap} testID="tracking-map">
-        {mapCenter ? (
-          <MapView
-            appearance={colors.scheme}
-            center={mapCenter}
-            markers={markers}
-            route={mapRoute}
-            style={styles.map}
-          />
-        ) : (
-          <View style={styles.mapLoading}>
-            <ActivityIndicator size="large" />
-            <Text style={styles.mapLoadingText}>En attente de la position du chauffeur…</Text>
-          </View>
-        )}
-      </View>
-
-      {!disconnected && !positionStreamStale && lastPositionAt !== null ? (
-        <Text style={styles.freshness} testID="tracking-freshness">
-          Position mise à jour il y a {secondsSince(lastPositionAt)} s
-        </Text>
-      ) : null}
-
       <View style={styles.pointsSummary}>
-        <Text style={styles.pointText} numberOfLines={1}>
-          Départ : {origin.label}
-        </Text>
-        <Text style={styles.pointText} numberOfLines={1}>
-          Arrivée : {destination.label}
-        </Text>
+        <View style={styles.stop}>
+          <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
+          <Text style={styles.pointText} numberOfLines={1}>
+            Départ : {origin.label}
+          </Text>
+        </View>
+        <View style={styles.stop}>
+          <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
+          <Text style={styles.pointText} numberOfLines={1}>
+            Arrivée : {destination.label}
+          </Text>
+        </View>
       </View>
 
       {/* Jusqu'au démarrage seulement : en course, le client ne peut plus annuler (C-03) -- le
@@ -514,6 +526,7 @@ export function TrackingScreen({ route, navigation }: Props) {
         onConfirm={handleCancel}
         onDismiss={() => setCancelSheetOpen(false)}
       />
+      </Animated.View>
     </View>
   );
 }
@@ -521,9 +534,25 @@ export function TrackingScreen({ route, navigation }: Props) {
 const useStyles = makeStyles((c) => ({
   container: {
     flex: 1,
-    gap: 8,
-    padding: 12,
+    backgroundColor: c.canvas,
   },
+  sheet: {
+    gap: 10,
+    padding: 16,
+    paddingTop: 10,
+    marginTop: -20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -3 },
+    elevation: 8,
+  },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   cancelledScreen: {
     justifyContent: 'center',
     gap: 16,
@@ -542,21 +571,23 @@ const useStyles = makeStyles((c) => ({
   },
   phaseTitle: {
     color: c.ink,
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '800',
   },
   connectionBanner: {
     backgroundColor: c.warningSoft,
-    borderRadius: 8,
-    padding: 8,
+    borderRadius: 14,
+    padding: 10,
   },
   connectionText: {
     color: c.warningText,
   },
   arrivedBanner: {
     backgroundColor: c.brandSoft,
-    borderRadius: 8,
-    padding: 10,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+    borderRadius: 16,
+    padding: 12,
   },
   arrivedText: {
     color: c.brandText,
@@ -585,11 +616,11 @@ const useStyles = makeStyles((c) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 12,
-    borderRadius: 10,
+    padding: 14,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: c.border,
-    backgroundColor: c.surface,
+    backgroundColor: c.surfaceMuted,
   },
   driverInfo: {
     flex: 1,
@@ -597,16 +628,17 @@ const useStyles = makeStyles((c) => ({
   },
   driverName: {
     color: c.ink,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '800',
   },
   driverMeta: {
-    fontSize: 12,
+    fontSize: 13,
     color: c.muted,
   },
   eta: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: c.brand,
+    fontSize: 18,
+    fontWeight: '800',
+    color: c.brandText,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -615,9 +647,7 @@ const useStyles = makeStyles((c) => ({
   },
   mapWrap: {
     flex: 1,
-    minHeight: 220,
-    borderRadius: 8,
-    overflow: 'hidden',
+    minHeight: 200,
   },
   map: {
     flex: 1,
@@ -633,13 +663,23 @@ const useStyles = makeStyles((c) => ({
     color: c.muted,
   },
   freshness: {
+    position: 'absolute',
+    top: 12,
+    alignSelf: 'center',
     fontSize: 12,
-    color: c.muted,
+    color: c.inkSoft,
+    backgroundColor: c.surfaceGlass,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   pointsSummary: {
-    gap: 4,
+    gap: 6,
   },
   pointText: {
-    color: c.inkSoft,
+    flex: 1,
+    color: c.ink,
+    fontWeight: '600',
   },
 }));

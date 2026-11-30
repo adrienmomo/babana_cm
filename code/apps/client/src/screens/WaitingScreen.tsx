@@ -193,16 +193,35 @@ export function WaitingScreen({ route, navigation }: Props) {
         {/* La recherche se voit : un halo qui pulse autour du point de départ, au centre de la carte. */}
         {searching ? <SearchPulse /> : null}
       </View>
+      {/* Maquette Stitch (29 novembre) : une feuille -- l'état de la recherche, le trajet en
+          étapes, le prix en carte. */}
       <View style={styles.card}>
-      {searching ? <ActivityIndicator size="small" testID="waiting-spinner" /> : null}
-      <Text style={styles.title} testID="waiting-status">
-        {statusText(phase)}
-      </Text>
-      <Text style={styles.route} numberOfLines={1}>
-        {origin.label} → {destination.label}
-      </Text>
-      <Text style={styles.amount}>{formatMoney(amount)}</Text>
-      <Text style={styles.payment}>Paiement en espèces au chauffeur</Text>
+      <View style={styles.handle} />
+      <View style={styles.statusRow}>
+        {searching ? <ActivityIndicator size="small" testID="waiting-spinner" /> : null}
+        <Text style={styles.title} testID="waiting-status">
+          {statusText(phase)}
+        </Text>
+      </View>
+      <View style={styles.routeCard}>
+        <View style={styles.stop}>
+          <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
+          <Text style={styles.route} numberOfLines={1}>
+            {origin.label}
+          </Text>
+        </View>
+        <View style={styles.connector} />
+        <View style={styles.stop}>
+          <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
+          <Text style={styles.route} numberOfLines={1}>
+            {destination.label}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.priceCard}>
+        <Text style={styles.amount}>{formatMoney(amount)}</Text>
+        <Text style={styles.payment}>Paiement en espèces au chauffeur</Text>
+      </View>
       {phase.kind === 'unmatched' || phase.kind === 'failed' ? (
         <Button testID="retry-dispatch" label="Réessayer" onPress={dispatch} />
       ) : null}
@@ -236,15 +255,21 @@ function SearchPulse() {
   }, [progress]);
   return (
     <View style={styles.pulseLayer} pointerEvents="none" testID="search-pulse">
-      <Animated.View
-        style={[
-          styles.pulse,
-          {
-            opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
-            transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
-          },
-        ]}
-      />
+      {/* Deux ondes décalées d'une demi-période : la recherche ne marque jamais de pause. */}
+      {[0, 0.5].map((offset) => (
+        <Animated.View
+          key={offset}
+          style={[
+            styles.pulse,
+            {
+              opacity: progress.interpolate({ inputRange: [0, 1], outputRange: offset ? [0.25, 0.5] : [0.5, 0] }),
+              transform: [
+                { scale: progress.interpolate({ inputRange: [0, 1], outputRange: offset ? [0.65, 1.0] : [0.3, 1] }) },
+              ],
+            },
+          ]}
+        />
+      ))}
     </View>
   );
 }
@@ -269,21 +294,45 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   pulse: {
+    position: 'absolute',
     width: 220,
     height: 220,
     borderRadius: 110,
     backgroundColor: MAP_MARKER_COLORS.pickup,
   },
   card: {
-    alignItems: 'center',
     gap: 12,
-    padding: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    padding: 16,
+    paddingTop: 10,
+    marginTop: -20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     backgroundColor: c.surface,
+    shadowColor: c.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -3 },
+    elevation: 8,
+  },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  routeCard: { padding: 14, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceMuted },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  connector: { width: 2, height: 10, marginLeft: 4, backgroundColor: c.border },
+  priceCard: {
+    alignItems: 'center',
+    gap: 2,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+    backgroundColor: c.brandSoft,
   },
   route: {
-    color: c.muted,
+    flex: 1,
+    color: c.ink,
+    fontWeight: '600',
   },
   payment: {
     color: c.inkSoft,
@@ -292,13 +341,14 @@ const useStyles = makeStyles((c) => ({
   title: {
     color: c.ink,
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: '800',
     textAlign: 'center',
   },
   amount: {
     color: c.ink,
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.6,
   },
   error: {
     color: c.dangerText,

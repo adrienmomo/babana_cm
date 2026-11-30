@@ -122,9 +122,10 @@ export function AddStopScreen({ navigation, route }: Props) {
   );
 }
 
+// Langage des maquettes Stitch (29 novembre) : carte arrondie, prix en carte teal, ancien prix discret.
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, gap: 8, padding: 12, backgroundColor: c.canvas },
-  mapWrap: { flex: 1, minHeight: 220, borderRadius: 8, overflow: 'hidden' },
+  container: { flex: 1, gap: 10, padding: 12, backgroundColor: c.canvas },
+  mapWrap: { flex: 1, minHeight: 220, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: c.border },
   map: { flex: 1 },
   reticle: { position: 'absolute', top: '50%', left: '50%', marginTop: -34, marginLeft: -14 },
   reticlePin: {
@@ -143,10 +144,10 @@ const useStyles = makeStyles((c) => ({
   },
   reticlePinDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.surface },
   geocoding: { position: 'absolute', top: 8, right: 8 },
-  pointLabel: { color: c.ink, fontWeight: '600' },
-  priceCard: { gap: 4, padding: 12, borderRadius: 8, backgroundColor: c.surfaceMuted },
-  priceLine: { color: c.muted },
-  newPrice: { color: c.ink, fontSize: 18, fontWeight: '700' },
+  pointLabel: { color: c.ink, fontSize: 16, fontWeight: '700', paddingHorizontal: 4 },
+  priceCard: { gap: 4, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.brandBorder, backgroundColor: c.brandSoft },
+  priceLine: { color: c.muted, textDecorationLine: 'line-through' },
+  newPrice: { color: c.ink, fontSize: 24, fontWeight: '800' },
   priceHint: { color: c.muted, fontSize: 13 },
   error: { color: c.dangerText },
 }));

@@ -179,18 +179,22 @@ export function RideSummaryScreen({ route, navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  // Langage des maquettes Stitch (29 novembre) : montant en carte vedette, note en carte bordée.
   container: {
     flex: 1,
+    backgroundColor: c.canvas,
   },
   content: {
     padding: 16,
-    gap: 16,
+    gap: 14,
   },
   amountBox: {
     gap: 8,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: c.surfaceMuted,
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.brandBorder,
+    backgroundColor: c.brandSoft,
   },
   payment: {
     color: c.inkSoft,
@@ -198,8 +202,9 @@ const useStyles = makeStyles((c) => ({
   },
   amount: {
     color: c.ink,
-    fontSize: 32,
-    fontWeight: '700',
+    fontSize: 40,
+    fontWeight: '800',
+    letterSpacing: -0.8,
   },
   breakdown: {
     gap: 2,
@@ -220,14 +225,16 @@ const useStyles = makeStyles((c) => ({
   },
   ratingBox: {
     gap: 12,
-    padding: 16,
-    borderRadius: 12,
+    padding: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: c.border,
+    backgroundColor: c.surface,
   },
   ratingTitle: {
     color: c.ink,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '800',
   },
   stars: {
     flexDirection: 'row',
@@ -242,18 +249,20 @@ const useStyles = makeStyles((c) => ({
   },
   commentInput: {
     borderWidth: 1,
-    borderColor: c.borderStrong,
-    borderRadius: 8,
-    padding: 8,
-    minHeight: 60,
+    borderColor: c.border,
+    borderRadius: 14,
+    padding: 12,
+    minHeight: 72,
+    color: c.ink,
+    backgroundColor: c.surfaceMuted,
     textAlignVertical: 'top',
   },
   errorText: {
     color: c.dangerText,
   },
   thanksText: {
-    color: c.brand,
-    fontWeight: '600',
+    color: c.brandText,
+    fontWeight: '700',
   },
   queuedText: {
     color: c.warningText,
