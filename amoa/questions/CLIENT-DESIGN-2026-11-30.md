@@ -64,3 +64,11 @@ coup : le texte du parrainage et « Encaissement enregistré. » sont centrés.
 
 - iOS non vérifié (aucun simulateur lancé).
 - La feuille du centre de sécurité et l'écran « course annulée » du client n'ont pas été vus.
+
+## Icône du Client (30 novembre, suite)
+
+Demande : « For the client Icon only the B should be coloured on a white background ». Le
+générateur pose désormais, pour le Client seulement, le B dans ses couleurs (dégradé teal du logo)
+sur fond blanc : icônes Android classiques et adaptative, iOS, favicon et icônes du web. La couche
+monochrome (icônes à thème d'Android 13) garde la forme du B. Le Chauffeur garde le B blanc sur
+teal (fichiers régénérés identiques). Vu dans le tiroir d'applications de l'émulateur.

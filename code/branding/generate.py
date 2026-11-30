@@ -91,9 +91,18 @@ def centered(canvas_size: tuple[int, int], art: Image.Image, background=(0, 0, 0
     return canvas
 
 
+# Fond des icônes : Chauffeur, le B blanc sur le dégradé teal ; Client (demande du 30 novembre),
+# le B dans ses couleurs sur fond blanc.
+ICON_ON_WHITE = APP_NAME == 'client'
+
+
+def background(size: int) -> Image.Image:
+    return Image.new('RGB', (size, size), (255, 255, 255)) if ICON_ON_WHITE else gradient(size)
+
+
 def icon_square(size: int, b_white: Image.Image, b_share: float) -> Image.Image:
     """Full-bleed icon: gradient, white B centred (optically nudged up a little)."""
-    bg = gradient(size).convert('RGBA')
+    bg = background(size).convert('RGBA')
     art = fit(b_white, round(size * b_share), round(size * b_share))
     bg.alpha_composite(centered((size, size), art, dy=-size * 0.01))
     return bg
@@ -122,7 +131,7 @@ def adaptive_icons(b_white: Image.Image) -> None:
     for name, d in DENSITIES.items():
         size = round(108 * d)
         folder = RES / f'mipmap-{name}'
-        gradient(size).save(folder / 'ic_launcher_background.png')
+        background(size).save(folder / 'ic_launcher_background.png')
         art = fit(b_white, round(size * 0.5), round(size * 0.5))
         fg = centered((size, size), art, dy=-size * 0.005)
         fg.save(folder / 'ic_launcher_foreground.png')
@@ -198,7 +207,8 @@ def main() -> None:
     JS_ASSETS.mkdir(exist_ok=True)
     logo = load_logo()
     b = extract_b(logo)
-    b_white = whiten(b)
+    # Le « mark » posé sur le fond : le B blanc (Chauffeur) ou le B en couleurs (Client).
+    b_white = b if ICON_ON_WHITE else whiten(b)
     legacy_icons(b_white)
     adaptive_icons(b_white)
     splash_images(logo)
