@@ -78,7 +78,9 @@ export function InvoiceScreen({ route }: Props) {
   const { invoice } = state;
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="invoice-screen">
+      {/* Maquette Stitch (29 novembre) : un reçu -- en-tête, itinéraire, détail du prix, total. */}
       <View style={styles.header}>
+        <Text style={styles.caption}>REÇU</Text>
         <Text style={styles.number} testID="invoice-number">
           Facture {invoice.invoiceNumber}
         </Text>
@@ -88,8 +90,15 @@ export function InvoiceScreen({ route }: Props) {
       </View>
 
       <View style={styles.block}>
-        <Text style={styles.line}>Départ : {invoice.pickupLabel ?? '—'}</Text>
-        <Text style={styles.line}>Arrivée : {invoice.dropoffLabel ?? '—'}</Text>
+        <View style={styles.stop}>
+          <View style={[styles.dot, styles.dotFrom]} />
+          <Text style={styles.line}>Départ : {invoice.pickupLabel ?? '—'}</Text>
+        </View>
+        <View style={styles.connector} />
+        <View style={styles.stop}>
+          <View style={[styles.dot, styles.dotTo]} />
+          <Text style={styles.line}>Arrivée : {invoice.dropoffLabel ?? '—'}</Text>
+        </View>
         {invoice.distanceMeters !== null ? <Text style={styles.meta}>{formatDistance(invoice.distanceMeters)}</Text> : null}
         {invoice.driverName ? <Text style={styles.meta}>Chauffeur : {invoice.driverName}</Text> : null}
       </View>
@@ -140,20 +149,26 @@ export function InvoiceScreen({ route }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1 },
-  content: { padding: 16, gap: 16 },
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, gap: 12 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  header: { gap: 4 },
-  number: { fontSize: 20, fontWeight: '700', color: c.ink },
+  header: { gap: 4, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.brandBorder, backgroundColor: c.brandSoft },
+  caption: { color: c.brandText, fontSize: 12, fontWeight: '700', letterSpacing: 1.1 },
+  number: { fontSize: 20, fontWeight: '800', color: c.ink },
   meta: { color: c.muted },
-  block: { gap: 4 },
-  line: { color: c.inkSoft },
-  breakdown: { gap: 4, padding: 16, borderRadius: 12, backgroundColor: c.surfaceMuted },
+  block: { gap: 4, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  dotFrom: { backgroundColor: c.brand },
+  dotTo: { backgroundColor: c.ink },
+  connector: { width: 2, height: 10, marginLeft: 4, backgroundColor: c.border },
+  line: { flex: 1, color: c.ink, fontWeight: '600' },
+  breakdown: { gap: 6, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
   breakdownRow: { flexDirection: 'row', justifyContent: 'space-between' },
   breakdownLabel: { color: c.inkSoft },
   breakdownValue: { color: c.inkSoft, fontVariant: ['tabular-nums'] },
   totalRow: { marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border },
-  total: { fontSize: 18, fontWeight: '700', color: c.ink },
+  total: { fontSize: 20, fontWeight: '800', color: c.ink },
   payment: { marginTop: 4, color: c.inkSoft, fontWeight: '600' },
   success: { color: c.brandText, fontWeight: '600' },
   error: { color: c.dangerText, textAlign: 'center' },

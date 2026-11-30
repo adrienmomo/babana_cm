@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AccountMenu, Avatar, ThemePicker, formatRatingSummary, makeStyles } from '@babana/ui';
+import { AccountMenu, Avatar, Chip, IconTile, ThemePicker, formatRatingSummary, makeStyles } from '@babana/ui';
+import { Card } from '../components/kit';
 import { apiClient, authClient, signOut } from '../auth';
 import { APP_NAME } from '../brand';
 import type { ClientParamList } from '../navigation/types';
@@ -51,73 +52,68 @@ export function AccountScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.identity}>
-        <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={96} testID="account-avatar" />
+      {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
+          l'apparence en dernier -- même langage que le profil de l'app Chauffeur. */}
+      <Card tone="brand" index={0} style={styles.identity}>
+        <View style={styles.avatarRing}>
+          <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
+        </View>
         <Text style={styles.name}>{user?.displayName ?? ''}</Text>
         {user ? (
           <Text testID="account-rating" style={styles.rating}>
             {formatRatingSummary(user.rating)}
           </Text>
         ) : null}
-        {user?.phoneVerified ? <Text style={styles.verified}>✓ Numéro de téléphone vérifié</Text> : null}
-      </View>
+        {user?.phoneVerified ? <Chip label="✓ Numéro de téléphone vérifié" tone="brand" style={styles.centered} /> : null}
+      </Card>
 
-      <View style={styles.list}>
-        <Pressable
-          testID="account-row-history"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('History')}
-          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.rowLabel}>Mes courses</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-        <Pressable
-          testID="account-row-referral"
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Referral')}
-          style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-        >
-          <Text style={styles.rowLabel}>Code de parrainage</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
+      <Card index={1} style={styles.menu}>
+        <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('History')} />
+        <MenuRow testID="account-row-referral" glyph="★" label="Code de parrainage" onPress={() => navigation.navigate('Referral')} />
         <View style={styles.row} testID="account-row-payment">
+          <IconTile glyph="₣" tone="neutral" size={36} />
           <Text style={styles.rowLabel}>Paiement</Text>
           <Text style={styles.rowValue}>Espèces</Text>
         </View>
-      </View>
+      </Card>
 
       {/* 15 novembre : clair, sombre, noir ou celui du téléphone -- gardé sur ce téléphone. */}
-      <View style={styles.appearance}>
+      <Card index={2}>
         <ThemePicker />
-      </View>
+      </Card>
     </ScrollView>
   );
 }
 
+function MenuRow({ testID, glyph, label, onPress }: { testID: string; glyph: string; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, styles.rowDivider, pressed ? styles.pressed : null]}
+    >
+      <IconTile glyph={glyph} tone="neutral" size={36} />
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
-  appearance: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  container: { flex: 1, backgroundColor: c.surface },
-  content: { paddingBottom: 32 },
-  identity: { alignItems: 'center', gap: 10, paddingTop: 28, paddingBottom: 24, paddingHorizontal: 16 },
-  name: { color: c.ink, fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  rating: { color: c.ink, fontSize: 16, fontWeight: '600' },
-  verified: { color: c.brandText, fontSize: 14 },
-  list: { borderTopWidth: 1, borderColor: c.border },
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderColor: c.border,
-  },
-  pressed: { backgroundColor: c.canvas },
-  rowLabel: { color: c.ink, fontSize: 17, fontWeight: '600' },
-  rowValue: { color: c.muted, fontSize: 16 },
-  chevron: { color: c.subtle, fontSize: 24 },
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, paddingBottom: 32, gap: 12 },
+  identity: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+  avatarRing: { padding: 4, borderRadius: 999, borderWidth: 2, borderColor: c.brand },
+  centered: { alignSelf: 'center' },
+  name: { color: c.ink, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  rating: { color: c.ink, fontSize: 15, fontWeight: '600' },
+  menu: { paddingVertical: 4, gap: 0 },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowDivider: { borderBottomWidth: 1, borderColor: c.border },
+  pressed: { opacity: 0.7 },
+  rowLabel: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
+  rowValue: { color: c.muted, fontSize: 15, fontWeight: '600' },
+  chevron: { color: c.subtle, fontSize: 22 },
 }));

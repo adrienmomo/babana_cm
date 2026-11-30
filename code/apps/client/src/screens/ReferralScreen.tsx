@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, TextField, makeStyles } from '@babana/ui';
+import { Button, TextField, makeStyles, IconTile } from '@babana/ui';
 import type { http } from '@babana/contracts';
 import { ApiError, translateApiError } from '@babana/api-client';
 import { applyReferralCode, fetchClientReferral } from '../referral';
@@ -83,14 +83,14 @@ export function ReferralScreen({ route }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {referral.sponsor ? (
         <View testID="referral-linked" style={styles.card}>
-          <Text style={styles.check}>✓</Text>
+          <IconTile glyph="✓" tone="brand" size={56} />
           <Text style={styles.title}>
             {referral.sponsor.firstName ? `Parrainé par ${referral.sponsor.firstName}` : 'Votre parrain est enregistré'}
           </Text>
-          <Text style={styles.body}>Merci d'avoir rejoint Babana grâce à votre chauffeur.</Text>
+          <Text style={[styles.body, styles.centeredText]}>Merci d'avoir rejoint Babana grâce à votre chauffeur.</Text>
         </View>
       ) : referral.canEnterCode ? (
-        <View testID="referral-form" style={styles.form}>
+        <View testID="referral-form" style={[styles.form, styles.formCard]}>
           <Text style={styles.title}>Un chauffeur vous a fait découvrir Babana ?</Text>
           <Text style={styles.body}>
             Saisissez son code de parrainage. Il le retrouve dans son application, sous son QR code.
@@ -132,20 +132,22 @@ export function ReferralScreen({ route }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.surface },
-  content: { padding: 20, paddingBottom: 40 },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.surface },
+  // Langage des maquettes Stitch (29 novembre) : cartes bordées, tuile de validation.
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, paddingBottom: 40 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.canvas },
   form: { gap: 14 },
-  card: { alignItems: 'center', gap: 10, padding: 20, borderRadius: 16, backgroundColor: c.surfaceMuted },
-  check: { color: c.brandText, fontSize: 36, fontWeight: '700' },
-  title: { color: c.ink, fontSize: 20, fontWeight: '700' },
+  formCard: { padding: 20, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+  card: { alignItems: 'center', gap: 12, padding: 24, borderRadius: 20, borderWidth: 1, borderColor: c.brandBorder, backgroundColor: c.brandSoft },
+  title: { color: c.ink, fontSize: 20, fontWeight: '800', textAlign: 'center' },
   body: { color: c.inkSoft, fontSize: 16, lineHeight: 22 },
   muted: { color: c.muted, fontSize: 14, textAlign: 'center' },
+  centeredText: { textAlign: 'center' },
   input: {
     minHeight: 56,
     borderWidth: 1,
     borderColor: c.borderStrong,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
     fontSize: 24,
     fontWeight: '700',

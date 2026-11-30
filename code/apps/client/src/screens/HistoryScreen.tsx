@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, makeStyles } from '@babana/ui';
+import { Button, Chip, makeStyles, type Tone } from '@babana/ui';
+import Animated from 'react-native-reanimated';
+import { enterUp } from '../motion';
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
@@ -22,6 +24,8 @@ export const STATUS_LABELS: Record<http.RideHistoryStatus, string> = {
   completed: 'Terminée',
   cancelled: 'Annulée',
 };
+
+const STATUS_TONES: Record<http.RideHistoryStatus, Tone> = { settled: 'brand', completed: 'neutral', cancelled: 'danger' };
 
 type LoadState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'loaded' };
 
@@ -101,52 +105,72 @@ export function HistoryScreen({ navigation }: Props) {
         </Text>
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
-      renderItem={({ item }) => (
-        <Pressable
-          testID={`history-row-${item.id}`}
-          disabled={!item.invoiceAvailable}
-          onPress={() => navigation.navigate('Invoice', { rideId: asRideId(item.id) })}
-          style={styles.row}
-        >
-          <View style={styles.rowHeader}>
-            <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
-            <Text style={[styles.status, item.status === 'cancelled' && styles.statusCancelled]}>
-              {STATUS_LABELS[item.status]}
-            </Text>
-          </View>
-          <Text style={styles.route} numberOfLines={2}>
-            {item.pickupLabel ?? 'Départ'} → {item.dropoffLabel ?? 'Arrivée'}
-          </Text>
-          <View style={styles.rowFooter}>
-            <Text style={styles.amount}>{item.status === 'cancelled' ? '—' : formatMoney(item.amount)}</Text>
+      renderItem={({ item, index }) => (
+        <Animated.View entering={enterUp(index)}>
+          <Pressable
+            testID={`history-row-${item.id}`}
+            disabled={!item.invoiceAvailable}
+            onPress={() => navigation.navigate('Invoice', { rideId: asRideId(item.id) })}
+            style={styles.row}
+          >
+            <View style={styles.rowHeader}>
+              <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
+              <Chip label={STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />
+            </View>
+            {/* Maquette Stitch (29 novembre) : départ et arrivée en itinéraire vertical, le montant à droite. */}
+            <View style={styles.body}>
+              <View style={styles.route}>
+                <View style={styles.stop}>
+                  <View style={[styles.dot, styles.dotFrom]} />
+                  <Text style={styles.place} numberOfLines={1}>
+                    {item.pickupLabel ?? 'Départ'}
+                  </Text>
+                </View>
+                <View style={styles.connector} />
+                <View style={styles.stop}>
+                  <View style={[styles.dot, styles.dotTo]} />
+                  <Text style={styles.place} numberOfLines={1}>
+                    {item.dropoffLabel ?? 'Arrivée'}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.amount, item.status === 'cancelled' ? styles.amountCancelled : null]}>
+                {item.status === 'cancelled' ? '—' : formatMoney(item.amount)}
+              </Text>
+            </View>
             {item.invoiceAvailable ? <Text style={styles.invoiceLink}>Voir la facture ›</Text> : null}
-          </View>
-        </Pressable>
+          </Pressable>
+        </Animated.View>
       )}
     />
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: c.canvas },
   content: { padding: 16, gap: 12 },
   centered: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   row: {
-    gap: 6,
-    padding: 14,
-    borderRadius: 14,
+    gap: 10,
+    padding: 16,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
   },
-  rowHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  date: { color: c.muted, fontSize: 13 },
-  status: { color: c.brandText, fontWeight: '600', fontSize: 13 },
-  statusCancelled: { color: c.muted },
-  route: { color: c.ink, fontSize: 15, fontWeight: '600' },
-  rowFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  amount: { color: c.ink, fontWeight: '700' },
-  invoiceLink: { color: c.brandText, fontWeight: '600' },
+  rowHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  date: { color: c.muted, fontSize: 13, fontWeight: '600' },
+  body: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  route: { flex: 1 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  dotFrom: { backgroundColor: c.brand },
+  dotTo: { backgroundColor: c.ink },
+  connector: { width: 2, height: 10, marginLeft: 4, backgroundColor: c.border },
+  place: { flex: 1, color: c.ink, fontSize: 15, fontWeight: '600' },
+  amount: { color: c.ink, fontSize: 17, fontWeight: '800' },
+  amountCancelled: { color: c.muted },
+  invoiceLink: { color: c.brandText, fontWeight: '700', alignSelf: 'flex-end' },
   empty: { color: c.muted },
   error: { color: c.dangerText, textAlign: 'center' },
   footer: { marginVertical: 12 },
