@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text } from 'react-native';
-import { buttonLabelsOf, buttonsOf, makeStyles, radius } from '../theme';
+import { Pressable, Text, View } from 'react-native';
+import { buttonLabelsOf, buttonsOf, makeStyles, radius, shadow } from '../theme';
 import { SwipeButton } from './SwipeButton';
 import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
@@ -40,9 +40,19 @@ export interface AvailabilityToggleProps {
    * demander une recharge (29 novembre : remplace l'accès à la remise de caisse, retirée avec
    * l'encaisse). Injecté plutôt que supposé : ce composant ne connaît pas la navigation. */
   onNavigateToWallet: () => void;
+  /**
+   * Quelque chose empêche le passage en ligne (1er décembre, `onlineReadiness.ts`) : hors ligne, le
+   * curseur est remplacé par une piste grisée qui ouvre la liste des actions -- jamais un
+   * glissement voué au refus. En ligne, il reste actif : se mettre hors ligne est toujours permis.
+   */
+  blocked?: boolean;
+  onOpenChecklist?: () => void;
+  /** Le serveur a refusé le passage en ligne : la liste de l'accueil était peut-être périmée,
+   * l'appelant la relit (la barre rouge rattrape le refus). */
+  onRefused?: () => void;
 }
 
-export function AvailabilityToggle({ inCourse, onNavigateToWallet }: AvailabilityToggleProps) {
+export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = false, onOpenChecklist, onRefused }: AvailabilityToggleProps) {
   const styles = useStyles();
   // Repart de l'état réellement appliqué (la capture GPS suit la disponibilité, L6-05), jamais
   // de « hors ligne » par défaut : l'accueil est remonté après l'encaissement, et un chauffeur
@@ -102,12 +112,39 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet }: Availabilit
     } catch (error) {
       if (error instanceof ApiError) {
         setRefusalError(error);
+        onRefused?.();
       } else {
         setNetworkError(true);
       }
     } finally {
       setPending(false);
     }
+  }
+
+  if (blocked && !online && !inCourse) {
+    return (
+      <Animated.View style={styles.container} layout={layout}>
+        <Pressable
+          testID="availability-blocked"
+          accessibilityRole="button"
+          accessibilityLabel="Commandes de courses indisponibles -- ouvrir la liste des problèmes à corriger"
+          onPress={onOpenChecklist}
+          style={({ pressed }) => [styles.blockedTrack, pressed ? styles.blockedPressed : null]}
+        >
+          <View style={styles.blockedKnob}>
+            <Text style={styles.blockedArrow}>→</Text>
+          </View>
+          <View style={styles.blockedText}>
+            <Text style={styles.blockedTitle} numberOfLines={1}>
+              Commandes de courses indisponibles
+            </Text>
+            <Text style={styles.blockedAction} numberOfLines={1}>
+              Corrigez les problèmes
+            </Text>
+          </View>
+        </Pressable>
+      </Animated.View>
+    );
   }
 
   return (
@@ -181,6 +218,48 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: 12,
     paddingVertical: 8,
     overflow: 'hidden',
+  },
+  // Même gabarit que le curseur (SwipeButton, 56 dp) : la piste reste à sa place, grisée.
+  blockedTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    borderRadius: radius.pill,
+    backgroundColor: c.surfaceMuted,
+    padding: 4,
+    gap: 12,
+  },
+  blockedPressed: {
+    backgroundColor: c.border,
+  },
+  blockedKnob: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: c.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+  blockedArrow: {
+    color: c.muted,
+    fontSize: 24,
+    fontWeight: '600',
+    marginTop: -2,
+  },
+  blockedText: {
+    flex: 1,
+    paddingRight: 12,
+    alignItems: 'center',
+  },
+  blockedTitle: {
+    color: c.muted,
+    fontSize: 13,
+  },
+  blockedAction: {
+    color: c.inkSoft,
+    fontSize: 16,
+    fontWeight: '700',
   },
   refusal: {
     borderRadius: radius.field,

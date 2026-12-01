@@ -133,6 +133,9 @@ export type DriverParamList = {
   /** « Solde » (28 novembre) : solde, fonds disponibles, limite, demandes de recharge et de
    * retrait, historique des opérations. Ouvert depuis la carte « Solde » d'`Money`. */
   Wallet: undefined;
+  /** « Pour passer en ligne » (1er décembre) : ce qui bloque le passage en ligne, une action par
+   * ligne. Ouvert par la barre rouge de l'accueil et par la bascule grisée. */
+  OnlineChecklist: undefined;
 };
 
 /**

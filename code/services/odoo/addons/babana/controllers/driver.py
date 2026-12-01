@@ -89,6 +89,24 @@ class DriverController(http.Controller):
             ride["settledAt"] = _common.iso_datetime(ride["settledAt"])
         return payload, 200
 
+    @http.route("/api/v1/drivers/me/availability", **_GET_ROUTE)
+    def get_availability(self, **_kwargs):
+        # 1er décembre : tout ce qui empêche le passage en ligne, d'un coup -- l'accueil grise la
+        # bascule et liste les actions à faire. Mêmes codes que les refus du POST ci-dessous.
+        try:
+            env, user = _common.authenticated_user()
+            driver = user._babana_driver()
+            if not driver:
+                return _common.error_response("UNAUTHORIZED", "compte non rattaché à un chauffeur", 401)
+            driver = driver.sudo()
+            blockers = [{"code": code, "message": message} for code, message in driver._online_blockers()]
+            return _common.json_response({"online": bool(driver.is_online), "blockers": blockers}, 200)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except Exception:
+            _logger.exception("erreur interne dans GET /api/v1/drivers/me/availability")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
     @http.route("/api/v1/drivers/me/availability", **_POST_ROUTE)
     def set_availability(self, **_kwargs):
         try:

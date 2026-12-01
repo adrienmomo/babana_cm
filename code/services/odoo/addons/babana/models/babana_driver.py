@@ -621,29 +621,38 @@ class BabanaDriver(models.Model):
             )
         )
 
-    def _check_online_eligibility(self):
-        """Motif de refus distinct pour chaque condition (L3-04, critère 1), ou None si le
-        chauffeur peut passer en ligne. Les mêmes conditions sont aussi protégées par les
+    def _online_blockers(self):
+        """Tous les motifs qui empêchent le passage en ligne, dans l'ordre où le chauffeur doit les
+        traiter -- liste vide si rien ne bloque (1er décembre : l'app les affiche tous d'un coup,
+        chacun avec son action, au lieu de les découvrir un par un en glissant). Un code distinct
+        par condition (L3-04, critère 1). Les mêmes conditions sont aussi protégées par les
         contraintes ci-dessus (défense en profondeur contre une écriture directe qui
-        contournerait le contrôleur) -- ici, elles sont vérifiées AVANT l'écriture pour renvoyer
-        un code d'erreur distinct plutôt qu'une ValidationError généreique."""
+        contournerait le contrôleur)."""
         self.ensure_one()
+        blockers = []
         if self.state != "approved":
-            return "DRIVER_NOT_APPROVED", "Le dossier n'est pas approuvé."
+            blockers.append(("DRIVER_NOT_APPROVED", "Le dossier n'est pas approuvé."))
         if not self.motorcycle_id:
-            return "MOTORCYCLE_NOT_ASSIGNED", "Aucune moto n'est affectée à ce chauffeur."
-        if self.motorcycle_id._insurance_is_expired():
-            return "INSURANCE_EXPIRED", "L'assurance de la moto a expiré."
+            blockers.append(("MOTORCYCLE_NOT_ASSIGNED", "Aucune moto n'est affectée à ce chauffeur."))
+        elif self.motorcycle_id._insurance_is_expired():
+            blockers.append(("INSURANCE_EXPIRED", "L'assurance de la moto a expiré."))
         expires_on = self._current_license_expires_on()
         if expires_on and expires_on < fields.Date.today():
-            return "LICENSE_EXPIRED", "Le permis a expiré."
+            blockers.append(("LICENSE_EXPIRED", "Le permis a expiré."))
         # 15 novembre : solde prépayé épuisé (recharge en espèces à l'agence).
         if self.wallet_balance <= self.env["babana.driver.wallet.movement"]._min_balance():
-            return "INSUFFICIENT_BALANCE", "Votre solde est épuisé : rechargez-le à l'agence."
+            blockers.append(("INSUFFICIENT_BALANCE", "Votre solde est épuisé : rechargez-le à l'agence."))
         # 15 novembre : un selfie récent (en attente ou validé) ; le dernier refusé en exige un autre.
         if self.env["babana.driver.selfie"]._status_for(self)["due"]:
-            return "SELFIE_REQUIRED", "Prenez un selfie pour passer en ligne."
-        return None
+            blockers.append(("SELFIE_REQUIRED", "Prenez un selfie pour passer en ligne."))
+        return blockers
+
+    def _check_online_eligibility(self):
+        """Le premier motif de refus (code, message), ou None si le chauffeur peut passer en
+        ligne -- vérifié AVANT l'écriture pour renvoyer un code d'erreur distinct plutôt qu'une
+        ValidationError générique. Une seule règle : celle de `_online_blockers`."""
+        blockers = self._online_blockers()
+        return blockers[0] if blockers else None
 
     def _babana_enforce_compliance(self):
         """Un chauffeur en ligne qui ne remplit plus une condition (15 novembre : selfie refusé ou

@@ -563,6 +563,14 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(linked.canEnterCode, false);
   },
 
+  // 1er décembre : tout ce qui bloque le passage en ligne, d'un coup -- rien pour un chauffeur en règle.
+  getAvailability: async () => {
+    const { session } = await approvedDriverSession('get-availability');
+    const status = (await clientFor(session.accessToken).request('getAvailability')) as http.GetAvailabilityResponse;
+    assert.equal(status.online, false);
+    assert.deepEqual(status.blockers, []);
+  },
+
   setAvailability: async () => {
     const { session } = await approvedDriverSession('set-availability');
     const client = clientFor(session.accessToken);

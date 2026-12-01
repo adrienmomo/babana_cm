@@ -322,6 +322,16 @@ export const HTTP_ENDPOINTS = {
     requestExample: direct.createDirectRideRequestExample,
     responseExample: direct.createDirectRideResponseExample,
   },
+  getAvailability: {
+    method: 'GET',
+    path: '/api/v1/drivers/me/availability',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: driver.GetAvailabilityResponseSchema,
+    errors: driver.GetAvailabilityErrors,
+    requestExample: null,
+    responseExample: driver.getAvailabilityResponseExample,
+  },
   setAvailability: {
     method: 'POST',
     path: '/api/v1/drivers/me/availability',

@@ -46,11 +46,25 @@ function texts(root: ReactTestRenderer): string {
     .join(' ');
 }
 
-async function renderToggle(props: Partial<{ inCourse: boolean; onNavigateToWallet: () => void }> = {}): Promise<ReactTestRenderer> {
+async function renderToggle(
+  props: Partial<{
+    inCourse: boolean;
+    onNavigateToWallet: () => void;
+    blocked: boolean;
+    onOpenChecklist: () => void;
+    onRefused: () => void;
+  }> = {}
+): Promise<ReactTestRenderer> {
   let root!: ReactTestRenderer;
   await act(async () => {
     root = create(
-      <AvailabilityToggle inCourse={props.inCourse ?? false} onNavigateToWallet={props.onNavigateToWallet ?? jest.fn()} />
+      <AvailabilityToggle
+        inCourse={props.inCourse ?? false}
+        onNavigateToWallet={props.onNavigateToWallet ?? jest.fn()}
+        blocked={props.blocked}
+        onOpenChecklist={props.onOpenChecklist}
+        onRefused={props.onRefused}
+      />
     );
   });
   return root;
@@ -261,4 +275,39 @@ describe('AvailabilityToggle (L6-11, D7)', () => {
     expect(root.root.findByProps({ testID: 'availability-toggle' }).props.variant).toBe('soft');
   });
 
+  describe('1er décembre : passage en ligne bloqué', () => {
+    it('hors ligne : une piste grisée, sans curseur, qui ouvre la liste des actions', async () => {
+      const onOpenChecklist = jest.fn();
+      const root = await renderToggle({ blocked: true, onOpenChecklist });
+
+      expect(root.root.findAllByType(SwipeButton)).toHaveLength(0);
+      expect(texts(root)).toContain('Commandes de courses indisponibles');
+      expect(texts(root)).toContain('Corrigez les problèmes');
+      await act(async () => {
+        root.root.findByProps({ testID: 'availability-blocked' }).props.onPress();
+      });
+      expect(onOpenChecklist).toHaveBeenCalledTimes(1);
+      expect(mockRequest).not.toHaveBeenCalled();
+    });
+
+    it('en ligne : le curseur reste, se mettre hors ligne est toujours permis', async () => {
+      mockTrackerState = 'online';
+      mockRequest.mockResolvedValue({ online: false });
+      const root = await renderToggle({ blocked: true });
+
+      expect(root.root.findAllByProps({ testID: 'availability-blocked' })).toHaveLength(0);
+      await press(root);
+      expect(mockRequest).toHaveBeenCalledWith('setAvailability', { body: { online: false } });
+    });
+
+    it('un refus du serveur est signalé à l’appelant, qui relit la liste', async () => {
+      mockRequest.mockRejectedValue(new ApiError('INSUFFICIENT_BALANCE', 'Solde épuisé', 403));
+      const onRefused = jest.fn();
+      const root = await renderToggle({ onRefused });
+
+      await press(root);
+
+      expect(onRefused).toHaveBeenCalledTimes(1);
+    });
+  });
 });

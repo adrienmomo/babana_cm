@@ -99,6 +99,7 @@ jest.mock('../../navigation/transitions', () => ({
 import { HomeScreen } from '../HomeScreen';
 import { formatMoney } from '../../format';
 import { resetProposalDedup } from '../../proposalDedup';
+import { _resetOnlineReadinessForTests } from '../../onlineReadiness';
 import type { ProposalParams } from '../../navigation/types';
 
 function fakeNavigation() {
@@ -207,6 +208,7 @@ beforeEach(() => {
   fixListener = null;
   mockConnectionState = 'offline';
   resetProposalDedup();
+  _resetOnlineReadinessForTests();
 });
 
 describe('HomeScreen (L6-11)', () => {
@@ -659,7 +661,9 @@ describe('HomeScreen (L6-11)', () => {
     it('relu au retour sur l’accueil (après un règlement)', async () => {
       mockFetchActivity.mockResolvedValueOnce(activityWith(3)).mockResolvedValueOnce(activityWith(4));
       const { root, navigation } = await renderHome();
-      const focus = navigation.addListener.mock.calls.find(([event]) => event === 'focus')?.[1] as () => void;
+      // Un retour sur l'écran réveille tous ses écouteurs `focus` (l'accueil en a plusieurs).
+      const focus = () =>
+        navigation.addListener.mock.calls.filter(([event]) => event === 'focus').forEach(([, listener]) => listener());
       await act(async () => {
         focus();
       });
@@ -803,6 +807,124 @@ describe('HomeScreen (L6-11)', () => {
     it("l'état de connexion reste affiché, en puce flottante", async () => {
       const { root } = await renderHome();
       expect(root.root.findByProps({ testID: 'connection-state' })).toBeTruthy();
+    });
+  });
+
+  describe('1er décembre : ce qui bloque le passage en ligne', () => {
+    const SELFIE = { code: 'SELFIE_REQUIRED', message: 'Prenez un selfie pour passer en ligne.' };
+
+    /** `GET /drivers/me/availability` répond `blockers` ; tout autre appel, comme avant. */
+    function serverSays(blockers: Array<{ code: string; message: string }>) {
+      mockRequest.mockImplementation((name: string) =>
+        name === 'getAvailability' ? Promise.resolve({ online: false, blockers }) : Promise.resolve({ online: true })
+      );
+    }
+
+    afterEach(() => {
+      mockRequest.mockReset();
+    });
+
+    it('un motif : barre rouge en haut, bascule et « Course directe » grisées', async () => {
+      serverSays([SELFIE]);
+      const { root } = await renderHome();
+
+      expect(shown(root, 'home-blocked-bar')).toBe(true);
+      expect(texts(root)).toContain('Commandes indisponibles');
+      expect(shown(root, 'availability-blocked')).toBe(true);
+      expect(shown(root, 'availability-toggle')).toBe(false);
+      expect(texts(root)).toContain('Corrigez les problèmes');
+      const direct = root.root.findByProps({ testID: 'home-direct-ride' });
+      expect(direct.props.accessibilityState).toEqual({ disabled: true });
+    });
+
+    it('la barre, la bascule grisée et « Course directe » mènent à la liste des actions', async () => {
+      serverSays([SELFIE]);
+      const { root, navigation } = await renderHome();
+
+      await act(async () => {
+        root.root.findByProps({ testID: 'home-blocked-bar' }).props.onPress();
+      });
+      await act(async () => {
+        root.root.findByProps({ testID: 'availability-blocked' }).props.onPress();
+      });
+      await act(async () => {
+        root.root.findByProps({ testID: 'home-direct-ride' }).props.onPress();
+      });
+
+      expect(navigation.navigate.mock.calls).toEqual([['OnlineChecklist'], ['OnlineChecklist'], ['OnlineChecklist']]);
+      expect(navigation.navigate).not.toHaveBeenCalledWith('DirectRide');
+    });
+
+    it('la barre d’état prend la couleur de la barre rouge, tant que l’accueil est à l’écran', async () => {
+      serverSays([SELFIE]);
+      const { root, navigation } = await renderHome();
+      const { StatusBar } = jest.requireActual('react-native');
+      const { colors } = jest.requireActual('../../theme');
+
+      expect(root.root.findByType(StatusBar).props.backgroundColor).toBe(colors.danger);
+
+      const blur = navigation.addListener.mock.calls.find(([event]) => event === 'blur')?.[1] as () => void;
+      await act(async () => {
+        blur();
+      });
+      expect(root.root.findAllByType(StatusBar)).toHaveLength(0);
+    });
+
+    it('rien ne bloque : ni barre, bascule normale, « Course directe » ouvre la course directe', async () => {
+      serverSays([]);
+      const { root, navigation } = await renderHome();
+
+      expect(shown(root, 'home-blocked-bar')).toBe(false);
+      expect(shown(root, 'availability-toggle')).toBe(true);
+      await act(async () => {
+        root.root.findByProps({ testID: 'home-direct-ride' }).props.onPress();
+      });
+      expect(navigation.navigate).toHaveBeenCalledWith('DirectRide');
+    });
+
+    it('le motif réglé ailleurs disparaît au retour sur l’accueil', async () => {
+      serverSays([SELFIE]);
+      const { root, navigation } = await renderHome();
+      expect(shown(root, 'home-blocked-bar')).toBe(true);
+
+      serverSays([]);
+      await act(async () => {
+        navigation.addListener.mock.calls.filter(([event]) => event === 'focus').forEach(([, listener]) => listener());
+      });
+      expect(shown(root, 'home-blocked-bar')).toBe(false);
+    });
+
+    it('un refus du serveur au glissement relit la liste', async () => {
+      serverSays([]);
+      const { root } = await renderHome();
+      const { ApiError } = jest.requireActual('@babana/api-client');
+      mockRequest.mockImplementation((name: string) =>
+        name === 'getAvailability'
+          ? Promise.resolve({ online: false, blockers: [SELFIE] })
+          : Promise.reject(new ApiError('SELFIE_REQUIRED', 'Prenez un selfie pour passer en ligne.', 403))
+      );
+
+      await act(async () => {
+        root.root.findByProps({ testID: 'availability-toggle' }).props.onConfirm();
+      });
+      expect(shown(root, 'home-blocked-bar')).toBe(true);
+    });
+
+    it('les boutons de l’accueil n’ont plus de contour ; le bouton de sécurité : icône noire sur fond blanc', async () => {
+      const { root } = await renderHome();
+      for (const testID of ['home-open-money', 'home-direct-ride']) {
+        const style = StyleSheet.flatten(root.root.findByProps({ testID }).props.style({ pressed: false }));
+        expect(style.borderWidth ?? 0).toBe(0);
+      }
+      for (const testID of ['home-go-to-priority', 'home-go-to-cash']) {
+        const style = StyleSheet.flatten(root.root.findByProps({ testID }).props.style);
+        expect(style.borderWidth ?? 0).toBe(0);
+      }
+      const security = StyleSheet.flatten(root.root.findByProps({ testID: 'security-button' }).props.style({ pressed: false }));
+      expect(security.borderWidth ?? 0).toBe(0);
+      expect(security.backgroundColor).toBe('#FFFFFF');
+      const icon = StyleSheet.flatten(host(root, 'security-button-icon')[0]!.props.style);
+      expect(icon.tintColor).toBe('#000000');
     });
   });
 });

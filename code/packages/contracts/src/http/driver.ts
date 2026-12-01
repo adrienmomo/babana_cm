@@ -65,3 +65,44 @@ export const setAvailabilityRequestExample: SetAvailabilityRequest = {
 export const setAvailabilityResponseExample: SetAvailabilityResponse = {
   online: true,
 };
+
+/**
+ * GET /drivers/me/availability (1er décembre)
+ * Tout ce qui empêche le passage en ligne, d'un coup : l'accueil grise la bascule et liste une
+ * action par motif. Mêmes codes que les refus de POST /drivers/me/availability (hors
+ * DRIVER_HAS_ACTIVE_RIDE, qui ne bloque que le passage hors ligne). `code` reste une chaîne : un
+ * motif ajouté côté serveur s'affiche avec son message dans une app plus ancienne, au lieu de
+ * faire échouer toute la réponse.
+ */
+export const OnlineBlockerCodes = [
+  'DRIVER_NOT_APPROVED',
+  'MOTORCYCLE_NOT_ASSIGNED',
+  'INSURANCE_EXPIRED',
+  'LICENSE_EXPIRED',
+  'INSUFFICIENT_BALANCE',
+  'SELFIE_REQUIRED',
+] as const;
+export type OnlineBlockerCode = (typeof OnlineBlockerCodes)[number];
+
+export const OnlineBlockerSchema = z
+  .object({
+    code: z.string(),
+    message: z.string(),
+  })
+  .strict();
+export type OnlineBlocker = z.infer<typeof OnlineBlockerSchema>;
+
+export const GetAvailabilityResponseSchema = z
+  .object({
+    online: z.boolean(),
+    blockers: z.array(OnlineBlockerSchema),
+  })
+  .strict();
+export type GetAvailabilityResponse = z.infer<typeof GetAvailabilityResponseSchema>;
+
+export const GetAvailabilityErrors = ['UNAUTHORIZED'] as const;
+
+export const getAvailabilityResponseExample: GetAvailabilityResponse = {
+  online: false,
+  blockers: [{ code: 'SELFIE_REQUIRED', message: 'Prenez un selfie pour passer en ligne.' }],
+};

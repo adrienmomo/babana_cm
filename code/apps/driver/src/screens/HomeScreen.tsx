@@ -1,6 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import {
+  Image,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { asRideId } from '@babana/navigation';
 import { Avatar } from '@babana/ui';
@@ -8,24 +22,51 @@ import { MapView, type LatLng, type MapMarker } from '@babana/maps';
 import type { ConnectionState } from '@babana/api-client';
 import type { realtime } from '@babana/contracts';
 import { AvailabilityToggle } from '../components/AvailabilityToggle';
-import { RECENTER_BUTTON_SIZE, RecenterButton } from '../components/RecenterButton';
-import { SECURITY_BUTTON_SIZE, SecurityCenter } from '../components/SecurityCenter';
+import {
+  RECENTER_BUTTON_SIZE,
+  RecenterButton,
+} from '../components/RecenterButton';
+import {
+  SECURITY_BUTTON_SIZE,
+  SecurityCenter,
+} from '../components/SecurityCenter';
 import { getCurrentPosition, locationTracker } from '../location';
-import { ARRIVAL_RADIUS_METERS, ROUTE_DEVIATION_METERS, ROUTE_REFRESH_MS, ROUTE_RETRY_COOLDOWN_MS } from '../../config';
+import {
+  ARRIVAL_RADIUS_METERS,
+  ROUTE_DEVIATION_METERS,
+  ROUTE_REFRESH_MS,
+  ROUTE_RETRY_COOLDOWN_MS,
+} from '../../config';
 import { ProposalPanel } from '../rideFlow/ProposalPanel';
-import { ActiveRidePanel, type ActiveRideResume, type RideFlowSettings, type RideMapState } from '../rideFlow/ActiveRidePanel';
+import {
+  ActiveRidePanel,
+  type ActiveRideResume,
+  type RideFlowSettings,
+  type RideMapState,
+} from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
 import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
 import { fetchActivity, fetchWallet } from '../api/cash';
 import { formatMoney, ridesLabel } from '../format';
 import { apiClient, authClient } from '../auth';
-import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
+import {
+  ensureRealtimeConnected,
+  onRealtimeConnectionStateChange,
+  onRealtimeMessage,
+  realtimeClient,
+} from '../realtime';
 import { isProposalHandled, markProposalHandled } from '../proposalDedup';
 import { consumePendingProposalNavigation } from '../push/handlers';
 import { attachProposalHost } from '../proposalWatch';
 import { PressableScale } from '../components/PressableScale';
+import { useOnlineReadiness } from '../useOnlineReadiness';
+import { refreshOnlineReadiness } from '../onlineReadiness';
 import { EASE_IN_OUT, fadeIn, popIn, sheetIn, sheetOut } from '../motion';
-import type { ActiveRideParams, DriverParamList, ProposalParams } from '../navigation/types';
+import type {
+  ActiveRideParams,
+  DriverParamList,
+  ProposalParams,
+} from '../navigation/types';
 
 /**
  * Écran d'accueil (L6-11) : l'écran permanent de l'app Chauffeur (`navigation/types.ts`) -- la
@@ -64,14 +105,19 @@ const DIRECT_RIDE_ICON = require('../assets/direct-ride.png');
 const WALLET_ICON = require('../assets/wallet.png');
 const DIRECT_RIDE_BUTTON_SIZE = 56;
 const MAP_CONTROLS_GAP = 12;
+// Barre rouge « Commandes indisponibles » (1er décembre) : fine, collée au haut de l'écran.
+const BLOCKED_BAR_HEIGHT = 44;
 
 /** La course que `session.synced` demande de rouvrir, ou `null`. L'attente « Sur place » est
  * mesurée entre deux heures du serveur, puis reportée sur l'horloge de ce téléphone -- même règle
  * que `driver.arrived` dans le panneau. */
-function resumedRideFrom(payload: realtime.SessionSyncedMessage['payload']): { ride: ActiveRideParams; resume?: ActiveRideResume } | null {
+function resumedRideFrom(
+  payload: realtime.SessionSyncedMessage['payload'],
+): { ride: ActiveRideParams; resume?: ActiveRideResume } | null {
   const { activeRide, activeRideId, activeRideState } = payload;
   if (!payload.rideStateKnown || !activeRide || !activeRideId) return null;
-  if (activeRideState !== 'assigned' && activeRideState !== 'in_progress') return null;
+  if (activeRideState !== 'assigned' && activeRideState !== 'in_progress')
+    return null;
   const ride: ActiveRideParams = {
     rideId: asRideId(activeRideId),
     origin: activeRide.origin,
@@ -82,9 +128,13 @@ function resumedRideFrom(payload: realtime.SessionSyncedMessage['payload']): { r
     pickupNote: activeRide.pickupNote,
     directClientName: activeRide.directClientName,
   };
-  if (activeRideState === 'in_progress') return { ride, resume: { stage: 'transit' } };
+  if (activeRideState === 'in_progress')
+    return { ride, resume: { stage: 'transit' } };
   if (activeRide.arrivedAt) {
-    const ageMs = Math.max(0, Date.parse(payload.serverTime) - Date.parse(activeRide.arrivedAt));
+    const ageMs = Math.max(
+      0,
+      Date.parse(payload.serverTime) - Date.parse(activeRide.arrivedAt),
+    );
     return {
       ride,
       resume: {
@@ -100,13 +150,19 @@ function resumedRideFrom(payload: realtime.SessionSyncedMessage['payload']): { r
 // États de course qui interdisent le passage hors ligne (L3-04, critère 2) -- mêmes valeurs que
 // `TOGETHER_STATES` côté Odoo (`babana_ride.py`, cité dans TrackingScreen.tsx côté Client) : un
 // chauffeur affecté ou en course est engagé, jamais entre les deux.
-const ACTIVE_RIDE_STATES: ReadonlySet<realtime.SessionSyncedMessage['payload']['activeRideState']> = new Set(['assigned', 'in_progress']);
+const ACTIVE_RIDE_STATES: ReadonlySet<
+  realtime.SessionSyncedMessage['payload']['activeRideState']
+> = new Set(['assigned', 'in_progress']);
 
-function isSessionSyncedMessage(message: realtime.ServerToClientMessage): message is realtime.SessionSyncedMessage {
+function isSessionSyncedMessage(
+  message: realtime.ServerToClientMessage,
+): message is realtime.SessionSyncedMessage {
   return message.type === 'session.synced';
 }
 
-function isProposalNewMessage(message: realtime.ServerToClientMessage): message is realtime.ProposalNewMessage {
+function isProposalNewMessage(
+  message: realtime.ServerToClientMessage,
+): message is realtime.ProposalNewMessage {
   return message.type === 'proposal.new';
 }
 
@@ -121,7 +177,9 @@ export function HomeScreen({ navigation, route }: Props) {
   const styles = useStyles();
   const colors = useColors();
   const user = authClient.getUser();
-  const [connectionState, setConnectionState] = useState<ConnectionState>(() => realtimeClient.getState());
+  const [connectionState, setConnectionState] = useState<ConnectionState>(() =>
+    realtimeClient.getState(),
+  );
   // Lu depuis session.synced (activeRideState), jamais deviné (invariant 3) -- session.resync est
   // déjà envoyé automatiquement à chaque connexion établie, initiale ou après coupure
   // (@babana/api-client/realtime/connection.ts), donc une réponse arrive sans action de cet écran.
@@ -154,6 +212,21 @@ export function HomeScreen({ navigation, route }: Props) {
   // 19 novembre : la priorité du chauffeur, telle que le serveur l'envoie (`GET /me`), relue avec
   // la recette -- une course terminée ou une proposition expirée la fait bouger.
   const [priority, setPriority] = useState(() => user?.driverPriority);
+  // 1er décembre : ce qui empêche le passage en ligne (téléphone et serveur). Non vide : la bascule
+  // et « Course directe » sont grisées, et la barre rouge ouvre la liste des actions.
+  const { blockers } = useOnlineReadiness(navigation);
+  const blocked = blockers.length > 0;
+  // La barre d'état rouge ne vaut que pour l'accueil : rendue à son thème dès qu'un autre écran
+  // passe devant.
+  const [focused, setFocused] = useState(true);
+  useEffect(() => {
+    const offFocus = navigation.addListener('focus', () => setFocused(true));
+    const offBlur = navigation.addListener('blur', () => setFocused(false));
+    return () => {
+      offFocus();
+      offBlur();
+    };
+  }, [navigation]);
 
   const changeFlow = useCallback((next: Flow) => {
     flowRef.current = next;
@@ -163,11 +236,12 @@ export function HomeScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    getCurrentPosition().then((fix) => {
+    getCurrentPosition().then(fix => {
       if (!cancelled && fix) setPosition(fix);
     });
-    const unsubscribeFix = locationTracker.subscribeFix((fix) => {
-      if (!cancelled) setPosition({ latitude: fix.latitude, longitude: fix.longitude });
+    const unsubscribeFix = locationTracker.subscribeFix(fix => {
+      if (!cancelled)
+        setPosition({ latitude: fix.latitude, longitude: fix.longitude });
     });
     return () => {
       cancelled = true;
@@ -187,8 +261,11 @@ export function HomeScreen({ navigation, route }: Props) {
       changeFlow({ kind: 'proposal', params });
     }
 
-    function openProposalFromRealtime(params: Extract<ProposalParams, { source?: 'realtime' }>): void {
-      if (isProposalHandled(params.rideId) || flowRef.current.kind !== 'idle') return;
+    function openProposalFromRealtime(
+      params: Extract<ProposalParams, { source?: 'realtime' }>,
+    ): void {
+      if (isProposalHandled(params.rideId) || flowRef.current.kind !== 'idle')
+        return;
       markProposalHandled(params.rideId);
       openProposal(params);
     }
@@ -204,9 +281,10 @@ export function HomeScreen({ navigation, route }: Props) {
       });
     }
 
-    const unsubscribeConnectionState = onRealtimeConnectionStateChange(setConnectionState);
+    const unsubscribeConnectionState =
+      onRealtimeConnectionStateChange(setConnectionState);
 
-    const unsubscribeMessages = onRealtimeMessage((message) => {
+    const unsubscribeMessages = onRealtimeMessage(message => {
       if (isSessionSyncedMessage(message)) {
         // `rideStateKnown: false` -> Odoo était injoignable : l'état de course est indéterminé,
         // on garde celui qu'on a (L7-04, 6 septembre). `activeProposal`, lui, est fiable quel que
@@ -220,7 +298,10 @@ export function HomeScreen({ navigation, route }: Props) {
         const resumed = resumedRideFrom(message.payload);
         if (resumed) {
           const current = flowRef.current;
-          if (current.kind !== 'ride' || current.ride.rideId !== resumed.ride.rideId) {
+          if (
+            current.kind !== 'ride' ||
+            current.ride.rideId !== resumed.ride.rideId
+          ) {
             changeFlow({ kind: 'ride', ...resumed });
           }
         }
@@ -277,26 +358,28 @@ export function HomeScreen({ navigation, route }: Props) {
     let cancelled = false;
     const load = () => {
       fetchWallet().then(
-        (next) => {
-          if (!cancelled) setWallet({ balance: next.balance, blocked: next.blocked });
+        next => {
+          if (!cancelled)
+            setWallet({ balance: next.balance, blocked: next.blocked });
         },
-        () => undefined
+        () => undefined,
       );
       fetchActivity().then(
-        (activity) => {
+        activity => {
           const today = activity.day[activity.day.length - 1];
           if (!cancelled && today) {
             setRidesToday(today.rides);
             setCollectedToday(today.collected);
           }
         },
-        () => undefined // hors connexion : on garde le dernier chiffre connu
+        () => undefined, // hors connexion : on garde le dernier chiffre connu
       );
       authClient.refreshUser(apiClient).then(
-        (state) => {
-          if (!cancelled && state.user?.driverPriority) setPriority(state.user.driverPriority);
+        state => {
+          if (!cancelled && state.user?.driverPriority)
+            setPriority(state.user.driverPriority);
         },
-        () => undefined
+        () => undefined,
       );
     };
     load();
@@ -338,7 +421,7 @@ export function HomeScreen({ navigation, route }: Props) {
       setInCourse(true);
       changeFlow({ kind: 'ride', ride });
     },
-    [changeFlow]
+    [changeFlow],
   );
   const handleDismissed = useCallback(() => changeFlow(IDLE), [changeFlow]);
   // Course terminée autrement que par « Terminer » (annulée) : le chauffeur est libre -- sans cela
@@ -347,13 +430,23 @@ export function HomeScreen({ navigation, route }: Props) {
     setInCourse(false);
     changeFlow(IDLE);
   }, [changeFlow]);
-  const handleSettle = useCallback((params: DriverParamList['Settlement']) => replaceWithSettlement(navigation, params), [navigation]);
-  const handleMapState = useCallback((state: RideMapState) => setRideMap(state), []);
-  const handleRecenter = useCallback(() => setRecenterSignal((n) => n + 1), []);
+  const handleSettle = useCallback(
+    (params: DriverParamList['Settlement']) =>
+      replaceWithSettlement(navigation, params),
+    [navigation],
+  );
+  const handleMapState = useCallback(
+    (state: RideMapState) => setRideMap(state),
+    [],
+  );
+  const handleRecenter = useCallback(() => setRecenterSignal(n => n + 1), []);
   const getSecurityPosition = useCallback(() => getCurrentPosition(), []);
 
   function goToWallet() {
     navigation.navigate('Wallet');
+  }
+  function openChecklist() {
+    navigation.navigate('OnlineChecklist');
   }
 
   const ride = flow.kind === 'ride' ? flow.ride : null;
@@ -363,7 +456,7 @@ export function HomeScreen({ navigation, route }: Props) {
     markers.push(
       rideMap.stage === 'transit'
         ? { id: 'dropoff', kind: 'dropoff', position: ride.destination }
-        : { id: 'pickup', kind: 'pickup', position: ride.origin }
+        : { id: 'pickup', kind: 'pickup', position: ride.origin },
     );
     // L6-21 : les arrêts prévus restants, une épingle chacun, dès qu'ils sont connus.
     for (const stop of rideMap.stops) {
@@ -392,11 +485,46 @@ export function HomeScreen({ navigation, route }: Props) {
         style={styles.map}
       />
 
+      {flow.kind === 'idle' && blocked ? (
+        <>
+          {/* La barre continue sous l'heure et la batterie : la barre d'état prend sa couleur, le
+              temps que l'accueil est à l'écran. */}
+          {focused ? (
+            <StatusBar
+              backgroundColor={colors.danger}
+              barStyle="light-content"
+            />
+          ) : null}
+          <Animated.View style={styles.blockedBar} entering={fadeIn}>
+            <Pressable
+              testID="home-blocked-bar"
+              accessibilityRole="button"
+              accessibilityLabel="Commandes indisponibles -- voir ce qu'il faut corriger"
+              onPress={openChecklist}
+              style={styles.blockedBarPress}
+            >
+              <Text style={styles.blockedBarText} numberOfLines={1}>
+                Commandes indisponibles
+              </Text>
+              <View style={styles.blockedBarChevron}>
+                <Text style={styles.blockedBarChevronGlyph}>›</Text>
+              </View>
+            </Pressable>
+          </Animated.View>
+        </>
+      ) : null}
+
       {flow.kind === 'idle' ? (
         <>
           {/* Avatar en haut à droite : le profil (priorité, documents, déconnexion). Seulement au
               repos -- pendant une proposition ou une course, rien ne doit détourner du déroulé. */}
-          <Animated.View style={styles.profileButton} entering={popIn(0)}>
+          <Animated.View
+            style={[
+              styles.profileButton,
+              blocked ? styles.belowBlockedBar : null,
+            ]}
+            entering={popIn(0)}
+          >
             <PressableScale
               testID="home-open-profile"
               accessibilityRole="button"
@@ -404,11 +532,20 @@ export function HomeScreen({ navigation, route }: Props) {
               pressedScale={0.92}
               onPress={() => navigation.navigate('Account')}
             >
-              <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={44} testID="home-profile-avatar" />
+              <Avatar
+                name={user?.displayName ?? ''}
+                photoUrl={user?.photoUrl ?? null}
+                size={44}
+                testID="home-profile-avatar"
+              />
             </PressableScale>
           </Animated.View>
 
-          <Animated.View style={styles.statusChip} pointerEvents="none" entering={fadeIn}>
+          <Animated.View
+            style={[styles.statusChip, blocked ? styles.belowBlockedBar : null]}
+            pointerEvents="none"
+            entering={fadeIn}
+          >
             <StatusDot state={connectionState} />
             <Text style={styles.connectionState} testID="connection-state">
               {connectionState === 'connected'
@@ -422,7 +559,12 @@ export function HomeScreen({ navigation, route }: Props) {
           {/* Panneau du bas, collé au bord de l'écran : la priorité (vers « Ma priorité ») et l'encaissé
               du jour (vers « Ma caisse ») sur une ligne, la bascule à glisser dessous -- au pouce, sur une moto, sans quitter la carte
               des yeux (D20). Pendant une proposition ou une course, le panneau du déroulé prend sa place. */}
-          <Animated.View style={styles.bottomPanel} testID="home-bottom-panel" entering={sheetIn} exiting={sheetOut}>
+          <Animated.View
+            style={styles.bottomPanel}
+            testID="home-bottom-panel"
+            entering={sheetIn}
+            exiting={sheetOut}
+          >
             {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
                 l'application. Bouton rond flottant sur la carte, en bas à gauche, ancré au-dessus
                 du panneau -- il suit sa hauteur, quelle qu'elle soit. */}
@@ -433,7 +575,10 @@ export function HomeScreen({ navigation, route }: Props) {
                 <RecenterButton onPress={handleRecenter} />
               </Animated.View>
               <Animated.View entering={popIn(2)}>
-                <SecurityCenter rideId={null} getPosition={getSecurityPosition} />
+                <SecurityCenter
+                  rideId={null}
+                  getPosition={getSecurityPosition}
+                />
               </Animated.View>
             </View>
             {/* « Solde » (28 novembre), au-dessus de la course directe : ouvre « Argent ». L'icône seule,
@@ -442,7 +587,9 @@ export function HomeScreen({ navigation, route }: Props) {
             <PressableScale
               testID="home-open-money"
               accessibilityRole="button"
-              accessibilityLabel={wallet ? `Solde : ${formatMoney(wallet.balance)}` : 'Solde'}
+              accessibilityLabel={
+                wallet ? `Solde : ${formatMoney(wallet.balance)}` : 'Solde'
+              }
               onPress={() => navigation.navigate('Money')}
               hitSlop={6}
               pressedScale={0.9}
@@ -451,7 +598,10 @@ export function HomeScreen({ navigation, route }: Props) {
             >
               <Image
                 source={WALLET_ICON}
-                style={[styles.moneyIcon, wallet?.blocked ? styles.moneyBlocked : null]}
+                style={[
+                  styles.moneyIcon,
+                  wallet?.blocked ? styles.moneyBlocked : null,
+                ]}
                 testID="home-wallet-icon"
                 accessibilityIgnoresInvertColors
               />
@@ -459,21 +609,44 @@ export function HomeScreen({ navigation, route }: Props) {
             <PressableScale
               testID="home-direct-ride"
               accessibilityRole="button"
-              accessibilityLabel="Course directe : prendre un client sans l'application"
-              onPress={() => navigation.navigate('DirectRide')}
+              accessibilityLabel={
+                blocked
+                  ? "Course directe indisponible -- voir ce qu'il faut corriger"
+                  : "Course directe : prendre un client sans l'application"
+              }
+              accessibilityState={{ disabled: blocked }}
+              // Grisée tant que le passage en ligne est bloqué : un appui mène à ce qu'il faut corriger.
+              onPress={() =>
+                blocked ? openChecklist() : navigation.navigate('DirectRide')
+              }
               hitSlop={8}
               pressedScale={0.9}
               entering={popIn(2)}
-              style={() => styles.directRide}
+              style={() => [
+                styles.directRide,
+                blocked ? styles.directRideBlocked : null,
+              ]}
             >
-              <Image source={DIRECT_RIDE_ICON} style={styles.directRideIcon} accessibilityIgnoresInvertColors />
+              <Image
+                source={DIRECT_RIDE_ICON}
+                style={[
+                  styles.directRideIcon,
+                  blocked ? styles.directRideIconBlocked : null,
+                ]}
+                testID="home-direct-ride-icon"
+                accessibilityIgnoresInvertColors
+              />
             </PressableScale>
             <View style={styles.handle} />
             <View style={styles.panelRow} testID="home-panel-row">
               <Pressable
                 testID="home-go-to-priority"
                 accessibilityRole="button"
-                accessibilityLabel={priority ? `Priorité : ${priority.total} sur ${priority.max} points` : 'Priorité'}
+                accessibilityLabel={
+                  priority
+                    ? `Priorité : ${priority.total} sur ${priority.max} points`
+                    : 'Priorité'
+                }
                 onPress={() => navigation.navigate('Priority')}
                 android_ripple={{ color: colors.border, borderless: false }}
                 style={styles.panelTile}
@@ -483,8 +656,14 @@ export function HomeScreen({ navigation, route }: Props) {
                   <Text style={styles.chevron}>›</Text>
                 </View>
                 <View style={styles.tileLine} testID="home-priority-value">
-                  <Text style={styles.todayAmount}>{priority ? String(priority.total) : '—'}</Text>
-                  {priority ? <Text style={styles.priorityMax}>{`/ ${priority.max}`}</Text> : null}
+                  <Text style={styles.todayAmount}>
+                    {priority ? String(priority.total) : '—'}
+                  </Text>
+                  {priority ? (
+                    <Text
+                      style={styles.priorityMax}
+                    >{`/ ${priority.max}`}</Text>
+                  ) : null}
                 </View>
               </Pressable>
               <Pressable
@@ -502,12 +681,20 @@ export function HomeScreen({ navigation, route }: Props) {
                     <Text style={styles.chevron}>›</Text>
                   </View>
                   <Text style={styles.todayAmount} testID="home-today-amount">
-                    {collectedToday === null ? '—' : formatMoney(collectedToday)}
+                    {collectedToday === null
+                      ? '—'
+                      : formatMoney(collectedToday)}
                   </Text>
                 </View>
               </Pressable>
             </View>
-            <AvailabilityToggle inCourse={inCourse} onNavigateToWallet={goToWallet} />
+            <AvailabilityToggle
+              inCourse={inCourse}
+              onNavigateToWallet={goToWallet}
+              blocked={blocked}
+              onOpenChecklist={openChecklist}
+              onRefused={refreshOnlineReadiness}
+            />
           </Animated.View>
         </>
       ) : null}
@@ -568,17 +755,30 @@ function StatusDot({ state }: { state: ConnectionState }) {
       return;
     }
     beat.value = withRepeat(
-      withSequence(withTiming(0.35, { duration: 520, easing: EASE_IN_OUT }), withTiming(1, { duration: 520, easing: EASE_IN_OUT })),
-      -1
+      withSequence(
+        withTiming(0.35, { duration: 520, easing: EASE_IN_OUT }),
+        withTiming(1, { duration: 520, easing: EASE_IN_OUT }),
+      ),
+      -1,
     );
     return () => cancelAnimation(beat);
   }, [connecting, beat]);
   const style = useAnimatedStyle(() => ({ opacity: beat.value }));
-  const color = state === 'connected' ? colors.brand : connecting ? colors.warning : colors.danger;
-  return <Animated.View testID="connection-dot" style={[dotStyles.dot, { backgroundColor: color }, style]} />;
+  const color =
+    state === 'connected'
+      ? colors.brand
+      : connecting
+      ? colors.warning
+      : colors.danger;
+  return (
+    <Animated.View
+      testID="connection-dot"
+      style={[dotStyles.dot, { backgroundColor: color }, style]}
+    />
+  );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles(c => ({
   container: {
     flex: 1,
   },
@@ -599,6 +799,45 @@ const useStyles = makeStyles((c) => ({
     ...shadow,
   },
 
+  blockedBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: BLOCKED_BAR_HEIGHT,
+    backgroundColor: c.danger,
+  },
+  blockedBarPress: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 48,
+  },
+  blockedBarText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  blockedBarChevron: {
+    position: 'absolute',
+    right: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blockedBarChevronGlyph: {
+    color: c.danger,
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: -3,
+  },
+  // Avatar et pastille de connexion passent sous la barre rouge.
+  belowBlockedBar: {
+    marginTop: BLOCKED_BAR_HEIGHT,
+  },
   statusChip: {
     ...cardsOf(c).floating,
     position: 'absolute',
@@ -650,8 +889,6 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: 14,
     paddingVertical: 6,
     backgroundColor: c.surfaceMuted,
-    borderWidth: 1,
-    borderColor: c.border,
     overflow: 'hidden',
   },
   panelTileEnd: {
@@ -702,8 +939,6 @@ const useStyles = makeStyles((c) => ({
     height: DIRECT_RIDE_BUTTON_SIZE,
     borderRadius: DIRECT_RIDE_BUTTON_SIZE / 2,
     backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: c.brandBorder,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow,
@@ -711,17 +946,26 @@ const useStyles = makeStyles((c) => ({
   moneyButton: {
     position: 'absolute',
     left: 16,
-    top: -(DIRECT_RIDE_BUTTON_SIZE + 16 + MAP_CONTROLS_GAP + DIRECT_RIDE_BUTTON_SIZE),
+    top: -(
+      DIRECT_RIDE_BUTTON_SIZE +
+      16 +
+      MAP_CONTROLS_GAP +
+      DIRECT_RIDE_BUTTON_SIZE
+    ),
     // Même bouton rond que la course directe, juste au-dessus.
     width: DIRECT_RIDE_BUTTON_SIZE,
     height: DIRECT_RIDE_BUTTON_SIZE,
     borderRadius: DIRECT_RIDE_BUTTON_SIZE / 2,
     backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: c.brandBorder,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow,
+  },
+  directRideBlocked: {
+    backgroundColor: c.surfaceMuted,
+  },
+  directRideIconBlocked: {
+    tintColor: c.subtle,
   },
   moneyIcon: {
     width: 30,
