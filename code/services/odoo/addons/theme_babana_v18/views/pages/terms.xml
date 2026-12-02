@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_terms" name="Terms of use">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Terms of use</t>
+            <t t-set="website_meta_description">Working draft. The information on this page must be completed and approved before publication.</t>
+            <div id="wrap" class="oe_structure babana-page babana-terms">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-8">
+                                <p class="bb-eyebrow bb-pill">Draft document</p>
+                                <h1>Terms of use</h1>
+                                <p class="bb-lead">Working draft. The information on this page must be completed and approved before publication.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_legal_layout bb-section bb-muted" data-snippet="s_babana_legal_layout" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-legal">
+                            <aside>
+                                <details class="bb-legal-toc" open="open">
+                                    <summary>Contents</summary>
+                                    <ol>
+                                        <li>
+                                            <a href="#article-1">Operator identification</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-2">Purpose and scope</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-3">Definitions</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-4">Access and eligibility</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-5">Account creation and management</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-6">Booking process</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-7">Fares and payment</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-8">Cancellation and refunds</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-9">Passenger responsibilities</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-10">Driver partner responsibilities</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-11">Safety and helmets</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-12">Liability and insurance</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-13">Personal data</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-14">Complaints and dispute resolution</a>
+                                        </li>
+                                        <li>
+                                            <a href="#article-15">Changes to these terms and contact</a>
+                                        </li>
+                                    </ol>
+                                </details>
+                            </aside>
+                            <div class="bb-legal-articles">
+                                <article class="bb-card" id="article-1">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">1.</span> Operator identification</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-2">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">2.</span> Purpose and scope</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-3">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">3.</span> Definitions</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-4">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">4.</span> Access and eligibility</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-5">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">5.</span> Account creation and management</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-6">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">6.</span> Booking process</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-7">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">7.</span> Fares and payment</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-8">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">8.</span> Cancellation and refunds</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-9">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">9.</span> Passenger responsibilities</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-10">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">10.</span> Driver partner responsibilities</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-11">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">11.</span> Safety and helmets</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-12">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">12.</span> Liability and insurance</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-13">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">13.</span> Personal data</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-14">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">14.</span> Complaints and dispute resolution</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="article-15">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">15.</span> Changes to these terms and contact</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

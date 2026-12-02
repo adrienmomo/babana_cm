@@ -1,0 +1,238 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_passengers" name="Passengers">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Passengers</t>
+            <t t-set="website_meta_description">Prepare your ride and read safety guidance for Babana passengers.</t>
+            <div id="wrap" class="oe_structure babana-page babana-passengers">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <p class="bb-eyebrow bb-pill">Passenger information</p>
+                                <h1>Your next ride starts with Babana.</h1>
+                                <p class="bb-lead">Plan your trips in Douala and Yaoundé by electric motorcycle taxi.</p>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                    <a class="btn bb-btn bb-btn-soft" href="#comment-commander">How do I book?</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="bb-hero-image m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/trajet.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Helmeted driver and passenger in the city" />
+                                    <span class="bb-photo-label">
+                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>Why travel with Babana?</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-bolt" />
+                                    </span>
+                                    <h3>Electric mobility</h3>
+                                    <p>Motorcycles with no direct tailpipe emissions.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-map-marker" />
+                                    </span>
+                                    <h3>Convenient travel</h3>
+                                    <p>Two-wheel travel designed for city journeys.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-volume-off" />
+                                    </span>
+                                    <h3>Less noise</h3>
+                                    <p>Quieter electric motors in city traffic.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shield" />
+                                    </span>
+                                    <h3>Safety on every ride</h3>
+                                    <p>A securely fastened helmet and an identified driver before departure.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_step_timeline bb-section " data-snippet="s_babana_step_timeline" data-name="Babana" id="comment-commander">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>How do I book a ride?</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">1</span>
+                                    <h3>Open the app</h3>
+                                    <p>Open the passenger experience.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">2</span>
+                                    <h3>Enter your route</h3>
+                                    <p>Choose your pickup point and destination.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">3</span>
+                                    <h3>Review the details</h3>
+                                    <p>Review the summary before confirming.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">4</span>
+                                    <h3>Meet your driver</h3>
+                                    <p>Identify the driver and put on your helmet before leaving.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <div class="bb-heading mb-0">
+                                    <h2>Explore the Babana app</h2>
+                                    <p>This preview illustrates how to prepare a ride, from pickup to destination.</p>
+                                </div>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="bb-device" aria-label="Illustrative app preview">
+                                    <div class="bb-route">
+                                        <div class="bb-route-title">
+                                            <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                                <i class="fa fa-motorcycle" />
+                                            </span>
+                                            <strong>Babana</strong>
+                                            <small t-translation="on">Preview</small>
+                                        </div>
+                                        <div class="bb-route-stop">
+                                            <small t-translation="on">Pickup</small>
+                                            <strong>Akwa</strong>
+                                        </div>
+                                        <div class="bb-route-stop">
+                                            <small t-translation="on">Destination</small>
+                                            <strong>Bonanjo</strong>
+                                        </div>
+                                        <p class="bb-route-caption">Example ride in Douala</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Keeping passengers safe</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shield" />
+                                    </span>
+                                    <h3>Safety on every ride</h3>
+                                    <p>A securely fastened helmet and an identified driver before departure.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-check" />
+                                    </span>
+                                    <h3>Verify your driver</h3>
+                                    <p>Confirm your driver and vehicle at the pickup point.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-life-ring" />
+                                    </span>
+                                    <h3>Report a problem</h3>
+                                    <p>Provide helpful details so support can understand what happened.</p>
+                                </article>
+                            </div>
+                        </div>
+                        <div class="bb-actions">
+                            <a class="btn bb-btn bb-btn-soft" href="/securite">Read the safety guidance</a>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_accordion_faq bb-section bb-muted" data-snippet="s_babana_accordion_faq" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>Frequently asked questions</h2>
+                        </div>
+                        <div class="bb-questions">
+                            <details class="bb-question">
+                                <summary>How do I prepare for a ride?</summary>
+                                <div class="bb-answer">
+                                    <p>Enter a pickup point and destination. Before leaving, review the ride details and identify your driver.</p>
+                                </div>
+                            </details>
+                            <details class="bb-question">
+                                <summary>Where can I check the fare?</summary>
+                                <div class="bb-answer">
+                                    <p>Review the information shown for your ride and contact support if you need clarification.</p>
+                                </div>
+                            </details>
+                            <details class="bb-question">
+                                <summary>Is a helmet required?</summary>
+                                <div class="bb-answer">
+                                    <p>Always wear a properly fitted and fastened helmet, even on a short ride.</p>
+                                </div>
+                            </details>
+                            <details class="bb-question">
+                                <summary>Where can I download the app?</summary>
+                                <div class="bb-answer">
+                                    <p>Official Android and iOS links will appear in the download section when available.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-banner">
+                            <div>
+                                <h2>Need help or information?</h2>
+                                <p>Send the team a question about a ride or the app.</p>
+                            </div>
+                            <div class="bb-actions">
+                                <a class="btn bb-btn bb-btn-yellow" href="/contact-assistance">Contact support</a>
+                                <a class="btn bb-btn bb-btn-light" href="/faq">See the FAQ</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

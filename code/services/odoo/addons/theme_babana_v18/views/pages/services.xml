@@ -1,0 +1,256 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_services" name="Our services">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Our services</t>
+            <t t-set="website_meta_description">Explore Babana electric motorcycle taxis and everyday travel in Douala and Yaoundé.</t>
+            <div id="wrap" class="oe_structure babana-page babana-services">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <p class="bb-eyebrow bb-pill">Our services · all-electric</p>
+                                <h1>A different way to get around every day.</h1>
+                                <p class="bb-lead">Babana focuses on electric motorcycle taxi travel in Douala and Yaoundé.</p>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                    <a class="btn bb-btn bb-btn-soft" href="#etapes">How do I book?</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="bb-hero-image m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
+                                    <span class="bb-photo-label">
+                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>A new approach to two-wheel travel</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-bolt" />
+                                    </span>
+                                    <h3>Electric mobility</h3>
+                                    <p>Motorcycles with no direct tailpipe emissions.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-map-marker" />
+                                    </span>
+                                    <h3>Convenient travel</h3>
+                                    <p>Two-wheel travel designed for city journeys.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-volume-off" />
+                                    </span>
+                                    <h3>Less noise</h3>
+                                    <p>Quieter electric motors in city traffic.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shield" />
+                                    </span>
+                                    <h3>Safety on every ride</h3>
+                                    <p>A securely fastened helmet and an identified driver before departure.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Designed for your everyday journeys</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-briefcase" />
+                                    </span>
+                                    <h3>Work and study</h3>
+                                    <p>Plan trips to the office, campus or training centre.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shopping-bag" />
+                                    </span>
+                                    <h3>Errands and appointments</h3>
+                                    <p>Get around for shopping and everyday appointments.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-map-o" />
+                                    </span>
+                                    <h3>Getting around town</h3>
+                                    <p>Meet friends and reach the places you visit throughout the day.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <div class="bb-heading mb-0">
+                                    <h2>Plan your ride in a few steps</h2>
+                                    <p>See the passenger experience, from preparing your ride to meeting the driver.</p>
+                                </div>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="/passagers">See the passenger experience</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="bb-device" aria-label="Illustrative app preview">
+                                    <div class="bb-route">
+                                        <div class="bb-route-title">
+                                            <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                                <i class="fa fa-motorcycle" />
+                                            </span>
+                                            <strong>Babana</strong>
+                                            <small t-translation="on">Preview</small>
+                                        </div>
+                                        <div class="bb-route-stop">
+                                            <small t-translation="on">Pickup</small>
+                                            <strong>Akwa</strong>
+                                        </div>
+                                        <div class="bb-route-stop">
+                                            <small t-translation="on">Destination</small>
+                                            <strong>Bonanjo</strong>
+                                        </div>
+                                        <p class="bb-route-caption">Example ride in Douala</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Why go electric?</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-bolt" />
+                                    </span>
+                                    <h3>Electric mobility</h3>
+                                    <p>Motorcycles with no direct tailpipe emissions.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-volume-off" />
+                                    </span>
+                                    <h3>Less noise</h3>
+                                    <p>Quieter electric motors in city traffic.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Where is Babana focused?</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-map-marker" />
+                                    </span>
+                                    <h3>Douala</h3>
+                                    <p>Explore Babana mobility in Douala.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-map-marker" />
+                                    </span>
+                                    <h3>Yaoundé</h3>
+                                    <p>Explore Babana mobility in Yaoundé.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_step_timeline bb-section " data-snippet="s_babana_step_timeline" data-name="Babana" id="etapes">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>How to plan a ride in 4 simple steps</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">1</span>
+                                    <h3>Open the app</h3>
+                                    <p>Open the passenger experience.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">2</span>
+                                    <h3>Enter your route</h3>
+                                    <p>Choose your pickup point and destination.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">3</span>
+                                    <h3>Review the details</h3>
+                                    <p>Review the summary before confirming.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">4</span>
+                                    <h3>Meet your driver</h3>
+                                    <p>Identify the driver and put on your helmet before leaving.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-banner">
+                            <div>
+                                <h2>Join the movement</h2>
+                                <p>Explore the passenger experience or ask support a question.</p>
+                            </div>
+                            <div class="bb-actions">
+                                <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                <a class="btn bb-btn bb-btn-light" href="/contact-assistance">Contact support</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

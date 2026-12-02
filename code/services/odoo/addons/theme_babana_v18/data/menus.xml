@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="menu_home" model="theme.website.menu">
+        <field name="name">Home</field>
+        <field name="url">/</field>
+        <field name="page_id" eval="False" />
+        <field name="sequence" eval="10" />
+    </record>
+    <record id="menu_services" model="theme.website.menu">
+        <field name="name">Our services</field>
+        <field name="url">/nos-services</field>
+        <field name="page_id" ref="website_page_services" />
+        <field name="sequence" eval="20" />
+    </record>
+    <record id="menu_passengers" model="theme.website.menu">
+        <field name="name">Passengers</field>
+        <field name="url">/passagers</field>
+        <field name="page_id" ref="website_page_passengers" />
+        <field name="sequence" eval="30" />
+    </record>
+    <record id="menu_drivers" model="theme.website.menu">
+        <field name="name">Become a driver</field>
+        <field name="url">/devenir-conducteur</field>
+        <field name="page_id" ref="website_page_drivers" />
+        <field name="sequence" eval="40" />
+    </record>
+    <record id="menu_safety" model="theme.website.menu">
+        <field name="name">Safety</field>
+        <field name="url">/securite</field>
+        <field name="page_id" ref="website_page_safety" />
+        <field name="sequence" eval="50" />
+    </record>
+    <record id="menu_about" model="theme.website.menu">
+        <field name="name">About</field>
+        <field name="url">/a-propos</field>
+        <field name="page_id" ref="website_page_about" />
+        <field name="sequence" eval="60" />
+    </record>
+    <record id="menu_contact" model="theme.website.menu">
+        <field name="name">Contact and support</field>
+        <field name="url">/contact-assistance</field>
+        <field name="page_id" ref="website_page_contact" />
+        <field name="sequence" eval="70" />
+    </record>
+    <record id="menu_faq" model="theme.website.menu">
+        <field name="name">FAQ</field>
+        <field name="url">/faq</field>
+        <field name="page_id" ref="website_page_faq" />
+        <field name="sequence" eval="80" />
+    </record>
+</odoo>

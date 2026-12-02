@@ -1,0 +1,166 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_faq" name="FAQ">
+        <t t-call="website.layout">
+            <t t-set="additional_title">FAQ</t>
+            <t t-set="website_meta_description">Find answers about rides, safety, the app and driver partnerships.</t>
+            <div id="wrap" class="oe_structure babana-page babana-faq">
+                <section class="bb-hero bb-hero-centered">
+                    <div class="container bb-container text-center">
+                        <p class="bb-eyebrow bb-pill">Babana help centre</p>
+                        <h1>Have a question?</h1>
+                        <p class="bb-lead mx-auto">Search for a topic or browse the most common questions.</p>
+                    </div>
+                </section>
+                <section class="s_babana_accordion_faq bb-section bb-muted" data-snippet="s_babana_accordion_faq" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-faq" data-babana-faq="1">
+                            <label class="bb-search">
+                                <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                    <i class="fa fa-search" />
+                                </span>
+                                <span class="visually-hidden" t-translation="on">Search the FAQ</span>
+                                <input class="form-control bb-faq-input" type="search" placeholder="Search for a question…" />
+                            </label>
+                            <div class="bb-filters" role="group" aria-label="Filter by category">
+                                <button type="button" class="btn bb-filter" data-filter="all" aria-pressed="true">All</button>
+                                <button type="button" class="btn bb-filter" data-filter="about" aria-pressed="false">About Babana</button>
+                                <button type="button" class="btn bb-filter" data-filter="rides" aria-pressed="false">Booking and rides</button>
+                                <button type="button" class="btn bb-filter" data-filter="payments" aria-pressed="false">Fares and payment methods</button>
+                                <button type="button" class="btn bb-filter" data-filter="safety" aria-pressed="false">Safety and helmets</button>
+                                <button type="button" class="btn bb-filter" data-filter="electric" aria-pressed="false">Electric motorcycles and the environment</button>
+                                <button type="button" class="btn bb-filter" data-filter="app" aria-pressed="false">Mobile app</button>
+                                <button type="button" class="btn bb-filter" data-filter="drivers" aria-pressed="false">Driver partners</button>
+                                <button type="button" class="btn bb-filter" data-filter="support" aria-pressed="false">Support and complaints</button>
+                            </div>
+                            <div class="bb-questions">
+                                <div class="bb-faq-category">
+                                    <h2>About Babana</h2>
+                                    <details class="bb-question" data-category="about">
+                                        <summary>What is Babana?</summary>
+                                        <div class="bb-answer">
+                                            <p>Babana is an urban mobility platform for electric motorcycle taxis in Cameroon.</p>
+                                        </div>
+                                    </details>
+                                    <details class="bb-question" data-category="about">
+                                        <summary>Which cities is Babana designed for?</summary>
+                                        <div class="bb-answer">
+                                            <p>Babana focuses on Douala and Yaoundé. Availability may vary by neighbourhood.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Booking and rides</h2>
+                                    <details class="bb-question" data-category="rides">
+                                        <summary>How do I prepare for a ride?</summary>
+                                        <div class="bb-answer">
+                                            <p>Enter a pickup point and destination. Before leaving, review the ride details and identify your driver.</p>
+                                        </div>
+                                    </details>
+                                    <details class="bb-question" data-category="rides">
+                                        <summary>What should I check at pickup?</summary>
+                                        <div class="bb-answer">
+                                            <p>Check that the driver and vehicle match your ride details.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Fares and payment methods</h2>
+                                    <details class="bb-question" data-category="payments">
+                                        <summary>Where can I check the fare?</summary>
+                                        <div class="bb-answer">
+                                            <p>Review the information shown for your ride and contact support if you need clarification.</p>
+                                        </div>
+                                    </details>
+                                    <details class="bb-question" data-category="payments">
+                                        <summary>How can I find out about payments?</summary>
+                                        <div class="bb-answer">
+                                            <p>Use the contact form to ask about payment methods and billing.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Safety and helmets</h2>
+                                    <details class="bb-question" data-category="safety">
+                                        <summary>Is a helmet required?</summary>
+                                        <div class="bb-answer">
+                                            <p>Always wear a properly fitted and fastened helmet, even on a short ride.</p>
+                                        </div>
+                                    </details>
+                                    <details class="bb-question" data-category="safety">
+                                        <summary>What if I cannot identify my driver?</summary>
+                                        <div class="bb-answer">
+                                            <p>Wait until you can verify the driver before getting on, and contact support if you are unsure.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Electric motorcycles and the environment</h2>
+                                    <details class="bb-question" data-category="electric">
+                                        <summary>Why choose an electric motorcycle?</summary>
+                                        <div class="bb-answer">
+                                            <p>An electric motorcycle produces no tailpipe emissions and reduces engine noise during the ride.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Mobile app</h2>
+                                    <details class="bb-question" data-category="app">
+                                        <summary>Where can I download the app?</summary>
+                                        <div class="bb-answer">
+                                            <p>Official Android and iOS links will appear in the download section when available.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Driver partners</h2>
+                                    <details class="bb-question" data-category="drivers">
+                                        <summary>How can I become a driver partner?</summary>
+                                        <div class="bb-answer">
+                                            <p>Complete the application form on the driver page.</p>
+                                        </div>
+                                    </details>
+                                    <details class="bb-question" data-category="drivers">
+                                        <summary>Can I provide additional application details?</summary>
+                                        <div class="bb-answer">
+                                            <p>Use the message field to describe your experience or availability.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                                <div class="bb-faq-category">
+                                    <h2>Support and complaints</h2>
+                                    <details class="bb-question" data-category="support">
+                                        <summary>How do I report an incident or a lost item?</summary>
+                                        <div class="bb-answer">
+                                            <p>Contact support with the date, city and ride reference if you have it.</p>
+                                        </div>
+                                    </details>
+                                    <details class="bb-question" data-category="support">
+                                        <summary>How do I get help with the app?</summary>
+                                        <div class="bb-answer">
+                                            <p>Describe the problem, your phone model and the steps that lead to the error.</p>
+                                        </div>
+                                    </details>
+                                </div>
+                            </div>
+                            <p class="bb-empty" role="status" hidden="hidden">No questions match your search.</p>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-banner">
+                            <div>
+                                <h2>Still looking for an answer?</h2>
+                                <p>Send us your question using the contact form.</p>
+                            </div>
+                            <div class="bb-actions">
+                                <a class="btn bb-btn bb-btn-yellow" href="/contact-assistance">Contact support</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

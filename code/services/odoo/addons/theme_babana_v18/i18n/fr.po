@@ -1,0 +1,1745 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+#	* theme_babana_v18
+msgid ""
+msgstr ""
+"Project-Id-Version: theme_babana_v18 18.0\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer_copyright
+msgid "Babana. All rights reserved."
+msgstr "Babana. Tous droits réservés."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Discover Babana, an electric motorcycle taxi platform in Douala and Yaoundé."
+msgstr "Découvrez Babana, plateforme camerounaise de moto-taxi électrique à Douala et Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model:theme.website.menu,name:theme_babana_v18.menu_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Home"
+msgstr "Accueil"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Preview"
+msgstr "Aperçu"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Pickup"
+msgstr "Départ"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Example ride in Douala"
+msgstr "Exemple de trajet à Douala"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "All-electric motorcycle taxi · Cameroon"
+msgstr "Moto-taxi 100 % électrique · Cameroun"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_hero
+msgid "Electric mobility within reach."
+msgstr "La mobilité électrique à portée de main."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Discover a new way to get around the city with Babana, your electric motorcycle taxi platform."
+msgstr "Découvrez une nouvelle façon de vous déplacer en ville avec Babana, votre plateforme de moto-taxi électrique."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.header_download
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_hero
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_app_cta
+msgid "Download the app"
+msgstr "Télécharger l’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Apply now"
+msgstr "Déposer ma candidature"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_hero
+msgid "Two people wearing helmets on a motorcycle on a Cameroonian street"
+msgstr "Deux personnes casquées sur une moto dans une rue camerounaise"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_hero
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Electric mobility"
+msgstr "Mobilité électrique"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Motorcycles with no direct tailpipe emissions."
+msgstr "Des motos sans émissions directes à l’échappement."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Convenient travel"
+msgstr "Déplacements pratiques"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Two-wheel travel designed for city journeys."
+msgstr "Des deux-roues pensés pour les trajets urbains."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Less noise"
+msgstr "Moins de bruit"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Quieter electric motors in city traffic."
+msgstr "Une motorisation électrique plus discrète dans la circulation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Safety on every ride"
+msgstr "Sécurité à chaque trajet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "A securely fastened helmet and an identified driver before departure."
+msgstr "Un casque bien attaché et un conducteur identifié avant le départ."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Why choose Babana?"
+msgstr "Pourquoi choisir Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "A two-wheel travel option designed for city journeys."
+msgstr "Une solution de transport à deux-roues pensée pour les trajets urbains."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Open the app"
+msgstr "Ouvrez l’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Open the passenger experience."
+msgstr "Accédez au parcours passager."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Enter your route"
+msgstr "Indiquez votre trajet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Choose your pickup point and destination."
+msgstr "Choisissez votre point de départ et votre destination."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Review the details"
+msgstr "Vérifiez les informations"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Review the summary before confirming."
+msgstr "Relisez le récapitulatif avant de confirmer."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Meet your driver"
+msgstr "Rejoignez le conducteur"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "Identify the driver and put on your helmet before leaving."
+msgstr "Identifiez le conducteur et mettez votre casque avant le départ."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Your electric ride in 4 simple steps"
+msgstr "Votre trajet électrique en 4 étapes simples"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Work and study"
+msgstr "Travail et études"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Plan trips to the office, campus or training centre."
+msgstr "Préparez vos trajets vers le bureau, le campus ou votre lieu de formation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Errands and appointments"
+msgstr "Courses et rendez-vous"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Get around for shopping and everyday appointments."
+msgstr "Déplacez-vous pour vos achats et vos rendez-vous du quotidien."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Getting around town"
+msgstr "Sorties en ville"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Meet friends and reach the places you visit throughout the day."
+msgstr "Retrouvez vos proches et rejoignez les lieux qui rythment votre journée."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Explore the passenger experience"
+msgstr "Explorer le parcours passager"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Made for everyday travel"
+msgstr "Conçu pour vos déplacements quotidiens"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Join the move to electric mobility with Babana"
+msgstr "Rejoignez la mobilité électrique avec Babana"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Interested in becoming a driver partner? See how to apply."
+msgstr "Vous souhaitez devenir conducteur partenaire ? Découvrez le parcours de candidature."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Motorcycle taxi rider wearing a helmet and a safety vest"
+msgstr "Mototaxiste casqué en gilet de sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Explore our safety guidance"
+msgstr "Découvrir nos conseils de sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Safety and environmental responsibility"
+msgstr "Sécurité et responsabilité environnementale"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_app_cta
+msgid "Take Babana with you"
+msgstr "Emportez Babana partout avec vous"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+msgid "Official app links will appear here when available."
+msgstr "Retrouvez ici les liens officiels de l’application dès qu’ils seront disponibles."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "What is Babana?"
+msgstr "Qu’est-ce que Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Babana is an urban mobility platform for electric motorcycle taxis in Cameroon."
+msgstr "Babana est une plateforme de mobilité urbaine en moto-taxi électrique au Cameroun."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Which cities is Babana designed for?"
+msgstr "À quelles villes Babana s’adresse-t-elle ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Babana focuses on Douala and Yaoundé. Availability may vary by neighbourhood."
+msgstr "Babana se concentre sur Douala et Yaoundé. La disponibilité dans un quartier peut varier."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Is a helmet required?"
+msgstr "Le casque est-il obligatoire ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Always wear a properly fitted and fastened helmet, even on a short ride."
+msgstr "Portez toujours un casque correctement ajusté et attaché, même pour un trajet court."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Where can I download the app?"
+msgstr "Où télécharger l’application ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Official Android and iOS links will appear in the download section when available."
+msgstr "Les liens officiels Android et iOS seront affichés dans la section de téléchargement lorsqu’ils seront disponibles."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_home
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Frequently asked questions"
+msgstr "Questions fréquentes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Explore Babana electric motorcycle taxis and everyday travel in Douala and Yaoundé."
+msgstr "Découvrez le moto-taxi électrique Babana et les trajets du quotidien à Douala et Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model:theme.website.menu,name:theme_babana_v18.menu_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Our services"
+msgstr "Nos services"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Our services · all-electric"
+msgstr "Nos services · 100 % électrique"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "A different way to get around every day."
+msgstr "Vos déplacements quotidiens, autrement."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Babana focuses on electric motorcycle taxi travel in Douala and Yaoundé."
+msgstr "Babana propose une approche de la mobilité urbaine axée sur le moto-taxi électrique à Douala et Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "How do I book?"
+msgstr "Comment commander ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "A new approach to two-wheel travel"
+msgstr "Une nouvelle vision du transport à deux-roues"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Designed for your everyday journeys"
+msgstr "Pensé pour vos trajets de tous les jours"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Illustrative app preview"
+msgstr "Aperçu illustratif de l’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Plan your ride in a few steps"
+msgstr "Réservez votre trajet en quelques gestes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "See the passenger experience, from preparing your ride to meeting the driver."
+msgstr "Retrouvez les étapes du parcours passager, de la préparation du trajet au rendez-vous avec le conducteur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "See the passenger experience"
+msgstr "Découvrir le parcours passager"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Why go electric?"
+msgstr "Pourquoi choisir la moto électrique ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Explore Babana mobility in Douala."
+msgstr "Découvrez la mobilité Babana à Douala."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Explore Babana mobility in Yaoundé."
+msgstr "Découvrez la mobilité Babana à Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Where is Babana focused?"
+msgstr "Où trouver les motos électriques Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "How to plan a ride in 4 simple steps"
+msgstr "Comment commander en 4 étapes simples"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Join the movement"
+msgstr "Rejoignez le mouvement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+msgid "Explore the passenger experience or ask support a question."
+msgstr "Découvrez le parcours passager ou posez une question à l’assistance."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_services
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Contact support"
+msgstr "Contacter l’assistance"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Prepare your ride and read safety guidance for Babana passengers."
+msgstr "Préparez votre trajet et découvrez les conseils de sécurité pour les passagers Babana."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model:theme.website.menu,name:theme_babana_v18.menu_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Passengers"
+msgstr "Passagers"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Passenger information"
+msgstr "Espace passagers"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Your next ride starts with Babana."
+msgstr "Votre prochain trajet commence avec Babana."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Plan your trips in Douala and Yaoundé by electric motorcycle taxi."
+msgstr "Préparez vos déplacements à Douala et Yaoundé en moto-taxi électrique."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Helmeted driver and passenger in the city"
+msgstr "Conducteur et passagère casqués en ville"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Keeping passengers safe"
+msgstr "La sécurité au cœur de chaque trajet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Why travel with Babana?"
+msgstr "Pourquoi voyager avec Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "How do I book a ride?"
+msgstr "Comment commander un trajet ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Explore the Babana app"
+msgstr "Découvrez l’application Babana"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "This preview illustrates how to prepare a ride, from pickup to destination."
+msgstr "Cet aperçu illustre la préparation d’un trajet, du départ à la destination."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Verify your driver"
+msgstr "Vérifiez votre conducteur"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Confirm your driver and vehicle at the pickup point."
+msgstr "Identifiez votre conducteur et le véhicule au point de rendez-vous."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Report a problem"
+msgstr "Signalez un problème"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Provide helpful details so support can understand what happened."
+msgstr "Précisez les informations utiles pour permettre à l’assistance de comprendre la situation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Read the safety guidance"
+msgstr "Consulter les conseils de sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "How do I prepare for a ride?"
+msgstr "Comment préparer un trajet ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Enter a pickup point and destination. Before leaving, review the ride details and identify your driver."
+msgstr "Indiquez un point de départ et une destination. Avant de partir, vérifiez les détails du trajet et identifiez le conducteur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Where can I check the fare?"
+msgstr "Où vérifier un tarif ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Review the information shown for your ride and contact support if you need clarification."
+msgstr "Consultez les informations affichées pour votre trajet et contactez l’assistance si une précision est nécessaire."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Need help or information?"
+msgstr "Besoin d’aide ou d’une information ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "Send the team a question about a ride or the app."
+msgstr "L’équipe peut recevoir vos questions sur les trajets et l’application."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_passengers
+msgid "See the FAQ"
+msgstr "Voir la FAQ"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Explore the Babana driver partner process and apply online."
+msgstr "Découvrez le parcours conducteur partenaire Babana et déposez votre candidature en ligne."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model:theme.website.menu,name:theme_babana_v18.menu_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Become a driver"
+msgstr "Devenir conducteur"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Driver partners"
+msgstr "Conducteurs partenaires"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Become a Babana driver partner."
+msgstr "Devenez conducteur partenaire Babana."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Help bring electric motorcycle taxi travel to Douala and Yaoundé."
+msgstr "Rejoignez un projet de mobilité urbaine en moto-taxi électrique à Douala et Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Why Babana?"
+msgstr "Pourquoi Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Ride at your own pace"
+msgstr "Roulez à votre rythme"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Share your availability when you apply."
+msgstr "Présentez vos disponibilités lors de votre candidature."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Help develop electric motorcycle taxi travel in Cameroon."
+msgstr "Participez au développement du moto-taxi électrique au Cameroun."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Safety first"
+msgstr "Priorité à la sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Follow safe riding practices and vehicle checks."
+msgstr "Adoptez les bons réflexes de conduite et de vérification du véhicule."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Talk to the team"
+msgstr "Échangez avec l’équipe"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Ask questions about the partnership process."
+msgstr "Posez vos questions sur les modalités du partenariat."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Why join Babana?"
+msgstr "Pourquoi rejoindre Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Submit your application"
+msgstr "Déposez votre candidature"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Enter your contact details, city and experience."
+msgstr "Renseignez vos coordonnées, votre ville et votre expérience."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Discuss your application"
+msgstr "Échangez sur votre candidature"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Your application gives the team a way to review your profile and contact you."
+msgstr "Votre demande permet à l’équipe d’examiner votre profil et de vous recontacter."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Review the requirements"
+msgstr "Découvrez les modalités"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Ask the team about the conditions and steps that apply to your application."
+msgstr "Demandez à l’équipe les conditions et les étapes applicables à votre candidature."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "How do I become a partner?"
+msgstr "Comment devenir partenaire ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Full name"
+msgstr "Nom complet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Email address"
+msgstr "Adresse e-mail"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Phone"
+msgstr "Téléphone"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Choose an option"
+msgstr "Choisir une option"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Another city"
+msgstr "Autre ville"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "City"
+msgstr "Ville"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Less than one year"
+msgstr "Moins d’un an"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "One to three years"
+msgstr "Un à trois ans"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "More than three years"
+msgstr "Plus de trois ans"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Riding experience"
+msgstr "Expérience de conduite"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Additional message"
+msgstr "Message complémentaire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Driver application form"
+msgstr "Formulaire de candidature"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Your information is used to review your application and contact you."
+msgstr "Les informations saisies servent à examiner votre candidature et à vous recontacter."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Fields marked with an asterisk are required."
+msgstr "Les champs marqués d’un astérisque sont obligatoires."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "I agree to be contacted about this request."
+msgstr "J’accepte d’être recontacté au sujet de cette demande."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Send my application"
+msgstr "Envoyer ma candidature"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+msgid "Your application was received."
+msgstr "Votre candidature a été enregistrée."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "How can I become a driver partner?"
+msgstr "Comment devenir conducteur partenaire ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Complete the application form on the driver page."
+msgstr "Renseignez le formulaire de candidature sur la page dédiée."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Can I provide additional application details?"
+msgstr "Puis-je ajouter des précisions à ma candidature ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Use the message field to describe your experience or availability."
+msgstr "Utilisez le champ de message pour préciser votre expérience ou vos disponibilités."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Read Babana guidance for preparing a safer electric motorcycle taxi ride."
+msgstr "Consultez les conseils Babana pour préparer un trajet en moto-taxi électrique en sécurité."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+#: model:theme.website.menu,name:theme_babana_v18.menu_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Safety"
+msgstr "Sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Commitments and guidance"
+msgstr "Engagements et conseils"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Your safety is our priority."
+msgstr "Votre sécurité, notre priorité."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "From pickup to arrival, follow these practical steps for motorcycle taxi travel."
+msgstr "Du point de rendez-vous à l’arrivée, adoptez les bons réflexes pour voyager en moto-taxi."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Explore the commitments"
+msgstr "Voir les engagements"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Identified driver"
+msgstr "Conducteur identifié"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Check who you are riding with before getting on."
+msgstr "Vérifiez avec qui vous voyagez avant de monter."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Vehicle checks"
+msgstr "Véhicule contrôlé"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Report any visible issue before leaving."
+msgstr "Avant de partir, signalez toute anomalie visible."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Shared responsibility for safety"
+msgstr "Une sécurité partagée à chaque instant"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Always wear a helmet"
+msgstr "Le port du casque : une règle non négociable"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Fasten and adjust your helmet before leaving. Keep it on throughout the ride."
+msgstr "Attachez et ajustez votre casque avant le départ. Il doit rester en place pendant tout le trajet."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Verify identity"
+msgstr "Vérifiez l’identité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Compare the driver’s information with your ride details."
+msgstr "Comparez les informations du conducteur avec les détails de votre trajet."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Check the vehicle"
+msgstr "Vérifiez le véhicule"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Make sure the motorcycle matches the available information."
+msgstr "Confirmez que la moto correspond aux informations disponibles."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Know who you are riding with"
+msgstr "Savoir exactement avec qui vous voyagez"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Well-maintained electric motorcycles"
+msgstr "Des deux-roues électriques entretenus et performants"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "If you notice a problem with the tyres, lights or helmet, report it before leaving."
+msgstr "Si vous remarquez un problème avec les pneus, les feux ou le casque, signalez-le avant le départ."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Before departure"
+msgstr "Avant le départ"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Check the driver, motorcycle and helmet."
+msgstr "Vérifiez le conducteur, la moto et le casque."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "During the ride"
+msgstr "Pendant le trajet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Keep your feet on the footrests and avoid sudden movements."
+msgstr "Gardez les pieds sur les repose-pieds et évitez les mouvements brusques."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "On arrival"
+msgstr "À l’arrivée"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Get off once the motorcycle has stopped in a safe place."
+msgstr "Descendez lorsque la moto est à l’arrêt, dans un endroit sûr."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Simple steps for a safer ride"
+msgstr "Les bons réflexes pour un trajet serein"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Report an incident"
+msgstr "Un canal pour signaler un incident"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+msgid "Include the date, city and ride reference if you have it."
+msgstr "Indiquez la date, la ville et la référence du trajet si vous la connaissez."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "What if I cannot identify my driver?"
+msgstr "Que faire si je ne reconnais pas mon conducteur ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_safety
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Wait until you can verify the driver before getting on, and contact support if you are unsure."
+msgstr "Attendez de pouvoir vérifier son identité avant de monter et contactez l’assistance en cas de doute."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Learn about Babana’s mission and values for electric mobility in Cameroon."
+msgstr "Découvrez la mission et les valeurs de Babana pour la mobilité électrique au Cameroun."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+#: model:theme.website.menu,name:theme_babana_v18.menu_about
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "About"
+msgstr "À propos"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "About Babana"
+msgstr "À propos de Babana"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Babana, a new vision for urban mobility."
+msgstr "Babana, une nouvelle vision de la mobilité urbaine."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "We are developing an electric motorcycle taxi platform for everyday travel in Cameroon."
+msgstr "Nous développons une plateforme de moto-taxi électrique pensée pour les déplacements du quotidien au Cameroun."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Our mission"
+msgstr "Notre mission"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Who are we?"
+msgstr "Qui sommes-nous ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Babana is a two-wheel urban mobility project focused on Douala and Yaoundé. It brings passengers and drivers together around electric motorcycle taxi travel."
+msgstr "Babana est un projet de mobilité urbaine à deux-roues centré sur Douala et Yaoundé. Il réunit les parcours passagers et conducteurs autour du moto-taxi électrique."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Pedestrian holding a phone on a busy shopping street"
+msgstr "Passante tenant son téléphone dans une rue commerçante"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Make everyday urban travel easier through electric mobility."
+msgstr "Faciliter les déplacements du quotidien en ville grâce à la mobilité électrique."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Our vision"
+msgstr "Notre vision"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Make electric motorcycle taxis a familiar option in Cameroonian cities."
+msgstr "Faire du moto-taxi électrique une option familière dans les villes camerounaises."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Our mission and vision"
+msgstr "Notre mission et notre vision"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Put safe practices at the centre of each ride."
+msgstr "Placer les bons réflexes au cœur du trajet."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Responsibility"
+msgstr "Responsabilité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Prioritise electric two-wheel travel."
+msgstr "Privilégier les deux-roues électriques."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Local focus"
+msgstr "Proximité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Design the service around passenger and driver needs."
+msgstr "Concevoir le service autour des besoins des passagers et des conducteurs."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Our values"
+msgstr "Nos valeurs"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Our commitment to electric mobility in Cameroon"
+msgstr "Notre engagement pour la mobilité électrique au Cameroun"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Babana focuses on electric motorcycles for urban trips. An electric motorcycle reduces engine noise and eliminates tailpipe emissions."
+msgstr "Babana mise sur le moto-taxi électrique pour les trajets urbains. Une moto électrique réduit le bruit du moteur et évite les émissions à l’échappement."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Explore our services"
+msgstr "Découvrir nos services"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Develop this approach with passengers and drivers in Douala and Yaoundé."
+msgstr "Faire grandir cette approche avec les passagers et les conducteurs de Douala et Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Our ambition for the future of urban transport"
+msgstr "Notre ambition pour l’avenir du transport urbain"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Ready to ride with Babana?"
+msgstr "Prêt à rouler avec Babana ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_about
+msgid "Explore the passenger experience or join as a driver partner."
+msgstr "Explorez le parcours passager ou rejoignez le projet comme conducteur partenaire."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Ask Babana a question or report a ride or app issue."
+msgstr "Posez une question à Babana ou signalez un problème concernant un trajet ou l’application."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model:theme.website.menu,name:theme_babana_v18.menu_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Contact and support"
+msgstr "Contact et assistance"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "How can we help?"
+msgstr "Comment pouvons-nous vous aider ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Choose a support topic or send us a message."
+msgstr "Choisissez le sujet de votre demande ou envoyez-nous un message."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Write to Babana"
+msgstr "Écrire à Babana"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Browse the FAQ"
+msgstr "Consulter la FAQ"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Passenger support"
+msgstr "Assistance passagers"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Ask about a ride, a lost item or the app."
+msgstr "Posez une question sur un trajet, un objet oublié ou l’application."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Ask about an application or the driver experience."
+msgstr "Posez une question sur une candidature ou sur le parcours conducteur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Support for your needs"
+msgstr "Assistance ciblée selon votre profil"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Passenger"
+msgstr "Passager"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Driver partner"
+msgstr "Conducteur partenaire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Other"
+msgstr "Autre"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Your profile"
+msgstr "Votre profil"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Subject"
+msgstr "Objet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Your message"
+msgstr "Votre message"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Send us a message"
+msgstr "Envoyez-nous un message"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Your information is used to handle your request and reply to you."
+msgstr "Les informations saisies servent à traiter votre demande et à vous répondre."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Send message"
+msgstr "Envoyer le message"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_contact_form
+msgid "Your message was received."
+msgstr "Votre message a été enregistré."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Date and city"
+msgstr "Date et ville"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Tell us when and where the ride took place."
+msgstr "Précisez quand et où le trajet a eu lieu."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Ride reference"
+msgstr "Référence du trajet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Include the ride reference if you have it."
+msgstr "Indiquez la référence du trajet si vous l’avez."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Describe what happened and how we can help."
+msgstr "Décrivez ce qui s’est passé et l’aide recherchée."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Report a ride issue"
+msgstr "Signaler un problème concernant un trajet"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Signing in"
+msgstr "Connexion"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Tell us when signing in fails."
+msgstr "Précisez à quel moment la connexion échoue."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Location"
+msgstr "Localisation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Provide your phone model and current location permissions."
+msgstr "Indiquez le modèle de votre téléphone et les autorisations de localisation actives."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "App error"
+msgstr "Erreur dans l’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Describe the steps that trigger the error."
+msgstr "Décrivez les étapes qui font apparaître l’erreur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "App technical support"
+msgstr "Assistance technique liée à l’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "How to reach us"
+msgstr "Nos canaux d’échange"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Use the contact form to send us your request."
+msgstr "Utilisez le formulaire de contact pour transmettre votre demande."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
+msgid "Open the contact form"
+msgstr "Ouvrir le formulaire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Find answers about rides, safety, the app and driver partnerships."
+msgstr "Trouvez les réponses aux questions sur les trajets, la sécurité, l’application et le partenariat conducteur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Babana help centre"
+msgstr "Foire aux questions"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Have a question?"
+msgstr "Vous avez des questions ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Search for a topic or browse the most common questions."
+msgstr "Recherchez un sujet ou parcourez les thèmes les plus fréquents."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Search the FAQ"
+msgstr "Rechercher dans la FAQ"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Search for a question…"
+msgstr "Rechercher une question…"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Filter by category"
+msgstr "Filtrer par catégorie"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "All"
+msgstr "Toutes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Booking and rides"
+msgstr "Réservation et déplacements"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Fares and payment methods"
+msgstr "Tarifs et moyens de paiement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Safety and helmets"
+msgstr "Sécurité et port du casque"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Electric motorcycles and the environment"
+msgstr "Motos électriques et environnement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Mobile app"
+msgstr "Application mobile"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Support and complaints"
+msgstr "Assistance et réclamations"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "What should I check at pickup?"
+msgstr "Que vérifier au point de rendez-vous ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Check that the driver and vehicle match your ride details."
+msgstr "Vérifiez que le conducteur et le véhicule correspondent aux informations de votre trajet."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "How can I find out about payments?"
+msgstr "Comment obtenir des informations sur les paiements ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Use the contact form to ask about payment methods and billing."
+msgstr "Le formulaire de contact permet de poser une question sur les modes de paiement et la facturation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Why choose an electric motorcycle?"
+msgstr "Pourquoi choisir une moto électrique ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "An electric motorcycle produces no tailpipe emissions and reduces engine noise during the ride."
+msgstr "Une moto électrique évite les émissions à l’échappement et réduit le bruit du moteur pendant le trajet."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "How do I report an incident or a lost item?"
+msgstr "Comment signaler un incident ou un objet oublié ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Contact support with the date, city and ride reference if you have it."
+msgstr "Contactez l’assistance et précisez la date, la ville et, si vous l’avez, la référence du trajet."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "How do I get help with the app?"
+msgstr "Comment demander de l’aide sur l’application ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "Describe the problem, your phone model and the steps that lead to the error."
+msgstr "Décrivez le problème, le modèle de votre téléphone et les étapes qui mènent à l’erreur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
+msgid "No questions match your search."
+msgstr "Aucune question ne correspond à votre recherche."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Still looking for an answer?"
+msgstr "Vous n’avez pas trouvé votre réponse ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
+msgid "Send us your question using the contact form."
+msgstr "Envoyez-nous votre question via le formulaire de contact."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Working draft. The information on this page must be completed and approved before publication."
+msgstr "Document de travail. Les mentions de cette page restent à compléter et à valider avant publication."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Privacy policy"
+msgstr "Politique de confidentialité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Draft document"
+msgstr "Document provisoire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_legal_layout
+msgid "Contents"
+msgstr "Sommaire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Data controller"
+msgstr "Responsable du traitement des données"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Personal data collected"
+msgstr "Données personnelles collectées"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Use of personal data"
+msgstr "Utilisation des données personnelles"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Location data"
+msgstr "Données de géolocalisation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Sharing data with third parties"
+msgstr "Partage des données avec des tiers"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Data protection and retention"
+msgstr "Protection et conservation des données"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "User rights"
+msgstr "Droits des utilisateurs"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Use of cookies"
+msgstr "Utilisation des cookies"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Changes to this policy"
+msgstr "Modification de la politique"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Data privacy contact"
+msgstr "Contact concernant les données"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_legal_layout
+msgid "Content pending legal approval."
+msgstr "Contenu à compléter après validation juridique."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Terms of use"
+msgstr "Conditions générales d’utilisation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Operator identification"
+msgstr "Identification de l’exploitant"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Purpose and scope"
+msgstr "Objet et champ d’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Definitions"
+msgstr "Définitions"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Access and eligibility"
+msgstr "Accès au service et conditions d’utilisation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Account creation and management"
+msgstr "Création et gestion du compte"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Booking process"
+msgstr "Fonctionnement de la réservation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Fares and payment"
+msgstr "Tarifs et modalités de paiement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Cancellation and refunds"
+msgstr "Annulation et remboursement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Passenger responsibilities"
+msgstr "Obligations des passagers"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Driver partner responsibilities"
+msgstr "Obligations des conducteurs partenaires"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Liability and insurance"
+msgstr "Responsabilité et assurance"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Personal data"
+msgstr "Données personnelles"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Complaints and dispute resolution"
+msgstr "Réclamations et règlement des litiges"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Changes to these terms and contact"
+msgstr "Modification des CGU et contact"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Electric motorcycle taxi travel in Douala and Yaoundé."
+msgstr "Moto-taxi électrique à Douala et Yaoundé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Explore"
+msgstr "Naviguer"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Travel"
+msgstr "Voyager"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Support"
+msgstr "Assistance"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+msgid "Legal information"
+msgstr "Informations légales"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_hero
+msgid "Plan your trips with Babana."
+msgstr "Préparez vos déplacements avec Babana."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_card_grid
+msgid "Our benefits"
+msgstr "Nos avantages"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_step_timeline
+msgid "How does it work?"
+msgstr "Comment ça marche ?"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_legal_layout
+msgid "Overview"
+msgstr "Présentation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_app_cta
+msgid "Go to the download section."
+msgstr "Accédez à la section de téléchargement."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.snippet_registry
+msgid "Babana — Hero"
+msgstr "Babana — Bannière"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.snippet_registry
+msgid "Babana — Cards"
+msgstr "Babana — Cartes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.snippet_registry
+msgid "Babana — Steps"
+msgstr "Babana — Étapes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.snippet_registry
+msgid "Babana — Contact form"
+msgstr "Babana — Formulaire de contact"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.snippet_registry
+msgid "Babana — Legal contents"
+msgstr "Babana — Sommaire juridique"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.snippet_registry
+msgid "Babana — App download"
+msgstr "Babana — Téléchargement"

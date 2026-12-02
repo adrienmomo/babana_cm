@@ -1,0 +1,131 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="header_brand" inherit_id="website.option_header_brand_logo" name="Babana header brand" priority="40">
+        <xpath expr="//a[@data-name='Navbar Logo']" position="attributes">
+            <attribute name="href">/</attribute>
+            <attribute name="t-attf-class" add="bb-wordmark" separator=" " />
+        </xpath>
+        <xpath expr="//span[@t-field='website.logo']" position="replace">
+            <img class="bb-brand-logo bb-brand-logo-primary" src="/theme_babana_v18/static/src/img/babana-logo.png"
+                 width="880" height="267" alt="Babana"/>
+        </xpath>
+    </template>
+    <template id="header_cta" inherit_id="website.layout" name="Babana header settings" priority="40">
+        <xpath expr="//header" position="attributes">
+            <attribute name="t-attf-class" add="bb-header" separator=" " />
+        </xpath>
+        <xpath expr="//t[@t-set='x_icon']" position="attributes">
+            <attribute name="t-value">'/theme_babana_v18/static/src/img/babana-favicon.ico'</attribute>
+        </xpath>
+        <xpath expr="//t[@t-call='web.brand_promotion']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+    <template id="header_remove_demo_phone" inherit_id="website.header_text_element" name="Babana header contact details">
+        <xpath expr="//li" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+    <template id="babana_header_languages" inherit_id="website.header_language_selector" name="Babana language links" priority="40">
+        <xpath expr="//t[@id='header_language_selector_call']" position="replace">
+            <t id="header_language_selector_call" t-call="website.language_selector_inline">
+                <t t-set="codes" t-value="True"/>
+                <t t-set="no_text" t-value="True"/>
+            </t>
+        </xpath>
+    </template>
+    <template id="babana_mobile_languages" inherit_id="website.template_header_mobile" name="Babana mobile language links">
+        <xpath expr="//ul[hasclass('o_header_mobile_buttons_wrap')]" position="inside">
+            <xpath expr="//t[@t-call='website.placeholder_header_language_selector']" position="move"/>
+        </xpath>
+    </template>
+    <template id="footer_copyright" inherit_id="website.layout" name="Babana copyright" priority="45">
+        <xpath expr="//div[hasclass('o_footer_copyright')]" position="attributes">
+            <attribute name="class" add="bb-copyright" separator=" "/>
+        </xpath>
+        <xpath expr="//span[hasclass('o_footer_copyright_name')]" position="replace">
+            <span class="o_footer_copyright_name me-2 small">© <t t-out="datetime.datetime.now().year"/> <span t-translation="on">Babana. All rights reserved.</span></span>
+        </xpath>
+    </template>
+    <template id="header_download" inherit_id="website.header_call_to_action" name="Babana download button">
+        <xpath expr="//a[hasclass('btn_cta')]" position="replace">
+            <a href="/#telecharger" class="oe_unremovable btn btn-primary btn_cta">Download the app</a>
+        </xpath>
+    </template>
+    <template id="submenu_single_home" inherit_id="website.submenu" name="Babana single home menu">
+        <xpath expr="//li[a[@t-att-href='submenu._clean_url()']]" position="before">
+            <t t-set="babana_home_template" t-value="request.env.ref('theme_babana_v18.menu_home').id"/>
+        </xpath>
+        <xpath expr="//li[a[@t-att-href='submenu._clean_url()']]" position="attributes">
+            <attribute name="t-if" add="(submenu.url != '/' or submenu.sudo().theme_template_id.id == babana_home_template or babana_home_template not in submenu.parent_id.child_id.sudo().mapped('theme_template_id').ids)" separator=" and "/>
+        </xpath>
+    </template>
+    <template id="footer" inherit_id="website.footer_custom" priority="40" name="Babana footer">
+        <xpath expr="//div[@id='footer']/section" position="replace">
+            <section class="s_text_block bb-footer" data-snippet="s_text_block" data-name="Babana">
+                <div class="container bb-container">
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-4">
+                            <a class="bb-wordmark" href="/">
+                                <img class="bb-brand-logo bb-brand-logo-white" src="/theme_babana_v18/static/src/img/babana-logo-white.png"
+                                     width="817" height="249" alt="Babana"/>
+                            </a>
+                            <p>Electric motorcycle taxi travel in Douala and Yaoundé.</p>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <h2>Explore</h2>
+                            <ul class="list-unstyled">
+                                <li>
+                                    <a href="/">Home</a>
+                                </li>
+                                <li>
+                                    <a href="/nos-services">Our services</a>
+                                </li>
+                                <li>
+                                    <a href="/a-propos">About</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <h2>Travel</h2>
+                            <ul class="list-unstyled">
+                                <li>
+                                    <a href="/passagers">Passengers</a>
+                                </li>
+                                <li>
+                                    <a href="/devenir-conducteur">Become a driver</a>
+                                </li>
+                                <li>
+                                    <a href="/securite">Safety</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <h2>Support</h2>
+                            <ul class="list-unstyled">
+                                <li>
+                                    <a href="/contact-assistance">Contact and support</a>
+                                </li>
+                                <li>
+                                    <a href="/faq">FAQ</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <t t-set="babana_legal_urls" t-value="request.env['website.page'].sudo().search([('website_id', '=', website.id), ('is_published', '=', True), ('url', 'in', ['/politique-de-confidentialite', '/cgu'])]).mapped('url')" />
+                        <div class="col-6 col-lg-2" t-if="babana_legal_urls">
+                            <h2>Legal information</h2>
+                            <ul class="list-unstyled">
+                                <li t-if="'/politique-de-confidentialite' in babana_legal_urls">
+                                    <a href="/politique-de-confidentialite">Privacy policy</a>
+                                </li>
+                                <li t-if="'/cgu' in babana_legal_urls">
+                                    <a href="/cgu">Terms of use</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </xpath>
+    </template>
+</odoo>

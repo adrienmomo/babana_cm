@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_privacy" name="Privacy policy">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Privacy policy</t>
+            <t t-set="website_meta_description">Working draft. The information on this page must be completed and approved before publication.</t>
+            <div id="wrap" class="oe_structure babana-page babana-privacy">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-8">
+                                <p class="bb-eyebrow bb-pill">Draft document</p>
+                                <h1>Privacy policy</h1>
+                                <p class="bb-lead">Working draft. The information on this page must be completed and approved before publication.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_legal_layout bb-section bb-muted" data-snippet="s_babana_legal_layout" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-legal">
+                            <aside>
+                                <details class="bb-legal-toc" open="open">
+                                    <summary>Contents</summary>
+                                    <ol>
+                                        <li>
+                                            <a href="#confidentialite-1">Introduction</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-2">Data controller</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-3">Personal data collected</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-4">Use of personal data</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-5">Location data</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-6">Sharing data with third parties</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-7">Data protection and retention</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-8">User rights</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-9">Use of cookies</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-10">Changes to this policy</a>
+                                        </li>
+                                        <li>
+                                            <a href="#confidentialite-11">Data privacy contact</a>
+                                        </li>
+                                    </ol>
+                                </details>
+                            </aside>
+                            <div class="bb-legal-articles">
+                                <article class="bb-card" id="confidentialite-1">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">1.</span> Introduction</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-2">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">2.</span> Data controller</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-3">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">3.</span> Personal data collected</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-4">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">4.</span> Use of personal data</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-5">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">5.</span> Location data</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-6">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">6.</span> Sharing data with third parties</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-7">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">7.</span> Data protection and retention</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-8">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">8.</span> User rights</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-9">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">9.</span> Use of cookies</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-10">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">10.</span> Changes to this policy</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                                <article class="bb-card" id="confidentialite-11">
+                                    <h2>
+                                        <span class="bb-legal-number" t-translation="off">11.</span> Data privacy contact</h2>
+                                    <p>Content pending legal approval.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

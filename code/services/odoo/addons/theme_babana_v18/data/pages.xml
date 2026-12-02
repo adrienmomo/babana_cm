@@ -1,0 +1,63 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="website_page_home" model="theme.website.page">
+        <field name="url">/babana</field>
+        <field name="view_id" ref="page_home" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_services" model="theme.website.page">
+        <field name="url">/nos-services</field>
+        <field name="view_id" ref="page_services" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_passengers" model="theme.website.page">
+        <field name="url">/passagers</field>
+        <field name="view_id" ref="page_passengers" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_drivers" model="theme.website.page">
+        <field name="url">/devenir-conducteur</field>
+        <field name="view_id" ref="page_drivers" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_safety" model="theme.website.page">
+        <field name="url">/securite</field>
+        <field name="view_id" ref="page_safety" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_about" model="theme.website.page">
+        <field name="url">/a-propos</field>
+        <field name="view_id" ref="page_about" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_contact" model="theme.website.page">
+        <field name="url">/contact-assistance</field>
+        <field name="view_id" ref="page_contact" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_faq" model="theme.website.page">
+        <field name="url">/faq</field>
+        <field name="view_id" ref="page_faq" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
+    </record>
+    <record id="website_page_privacy" model="theme.website.page">
+        <field name="url">/politique-de-confidentialite</field>
+        <field name="view_id" ref="page_privacy" />
+        <field name="is_published" eval="False" />
+        <field name="website_indexed" eval="False" />
+    </record>
+    <record id="website_page_terms" model="theme.website.page">
+        <field name="url">/cgu</field>
+        <field name="view_id" ref="page_terms" />
+        <field name="is_published" eval="False" />
+        <field name="website_indexed" eval="False" />
+    </record>
+</odoo>
