@@ -5,7 +5,7 @@
 - État de la console relevé : Babana et Babana Pro existent en brouillon. Internal testing a un
   « Untitled release » en brouillon ; App content et fiche Play non commencés ; closed testing
   verrouillé. Production : 12 testeurs opt-in pendant 14 jours, par app (compte personnel).
-- Deux clés d'envoi (une par app) créées **hors dépôt**, dans `~/.config/babana/android-signing/`,
+- Deux clés d'envoi (une par app) créées **hors dépôt**, dans `babana-secrets/android-signing/` (dossier frère du dépôt, déplacé le jour même depuis `~/.config/babana/`),
   avec leurs `.properties`. Empreintes et procédure : `code/docs/play-store.md`.
 - `build.gradle` des deux apps : release signée avec la clé d'envoi quand
   `BABANA_ANDROID_SIGNING_DIR` est posée, sinon clé debug comme avant (APK du serveur de dev

@@ -8,7 +8,7 @@ et **Babana Pro** (`cm.babana.driver`).
 Une clé d'envoi par app, créée le 2 décembre 2026, **hors dépôt** (invariant 5) :
 
 ```
-~/.config/babana/android-signing/      (700)
+../babana-secrets/android-signing/      (700, à côté du dépôt babana_cm)
 ├── client-upload.jks   client.properties    (600)
 └── driver-upload.jks   driver.properties    (600)
 ```
@@ -40,7 +40,7 @@ Pour le serveur de dev (variables de carte : tableau de `infra/devserver/README.
 
 ```bash
 set -a; . ~/.config/babana/devserver-google-keys.env; set +a
-BABANA_ANDROID_SIGNING_DIR=~/.config/babana/android-signing BABANA_VERSION_CODE=1 \
+BABANA_ANDROID_SIGNING_DIR="$PWD/../../babana-secrets/android-signing" BABANA_VERSION_CODE=1 \
 BABANA_API_URL=https://api.babana.dev BABANA_REALTIME_WS_URL=wss://api.babana.dev/rt/ws \
 BABANA_MAPS_SEARCH_URL=https://places.googleapis.com/v1/places:searchText \
 BABANA_MAPS_GEOCODE_URL=https://maps.googleapis.com/maps/api/geocode/json \
