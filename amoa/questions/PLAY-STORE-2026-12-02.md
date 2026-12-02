@@ -26,9 +26,11 @@
 - **Permissions du chauffeur** : toutes utilisées (`RECORD_AUDIO` par le centre de sécurité,
   `SYSTEM_ALERT_WINDOW` par la bulle flottante) ; aucune à retirer. Textes de déclaration prêts
   à coller : `code/docs/play-store-declarations.md`. Reste : la vidéo de localisation en
-  arrière-plan, et **la divulgation dans l'app**. La carte de blocage actuelle ne dit pas que la
-  position est collectée application fermée, ce que la règle Play exige avant la boîte système.
-  Texte proposé dans le document ; modification de l'app à décider.
+  arrière-plan.
+- **Divulgation de la position en arrière-plan** (exigée par Play avant la boîte système) : posée
+  dans l'app chauffeur, carte « Pour passer en ligne » et justification système, test
+  `backgroundLocationDisclosure.test.ts` (rouge avant, vert après). Écran ouvert sur l'émulateur,
+  permission retirée puis rendue. Bundles version 1 reconstruits avec ce texte.
 - **Enregistrements audio** : aucune durée de conservation ni suppression prévue côté serveur.
   Le formulaire Data safety la demande, et c'est à arbitrer.
 - **Politique de confidentialité** : aucune page publiée ; exigée par Play.

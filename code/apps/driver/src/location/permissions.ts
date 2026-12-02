@@ -58,7 +58,7 @@ export async function ensureBackgroundPermission(): Promise<PermissionState> {
   const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION, {
     title: 'Position en arrière-plan',
     message:
-      `${APP_NAME} continue de partager votre position pendant que vous naviguez avec une autre application, tant que vous êtes en ligne.`,
+      `${APP_NAME} collecte votre position pour vous proposer les courses proches et permettre au client de suivre votre arrivée, y compris lorsque l'application est fermée ou en arrière-plan, tant que vous êtes en ligne.`,
     buttonPositive: 'Autoriser',
     buttonNegative: 'Refuser',
   });

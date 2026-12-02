@@ -1,4 +1,5 @@
 import type { DeviceBlockerCode, OnlineBlocker } from './onlineReadiness';
+import { APP_NAME } from './brand';
 
 /**
  * Une ligne de « Pour passer en ligne » par motif : ce qu'il faut faire, et où le faire. Les
@@ -33,7 +34,9 @@ const DEVICE_LINES: Record<DeviceBlockerCode, Omit<BlockerLine, 'key' | 'action'
   BACKGROUND_LOCATION_PERMISSION: {
     glyph: '◐',
     title: 'Autoriser la position en arrière-plan',
-    detail: 'Choisissez « Toujours autoriser » pour recevoir des courses écran éteint.',
+    // Divulgation exigée par Google Play avant la fenêtre système (code/docs/play-store-declarations.md).
+    detail:
+      `${APP_NAME} collecte votre position pour vous proposer les courses proches et permettre au client de suivre votre arrivée, y compris lorsque l'application est fermée ou en arrière-plan, tant que vous êtes en ligne. Choisissez « Toujours autoriser ».`,
   },
 };
 

@@ -24,23 +24,17 @@ Each one describes what the code does today. Update the text whenever the behavi
 > persistent "Babana Pro" notification is shown for that whole period. Going offline stops
 > collection and removes the notification. No location is collected while offline.
 
-**Prominent disclosure: gap to fix before review.** Today the app shows a blocker card when the
-driver tries to go online ("Autoriser la position en arrière-plan — Choisissez « Toujours
-autoriser » pour recevoir des courses écran éteint"), and it requests background location only
-after foreground location is granted. Google's policy asks for an in-app disclosure, *before* the
-system dialog, that states that location is collected, what it is used for, and that this
-happens when the app is closed or not in use. Proposed text (French, in the app):
-
-> « Babana Pro collecte votre position pour vous proposer les courses proches et permettre au
-> client de suivre votre arrivée, y compris lorsque l'application est fermée ou en arrière-plan,
-> tant que vous êtes en ligne. »
-
-Once the app shows that text, the declaration can say:
+**Prominent disclosure**
 
 > Before asking for the system permission, the app shows a disclosure stating that location is
 > collected to offer nearby rides and let the passenger follow the driver, including when the app
-> is closed, while the driver is online. The driver cannot go online until both foreground and
-> background location are granted.
+> is closed or in the background, while the driver is online. The driver cannot go online until
+> both foreground and background location are granted.
+
+In-app text (French), on the "Pour passer en ligne" checklist and in the system rationale:
+« Babana Pro collecte votre position pour vous proposer les courses proches et permettre au client
+de suivre votre arrivée, y compris lorsque l'application est fermée ou en arrière-plan, tant que
+vous êtes en ligne. »
 
 **Video:** a short phone recording (≤ 30 s, unlisted YouTube link) showing:
 1. the disclosure screen,
