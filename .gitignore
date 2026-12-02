@@ -22,3 +22,7 @@ code/infra/production/.state/
 # (code/docs/firebase.md), jamais versionnée.
 code/apps/*/android/app/google-services.json
 code/apps/*/ios/GoogleService-Info.plist
+
+# Clés d'envoi Google Play (2 décembre) : vivent hors dépôt (code/docs/play-store.md). Filet si
+# une copie atterrit ici par erreur ; debug.keystore, publique, reste suivie.
+*.jks

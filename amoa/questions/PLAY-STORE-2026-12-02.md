@@ -1,0 +1,32 @@
+# PLAY-STORE — signature d'envoi et bundles Google Play (2 décembre 2026)
+
+## Fait
+
+- État de la console relevé : Babana et Babana Pro existent en brouillon. Internal testing a un
+  « Untitled release » en brouillon ; App content et fiche Play non commencés ; closed testing
+  verrouillé. Production : 12 testeurs opt-in pendant 14 jours, par app (compte personnel).
+- Deux clés d'envoi (une par app) créées **hors dépôt**, dans `~/.config/babana/android-signing/`,
+  avec leurs `.properties`. Empreintes et procédure : `code/docs/play-store.md`.
+- `build.gradle` des deux apps : release signée avec la clé d'envoi quand
+  `BABANA_ANDROID_SIGNING_DIR` est posée, sinon clé debug comme avant (APK du serveur de dev
+  inchangés) ; `bundleRelease` sans clé échoue. `versionCode`/`versionName` depuis
+  `BABANA_VERSION_CODE`/`BABANA_VERSION_NAME`.
+- `make android-bundles` (`infra/scripts/android-bundles.sh`) lancé de bout en bout (D62) :
+  `dist/android/babana-client-1.aab` et `babana-driver-1.aab`, pointant sur `api.babana.dev`,
+  signature vérifiée contre chaque keystore. Gardes vérifiées : clé absente, `http://`,
+  `versionCode` absent, `.properties` introuvable.
+- Le script donne à chaque build un `TMPDIR` neuf au lieu de vider le cache Metro : des Metro de
+  développement tournaient pendant la construction.
+
+## Non fait / à décider
+
+- **Sauvegarde des clés d'envoi** hors de ce poste : à faire par l'utilisateur.
+- **Clé Google Maps A** : restreinte à l'empreinte debug. Y ajouter les SHA-1 d'envoi et celles de
+  la clé de signature Play une fois Play App Signing activé, sinon carte blanche depuis Play.
+- **Permissions du chauffeur** à déclarer dans la console : localisation en arrière-plan (vidéo
+  exigée), service de premier plan `location`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`.
+- **Politique de confidentialité** : aucune page publiée ; exigée par Play.
+- `make secrets-scan` est rouge **avant ce changement** : faux positif sur `collapse_key` dans
+  `babana_driver_wallet_request.py` (commit cfc13fd, 29 novembre). Non traité ici.
+- `make test` non relancé : aucun code TS/Python touché, seulement la configuration Gradle, couverte
+  par les deux builds release ci-dessus.

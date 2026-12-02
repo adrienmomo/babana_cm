@@ -93,6 +93,29 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * Clé d'envoi Google Play (2 décembre) : jamais dans le dépôt (invariant 5). Le dossier désigné par
+ * BABANA_ANDROID_SIGNING_DIR contient driver.properties (storeFile, storePassword, keyAlias,
+ * keyPassword ; storeFile relatif au dossier) et le fichier .jks -- voir code/docs/play-store.md.
+ * Sans cette variable, la release reste signée avec la clé debug (APK du serveur de dev), mais
+ * bundleRelease refuse de produire un .aab : Play rejette un bundle signé en debug.
+ */
+def uploadSigningDir = System.getenv('BABANA_ANDROID_SIGNING_DIR')
+def uploadSigning = null
+if (uploadSigningDir) {
+    def uploadSigningFile = new File(uploadSigningDir, 'driver.properties')
+    if (!uploadSigningFile.isFile()) {
+        throw new GradleException("BABANA_ANDROID_SIGNING_DIR=${uploadSigningDir} ne contient pas driver.properties")
+    }
+    uploadSigning = new Properties()
+    uploadSigningFile.withInputStream { uploadSigning.load(it) }
+}
+gradle.taskGraph.whenReady { graph ->
+    if (!uploadSigning && graph.allTasks.any { it.name == 'bundleRelease' }) {
+        throw new GradleException('bundleRelease exige BABANA_ANDROID_SIGNING_DIR (clé d\'envoi Google Play, code/docs/play-store.md)')
+    }
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -103,8 +126,9 @@ android {
         applicationId "cm.babana.driver"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Play exige un versionCode strictement croissant à chaque envoi : posé à la construction.
+        versionCode((System.getenv('BABANA_VERSION_CODE') ?: '1') as Integer)
+        versionName System.getenv('BABANA_VERSION_NAME') ?: '1.0'
         // AndroidManifest.xml référence ${usesCleartextTraffic} -- jamais posé nulle part
         // (trouvé au premier vrai build APK de ce module, jamais construit avant ce jour, seulement
         // testé par Jest). Dérivé de BABANA_API_URL plutôt que codé en dur (invariant 5) : autorisé
@@ -122,15 +146,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (uploadSigning) {
+            upload {
+                storeFile new File(uploadSigningDir, uploadSigning['storeFile'])
+                storePassword uploadSigning['storePassword']
+                keyAlias uploadSigning['keyAlias']
+                keyPassword uploadSigning['keyPassword']
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig uploadSigning ? signingConfigs.upload : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }

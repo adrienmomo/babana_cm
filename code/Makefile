@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f infra/compose.yaml -f infra/compose.dev.yaml --env-file infra/env/.env
 
-.PHONY: up down logs reset seed seed-drivers client client-app client-web driver test lint typecheck verify secrets-scan firebase-config
+.PHONY: up down logs reset seed seed-drivers client client-app client-web driver test lint typecheck verify secrets-scan firebase-config android-bundles
 
 up:              ## Démarre tous les services et attend qu'ils soient sains
 	@test -f infra/env/.env || cp infra/env/.env.example infra/env/.env
@@ -145,6 +145,9 @@ verify:          ## Vérifications d'infrastructure après `make up` (L0-01, cri
 
 firebase-config: ## Génère les google-services.json des deux apps depuis le projet Firebase (code/docs/firebase.md)
 	sh infra/scripts/firebase-config.sh
+
+android-bundles: ## Les deux .aab Google Play signés, dans dist/android (environnement : code/docs/play-store.md)
+	sh infra/scripts/android-bundles.sh
 
 secrets-scan:    ## Recherche automatisée de secrets (L0-01, critère 4 ; invariant 5)
 	sh tools/secret-scan/scan.sh
