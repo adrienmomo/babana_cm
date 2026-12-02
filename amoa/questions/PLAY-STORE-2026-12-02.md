@@ -23,8 +23,14 @@
 - **Sauvegarde des clés d'envoi** hors de ce poste : à faire par l'utilisateur.
 - **Clé Google Maps A** : restreinte à l'empreinte debug. Y ajouter les SHA-1 d'envoi et celles de
   la clé de signature Play une fois Play App Signing activé, sinon carte blanche depuis Play.
-- **Permissions du chauffeur** à déclarer dans la console : localisation en arrière-plan (vidéo
-  exigée), service de premier plan `location`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`.
+- **Permissions du chauffeur** : toutes utilisées (`RECORD_AUDIO` par le centre de sécurité,
+  `SYSTEM_ALERT_WINDOW` par la bulle flottante) ; aucune à retirer. Textes de déclaration prêts
+  à coller : `code/docs/play-store-declarations.md`. Reste : la vidéo de localisation en
+  arrière-plan, et **la divulgation dans l'app**. La carte de blocage actuelle ne dit pas que la
+  position est collectée application fermée, ce que la règle Play exige avant la boîte système.
+  Texte proposé dans le document ; modification de l'app à décider.
+- **Enregistrements audio** : aucune durée de conservation ni suppression prévue côté serveur.
+  Le formulaire Data safety la demande, et c'est à arbitrer.
 - **Politique de confidentialité** : aucune page publiée ; exigée par Play.
 - `make secrets-scan` est rouge **avant ce changement** : faux positif sur `collapse_key` dans
   `babana_driver_wallet_request.py` (commit cfc13fd, 29 novembre). Non traité ici.
