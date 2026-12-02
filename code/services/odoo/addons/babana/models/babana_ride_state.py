@@ -721,6 +721,18 @@ class BabanaRideState(models.Model):
             cancel_vals["cancel_category"] = category
 
         self._babana_write_transition(cancel_vals)
+        # Priorité (2 décembre) : le chauffeur qui annule une course qu'il avait acceptée perd des
+        # points de course -- dans l'écriture de l'annulation (invariant 1). Pas pour « client
+        # absent » (le client est en faute) ni pour une course directe (il l'a saisie lui-même).
+        penalty = priority.driver_cancel_penalty(self.env)
+        if (
+            actor_role == "driver"
+            and previous_state in ("assigned", "in_progress")
+            and category != "client_no_show"
+            and self.origin != "direct"
+            and penalty > 0
+        ):
+            self.driver_id._babana_adjust_ride_points(-penalty, kind="cancelled", ride=self)
         self._babana_journalize(
             "cancellation", before_state=previous_state, actor_role=actor_role
         )

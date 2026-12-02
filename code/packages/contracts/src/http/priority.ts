@@ -7,13 +7,14 @@ import { IsoDateTimeSchema } from './common';
  * portent le détail. Tout vient du serveur -- l'app n'applique aucun barème (invariant 3).
  *
  * GET /drivers/me/priority/ride-points -- le journal des points de course : une ligne par
- * proposition expirée (`missed`, delta négatif) et par course terminée (`completed`, delta
+ * proposition expirée (`missed`, delta négatif), par course acceptée puis annulée par le
+ * chauffeur (`cancelled`, delta négatif, 2 décembre) et par course terminée (`completed`, delta
  * positif), de la plus récente à la plus ancienne, par pages (même `cursor` que GET /rides).
  * `balanceAfter` est le solde après la ligne : au plafond, un `+1` le laisse inchangé.
  */
 export const RidePointsLogEntrySchema = z.object({
   id: z.string().min(1),
-  kind: z.enum(['missed', 'completed']),
+  kind: z.enum(['missed', 'cancelled', 'completed']),
   delta: z.number().int(),
   balanceAfter: z.number().int().nonnegative(),
   occurredAt: IsoDateTimeSchema,

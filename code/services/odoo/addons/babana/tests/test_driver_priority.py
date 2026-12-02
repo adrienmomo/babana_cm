@@ -129,7 +129,9 @@ class TestPriorityScore(_PriorityFixtures, TransactionCase):
     def test_an_absent_setting_falls_back_to_its_default(self):
         self._param(priority.MISS_PENALTY_PARAM, False)
         self._param(priority.NEW_DRIVER_POINTS_PARAM, "")
+        self._param(priority.DRIVER_CANCEL_PENALTY_PARAM, False)
         self.assertEqual(priority.miss_penalty(self.env), 1)
+        self.assertEqual(priority.driver_cancel_penalty(self.env), 5)
         driver = self._driver(approved_at=NOW)
         self.assertEqual(self._score(driver).new_driver_points, 10)
 
@@ -192,6 +194,83 @@ class TestRidePoints(_PriorityFixtures, TransactionCase):
         ride.action_reject(by_driver=None, expired=True)
         self.assertEqual(self._movements(driver).mapped("delta"), [2, -3])
         self.assertEqual(driver.ride_points, 49)
+
+    # Annulation par le chauffeur d'une course acceptée (2 décembre) : −5 par défaut, réglable.
+
+    def _accepted(self, driver, *, started=False):
+        client = self._client()
+        ride = self._ride(client, driver, until="proposed")
+        ride.action_accept(by_driver=driver)
+        if started:
+            ride.action_start(by_driver=driver)
+        return ride, client
+
+    def test_a_driver_cancelling_an_accepted_ride_loses_five_points_and_it_is_logged(self):
+        driver = self._driver()
+        ride, _client = self._accepted(driver)
+        ride.action_cancel(actor_role="driver", actor_record=driver, reason="panne")
+        self.assertEqual(driver.ride_points, 95)
+        movement = self._movements(driver)
+        self.assertEqual(
+            (movement.kind, movement.delta, movement.balance_after, movement.ride_id), ("cancelled", -5, 95, ride)
+        )
+
+    def test_a_driver_cancelling_a_started_ride_loses_the_same_points(self):
+        driver = self._driver()
+        ride, _client = self._accepted(driver, started=True)
+        ride.action_cancel(actor_role="driver", actor_record=driver, reason="panne")
+        self.assertEqual(driver.ride_points, 95)
+
+    def test_the_cancellation_penalty_is_a_setting(self):
+        self._param(priority.DRIVER_CANCEL_PENALTY_PARAM, "8")
+        driver = self._driver()
+        ride, _client = self._accepted(driver)
+        ride.action_cancel(actor_role="driver", actor_record=driver, reason="panne")
+        self.assertEqual(driver.ride_points, 92)
+
+    def test_a_zero_cancellation_penalty_writes_nothing(self):
+        self._param(priority.DRIVER_CANCEL_PENALTY_PARAM, "0")
+        driver = self._driver()
+        ride, _client = self._accepted(driver)
+        ride.action_cancel(actor_role="driver", actor_record=driver, reason="panne")
+        self.assertEqual(driver.ride_points, 100)
+        self.assertFalse(self._movements(driver))
+
+    def test_the_cancellation_penalty_never_goes_below_zero(self):
+        driver = self._driver(ride_points=3)
+        ride, _client = self._accepted(driver)
+        ride.action_cancel(actor_role="driver", actor_record=driver, reason="panne")
+        self.assertEqual(driver.ride_points, 0)
+
+    def test_a_cancellation_by_the_client_or_a_supervisor_costs_the_driver_nothing(self):
+        driver = self._driver()
+        ride, client = self._accepted(driver)
+        ride.action_cancel(actor_role="client", actor_record=client)
+        ride, _client = self._accepted(driver)
+        ride.action_cancel(actor_role="supervisor", reason="contrôle")
+        self.assertEqual(driver.ride_points, 100)
+        self.assertFalse(self._movements(driver))
+
+    def test_a_client_no_show_costs_the_driver_nothing(self):
+        driver = self._driver()
+        ride, _client = self._accepted(driver)
+        ride.action_mark_arrived(by_driver=driver)
+        ride.sudo().write({"arrived_at": fields.Datetime.now() - timedelta(hours=1)})
+        ride.action_cancel_no_show(by_driver=driver)
+        self.assertEqual(driver.ride_points, 100)
+
+    def test_cancelling_a_direct_ride_costs_the_driver_nothing(self):
+        driver = self._driver()
+        ride = self.env["babana.ride"].action_create_direct(
+            {
+                "client_id": self._client().id,
+                "pickup_latitude": 4.05, "pickup_longitude": 9.70,
+                "dropoff_latitude": 4.06, "dropoff_longitude": 9.77,
+            },
+            driver=driver,
+        )
+        ride.action_cancel(actor_role="driver", actor_record=driver, reason="client parti")
+        self.assertEqual(driver.ride_points, 100)
 
     def test_supervisors_and_managers_read_the_log_from_the_driver_record(self):
         driver = self._driver()
@@ -347,14 +426,25 @@ class TestPriorityRanking(_PriorityFixtures, TransactionCase):
 class TestPrioritySettings(TransactionCase):
     def test_the_priority_settings_are_editable_and_checked(self):
         settings = self.env["res.config.settings"].create(
-            {"babana_priority_closest_radius_meters": 300, "babana_priority_new_driver_days": 45}
+            {
+                "babana_priority_closest_radius_meters": 300,
+                "babana_priority_new_driver_days": 45,
+                "babana_priority_driver_cancel_penalty": 7,
+            }
         )
         settings.execute()
         params = self.env["ir.config_parameter"].sudo()
         self.assertEqual(params.get_param(priority.CLOSEST_RADIUS_PARAM), "300")
         self.assertEqual(params.get_param(priority.NEW_DRIVER_DAYS_PARAM), "45")
+        self.assertEqual(params.get_param(priority.DRIVER_CANCEL_PENALTY_PARAM), "7")
         with self.assertRaises(ValidationError):
             self.env["res.config.settings"].create({"babana_priority_miss_penalty": -1})
+        with self.assertRaises(ValidationError):
+            self.env["res.config.settings"].create({"babana_priority_driver_cancel_penalty": -1})
+
+    def test_the_cancellation_penalty_shows_5_by_default_in_the_settings(self):
+        self.env["ir.config_parameter"].sudo().set_param(priority.DRIVER_CANCEL_PENALTY_PARAM, False)
+        self.assertEqual(self.env["res.config.settings"].create({}).babana_priority_driver_cancel_penalty, 5)
         with self.assertRaises(ValidationError):
             self.env["res.config.settings"].create({"babana_priority_closest_radius_meters": 0})
         with self.assertRaises(ValidationError):

@@ -139,7 +139,8 @@ class BabanaDriver(models.Model):
         default=lambda self: priority.ride_points_max(self.env),
         readonly=True,
         copy=False,
-        help="Un point perdu à chaque proposition expirée, un regagné à chaque course terminée, "
+        help="Un point perdu à chaque proposition expirée, cinq à chaque course acceptée puis annulée "
+        "par le chauffeur, un regagné à chaque course terminée (barème par défaut), "
         "entre 0 et le maximum réglé (Paramètres > Babana > Priorité des chauffeurs).",
     )
     approved_at = fields.Datetime(
@@ -381,7 +382,8 @@ class BabanaDriver(models.Model):
 
     def _babana_adjust_ride_points(self, delta, *, kind, ride=None, occurred_at=None):
         """Appelé par les transitions de course seulement (expiration : −pénalité, `kind`
-        'missed' ; fin de course : +récompense, 'completed'), dans leur propre transaction -- le
+        'missed' ; annulation par le chauffeur d'une course acceptée : −pénalité, 'cancelled' ;
+        fin de course : +récompense, 'completed'), dans leur propre transaction -- le
         compteur et sa ligne de journal, aucune écriture de plus par événement (invariant 1).
         Le solde reste dans [0, maximum]."""
         Movement = self.env["babana.driver.priority.movement"].sudo()

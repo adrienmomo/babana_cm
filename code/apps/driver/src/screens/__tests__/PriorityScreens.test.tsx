@@ -167,6 +167,21 @@ describe('RidePointsScreen', () => {
     expect(texts(root)).toContain('Akwa → Bonapriso');
   });
 
+  it('une course acceptée puis annulée : « Course annulée », en rouge, avec le delta du serveur', async () => {
+    mockRequest.mockResolvedValue({
+      ...LOG_PAGE,
+      entries: [
+        { id: '3', kind: 'cancelled', delta: -5, balanceAfter: 94, occurredAt: '2026-12-02T09:00:00Z', rideReference: 'C2026003001', pickupLabel: 'Deïdo', dropoffLabel: 'Akwa' },
+        ...LOG_PAGE.entries,
+      ],
+    });
+    const root = await render(<RidePointsScreen />);
+    const delta = (id: string) => byId(root, `ride-points-delta-${id}`).find((node) => typeof node.type === 'string')!;
+    expect(delta('3').props.children).toBe('-5');
+    expect(StyleSheet.flatten(delta('3').props.style).color).toBe(StyleSheet.flatten(delta('2').props.style).color);
+    expect(texts(root)).toContain('Course annulée');
+  });
+
   it('charge la page suivante avec le curseur du serveur', async () => {
     mockRequest.mockResolvedValueOnce(LOG_PAGE).mockResolvedValueOnce({ ...LOG_PAGE, entries: [], nextCursor: null });
     const root = await render(<RidePointsScreen />);

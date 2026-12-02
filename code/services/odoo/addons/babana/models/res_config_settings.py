@@ -140,6 +140,13 @@ class ResConfigSettings(models.TransientModel):
         default=priority.MISS_PENALTY_DEFAULT,
         help="Retirés à chaque proposition qui expire sans acceptation.",
     )
+    babana_priority_driver_cancel_penalty = fields.Integer(
+        string="Points perdus par course annulée par le chauffeur",
+        config_parameter=priority.DRIVER_CANCEL_PENALTY_PARAM,
+        default=priority.DRIVER_CANCEL_PENALTY_DEFAULT,
+        help="Retirés quand le chauffeur annule une course qu'il avait acceptée, commencée ou non. "
+        "« Client absent » et les courses directes ne coûtent rien.",
+    )
     babana_priority_completion_reward = fields.Integer(
         string="Points regagnés par course terminée",
         config_parameter=priority.COMPLETION_REWARD_PARAM,
@@ -285,6 +292,7 @@ class ResConfigSettings(models.TransientModel):
         "babana_referral_reward_amount",
         "babana_referral_link_window_days",
         "babana_priority_miss_penalty",
+        "babana_priority_driver_cancel_penalty",
         "babana_priority_completion_reward",
         "babana_priority_direct_daily_points_cap",
         "babana_priority_new_driver_points",

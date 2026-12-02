@@ -3,7 +3,8 @@
 #
 # Trois composantes, plafonnées ensemble à babana.priority_max_total (120) :
 # - points de course : compteur STOCKÉ sur le chauffeur (babana.driver.ride_points), 100 au départ,
-#   −1 à chaque proposition expirée, +1 à chaque course terminée, borné à [0, 100]. Le plafond rend
+#   −1 à chaque proposition expirée, −5 à chaque course acceptée puis annulée par le chauffeur
+#   (2 décembre), +1 à chaque course terminée, borné à [0, 100]. Le plafond rend
 #   le compteur dépendant de l'ordre des événements : il ne se recalcule pas depuis deux comptes,
 #   il est tenu à jour par les deux transitions qui écrivent déjà (invariant 1) ;
 # - nouveau chauffeur : +10 pendant les 30 jours qui suivent l'approbation (approved_at) ;
@@ -28,6 +29,10 @@ RIDE_POINTS_MAX_PARAM = "babana.priority_ride_points_max"
 RIDE_POINTS_MAX_DEFAULT = 100
 MISS_PENALTY_PARAM = "babana.priority_miss_penalty"
 MISS_PENALTY_DEFAULT = 1
+# Annulation par le chauffeur d'une course qu'il avait acceptée (2 décembre) : un client laissé en
+# plan coûte plus qu'une proposition manquée. Ni « client absent », ni course directe.
+DRIVER_CANCEL_PENALTY_PARAM = "babana.priority_driver_cancel_penalty"
+DRIVER_CANCEL_PENALTY_DEFAULT = 5
 COMPLETION_REWARD_PARAM = "babana.priority_completion_reward"
 COMPLETION_REWARD_DEFAULT = 1
 NEW_DRIVER_POINTS_PARAM = "babana.priority_new_driver_points"
@@ -94,6 +99,10 @@ def ride_points_max(env) -> int:
 
 def miss_penalty(env) -> int:
     return _int_param(env, MISS_PENALTY_PARAM, MISS_PENALTY_DEFAULT)
+
+
+def driver_cancel_penalty(env) -> int:
+    return _int_param(env, DRIVER_CANCEL_PENALTY_PARAM, DRIVER_CANCEL_PENALTY_DEFAULT)
 
 
 def completion_reward(env) -> int:

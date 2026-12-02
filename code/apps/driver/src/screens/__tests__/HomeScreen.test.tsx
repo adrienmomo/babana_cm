@@ -576,6 +576,33 @@ describe('HomeScreen (L6-11)', () => {
         jest.useRealTimers();
       }
     });
+
+    it('2 décembre -- de retour au repos, la priorité est relue : une annulation a pu en coûter', async () => {
+      jest.useFakeTimers();
+      try {
+        mockRefreshUser.mockResolvedValue({ user: { driverPriority: PRIORITY } });
+        const { root } = await renderHome();
+        await acceptedRide(root);
+        mockRefreshUser.mockResolvedValue({ user: { driverPriority: { ...PRIORITY, total: 107, ridePoints: PRIORITY.ridePoints - 5 } } });
+
+        await act(async () => {
+          realtimeListener?.({
+            type: 'ride.cancelled',
+            id: 'x2',
+            emittedAt: new Date().toISOString(),
+            payload: { rideId: 'ride-flow', cancelledBy: 'driver' },
+          });
+        });
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(3000);
+        });
+
+        const value = host(root, 'home-priority-value')[0]!.findAllByType(Text).map((node) => node.props.children);
+        expect(value).toEqual(['107', '/ 120']);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   it('l’avatar du chauffeur, en haut à droite de la carte, ouvre son profil (2 novembre)', async () => {

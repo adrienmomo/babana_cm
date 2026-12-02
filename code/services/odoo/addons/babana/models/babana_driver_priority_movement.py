@@ -1,5 +1,6 @@
 # Journal des points de course (19 novembre, amoa/questions/PRIORITE-2026-11-19.md) : une ligne par
-# proposition expirée (−) et par course terminée (+), écrite dans la même transaction que la
+# proposition expirée (−), par course acceptée puis annulée par le chauffeur (−, 2 décembre) et
+# par course terminée (+), écrite dans la même transaction que la
 # transition qui la cause et que le compteur babana.driver.ride_points -- aucune écriture de plus
 # par événement métier (invariant 1). Le chauffeur le lit dans « Ma priorité » ; personne ne
 # l'écrit à la main.
@@ -18,7 +19,11 @@ class BabanaDriverPriorityMovement(models.Model):
     )
     ride_id = fields.Many2one("babana.ride", string="Course", ondelete="set null", readonly=True)
     kind = fields.Selection(
-        [("missed", "Course non acceptée"), ("completed", "Course terminée")],
+        [
+            ("missed", "Course non acceptée"),
+            ("cancelled", "Course annulée par le chauffeur"),
+            ("completed", "Course terminée"),
+        ],
         string="Motif",
         required=True,
         readonly=True,

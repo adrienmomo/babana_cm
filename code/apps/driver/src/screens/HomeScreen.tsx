@@ -353,7 +353,10 @@ export function HomeScreen({ navigation, route }: Props) {
   }, [changeFlow]);
 
   // Relu à l'ouverture et à chaque retour sur l'accueil : après un règlement (qui remplace la pile,
-  // donc remonte cet écran) ou une demande faite depuis l'écran « Solde ».
+  // donc remonte cet écran) ou une demande faite depuis l'écran « Solde ». Et au retour au repos
+  // (2 décembre) : une course annulée ou une proposition manquée se déroulent ici, sans quitter
+  // l'écran, et changent la priorité.
+  const reloadStatsRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     let cancelled = false;
     const load = () => {
@@ -383,12 +386,20 @@ export function HomeScreen({ navigation, route }: Props) {
       );
     };
     load();
+    reloadStatsRef.current = load;
     const unsubscribeFocus = navigation.addListener('focus', load);
     return () => {
       cancelled = true;
+      reloadStatsRef.current = () => undefined;
       unsubscribeFocus();
     };
   }, [navigation]);
+
+  const previousFlowKind = useRef(flow.kind);
+  useEffect(() => {
+    if (flow.kind === 'idle' && previousFlowKind.current !== 'idle') reloadStatsRef.current();
+    previousFlowKind.current = flow.kind;
+  }, [flow.kind]);
 
   // Course directe (27 novembre) : créée par `DirectRideScreen`, elle s'ouvre ici « Sur place » --
   // le chauffeur est déjà avec son client, il n'a plus qu'à glisser « Commencer ».

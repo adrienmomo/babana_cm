@@ -9,7 +9,7 @@ import { makeStyles } from '../theme';
 
 /**
  * « Courses acceptées » (19 novembre), ouvert depuis « Ma priorité » : le journal des points de
- * course -- un −1 rouge par proposition laissée sans réponse, un +1 vert par course terminée, avec
+ * course -- un −1 rouge par proposition laissée sans réponse, un −5 par course acceptée puis annulée, un +1 vert par course terminée, avec
  * le solde après chaque ligne. Tel que le serveur l'a écrit (`GET /drivers/me/priority/ride-points`),
  * par pages, comme « Mes courses ».
  */
@@ -17,6 +17,7 @@ type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'loaded
 
 const KIND_LABELS: Record<http.RidePointsLogEntry['kind'], string> = {
   missed: 'Proposition sans réponse',
+  cancelled: 'Course annulée',
   completed: 'Course terminée',
 };
 
@@ -103,7 +104,7 @@ export function RidePointsScreen() {
               <Text style={styles.headerMax}> / {summary.max}</Text>
             </Text>
             <Text style={styles.muted}>
-              Une proposition laissée sans réponse fait perdre des points. Chaque course terminée en rend, jusqu'au maximum.
+              Une proposition laissée sans réponse ou une course acceptée puis annulée fait perdre des points. Chaque course terminée en rend, jusqu'au maximum.
             </Text>
           </View>
         ) : null

@@ -70,7 +70,7 @@ export function PriorityScreen({ navigation }: Props) {
       title: 'Courses acceptées',
       value: `${priority.ridePoints} / ${priority.ridePointsMax}`,
       ratio: share(priority.ridePoints, priority.ridePointsMax),
-      text: 'Une proposition laissée sans réponse fait perdre des points. Chaque course terminée en rend.',
+      text: 'Une proposition laissée sans réponse ou une course acceptée puis annulée fait perdre des points. Chaque course terminée en rend.',
       target: 'RidePoints',
     },
     {

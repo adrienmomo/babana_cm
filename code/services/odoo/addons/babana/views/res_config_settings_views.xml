@@ -115,7 +115,7 @@
                             </div>
                         </setting>
                         <setting id="babana_priority_ride_points" string="Points de course"
-                                 help="Points de départ et plafond. Une proposition expirée en retire, une course terminée en rend, sans dépasser le plafond.">
+                                 help="Points de départ et plafond. Une proposition expirée en retire, une course acceptée puis annulée par le chauffeur aussi (sauf « client absent » et course directe), une course terminée en rend, sans dépasser le plafond.">
                             <div class="d-flex flex-column gap-1">
                                 <div class="d-flex align-items-center gap-2">
                                     <field name="babana_priority_ride_points_max" style="width: 4rem"/>
@@ -125,6 +125,11 @@
                                     <span>−</span>
                                     <field name="babana_priority_miss_penalty" style="width: 4rem"/>
                                     <span>par course non acceptée</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span>−</span>
+                                    <field name="babana_priority_driver_cancel_penalty" style="width: 4rem"/>
+                                    <span>par course acceptée puis annulée par le chauffeur</span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
                                     <span>+</span>
