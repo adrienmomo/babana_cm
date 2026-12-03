@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="bb_scss" model="theme.ir.asset">
+        <field name="key">theme_babana_v18.bb_scss</field>
+        <field name="name">Babana stylesheet</field>
+        <field name="bundle">web.assets_frontend</field>
+        <field name="path">theme_babana_v18/static/src/scss/theme.scss</field>
+        <field name="sequence" eval="99" />
+    </record>
+    <record id="bb_js" model="theme.ir.asset">
+        <field name="key">theme_babana_v18.bb_js</field>
+        <field name="name">Babana interactions</field>
+        <field name="bundle">web.assets_frontend</field>
+        <field name="path">theme_babana_v18/static/src/js/faq.js</field>
+        <field name="sequence" eval="99" />
+    </record>
+</odoo>

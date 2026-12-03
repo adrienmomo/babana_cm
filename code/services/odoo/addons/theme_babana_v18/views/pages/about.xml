@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_about" name="About">
+        <t t-call="website.layout">
+            <t t-set="additional_title">About</t>
+            <t t-set="website_meta_description">Learn about Babana’s mission and values for electric mobility in Cameroon.</t>
+            <div id="wrap" class="oe_structure babana-page babana-about">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <p class="bb-eyebrow bb-pill">About Babana</p>
+                                <h1>Babana, a new vision for urban mobility.</h1>
+                                <p class="bb-lead">We are developing an electric motorcycle taxi platform for everyday travel in Cameroon.</p>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="#mission">Our mission</a>
+                                    <a class="btn bb-btn bb-btn-soft" href="/devenir-conducteur#candidature">Apply now</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="bb-hero-image m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
+                                    <span class="bb-photo-label">
+                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <div class="bb-heading mb-0">
+                                    <h2>Who are we?</h2>
+                                    <p>Babana is a two-wheel urban mobility project focused on Douala and Yaoundé. It brings passengers and drivers together around electric motorcycle taxi travel.</p>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/mobilite.jpg" width="1200" height="896" loading="lazy" decoding="async" alt="Pedestrian holding a phone on a busy shopping street" />
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana" id="mission">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Our mission and vision</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-bolt" />
+                                    </span>
+                                    <h3>Our mission</h3>
+                                    <p>Make everyday urban travel easier through electric mobility.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-eye" />
+                                    </span>
+                                    <h3>Our vision</h3>
+                                    <p>Make electric motorcycle taxis a familiar option in Cameroonian cities.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Our values</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shield" />
+                                    </span>
+                                    <h3>Safety</h3>
+                                    <p>Put safe practices at the centre of each ride.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-bolt" />
+                                    </span>
+                                    <h3>Responsibility</h3>
+                                    <p>Prioritise electric two-wheel travel.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-users" />
+                                    </span>
+                                    <h3>Local focus</h3>
+                                    <p>Design the service around passenger and driver needs.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6 order-lg-2">
+                                <div class="bb-heading mb-0">
+                                    <h2>Our commitment to electric mobility in Cameroon</h2>
+                                    <p>Babana focuses on electric motorcycles for urban trips. An electric motorcycle reduces engine noise and eliminates tailpipe emissions.</p>
+                                </div>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="/nos-services">Explore our services</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/conducteur.jpg" width="1200" height="896" loading="lazy" decoding="async" alt="Motorcycle taxi rider wearing a helmet and a safety vest" />
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Our ambition for the future of urban transport</h2>
+                        </div>
+                        <p class="bb-lead mb-0">Develop this approach with passengers and drivers in Douala and Yaoundé.</p>
+                    </div>
+                </section>
+                <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-banner">
+                            <div>
+                                <h2>Ready to ride with Babana?</h2>
+                                <p>Explore the passenger experience or join as a driver partner.</p>
+                            </div>
+                            <div class="bb-actions">
+                                <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                <a class="btn bb-btn bb-btn-light" href="/devenir-conducteur#candidature">Apply now</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

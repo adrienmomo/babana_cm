@@ -1,0 +1,218 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_drivers" name="Become a driver">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Become a driver</t>
+            <t t-set="website_meta_description">Explore the Babana driver partner process and apply online.</t>
+            <div id="wrap" class="oe_structure babana-page babana-drivers">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <p class="bb-eyebrow bb-pill">Driver partners</p>
+                                <h1>Become a Babana driver partner.</h1>
+                                <p class="bb-lead">Help bring electric motorcycle taxi travel to Douala and Yaoundé.</p>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="/devenir-conducteur#candidature">Apply now</a>
+                                    <a class="btn bb-btn bb-btn-soft" href="#pourquoi-babana">Why Babana?</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="bb-hero-image m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/conducteur.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Motorcycle taxi rider wearing a helmet and a safety vest" />
+                                    <span class="bb-photo-label">
+                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana" id="pourquoi-babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>Why join Babana?</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-calendar" />
+                                    </span>
+                                    <h3>Ride at your own pace</h3>
+                                    <p>Share your availability when you apply.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-bolt" />
+                                    </span>
+                                    <h3>Electric mobility</h3>
+                                    <p>Help develop electric motorcycle taxi travel in Cameroon.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shield" />
+                                    </span>
+                                    <h3>Safety first</h3>
+                                    <p>Follow safe riding practices and vehicle checks.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-comments" />
+                                    </span>
+                                    <h3>Talk to the team</h3>
+                                    <p>Ask questions about the partnership process.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_step_timeline bb-section " data-snippet="s_babana_step_timeline" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>How do I become a partner?</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">1</span>
+                                    <h3>Submit your application</h3>
+                                    <p>Enter your contact details, city and experience.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">2</span>
+                                    <h3>Discuss your application</h3>
+                                    <p>Your application gives the team a way to review your profile and contact you.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">3</span>
+                                    <h3>Review the requirements</h3>
+                                    <p>Ask the team about the conditions and steps that apply to your application.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_website_form bb-section bb-muted bb-form-section" data-vcss="001" data-snippet="s_website_form" data-name="Babana — Form" id="candidature">
+                    <div class="container bb-container">
+                        <div class="row g-4 g-lg-5">
+                            <div class="col-lg-4">
+                                <div class="bb-heading">
+                                    <h2>Driver application form</h2>
+                                    <p>Your information is used to review your application and contact you.</p>
+                                </div>
+                                <p class="bb-fine">Fields marked with an asterisk are required.</p>
+                            </div>
+                            <div class="col-lg-8">
+                                <div class="bb-card bb-form">
+                                    <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-model_name="crm.lead" data-success-mode="message" data-pre-fill="false">
+                                        <div class="s_website_form_rows row g-3 s_col_no_bgcolor">
+                                            <div class="s_website_form_field s_website_form_dnone">
+                                                <input class="s_website_form_input" name="name" type="hidden" value="[Babana] Driver application" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="char" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-application-0">
+                                                    <span class="s_website_form_label_content" t-translation="on">Full name</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <input id="bb-application-0" name="contact_name" class="form-control s_website_form_input" required="required" type="text" maxlength="120" autocomplete="name" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="email" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-application-1">
+                                                    <span class="s_website_form_label_content" t-translation="on">Email address</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <input id="bb-application-1" name="email_from" class="form-control s_website_form_input" required="required" type="email" maxlength="254" autocomplete="email" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="tel" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-application-2">
+                                                    <span class="s_website_form_label_content" t-translation="on">Phone</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <input id="bb-application-2" name="phone" class="form-control s_website_form_input" required="required" type="tel" maxlength="40" autocomplete="tel" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_custom s_website_form_required" data-type="select" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-application-3">
+                                                    <span class="s_website_form_label_content" t-translation="on">City</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <select t-translation="on" id="bb-application-3" name="Ville / City" class="form-select s_website_form_input" required="required">
+                                                    <option t-translation="on" value="">Choose an option</option>
+                                                    <option t-translation="on" value="Douala">Douala</option>
+                                                    <option t-translation="on" value="Yaoundé">Yaoundé</option>
+                                                    <option t-translation="on" value="Another city">Another city</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_custom s_website_form_required" data-type="select" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-application-4">
+                                                    <span class="s_website_form_label_content" t-translation="on">Riding experience</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <select t-translation="on" id="bb-application-4" name="Expérience / Experience" class="form-select s_website_form_input" required="required">
+                                                    <option t-translation="on" value="">Choose an option</option>
+                                                    <option t-translation="on" value="Less than one year">Less than one year</option>
+                                                    <option t-translation="on" value="One to three years">One to three years</option>
+                                                    <option t-translation="on" value="More than three years">More than three years</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 s_website_form_field" data-type="text" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-application-5">
+                                                    <span class="s_website_form_label_content" t-translation="on">Additional message</span>
+                                                </label>
+                                                <textarea id="bb-application-5" name="description" class="form-control s_website_form_input" rows="4" maxlength="4000" />
+                                            </div>
+                                            <div class="col-12 s_website_form_field s_website_form_custom s_website_form_required" data-type="boolean" data-name="Field">
+                                                <label class="bb-consent">
+                                                    <input class="form-check-input s_website_form_input" type="checkbox" name="Accord de suivi / Follow-up agreement" value="Yes" required="required" />
+                                                    <span>I agree to be contacted about this request. <span aria-hidden="true" t-translation="off">*</span>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                            <div class="col-12 s_website_form_submit s_website_form_no_submit_label" data-name="Submit Button">
+                                                <span id="s_website_form_result" role="status" />
+                                                <button type="submit" class="btn bb-btn bb-btn-yellow s_website_form_send">Send my application</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <div class="s_website_form_end_message d-none" role="status">
+                                        <strong t-translation="on">Your application was received.</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_accordion_faq bb-section bb-muted" data-snippet="s_babana_accordion_faq" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>Frequently asked questions</h2>
+                        </div>
+                        <div class="bb-questions">
+                            <details class="bb-question">
+                                <summary>How can I become a driver partner?</summary>
+                                <div class="bb-answer">
+                                    <p>Complete the application form on the driver page.</p>
+                                </div>
+                            </details>
+                            <details class="bb-question">
+                                <summary>Can I provide additional application details?</summary>
+                                <div class="bb-answer">
+                                    <p>Use the message field to describe your experience or availability.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

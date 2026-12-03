@@ -1,0 +1,502 @@
+// Emit mixed-unit CSS functions for the browser instead of evaluating them in LibSass.
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("/theme_babana_v18/static/src/fonts/PlusJakartaSans.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+:where(.babana-page, .bb-header, .bb-footer, .bb-hero, .bb-section) {
+    --bb-primary: #058B8C;
+    --bb-secondary: #1BB5B6;
+    --bb-ink: #000000;
+    --bb-text: #454950;
+    --bb-surface: #f7f9fb;
+    --bb-muted: #f2f4f6;
+    --bb-border: #e0e3e5;
+    --bb-shadow: 0 12px 32px rgba(19, 25, 33, .08);
+    color: var(--bb-ink);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.babana-page {
+    background: var(--bb-surface);
+    font-size: 1rem;
+    line-height: 1.58;
+
+    h1, h2, h3 { color: inherit; font-family: inherit; letter-spacing: -.028em; }
+    h1 { font-size: unquote("clamp(2.15rem, 4.25vw, 3.5rem)"); font-weight: 800; line-height: 1.12; margin-bottom: 1rem; }
+    h2 { font-size: unquote("clamp(1.65rem, 3vw, 2.3rem)"); font-weight: 800; line-height: 1.2; }
+    h3 { font-size: 1.125rem; font-weight: 750; line-height: 1.35; }
+
+    a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible,
+    select:focus-visible, textarea:focus-visible {
+        outline: 2px solid #006465;
+        outline-offset: 3px;
+    }
+
+    [id] { scroll-margin-top: 6rem; }
+    [hidden] { display: none !important; }
+}
+
+.bb-container { max-width: 1280px; padding-inline: unquote("clamp(1rem, 3.5vw, 3rem)"); }
+
+@media (min-width: 1200px) {
+    .babana-home .bb-container { padding-inline: unquote("clamp(3.25rem, 4vw, 4rem)"); }
+}
+
+.bb-header {
+    background-color: rgba(255, 255, 255, .97);
+    box-shadow: 0 1px 10px rgba(26, 30, 40, .06);
+
+    .navbar { min-height: 4rem; }
+    .nav-link { font-family: inherit; font-weight: 650; font-size: .875rem; }
+    .navbar { background-color: #ffffff; }
+    .nav-link:hover, .nav-link:focus-visible,
+    .top_menu .nav-link.active { color: #006465; }
+    a[href$="#telecharger"].btn {
+        background: var(--bb-primary);
+        color: var(--bb-ink);
+        border-color: transparent;
+        border-radius: 999px;
+        font-weight: 750;
+
+        &:hover, &:active { background: var(--bb-secondary); color: #000000; }
+    }
+    a[href="tel:+1 555-555-5556"],
+    a[href="mailto:info@yourcompany.example.com"] { display: none; }
+}
+
+.bb-header .o_header_language_selector {
+    flex-shrink: 0;
+
+    .list-inline {
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+        border: 1px solid #a4cece;
+        border-radius: 999px;
+    }
+    .list-inline-item {
+        margin: 0;
+        padding: .35rem .45rem;
+        color: #000000;
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .list-inline-item + .list-inline-item { border-inline-start: 1px solid #a4cece; }
+    .list-inline-item:hover,
+    .list-inline-item.active { background-color: #d8f4f4; }
+    .list-inline-item:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+    .list-inline-item:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+}
+
+.bb-header .o_header_mobile .bb-wordmark { margin-inline-end: 0; }
+
+.bb-wordmark {
+    color: #000000;
+    font-family: inherit;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -.055em;
+    text-decoration: none;
+
+    span[aria-hidden="true"] { color: #006465; }
+    &:hover { color: #000000; }
+}
+
+.bb-hero {
+    position: relative;
+    z-index: 0;
+    background: radial-gradient(ellipse at 84% 25%, #e1f6f6 0, transparent 42%), #fff;
+    padding-block: unquote("clamp(2.25rem, 6vw, 5.25rem)");
+}
+
+.bb-hero-centered {
+    background: radial-gradient(ellipse at 50% 5%, #e1f6f6 0, transparent 60%), #fff;
+}
+.bb-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    margin-bottom: 1rem;
+    font-size: .8125rem;
+    line-height: 1.35;
+    font-weight: 800;
+    letter-spacing: .065em;
+    text-transform: uppercase;
+}
+.bb-pill { border-radius: 999px; padding: .45rem .85rem; background: #d8f4f4; }
+.bb-pill::before { content: ""; width: .45rem; height: .45rem; flex: none; border-radius: 50%; background: #058b8c; }
+.bb-lead { color: var(--bb-text); font-size: unquote("clamp(1rem, 1.4vw, 1.125rem)"); max-width: 58ch; }
+
+.bb-hero-image {
+    position: relative;
+    isolation: isolate;
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: var(--bb-shadow);
+
+    &::before {
+        position: absolute;
+        z-index: -1;
+        inset: -.6rem;
+        border-radius: 1.6rem;
+        background: linear-gradient(135deg, #bcecec, rgba(255, 255, 255, .25));
+        content: "";
+        transform: rotate(-1deg);
+    }
+}
+
+.bb-photo { width: 100%; height: auto; display: block; border-radius: 1.25rem; }
+.bb-photo-label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    position: absolute;
+    top: .8rem;
+    left: .8rem;
+    padding: .35rem .75rem;
+    border-radius: 999px;
+    color: #000000;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(19, 25, 33, .12);
+    font-size: .8125rem;
+    font-weight: 750;
+
+    span { width: .45rem; height: .45rem; border-radius: 50%; background: #058b8c; }
+}
+
+.bb-route {
+    display: grid;
+    gap: .55rem;
+    padding: .9rem 1.1rem;
+    background: #fff;
+    border-radius: 1rem;
+    color: #000000;
+    box-shadow: var(--bb-shadow);
+
+    .bb-icon { margin: 0; width: 2rem; height: 2rem; }
+    small { color: var(--bb-text, #454950); }
+}
+.bb-hero-image > .bb-route {
+    position: absolute;
+    bottom: -1.1rem;
+    left: -.65rem;
+    width: 83%;
+    max-width: 17rem;
+}
+.bb-route-title { display: flex; gap: .55rem; align-items: center; }
+.bb-route-title small { margin-inline-start: auto; background: #f3f4f6; border-radius: 999px; padding: .1rem .4rem; }
+.bb-route-stop {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    margin-left: .45rem;
+    padding-left: .9rem;
+    border-left: 2px solid #d8dadc;
+    line-height: 1.3;
+}
+.bb-route-stop::before { content: ""; position: absolute; inset: .2rem auto auto -.27rem; width: .45rem; height: .45rem; border-radius: 50%; background: #058b8c; }
+.bb-route-caption { margin: 0; font-size: .8125rem; color: var(--bb-text); }
+.bb-device {
+    width: 100%;
+    max-width: 18rem;
+    margin-inline: auto;
+    border: 7px solid #000000;
+    border-radius: 2rem;
+    padding: 3rem .8rem;
+    background: linear-gradient(156deg, #f3f5f7, #e1f6f6);
+    box-shadow: var(--bb-shadow);
+}
+.bb-device .bb-route { box-shadow: none; }
+
+.bb-section { padding-block: unquote("clamp(2rem, 5.8vw, 5rem)"); background: #fff; }
+.bb-muted { background: var(--bb-muted, #f2f4f6); }
+.bb-heading { max-width: 48rem; margin-bottom: 1.55rem; }
+.bb-heading p, .bb-card p { color: var(--bb-text); margin-bottom: 0; }
+.bb-card {
+    padding: unquote("clamp(1.125rem, 2.2vw, 1.7rem)");
+    background: #fff;
+    border: 1px solid var(--bb-border, #e0e3e5);
+    border-radius: 1.2rem;
+    box-shadow: 0 3px 12px rgba(20, 24, 32, .035);
+}
+.bb-icon, .bb-step {
+    display: inline-grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-bottom: .85rem;
+    background: #d8f4f4;
+    color: #004f50;
+    border-radius: .75rem;
+    font-weight: 800;
+}
+.bb-step { background: #000000; color: #fff; border-radius: 50%; }
+.bb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.25rem; }
+.bb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.8rem;
+    padding: .65rem 1.25rem;
+    border-radius: 999px;
+    font-size: .9375rem;
+    line-height: 1.25;
+    font-weight: 750;
+    text-decoration: none;
+}
+// Odoo's Bootstrap build consumes --btn-*, with no bs- prefix.
+// Keep the existing class for Website Builder pages already saved in the database.
+.bb-btn-yellow {
+    --btn-bg: var(--bb-primary);
+    --btn-border-color: var(--bb-primary);
+    --btn-hover-bg: var(--bb-secondary);
+    --btn-hover-border-color: var(--bb-secondary);
+    --btn-active-bg: var(--bb-secondary);
+    --btn-active-border-color: var(--bb-secondary);
+    --btn-focus-shadow-rgb: 0, 100, 101;
+    --btn-color: #000000;
+    --btn-hover-color: #000000;
+    --btn-active-color: #000000;
+}
+.bb-btn-soft, .bb-btn-light {
+    --btn-bg: #f2f4f6;
+    --btn-border-color: #e0e3e5;
+    --btn-hover-bg: #e6e8ea;
+    --btn-hover-border-color: #d8dadc;
+    --btn-active-bg: #e0e3e5;
+    --btn-color: #000000;
+    --btn-hover-color: #000000;
+}
+
+.bb-btn-outline {
+    --btn-bg: #ffffff;
+    --btn-color: #000000;
+    --btn-border-color: var(--bb-primary);
+    --btn-hover-bg: #d8f4f4;
+    --btn-hover-color: #000000;
+    --btn-hover-border-color: var(--bb-primary);
+    --btn-active-bg: var(--bb-secondary);
+    --btn-active-color: #000000;
+    --btn-active-border-color: var(--bb-primary);
+    --btn-focus-shadow-rgb: 0, 100, 101;
+}
+
+.babana-home a.bb-btn-outline,
+.babana-home .bb-hero .bb-actions a.bb-btn-yellow {
+    // At 19px bold, the official turquoise and white meet the large-text contrast threshold.
+    font-size: 1.1875rem;
+    white-space: normal;
+    max-width: 100%;
+}
+
+.babana-home .bb-hero .bb-actions a.bb-btn-yellow {
+    --btn-color: #ffffff;
+    --btn-hover-bg: #006465;
+    --btn-hover-border-color: #006465;
+    --btn-hover-color: #ffffff;
+    --btn-active-bg: #004f50;
+    --btn-active-border-color: #004f50;
+    --btn-active-color: #ffffff;
+}
+
+.babana-home a.bb-btn-outline {
+    --btn-color: var(--bb-primary);
+    --btn-hover-color: #006465;
+}
+.bb-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: unquote("clamp(1.4rem, 4.2vw, 3.75rem)");
+    border-radius: 1.4rem;
+    color: #fff;
+    background: radial-gradient(ellipse at 100% 125%, #004748 0, transparent 56%), #000000;
+
+    p { margin: 0; color: #e6e8ea; }
+    .bb-actions { margin: 0; flex-shrink: 0; }
+    :focus-visible { outline-color: var(--bb-secondary); }
+}
+.bb-store:disabled {
+    background: #fff;
+    border-color: #fff;
+    color: #000000;
+    opacity: .88;
+}
+.bb-form {
+    .form-control, .form-select {
+        min-height: 3rem;
+        border-radius: .75rem;
+        background-color: #f2f4f6;
+        color: #000000;
+    }
+    .form-label { color: #000000; font-weight: 700; }
+    .form-check-input:checked { background-color: #006465; border-color: #006465; }
+    .s_website_form_end_message { padding: .85rem 1rem; border-radius: .75rem; background: #e5f7eb; color: #174d2e; }
+}
+.bb-consent { display: flex; align-items: flex-start; gap: .65rem; }
+.bb-consent input { flex: none; }
+.bb-fine { color: var(--bb-text); font-size: .875rem; }
+
+.bb-faq { max-width: 63rem; margin-inline: auto; }
+.bb-search {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .5rem .75rem;
+    margin-bottom: 1.1rem;
+    background: #fff;
+    border-radius: 1rem;
+    border: 1px solid var(--bb-border, #e0e3e5);
+
+    .bb-icon { margin: 0; flex-shrink: 0; }
+    input { min-height: 2.6rem; border: 0; }
+}
+.bb-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2rem; }
+.bb-filter {
+    min-height: 2.75rem;
+    border-radius: 999px;
+    border-color: #d8dadc;
+    background: #fff;
+    color: #000000;
+    font-size: .875rem;
+    font-weight: 700;
+
+    &:hover { background: #d8f4f4; color: #000000; }
+    &[aria-pressed="true"] { color: #fff; background: #000000; border-color: #000000; }
+}
+.bb-questions { max-width: 56rem; margin-inline: auto; display: grid; gap: .7rem; }
+.bb-faq-category {
+    padding-top: .65rem;
+    h2 { font-size: 1.25rem; margin-block: .35rem .85rem; }
+    .bb-question + .bb-question { margin-top: .7rem; }
+}
+.bb-question {
+    background: #fff;
+    border: 1px solid var(--bb-border, #e0e3e5);
+    border-radius: .9rem;
+
+    summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .6rem;
+        padding: .95rem 1.2rem;
+        border-radius: .9rem;
+        color: #000000;
+        cursor: pointer;
+        list-style: none;
+        font-weight: 750;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+        content: "";
+        width: .55rem;
+        height: .55rem;
+        flex: none;
+        border: solid #006465;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-.16rem) rotate(45deg);
+    }
+    &[open] summary::after { transform: translateY(.16rem) rotate(225deg); }
+}
+.bb-answer { padding: 0 1.2rem .9rem; color: var(--bb-text); }
+.bb-answer p { margin: 0; }
+.bb-empty { margin: 1.5rem 0 0; }
+.bb-legal { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.bb-legal-toc {
+    border: 1px solid var(--bb-border, #e0e3e5);
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    background: #fff;
+
+    summary { cursor: pointer; font-weight: 800; }
+    ol { margin: .65rem 0 0; padding-inline-start: 1.35rem; }
+    a { color: #006465; display: inline-block; padding-block: .2rem; }
+}
+.bb-legal-articles {
+    display: grid;
+    gap: .85rem;
+    h2 { font-size: unquote("clamp(1.125rem, 2vw, 1.55rem)"); }
+}
+.bb-legal-number { color: #006465; }
+#wrapwrap .bb-footer {
+    padding-block: 2.5rem 1.5rem;
+    color: #ffffff;
+    background: #000000;
+    border-top: 1px solid var(--bb-secondary);
+
+    h2 { color: var(--bb-secondary); font-family: inherit; font-size: 1rem; font-weight: 800; }
+    p { color: inherit; margin-top: .75rem; }
+    li { margin-top: .5rem; }
+    li a { color: #ffffff; }
+    li a:hover, li a:focus-visible { color: var(--bb-secondary); text-decoration: underline; }
+}
+#wrapwrap .bb-copyright {
+    color: #d1d5db;
+    background-color: #000000;
+    border-top: 1px solid #1bb5b6;
+
+    .o_footer_copyright_name,
+    .o_footer_copyright_name span { color: #d1d5db; }
+    .js_language_selector .dropdown-menu {
+        background-color: #000000;
+        border-color: #1bb5b6;
+    }
+    .js_language_selector .dropdown-toggle,
+    .js_language_selector a.js_change_lang { color: #ffffff; }
+    .js_language_selector .dropdown-toggle:hover,
+    .js_language_selector .dropdown-toggle:focus-visible,
+    .js_language_selector a.js_change_lang:hover,
+    .js_language_selector a.js_change_lang:focus-visible,
+    .js_language_selector a.js_change_lang.active {
+        color: #1bb5b6;
+        background-color: #102b2b;
+    }
+    :focus-visible { outline: 2px solid #1bb5b6; outline-offset: 2px; }
+}
+@media (min-width: 992px) {
+    .bb-legal { grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: 2rem; }
+    .bb-legal-toc { position: sticky; top: 6rem; max-height: unquote("calc(100vh - 7rem)"); overflow: auto; }
+}
+@media (max-width: 991.98px) {
+    .bb-hero-image > .bb-route { left: .65rem; }
+    .bb-banner { align-items: flex-start; flex-direction: column; }
+    .bb-banner .bb-actions { flex-shrink: 1; }
+}
+@media (max-width: 575.98px) {
+    .bb-actions > .bb-btn { flex: 1 1 100%; }
+    .bb-hero-image > .bb-route {
+        position: relative;
+        inset: auto;
+        margin: -.85rem .6rem .6rem;
+        width: auto;
+        max-width: none;
+    }
+    .bb-hero-image::before { inset: -.25rem; }
+    #wrapwrap .bb-footer { padding-block: 1.75rem 1rem; }
+}
+
+/* Reserve at least a quarter of the mark's displayed height on all sides. */
+.bb-header .bb-wordmark,
+.bb-footer .bb-wordmark { display: inline-block; }
+.bb-header .bb-wordmark { padding: 13px; }
+.bb-footer .bb-wordmark { padding: 10px; }
+.bb-wordmark img.bb-brand-logo {
+    display: block;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+}
+.bb-wordmark img.bb-brand-logo-primary { width: 160px; }
+.bb-wordmark img.bb-brand-logo-white { width: 128px; }
+.bb-header :focus-visible,
+.bb-footer :focus-visible {
+    outline: 2px solid #006465;
+    outline-offset: 3px;
+}
+.bb-footer :focus-visible { outline-color: var(--bb-secondary); }

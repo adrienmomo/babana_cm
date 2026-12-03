@@ -1,0 +1,194 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_safety" name="Safety">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Safety</t>
+            <t t-set="website_meta_description">Read Babana guidance for preparing a safer electric motorcycle taxi ride.</t>
+            <div id="wrap" class="oe_structure babana-page babana-safety">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <p class="bb-eyebrow bb-pill">Commitments and guidance</p>
+                                <h1>Your safety is our priority.</h1>
+                                <p class="bb-lead">From pickup to arrival, follow these practical steps for motorcycle taxi travel.</p>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="#engagements">Explore the commitments</a>
+                                    <a class="btn bb-btn bb-btn-soft" href="/contact-assistance">Contact support</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="bb-hero-image m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
+                                    <span class="bb-photo-label">
+                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana" id="engagements">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>Shared responsibility for safety</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-shield" />
+                                    </span>
+                                    <h3>Safety on every ride</h3>
+                                    <p>A securely fastened helmet and an identified driver before departure.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-user" />
+                                    </span>
+                                    <h3>Identified driver</h3>
+                                    <p>Check who you are riding with before getting on.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-wrench" />
+                                    </span>
+                                    <h3>Vehicle checks</h3>
+                                    <p>Report any visible issue before leaving.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <div class="bb-heading mb-0">
+                                    <h2>Always wear a helmet</h2>
+                                    <p>Fasten and adjust your helmet before leaving. Keep it on throughout the ride.</p>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/conducteur.jpg" width="1200" height="896" loading="lazy" decoding="async" alt="Motorcycle taxi rider wearing a helmet and a safety vest" />
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Know who you are riding with</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-user" />
+                                    </span>
+                                    <h3>Verify identity</h3>
+                                    <p>Compare the driver’s information with your ride details.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-motorcycle" />
+                                    </span>
+                                    <h3>Check the vehicle</h3>
+                                    <p>Make sure the motorcycle matches the available information.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6 order-lg-2">
+                                <div class="bb-heading mb-0">
+                                    <h2>Well-maintained electric motorcycles</h2>
+                                    <p>If you notice a problem with the tyres, lights or helmet, report it before leaving.</p>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/trajet.jpg" width="1200" height="896" loading="lazy" decoding="async" alt="Helmeted driver and passenger in the city" />
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_step_timeline bb-section bb-muted" data-snippet="s_babana_step_timeline" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Simple steps for a safer ride</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">1</span>
+                                    <h3>Before departure</h3>
+                                    <p>Check the driver, motorcycle and helmet.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">2</span>
+                                    <h3>During the ride</h3>
+                                    <p>Keep your feet on the footrests and avoid sudden movements.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-step" aria-hidden="true">3</span>
+                                    <h3>On arrival</h3>
+                                    <p>Get off once the motorcycle has stopped in a safe place.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-banner">
+                            <div>
+                                <h2>Report an incident</h2>
+                                <p>Include the date, city and ride reference if you have it.</p>
+                            </div>
+                            <div class="bb-actions">
+                                <a class="btn bb-btn bb-btn-yellow" href="/contact-assistance">Contact support</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_accordion_faq bb-section bb-muted" data-snippet="s_babana_accordion_faq" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-heading text-center mx-auto">
+                            <h2>Frequently asked questions</h2>
+                        </div>
+                        <div class="bb-questions">
+                            <details class="bb-question">
+                                <summary>Is a helmet required?</summary>
+                                <div class="bb-answer">
+                                    <p>Always wear a properly fitted and fastened helmet, even on a short ride.</p>
+                                </div>
+                            </details>
+                            <details class="bb-question">
+                                <summary>What if I cannot identify my driver?</summary>
+                                <div class="bb-answer">
+                                    <p>Wait until you can verify the driver before getting on, and contact support if you are unsure.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

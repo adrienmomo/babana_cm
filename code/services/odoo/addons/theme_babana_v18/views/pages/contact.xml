@@ -1,0 +1,226 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <template id="page_contact" name="Contact and support">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Contact and support</t>
+            <t t-set="website_meta_description">Ask Babana a question or report a ride or app issue.</t>
+            <div id="wrap" class="oe_structure babana-page babana-contact">
+                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+                    <div class="container bb-container">
+                        <div class="row align-items-center g-4 g-lg-5">
+                            <div class="col-lg-6">
+                                <p class="bb-eyebrow bb-pill">Contact and support</p>
+                                <h1>How can we help?</h1>
+                                <p class="bb-lead">Choose a support topic or send us a message.</p>
+                                <div class="bb-actions">
+                                    <a class="btn bb-btn bb-btn-yellow" href="#formulaire-contact">Write to Babana</a>
+                                    <a class="btn bb-btn bb-btn-soft" href="/faq">Browse the FAQ</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <figure class="bb-hero-image m-0">
+                                    <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/trajet.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Helmeted driver and passenger in the city" />
+                                    <span class="bb-photo-label">
+                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana" id="assistance-ciblee">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Support for your needs</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-2 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-user" />
+                                    </span>
+                                    <h3>Passenger support</h3>
+                                    <p>Ask about a ride, a lost item or the app.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-motorcycle" />
+                                    </span>
+                                    <h3>Driver partners</h3>
+                                    <p>Ask about an application or the driver experience.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_website_form bb-section bb-muted bb-form-section" data-vcss="001" data-snippet="s_website_form" data-name="Babana — Form" id="formulaire-contact">
+                    <div class="container bb-container">
+                        <div class="row g-4 g-lg-5">
+                            <div class="col-lg-4">
+                                <div class="bb-heading">
+                                    <h2>Send us a message</h2>
+                                    <p>Your information is used to handle your request and reply to you.</p>
+                                </div>
+                                <p class="bb-fine">Fields marked with an asterisk are required.</p>
+                            </div>
+                            <div class="col-lg-8">
+                                <div class="bb-card bb-form">
+                                    <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-model_name="crm.lead" data-success-mode="message" data-pre-fill="false">
+                                        <div class="s_website_form_rows row g-3 s_col_no_bgcolor">
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="char" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-contact-0">
+                                                    <span class="s_website_form_label_content" t-translation="on">Full name</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <input id="bb-contact-0" name="contact_name" class="form-control s_website_form_input" required="required" type="text" maxlength="120" autocomplete="name" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="email" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-contact-1">
+                                                    <span class="s_website_form_label_content" t-translation="on">Email address</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <input id="bb-contact-1" name="email_from" class="form-control s_website_form_input" required="required" type="email" maxlength="254" autocomplete="email" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field" data-type="tel" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-contact-2">
+                                                    <span class="s_website_form_label_content" t-translation="on">Phone</span>
+                                                </label>
+                                                <input id="bb-contact-2" name="phone" class="form-control s_website_form_input" type="tel" maxlength="40" autocomplete="tel" />
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_custom s_website_form_required" data-type="select" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-contact-3">
+                                                    <span class="s_website_form_label_content" t-translation="on">Your profile</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <select t-translation="on" id="bb-contact-3" name="Profil / Profile" class="form-select s_website_form_input" required="required">
+                                                    <option t-translation="on" value="">Choose an option</option>
+                                                    <option t-translation="on" value="Passenger">Passenger</option>
+                                                    <option t-translation="on" value="Driver partner">Driver partner</option>
+                                                    <option t-translation="on" value="Other">Other</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="char" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-contact-4">
+                                                    <span class="s_website_form_label_content" t-translation="on">Subject</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <input id="bb-contact-4" name="name" class="form-control s_website_form_input" required="required" type="text" maxlength="160" />
+                                            </div>
+                                            <div class="col-12 s_website_form_field s_website_form_required" data-type="text" data-name="Field">
+                                                <label class="form-label s_website_form_label" for="bb-contact-5">
+                                                    <span class="s_website_form_label_content" t-translation="on">Your message</span>
+                                                    <span class="s_website_form_mark" t-translation="off" aria-hidden="true">*</span>
+                                                </label>
+                                                <textarea id="bb-contact-5" name="description" class="form-control s_website_form_input" required="required" rows="4" maxlength="4000" />
+                                            </div>
+                                            <div class="col-12 s_website_form_field s_website_form_custom s_website_form_required" data-type="boolean" data-name="Field">
+                                                <label class="bb-consent">
+                                                    <input class="form-check-input s_website_form_input" type="checkbox" name="Accord de suivi / Follow-up agreement" value="Yes" required="required" />
+                                                    <span>I agree to be contacted about this request. <span aria-hidden="true" t-translation="off">*</span>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                            <div class="col-12 s_website_form_submit s_website_form_no_submit_label" data-name="Submit Button">
+                                                <span id="s_website_form_result" role="status" />
+                                                <button type="submit" class="btn bb-btn bb-btn-yellow s_website_form_send">Send message</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <div class="s_website_form_end_message d-none" role="status">
+                                        <strong t-translation="on">Your message was received.</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section " data-snippet="s_babana_card_grid" data-name="Babana" id="incident">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>Report a ride issue</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-calendar" />
+                                    </span>
+                                    <h3>Date and city</h3>
+                                    <p>Tell us when and where the ride took place.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-tag" />
+                                    </span>
+                                    <h3>Ride reference</h3>
+                                    <p>Include the ride reference if you have it.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-comment" />
+                                    </span>
+                                    <h3>Description</h3>
+                                    <p>Describe what happened and how we can help.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana" id="support-technique">
+                    <div class="container bb-container">
+                        <div class="bb-heading">
+                            <h2>App technical support</h2>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-mobile" />
+                                    </span>
+                                    <h3>Signing in</h3>
+                                    <p>Tell us when signing in fails.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-map-marker" />
+                                    </span>
+                                    <h3>Location</h3>
+                                    <p>Provide your phone model and current location permissions.</p>
+                                </article>
+                            </div>
+                            <div class="col">
+                                <article class="bb-card h-100">
+                                    <span class="bb-icon" aria-hidden="true" t-translation="off">
+                                        <i class="fa fa-exclamation-circle" />
+                                    </span>
+                                    <h3>App error</h3>
+                                    <p>Describe the steps that trigger the error.</p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">
+                    <div class="container bb-container">
+                        <div class="bb-banner">
+                            <div>
+                                <h2>How to reach us</h2>
+                                <p>Use the contact form to send us your request.</p>
+                            </div>
+                            <div class="bb-actions">
+                                <a class="btn bb-btn bb-btn-yellow" href="#formulaire-contact">Open the contact form</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>
