@@ -21,18 +21,18 @@ export interface OsmMapViewProps extends MapViewProps {
   tileAttribution: string;
 }
 
-export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, style, tileUrlTemplate, tileAttribution }: OsmMapViewProps) {
+export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, style, tileUrlTemplate, tileAttribution }: OsmMapViewProps) {
   const webViewRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
   const loaded = useRef(false);
 
   // Figé au premier rendu, volontairement.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => buildLeafletHtml({ tileUrlTemplate, tileAttribution, center, markers, route, frameRoute, appearance }), []);
+  const html = useMemo(() => buildLeafletHtml({ tileUrlTemplate, tileAttribution, center, markers, route, frameRoute, appearance, followHeading }), []);
 
   const push = useCallback(() => {
     if (!loaded.current) return;
-    webViewRef.current?.injectJavaScript(updateScript({ center, markers, route, frameRoute, appearance, recenterSignal }));
-  }, [center, markers, route, frameRoute, appearance, recenterSignal]);
+    webViewRef.current?.injectJavaScript(updateScript({ center, markers, route, frameRoute, appearance, recenterSignal, followHeading }));
+  }, [center, markers, route, frameRoute, appearance, recenterSignal, followHeading]);
 
   // Premier rendu : la page porte déjà l'état initial. Ensuite, chaque changement est poussé.
   const firstRun = useRef(true);

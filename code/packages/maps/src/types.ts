@@ -67,10 +67,16 @@ export interface MapViewProps {
    * Bouton « recentrer » (28 novembre) : chaque nouvelle valeur ramène la caméra sur `center`,
    * même inchangé -- le doigt a pu en écarter la carte. Sans valeur, rien ne change.
    *
-   * La carte ne tourne jamais (même demande) : le nord reste en haut, sur tous les fournisseurs,
-   * pour ne pas désorienter un chauffeur qui la regarde d'un coup d'œil.
+   * La carte ne tourne pas d'elle-même (même demande) : le nord reste en haut, sauf `followHeading`.
    */
   recenterSignal?: number;
+  /**
+   * Le sens de la marche en haut (3 décembre, la carte du chauffeur en course) : la carte tourne
+   * avec le cap déduit des valeurs successives de `center`, qui suit alors la moto. Sans valeur ou
+   * `false` : nord en haut, la carte y revient. Google natif et Leaflet ; ignoré par Google JS
+   * (l'app Chauffeur n'a pas de version web).
+   */
+  followHeading?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 

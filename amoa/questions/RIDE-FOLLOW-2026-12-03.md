@@ -26,3 +26,34 @@ tourner dans le sens de la marche ; le tracé ne doit montrer que ce qui reste �
 - La clé du tracé (`MapRoute.key`) reste celle du tracé entier : sans elle, chaque raccourcissement
   passait pour un nouvel itinéraire et la carte du client se recadrait à chaque relevé.
 - Tests `routeAhead.test.ts` (8), écrits avant le code. Vérification à l'écran : voir §4.
+
+## 3. Carte du chauffeur orientée dans le sens de la marche (code fait, écran non vu)
+
+- `MapViewProps.followHeading` : cap déduit des centres successifs ; la carte tourne de -cap, et
+  revient au nord hors course. Passé par l'accueil chauffeur quand une course est en cours.
+  Remplace, pour ce seul cas, « la carte ne tourne jamais » (demande du 28 novembre).
+- Google natif : `animateCamera({ center, heading })`, gestes de rotation toujours désactivés.
+- Leaflet : greffon **leaflet-rotate 0.2.8** (choix du maître d'ouvrage, dépendance nouvelle),
+  chargé après Leaflet depuis unpkg avec empreinte SRI. 0.2.8 plutôt que 0.6.2 : six versions
+  publiées en novembre 2026, aucune n'a de recul. Rotation par le code seulement (ni geste, ni
+  bouton, ni boussole). Le greffon garde les icônes droites : la moto tourne de son cap plus
+  celui de la carte.
+- Tests : `osmRotate.test.ts` (5) et 3 cas dans `MapView.test.tsx`, écrits avant le code.
+- **Écran non vu.** La deuxième course simulée n'a pas pu être acceptée : l'horloge de la VM
+  Docker retarde de ~110 s sur l'hôte et les émulateurs, et chaque proposition arrive déjà
+  expirée côté serveur (« Le délai de réponse est dépassé » dès l'affichage). Courses 8839 à 8842
+  `rejected` ; le chauffeur a perdu des points de priorité (109 → 104) et a été mis hors ligne
+  par un glissement d'acceptation tombé sur le curseur « en ligne ».
+
+## 4. À vérifier à l'écran
+
+Après remise à l'heure de la VM Docker : une course à vitesse réaliste (≤ 38,9 m/s, sinon les
+positions sont rejetées), pour voir ensemble la cadence d'une seconde, le tracé coupé derrière la
+moto des deux côtés, et la rotation de la carte du chauffeur.
+
+## Écart à examiner (non traité)
+
+Une proposition expire immédiatement quand l'horloge du serveur et celle du téléphone divergent
+de ~2 min, alors que le compte à rebours de l'app corrige déjà l'écart (`serverOffsetFrom`). Si
+c'est le serveur qui compare une heure fournie par le téléphone, un téléphone mal réglé ne
+pourrait jamais accepter une course. À vérifier dans le chemin `proposal.seen` / expiration.

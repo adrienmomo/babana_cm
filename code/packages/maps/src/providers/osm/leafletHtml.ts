@@ -27,6 +27,10 @@ const LEAFLET_VERSION = '1.9.4';
 const LEAFLET_CSS_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
 const LEAFLET_JS_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
 const MAX_ZOOM = 19;
+// Rotation de la carte (3 décembre, `followHeading`) : Leaflet ne tourne pas seul. 0.2.8, la
+// version stable depuis 2023 -- les 0.5 à 0.6 sont sorties en un mois, en novembre 2026.
+const LEAFLET_ROTATE_VERSION = '0.2.8';
+const LEAFLET_ROTATE_SRI = 'sha256-Ta4E5oRGbcJDRqmfp6qbzK7uDvaQyR0yDOGP6Bi1Ng8=';
 export { RECENTER_EPSILON };
 
 const MARKER_COLORS = MAP_MARKER_COLORS;
@@ -40,6 +44,8 @@ export interface LeafletState {
   appearance?: MapAppearance;
   /** `MapViewProps.recenterSignal` : une nouvelle valeur recentre, même centre inchangé. */
   recenterSignal?: number;
+  /** `MapViewProps.followHeading` : le sens de la marche en haut. */
+  followHeading?: boolean;
 }
 
 /** JSON sûr à l'intérieur d'une balise <script> et d'une chaîne injectée. */
@@ -85,13 +91,15 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
 <body>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.js" integrity="${LEAFLET_JS_SRI}" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet-rotate@${LEAFLET_ROTATE_VERSION}/dist/leaflet-rotate.js" integrity="${LEAFLET_ROTATE_SRI}" crossorigin=""></script>
 <script>
 (function () {
   var post = function (message) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(message));
   };
   var initial = ${safeJson({ ...state, colors: MARKER_COLORS })};
-  var map = L.map('map', { zoomControl: false, attributionControl: true })
+  // Rotative, mais seulement par le code (followHeading) : ni geste, ni bouton, ni boussole.
+  var map = L.map('map', { zoomControl: false, attributionControl: true, rotate: true, rotateControl: false, touchRotate: false, compassBearing: false, shiftKeyRotate: false })
     .setView([initial.center.latitude, initial.center.longitude], ${DEFAULT_ZOOM});
   map.attributionControl.setPrefix(false);
   L.tileLayer(${safeJson(tileUrlTemplate)}, {
@@ -198,6 +206,36 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
     nextFrame(step);
     return duration;
   };
+  // Cap de la carte (degrés). Sans greffon chargé, la carte reste au nord : 0, jamais une erreur.
+  var mapBearing = function () { return typeof map.getBearing === 'function' ? map.getBearing() : 0; };
+  // Le greffon garde les icônes droites à l'écran : la moto tourne de son cap plus celui de la carte.
+  var motoAngle = function (bearing) { return Math.round((((bearing || 0) + mapBearing()) % 360 + 360) % 360); };
+  var turnMotos = function () {
+    Object.keys(drivers).forEach(function (id) {
+      var element = drivers[id].marker.getElement && drivers[id].marker.getElement();
+      var moto = element && element.querySelector('.babana-moto');
+      if (moto) moto.style.transform = 'rotate(' + motoAngle(drivers[id].bearing) + 'deg)';
+    });
+  };
+  // Tourner la carte vers target par le plus court chemin, sur duration (la durée du glissement
+  // de la moto : carte, moto et cap bougent ensemble).
+  var turning = 0;
+  var turnMap = function (target, duration) {
+    if (typeof map.setBearing !== 'function') return;
+    var start = mapBearing();
+    var delta = ((target - start) % 360 + 540) % 360 - 180;
+    if (Math.abs(delta) < 0.5) return;
+    var t0 = clock();
+    var id = ++turning;
+    var step = function () {
+      if (id !== turning) return;
+      var t = duration > 0 ? Math.min(1, (clock() - t0) / duration) : 1;
+      map.setBearing(start + delta * t);
+      turnMotos();
+      if (t < 1) nextFrame(step);
+    };
+    nextFrame(step);
+  };
   var routeKey = null;
   var lastCenter = initial.center;
   var lastRecenterSignal = initial.recenterSignal;
@@ -218,7 +256,8 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
           // Rotation en place : redonner une icône recréerait l'élément et couperait la transition.
           var element = entry.marker.getElement && entry.marker.getElement();
           var moto = element && element.querySelector('.babana-moto');
-          if (moto) moto.style.transform = 'rotate(' + Math.round(bearing) + 'deg)';
+          entry.bearing = bearing;
+          if (moto) moto.style.transform = 'rotate(' + motoAngle(bearing) + 'deg)';
           if ((m.label || null) !== entry.label) {
             entry.marker.unbindTooltip();
             if (m.label) entry.marker.bindTooltip(m.label, { direction: 'top' });
@@ -227,7 +266,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
           return;
         }
         var driverMarker = L.marker(at, {
-          icon: iconFor(m.kind, state.colors[m.kind] || '#0A7D3D', bearing),
+          icon: iconFor(m.kind, state.colors[m.kind] || '#0A7D3D', motoAngle(bearing)),
           keyboard: false, interactive: !!m.label,
           // Le chauffeur passe toujours au-dessus des épingles : arrivé, il est exactement sur la
           // prise en charge, et c'est lui que l'on cherche des yeux.
@@ -235,7 +274,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
         });
         if (m.label) driverMarker.bindTooltip(m.label, { direction: 'top' });
         driverMarker.addTo(driverLayer);
-        drivers[m.id] = { marker: driverMarker, lastAt: clock(), animation: 0, label: m.label || null };
+        drivers[m.id] = { marker: driverMarker, lastAt: clock(), animation: 0, label: m.label || null, bearing: bearing };
         return;
       }
       var marker = L.marker(at, {
@@ -291,6 +330,13 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
       } else {
         map.setView([state.center.latitude, state.center.longitude], map.getZoom());
       }
+    }
+    // Sens de la marche en haut : la carte tourne de -cap. Hors suivi, elle revient au nord.
+    if (state.followHeading) {
+      var heading = headingFor({ id: '__camera', position: state.center });
+      if (changed) turnMap(360 - heading, glideMs > 0 ? glideMs : 400);
+    } else if (mapBearing() !== 0) {
+      turnMap(0, 400);
     }
   };
   // Seul un geste du doigt (glisser, pincer) est une désignation : un recentrage programmé (prop

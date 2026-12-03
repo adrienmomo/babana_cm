@@ -62,6 +62,37 @@ test("ouvre au zoom par défaut commun aux trois fournisseurs (17), centré, san
   expect(props.initialRegion).toBeUndefined();
 });
 
+describe('suivi du cap en course (3 décembre)', () => {
+  const EAST = { latitude: DOUALA.latitude, longitude: DOUALA.longitude + 0.001 };
+  const FURTHER_EAST = { latitude: DOUALA.latitude, longitude: DOUALA.longitude + 0.002 };
+
+  test('la caméra tourne : le sens de la marche passe en haut', async () => {
+    const { rerender } = await render({ center: DOUALA, followHeading: true });
+    __camera.animateCamera.mockClear();
+    await rerender({ center: EAST, followHeading: true });
+    const [camera] = __camera.animateCamera.mock.calls.at(-1) as [{ center: unknown; heading?: number }];
+    expect(camera.center).toEqual(EAST);
+    expect(camera.heading).toBeCloseTo(90, 0);
+  });
+
+  test('hors course, la caméra revient au nord', async () => {
+    const { rerender } = await render({ center: DOUALA, followHeading: true });
+    await rerender({ center: EAST, followHeading: true });
+    __camera.animateCamera.mockClear();
+    await rerender({ center: FURTHER_EAST, followHeading: false });
+    const [camera] = __camera.animateCamera.mock.calls.at(-1) as [{ heading?: number }];
+    expect(camera.heading).toBe(0);
+  });
+
+  test('sans suivi du cap, la caméra ne touche jamais au cap', async () => {
+    const { rerender } = await render({ center: DOUALA });
+    __camera.animateCamera.mockClear();
+    await rerender({ center: EAST });
+    const [camera] = __camera.animateCamera.mock.calls.at(-1) as [{ heading?: number }];
+    expect(camera.heading).toBeUndefined();
+  });
+});
+
 describe('seul un geste du doigt est une désignation (parité b74dcde)', () => {
   // Sans cela, l'ouverture de l'accueil Client, ou tout recentrage programmé, remplissait l'arrivée
   // avec le point sous le repère -- constaté le 6 novembre : « Marché Sandaga » redevenu

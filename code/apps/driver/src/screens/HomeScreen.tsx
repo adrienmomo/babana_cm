@@ -490,6 +490,8 @@ export function HomeScreen({ navigation, route }: Props) {
         appearance={colors.scheme}
         center={center}
         frameRoute={false}
+        // En course, le sens de la marche en haut (3 décembre) ; au repos, le nord.
+        followHeading={Boolean(ride)}
         markers={markers}
         recenterSignal={recenterSignal}
         route={ride && rideMap?.route ? rideMap.route : undefined}

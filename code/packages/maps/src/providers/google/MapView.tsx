@@ -97,13 +97,17 @@ function BabanaMarker({ marker, rotation }: { marker: MapMarker; rotation: numbe
   );
 }
 
-export function GoogleMapView({ center, markers = [], route, onRegionChange, frameRoute = true, appearance = 'light', recenterSignal, style }: MapViewProps) {
+export function GoogleMapView({ center, markers = [], route, onRegionChange, frameRoute = true, appearance = 'light', recenterSignal, followHeading = false, style }: MapViewProps) {
   const mapRef = useRef<RNMapView | null>(null);
   const lastCenter = useRef<LatLng>(center);
   const lastCenterAt = useRef<number | null>(null);
   const routeKey = useRef<string | null>(null);
   const lastRecenterSignal = useRef(recenterSignal);
   const headingFor = useRef(createHeadingTracker()).current;
+  // Cap de la caméra (`followHeading`), déduit des centres successifs -- un suivi à part de celui
+  // des repères, et la mémoire d'une caméra tournée, pour la ramener au nord ensuite.
+  const cameraHeading = useRef(createHeadingTracker()).current;
+  const rotated = useRef(false);
 
   // Cadrer un itinéraire quand il change -- puis suivre le centre. Même règle que Leaflet : dans
   // la mise à jour où un tracé est cadré, le centre n'arrache pas ce cadrage.
@@ -124,11 +128,22 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
     if (changed) lastCenterAt.current = nowMs;
     const recenter = recenterSignal !== lastRecenterSignal.current;
     lastRecenterSignal.current = recenterSignal;
+    // Hors `followHeading`, le cap n'est touché que pour ramener au nord une caméra tournée.
+    let heading: number | undefined;
+    if (followHeading) {
+      heading = cameraHeading('camera', center);
+      rotated.current = true;
+    } else if (rotated.current) {
+      heading = 0;
+      rotated.current = false;
+    }
     if ((changed || recenter) && !framed) {
       // Le centre seul : le zoom reste celui que le chauffeur ou le cadrage a choisi.
-      mapRef.current?.animateCamera({ center }, { duration: glideMs > 0 ? glideMs : CAMERA_DURATION_MS });
+      mapRef.current?.animateCamera(heading === undefined ? { center } : { center, heading }, { duration: glideMs > 0 ? glideMs : CAMERA_DURATION_MS });
+    } else if (heading === 0) {
+      mapRef.current?.animateCamera({ heading: 0 }, { duration: CAMERA_DURATION_MS });
     }
-  }, [center, route, frameRoute, recenterSignal]);
+  }, [center, route, frameRoute, recenterSignal, followHeading, cameraHeading]);
 
   return (
     <RNMapView
