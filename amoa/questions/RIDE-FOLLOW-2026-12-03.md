@@ -57,3 +57,40 @@ Une proposition expire immédiatement quand l'horloge du serveur et celle du té
 de ~2 min, alors que le compte à rebours de l'app corrige déjà l'écart (`serverOffsetFrom`). Si
 c'est le serveur qui compare une heure fournie par le téléphone, un téléphone mal réglé ne
 pourrait jamais accepter une course. À vérifier dans le chemin `proposal.seen` / expiration.
+
+## 5. Deuxième course simulée : bloquée, enquête en cours (3 décembre, après-midi)
+
+Horloge de la VM Docker remise à l'heure (`hwclock -s`, accord du maître d'ouvrage) : Odoo,
+temps réel et émulateurs alignés. Les propositions arrivent pourtant toujours expirées.
+
+- **Mesuré** : course 8844 proposée à 11:42:41 (base), rejetée à 11:42:56, soit la fenêtre de 15 s
+  exactement. Captures de l'écran chauffeur chaque seconde : la carte de proposition n'apparaît
+  qu'à 15 s, déjà « Le délai de réponse est dépassé ». Le serveur est à l'heure ; c'est
+  l'affichage chez le chauffeur qui arrive 15 s trop tard.
+- **Écarté** : fil JavaScript de l'app chauffeur bloqué (aller-retour débogueur 3 à 15 ms) ;
+  Odoo lent (10 ms) ; interface en animation continue (vidage d'écran en 2 s). La cadence d'une
+  seconde et la rotation ne s'exécutent pas hors course.
+- **Non établi** : si `proposal.new` arrive tard par le WebSocket, ou arrive à temps mais n'ouvre
+  pas la carte (`openProposal` ignore une proposition quand le flux n'est pas `idle`). Le journal
+  du service temps réel est illisible par `docker logs` (octets NUL) ; la lecture directe du
+  fichier dans la VM a été refusée par la garde de session.
+- La course 8838 (11:19, avant la relance des apps sur le nouveau code) avait été acceptée. Les
+  changements du jour restent donc suspects tant que la cause n'est pas trouvée.
+
+## Constats annexes (non traités)
+
+- **Décalage d'horloge figé** : l'app chauffeur mesure l'écart avec l'heure du serveur à la
+  connexion et ne le remesure pas. Après la remise à l'heure de la VM, toutes ses positions étaient
+  datées de ~110 s dans le passé et rejetées (aucune clé `babana:driver:position`, chauffeur hors
+  du pool) jusqu'au redémarrage de l'app. Un téléphone dont l'horloge se recale en cours de
+  service perdrait ses courses sans rien afficher.
+- **Outbox bloquée** : 326 entrées `driver-rejected` vieilles de quatre jours, réessayées chaque
+  minute (1 649 tentatives chacune), sur des courses qu'Odoo ne connaît plus (404). Probablement
+  issues d'une suite de tests sur une autre base. Une 404 ne devrait sans doute pas être réessayée
+  indéfiniment.
+- **Carte du chauffeur après une proposition expirée** : elle reste cadrée sur la proposition
+  jusqu'à un appui sur « recentrer ».
+- **Glissement d'acceptation sur une proposition expirée** : tombe sur le curseur « en ligne » et
+  met le chauffeur hors ligne. Effet de l'automatisation, mais un chauffeur pressé peut le faire.
+- Le chauffeur de démonstration (711) a perdu 5 points de priorité (109 → 104) ; un selfie
+  approuvé a été créé à la main pour lever `SELFIE_REQUIRED`.
