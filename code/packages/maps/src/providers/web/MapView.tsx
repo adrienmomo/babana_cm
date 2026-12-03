@@ -6,16 +6,15 @@ import { loadGoogleMaps } from './loadGoogleMaps';
 import { markerIconUrl } from './markerIcon';
 import { useGlidingPosition } from '../../glide';
 import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
+import { DEFAULT_ZOOM } from '../../defaultZoom';
 
 /**
  * Troisième fournisseur de carte (L6-18, D22) -- Google Maps JavaScript, chargé à la demande.
  * Mêmes props que le fournisseur natif (`MapViewProps`, `types.ts`) : aucun écran ne sait lequel
  * des deux est monté (critère d'acceptation 6).
  *
- * Zoom par défaut à l'ouverture -- même raisonnement que `DEFAULT_DELTA` du fournisseur natif :
- * un réglage, pas un secret, conservé ici faute d'écran qui en aurait besoin en paramètre.
+ * Zoom par défaut à l'ouverture : celui des trois fournisseurs (`defaultZoom.ts`).
  */
-const DEFAULT_ZOOM = 16;
 
 export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', recenterSignal, style }: MapViewProps) {
   // `View` (react-native-web) transmet son ref au noeud DOM sous-jacent au moment du montage

@@ -55,6 +55,13 @@ test('rend une carte centrée avec ses marqueurs sans lever d\'erreur', async ()
   });
 });
 
+test("ouvre au zoom par défaut commun aux trois fournisseurs (17), centré, sans région en degrés", async () => {
+  const { renderer } = await render({ center: DOUALA });
+  const props = renderer.root.findByType(RNMapView).props;
+  expect(props.initialCamera).toEqual({ center: DOUALA, zoom: 17, heading: 0, pitch: 0 });
+  expect(props.initialRegion).toBeUndefined();
+});
+
 describe('seul un geste du doigt est une désignation (parité b74dcde)', () => {
   // Sans cela, l'ouverture de l'accueil Client, ou tout recentrage programmé, remplissait l'arrivée
   // avec le point sous le repère -- constaté le 6 novembre : « Marché Sandaga » redevenu

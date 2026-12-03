@@ -7,6 +7,7 @@ import { MAP_MARKER_COLORS } from '../../markerColors';
 import { RECENTER_EPSILON, createHeadingTracker } from '../../heading';
 import { glideDurationMs, useGlidingPosition } from '../../glide';
 import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
+import { DEFAULT_ZOOM } from '../../defaultZoom';
 
 /**
  * Seul fichier du paquet, avec `navigation.ts` et `places.ts`, qui importe `react-native-maps` --
@@ -24,7 +25,6 @@ import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
  * Les repères sont des vues React Native, pas des images ni du SVG : aucune dépendance de plus.
  */
 
-const DEFAULT_DELTA = 0.01;
 const CAMERA_DURATION_MS = 400;
 const ROUTE_PADDING = { top: 48, right: 48, bottom: 48, left: 48 };
 const ROUTE_CASING = { color: '#ffffff', width: 9 };
@@ -145,12 +145,8 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
       customMapStyle={appearance === 'light' ? undefined : GOOGLE_DARK_STYLE}
       userInterfaceStyle={appearance === 'light' ? 'light' : 'dark'}
       rotateEnabled={false}
-      initialRegion={{
-        latitude: center.latitude,
-        longitude: center.longitude,
-        latitudeDelta: DEFAULT_DELTA,
-        longitudeDelta: DEFAULT_DELTA,
-      }}
+      // Un zoom, pas une étendue en degrés : le même niveau que Leaflet et Google JS (`defaultZoom.ts`).
+      initialCamera={{ center, zoom: DEFAULT_ZOOM, heading: 0, pitch: 0 }}
       onMapReady={() => {
         // Un tracé présent dès l'ouverture a pu être cadré avant que la carte n'ait une taille.
         if (frameRoute && route && route.points.length > 0) {

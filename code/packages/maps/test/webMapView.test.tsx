@@ -175,6 +175,26 @@ describe('WebMapView (fournisseur web, L6-18)', () => {
     ReactTestRenderer.act(() => { root.unmount(); });
   });
 
+  it("ouvre au zoom par défaut commun aux trois fournisseurs (17)", async () => {
+    configureGoogleMapsProvider({ apiKey: 'test-maps-key' });
+    const { mapInstances } = installFakeGoogleMaps();
+
+    let root!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      root = ReactTestRenderer.create(
+        <WebMapView center={{ latitude: 4.05, longitude: 9.7 }} />,
+        { createNodeMock: () => ({}) }
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect((mapInstances[0]?.options as { zoom?: number } | undefined)?.zoom).toBe(17);
+
+    ReactTestRenderer.act(() => { root.unmount(); });
+  });
+
   it("ne recentre pas la carte quand `center` change après le montage (sémantique initialRegion)", async () => {
     configureGoogleMapsProvider({ apiKey: 'test-maps-key' });
     const { mapInstances } = installFakeGoogleMaps();

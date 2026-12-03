@@ -38,3 +38,17 @@
   `babana_driver_wallet_request.py` (commit cfc13fd, 29 novembre). Non traité ici.
 - `make test` non relancé : aucun code TS/Python touché, seulement la configuration Gradle, couverte
   par les deux builds release ci-dessus.
+
+## 3 décembre — zoom d'ouverture des cartes
+
+- Zoom relevé sur l'app Chauffeur (émulateur, carte Leaflet, par les tuiles chargées) : **17**,
+  réglé à la main. Défauts précédents : Leaflet 15, Google JS 16, Google natif une étendue de
+  0,01° (≈ 15,75).
+- Demande du maître d'ouvrage : 17 par défaut dans les deux apps. Une seule constante,
+  `packages/maps/src/defaultZoom.ts`, utilisée par les trois fournisseurs ; le natif passe de
+  `initialRegion` (degrés) à `initialCamera` (zoom). Tests rouges d'abord dans les trois suites,
+  puis verts ; apps Client et Chauffeur relancées sur les émulateurs, zoom 17 relu en direct.
+- Non vu : le fournisseur Google natif sur un appareil (les émulateurs de dev servent Leaflet).
+  À regarder sur le prochain bundle Play, qui en a besoin pour la carte Google.
+- Les bundles version 1 déjà envoyés ouvrent encore à l'ancien zoom ; ce changement part avec la
+  version 2.

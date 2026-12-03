@@ -2,6 +2,7 @@ import type { LatLng, MapAppearance, MapMarker, MapRoute } from '../../types';
 import { MAP_MARKER_COLORS } from '../../markerColors';
 import { RECENTER_EPSILON } from '../../heading';
 import { GLIDE_JUMP_DEG, GLIDE_MAX_MS, GLIDE_MIN_MS } from '../../glide';
+import { DEFAULT_ZOOM } from '../../defaultZoom';
 
 /**
  * Page Leaflet servie à la WebView. Tout ce qui varie (centre, repères, tracé, adresse des tuiles)
@@ -25,7 +26,6 @@ import { GLIDE_JUMP_DEG, GLIDE_MAX_MS, GLIDE_MIN_MS } from '../../glide';
 const LEAFLET_VERSION = '1.9.4';
 const LEAFLET_CSS_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
 const LEAFLET_JS_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
-const DEFAULT_ZOOM = 15;
 const MAX_ZOOM = 19;
 export { RECENTER_EPSILON };
 

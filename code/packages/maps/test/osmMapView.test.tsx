@@ -61,6 +61,10 @@ describe('buildLeafletHtml', () => {
     expect(out).not.toContain('detectRetina: true');
   });
 
+  test("ouvre au zoom par défaut commun aux trois fournisseurs (17, relevé sur l'émulateur le 3 décembre)", () => {
+    expect(html()).toMatch(/\.setView\(\[[^\]]+\], 17\)/);
+  });
+
   test("dessine les repères en SVG par rôle : épingle au départ et à l'arrivée, moto pour le chauffeur, point pulsé pour le client", () => {
     const out = html();
     expect(out).toContain('L.divIcon');
