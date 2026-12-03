@@ -60,6 +60,13 @@ pourrait jamais accepter une course. À vérifier dans le chemin `proposal.seen`
 
 ## 5. Deuxième course simulée : bloquée, enquête en cours (3 décembre, après-midi)
 
+> **Diagnostic retiré le 3 décembre au soir (§6).** La proposition s'affiche en 2 à 3 s. C'est le
+> script d'automatisation qui ne la voyait pas : il cherchait une ligne entièrement blanche à
+> travers la carte, et l'anneau du compte à rebours (DRIVER-DESIGN, 29 novembre) coupe cette
+> ligne. Le script ne déclenchait qu'à l'expiration, quand l'anneau disparaît. L'app n'était pas
+> en cause ; les changements du jour ne le sont pas non plus. Le texte ci-dessous est gardé tel
+> qu'il a été écrit.
+
 Horloge de la VM Docker remise à l'heure (`hwclock -s`, accord du maître d'ouvrage) : Odoo,
 temps réel et émulateurs alignés. Les propositions arrivent pourtant toujours expirées.
 
@@ -76,6 +83,68 @@ temps réel et émulateurs alignés. Les propositions arrivent pourtant toujours
   fichier dans la VM a été refusée par la garde de session.
 - La course 8838 (11:19, avant la relance des apps sur le nouveau code) avait été acceptée. Les
   changements du jour restent donc suspects tant que la cause n'est pas trouvée.
+
+## 6. Course complète sur carte Google (3 décembre, soir)
+
+Course 8845, Akwa → Bonapriso, menée jusqu'à `settled` sur les deux AVD avec la carte Google
+(Metro relancés sans `BABANA_MAP_TILE_URL`).
+
+- **Préparation.** Les APK debug installés n'avaient aucune clé dans le manifeste
+  (`com.google.android.geo.API_KEY` vide) : carte Google blanche. Reconstruits avec la clé A
+  (`~/.config/babana/devserver-google-keys.env`, restreinte au certificat debug `5E:8F:16…`, le
+  même que celui du dépôt). Le chauffeur avec `-PreactNativeDevServerPort=8083`.
+- **Vu à l'écran, côté chauffeur** : proposition affichée en 2,8 s, acceptée ; carte tournée dans
+  le sens de la marche à l'approche et pendant la course ; tracé coupé derrière la moto ; « Sur
+  place », « Commencer la course », « Terminer la course », encaissement et note.
+- **Vu à l'écran, côté client** : suivi, moto au même point que chez le chauffeur, tracé coupé
+  derrière elle, « Position mise à jour il y a 0 s » (position en Redis de moins d'une seconde) ;
+  écran de fin avec le détail du tarif.
+- **Tarif** : 675 FCFA annoncés (3,17 km), 775 FCFA encaissés (3,96 km mesurés,
+  `fare_distance_source = measured`). Écart de 0,8 km, sous le seuil de revue de 2 km. Normal :
+  l'itinéraire OSRM simulé n'est pas celui du devis.
+
+### Défaut constaté : le client perd le suivi après une réconciliation (non corrigé)
+
+Juste après l'acceptation, le client est resté sur « En attente de la position du chauffeur… »
+pendant toute l'approche. Chaîne observée :
+
+1. Le temps réel marque le chauffeur engagé dans Redis dès l'acceptation ; Odoo l'apprend par la
+   file sortante. Celle-ci réessaie 326 entrées mortes (404) toutes les 5 s, de sorte que la
+   réconciliation (L3-17, toutes les 20 s) a trouvé la course pas encore `assigned` dans Odoo, et
+   a effacé l'engagement comme **orphelin**.
+2. Au passage suivant, Odoo disait la course `assigned` : la réconciliation a reposé le marqueur
+   comme **manquant**, par `setEngaged(driverId, rideId)` — sans `clientUserId` ni point de prise
+   en charge.
+3. `getEngagedSession` (`ride/state.ts:253`) rend `null` sans ces deux champs : `ride.track` ne
+   pousse plus rien au client, en silence, pour toute la course.
+
+Journal du temps réel : « 1 orphelin(s) effacé(s) » puis « 1 marqueur(s) manquant(s) posé(s) »
+pour le chauffeur 93e29311. Pour finir la course, les deux champs ont été reposés à la main dans
+le Redis de développement ; le client a repris le suivi dans la seconde.
+
+Deux défauts distincts, à trancher (L3 : revue humaine) :
+
+- **Réparation incomplète.** Option A : `fetchEngagedDrivers` rend aussi le client et l'origine,
+  et la réparation écrit l'enregistrement complet. Option B : la réparation ne pose qu'un
+  marqueur « retirer du pool » et le suivi relit Odoo quand l'enregistrement est partiel.
+  A est plus simple et garde le suivi entièrement en Redis.
+- **Course entre acceptation et réconciliation.** Un engagement de moins de N secondes ne devrait
+  pas être tenu pour orphelin tant que l'acceptation est encore dans la file sortante. Ou bien
+  la réconciliation consulte la file avant d'effacer.
+- La file encombrée l'aggrave : voir « Outbox bloquée » ci-dessous.
+
+Tests à écrire d'abord : réconciliation qui repose un marqueur manquant, puis `ride.track` doit
+toujours diffuser ; engagement tout juste posé + Odoo pas encore à jour, puis aucun effacement.
+
+### Coût de l'enquête
+
+Deux propositions expirées ce soir sur la course 8845 (la commande, puis la première relance,
+avant la correction du script) : priorité du chauffeur de démonstration 102 → 100.
+
+### Écart « horloge serveur / téléphone » ci-dessus
+
+Probablement le même artefact du script : il n'a été observé qu'à travers la même détection.
+À revérifier avant d'y consacrer du temps.
 
 ## Constats annexes (non traités)
 
