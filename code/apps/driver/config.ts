@@ -117,8 +117,9 @@ export const LOCATION_CAPTURE_INTERVAL_IDLE_MS = Number(process.env.BABANA_LOCAT
 /** En ligne, en mouvement -- ce que les clients voient sur la carte d'accueil (nearby.drivers). */
 export const LOCATION_CAPTURE_INTERVAL_MOVING_MS = Number(process.env.BABANA_LOCATION_INTERVAL_MOVING_MS) || 5_000;
 /** En course -- c'est la donnée que L3-10 accumule en distance/tracé, et ce que le client suit en
- * direct (driver.position). */
-export const LOCATION_CAPTURE_INTERVAL_RIDE_MS = Number(process.env.BABANA_LOCATION_INTERVAL_RIDE_MS) || 3_000;
+ * direct (driver.position). 1 s depuis le 3 décembre (3 s avant, D85) : le serveur relaie chaque
+ * position aussitôt, cette cadence est donc le retard du client sur la moto. */
+export const LOCATION_CAPTURE_INTERVAL_RIDE_MS = Number(process.env.BABANA_LOCATION_INTERVAL_RIDE_MS) || 1_000;
 
 /** En dessous de cette vitesse instantanée (m/s), un chauffeur en ligne (hors course) est
  * considéré immobile -- ~1 m/s, la marche, pas la moto à l'arrêt moteur tournant. */

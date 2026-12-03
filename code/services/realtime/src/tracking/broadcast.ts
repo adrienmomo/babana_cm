@@ -32,7 +32,7 @@ interface Subscription {
  * le critère 4 ("le suivi cesse à la fin de la course").
  *
  * **Chaque position acceptée part aussitôt** (14 novembre, `onDriverPosition`) : le client reçoit
- * la position dès que le serveur la reçoit, toutes les 3 s (D85), au lieu d'une sur cinq au rythme
+ * la position dès que le serveur la reçoit, chaque seconde en course (3 décembre, 3 s avant), au lieu d'une sur cinq au rythme
  * du minuteur. Le minuteur reste le filet -- un chauffeur dont la position ne change plus continue
  * d'être diffusé, et c'est sa cadence qu'annonce `ride.track.ack` (D50, surveillance du silence).
  * Dépasse le critère 5 de L3-09 (« fréquence de diffusion indépendante de l'ingestion »).

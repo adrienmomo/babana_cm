@@ -8,7 +8,7 @@ import type { LatLng } from './types';
  * d'une page WebView ne peut pas importer un module).
  *
  * Durée = temps écoulé depuis la position précédente, borné : la moto arrive à peu près quand la
- * suivante tombe, le mouvement paraît continu à 3 s de cadence. Au-delà de GLIDE_JUMP_DEG
+ * suivante tombe, le mouvement paraît continu à la cadence de course (1 s, 3 s avant le 3 décembre). Au-delà de GLIDE_JUMP_DEG
  * (~500 m, une reprise après coupure), elle saute : la faire traverser la ville en glissant
  * mentirait sur son trajet. Affichage seulement, aucune donnée métier.
  */
