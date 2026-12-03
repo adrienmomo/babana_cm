@@ -3,7 +3,7 @@
     <template id="page_about" name="About">
         <t t-call="website.layout">
             <t t-set="additional_title">About</t>
-            <t t-set="website_meta_description">Learn about Babana’s mission and values for electric mobility in Cameroon.</t>
+            <t t-set="website_meta_description">Learn about Babana’s mission and values for electric urban mobility in Douala.</t>
             <div id="wrap" class="oe_structure babana-page babana-about">
                 <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
                     <div class="container bb-container">
@@ -11,7 +11,7 @@
                             <div class="col-lg-6">
                                 <p class="bb-eyebrow bb-pill">About Babana</p>
                                 <h1>Babana, a new vision for urban mobility.</h1>
-                                <p class="bb-lead">We are developing an electric motorcycle taxi platform for everyday travel in Cameroon.</p>
+                                <p class="bb-lead">We are developing an electric motorcycle taxi service for everyday travel in Douala.</p>
                                 <div class="bb-actions">
                                     <a class="btn bb-btn bb-btn-yellow" href="#mission">Our mission</a>
                                     <a class="btn bb-btn bb-btn-soft" href="/devenir-conducteur#candidature">Apply now</a>
@@ -21,7 +21,7 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                 </figure>
                             </div>
                         </div>
@@ -33,7 +33,7 @@
                             <div class="col-lg-6">
                                 <div class="bb-heading mb-0">
                                     <h2>Who are we?</h2>
-                                    <p>Babana is a two-wheel urban mobility project focused on Douala and Yaoundé. It brings passengers and drivers together around electric motorcycle taxi travel.</p>
+                                    <p>Babana brings passengers and drivers together for everyday electric motorcycle taxi rides within Douala.</p>
                                 </div>
                             </div>
                             <div class="col-lg-6">
@@ -65,7 +65,7 @@
                                         <i class="fa fa-eye" />
                                     </span>
                                     <h3>Our vision</h3>
-                                    <p>Make electric motorcycle taxis a familiar option in Cameroonian cities.</p>
+                                    <p>Make electric motorcycle taxis a familiar way to get around Douala.</p>
                                 </article>
                             </div>
                         </div>
@@ -112,7 +112,7 @@
                         <div class="row align-items-center g-4 g-lg-5">
                             <div class="col-lg-6 order-lg-2">
                                 <div class="bb-heading mb-0">
-                                    <h2>Our commitment to electric mobility in Cameroon</h2>
+                                    <h2>Our commitment to electric mobility in Douala</h2>
                                     <p>Babana focuses on electric motorcycles for urban trips. An electric motorcycle reduces engine noise and eliminates tailpipe emissions.</p>
                                 </div>
                                 <div class="bb-actions">
@@ -132,7 +132,7 @@
                         <div class="bb-heading">
                             <h2>Our ambition for the future of urban transport</h2>
                         </div>
-                        <p class="bb-lead mb-0">Develop this approach with passengers and drivers in Douala and Yaoundé.</p>
+                        <p class="bb-lead mb-0">Develop this approach with passengers and drivers in Douala.</p>
                     </div>
                 </section>
                 <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana">

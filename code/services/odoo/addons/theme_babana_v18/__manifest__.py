@@ -1,11 +1,13 @@
 {
     "name": "Babana (Odoo 18)",
     "summary": "Bilingual website for electric motorcycle taxi travel",
-    "version": "18.0.1.0.0",
+    "description": "Bilingual Babana website for passengers and drivers in Douala.",
+    "version": "18.0.1.2.0",
     "category": "Theme/Corporate",
     "license": "LGPL-3",
-    "depends": ["website", "website_crm"],
+    "depends": ["website", "babana_website_intake"],
     "data": [
+        "views/downloads.xml",
         "views/pages/home.xml",
         "views/pages/services.xml",
         "views/pages/passengers.xml",
@@ -16,6 +18,7 @@
         "views/pages/faq.xml",
         "views/pages/privacy.xml",
         "views/pages/terms.xml",
+        "views/pages/account_deletion.xml",
         "views/layout.xml",
         "views/snippets.xml",
         "data/pages.xml",

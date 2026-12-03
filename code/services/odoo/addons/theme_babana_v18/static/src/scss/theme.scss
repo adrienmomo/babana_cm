@@ -56,13 +56,11 @@
     .nav-link:hover, .nav-link:focus-visible,
     .top_menu .nav-link.active { color: #006465; }
     a[href$="#telecharger"].btn {
-        background: var(--bb-primary);
-        color: var(--bb-ink);
-        border-color: transparent;
+        min-height: 2.8rem;
+        padding: .65rem 1rem;
         border-radius: 999px;
         font-weight: 750;
-
-        &:hover, &:active { background: var(--bb-secondary); color: #000000; }
+        white-space: normal;
     }
     a[href="tel:+1 555-555-5556"],
     a[href="mailto:info@yourcompany.example.com"] { display: none; }
@@ -262,6 +260,20 @@
     --btn-hover-color: #000000;
     --btn-active-color: #000000;
 }
+
+.bb-header a.btn[href$="#telecharger"],
+a.bb-btn[href$="#telecharger"] {
+    --btn-bg: #006465;
+    --btn-border-color: #006465;
+    --btn-hover-bg: #004f50;
+    --btn-hover-border-color: #004f50;
+    --btn-active-bg: #004344;
+    --btn-active-border-color: #004344;
+    --btn-focus-shadow-rgb: 0, 100, 101;
+    --btn-color: #ffffff;
+    --btn-hover-color: #ffffff;
+    --btn-active-color: #ffffff;
+}
 .bb-btn-soft, .bb-btn-light {
     --btn-bg: #f2f4f6;
     --btn-border-color: #e0e3e5;
@@ -285,22 +297,17 @@
     --btn-focus-shadow-rgb: 0, 100, 101;
 }
 
-.babana-home a.bb-btn-outline,
-.babana-home .bb-hero .bb-actions a.bb-btn-yellow {
+.babana-home a.bb-btn-outline {
     // At 19px bold, the official turquoise and white meet the large-text contrast threshold.
     font-size: 1.1875rem;
     white-space: normal;
     max-width: 100%;
 }
 
-.babana-home .bb-hero .bb-actions a.bb-btn-yellow {
-    --btn-color: #ffffff;
-    --btn-hover-bg: #006465;
-    --btn-hover-border-color: #006465;
-    --btn-hover-color: #ffffff;
-    --btn-active-bg: #004f50;
-    --btn-active-border-color: #004f50;
-    --btn-active-color: #ffffff;
+.babana-home .bb-hero .bb-actions a[href$="#telecharger"] {
+    font-size: 1.1875rem;
+    white-space: normal;
+    max-width: 100%;
 }
 
 .babana-home a.bb-btn-outline {
@@ -500,3 +507,27 @@
     outline-offset: 3px;
 }
 .bb-footer :focus-visible { outline-color: var(--bb-secondary); }
+
+.bb-legal-values {
+    display: grid;
+    gap: .45rem;
+    margin-bottom: 1rem;
+
+    > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: .25rem 1rem;
+        padding-block: .25rem;
+        border-bottom: 1px solid var(--bb-border);
+    }
+
+    dd { margin: 0; }
+}
+
+.bb-download-banner .bb-actions {
+    flex-shrink: 1;
+    min-width: 0;
+
+    .bb-btn { white-space: normal; }
+}

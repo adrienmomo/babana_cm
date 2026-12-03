@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="download_notice" name="Babana internal test notice">
+        <p>Google Play internal testing is available to authorised testers only.</p>
+    </template>
+    <template id="download_client" name="Download Babana">
+        <a id="telecharger-babana" class="btn bb-btn bb-btn-light"
+           t-att-href="website._babana_downloads()['client']">Babana for passengers · Google Play</a>
+    </template>
+    <template id="download_driver" name="Download Babana Pro">
+        <a class="btn bb-btn bb-btn-light"
+           t-att-href="website._babana_downloads()['driver']">Babana Pro for drivers · Google Play</a>
+    </template>
+</odoo>

@@ -3,7 +3,7 @@
     <template id="page_services" name="Our services">
         <t t-call="website.layout">
             <t t-set="additional_title">Our services</t>
-            <t t-set="website_meta_description">Explore Babana electric motorcycle taxis and everyday travel in Douala and Yaoundé.</t>
+            <t t-set="website_meta_description">Explore everyday rides by electric motorcycle taxi in Douala.</t>
             <div id="wrap" class="oe_structure babana-page babana-services">
                 <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
                     <div class="container bb-container">
@@ -11,7 +11,7 @@
                             <div class="col-lg-6">
                                 <p class="bb-eyebrow bb-pill">Our services · all-electric</p>
                                 <h1>A different way to get around every day.</h1>
-                                <p class="bb-lead">Babana focuses on electric motorcycle taxi travel in Douala and Yaoundé.</p>
+                                <p class="bb-lead">Ride from one neighbourhood to another in Douala by electric motorcycle taxi.</p>
                                 <div class="bb-actions">
                                     <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
                                     <a class="btn bb-btn bb-btn-soft" href="#etapes">How do I book?</a>
@@ -21,7 +21,7 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                 </figure>
                             </div>
                         </div>
@@ -132,7 +132,7 @@
                                         </div>
                                         <div class="bb-route-stop">
                                             <small t-translation="on">Pickup</small>
-                                            <strong>Akwa</strong>
+                                            <strong>Makepe</strong>
                                         </div>
                                         <div class="bb-route-stop">
                                             <small t-translation="on">Destination</small>
@@ -175,7 +175,7 @@
                 <section class="s_babana_card_grid bb-section bb-muted" data-snippet="s_babana_card_grid" data-name="Babana">
                     <div class="container bb-container">
                         <div class="bb-heading">
-                            <h2>Where is Babana focused?</h2>
+                            <h2>From one neighbourhood to another</h2>
                         </div>
                         <div class="row row-cols-1 row-cols-md-2 g-3 g-lg-4">
                             <div class="col">
@@ -183,8 +183,8 @@
                                     <span class="bb-icon" aria-hidden="true" t-translation="off">
                                         <i class="fa fa-map-marker" />
                                     </span>
-                                    <h3>Douala</h3>
-                                    <p>Explore Babana mobility in Douala.</p>
+                                    <h3>Makepe → Bonanjo</h3>
+                                    <p>An example of a daily ride in Douala.</p>
                                 </article>
                             </div>
                             <div class="col">
@@ -192,8 +192,8 @@
                                     <span class="bb-icon" aria-hidden="true" t-translation="off">
                                         <i class="fa fa-map-marker" />
                                     </span>
-                                    <h3>Yaoundé</h3>
-                                    <p>Explore Babana mobility in Yaoundé.</p>
+                                    <h3>Bonanjo → Akwa</h3>
+                                    <p>An example of a daily ride in Douala.</p>
                                 </article>
                             </div>
                         </div>

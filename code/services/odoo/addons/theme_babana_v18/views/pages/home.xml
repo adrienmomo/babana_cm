@@ -3,15 +3,15 @@
     <template id="page_home" name="Home">
         <t t-call="website.layout">
             <t t-set="additional_title">Home</t>
-            <t t-set="website_meta_description">Discover Babana, an electric motorcycle taxi platform in Douala and Yaoundé.</t>
+            <t t-set="website_meta_description">Discover Babana, an electric motorcycle taxi service for everyday rides in Douala.</t>
             <div id="wrap" class="oe_structure babana-page babana-home">
                 <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
                     <div class="container bb-container">
                         <div class="row align-items-center g-4 g-lg-5">
                             <div class="col-lg-6">
-                                <p class="bb-eyebrow bb-pill">All-electric motorcycle taxi · Cameroon</p>
-                                <h1>Electric mobility within reach.</h1>
-                                <p class="bb-lead">Discover a new way to get around the city with Babana, your electric motorcycle taxi platform.</p>
+                                <p class="bb-eyebrow bb-pill">All-electric motorcycle taxi · Douala</p>
+                                <h1>Your everyday rides in Douala</h1>
+                                <p class="bb-lead">Get around Douala with ease, from one neighbourhood to another by electric motorcycle taxi.</p>
                                 <div class="bb-actions">
                                     <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
                                     <a class="btn bb-btn bb-btn-outline" href="/devenir-conducteur#candidature">Apply now</a>
@@ -21,7 +21,7 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                     <div class="bb-route">
                                         <div class="bb-route-title">
                                             <span class="bb-icon" aria-hidden="true" t-translation="off">
@@ -32,7 +32,7 @@
                                         </div>
                                         <div class="bb-route-stop">
                                             <small t-translation="on">Pickup</small>
-                                            <strong>Akwa</strong>
+                                            <strong>Makepe</strong>
                                         </div>
                                         <div class="bb-route-stop">
                                             <small t-translation="on">Destination</small>
@@ -228,16 +228,14 @@
                 </section>
                 <section class="s_babana_app_cta bb-section " data-snippet="s_babana_app_cta" data-name="Babana" id="telecharger">
                     <div class="container bb-container">
-                        <div class="bb-banner">
+                        <div class="bb-banner bb-download-banner">
                             <div>
                                 <h2>Take Babana with you</h2>
-                                <p>Official app links will appear here when available.</p>
+                                <t t-call="theme_babana_v18.download_notice"/>
                             </div>
                             <div class="bb-actions">
-                                <button type="button" class="btn bb-btn bb-store" disabled="disabled">
-                                    <i class="fa fa-android me-2" aria-hidden="true" />Google Play</button>
-                                <button type="button" class="btn bb-btn bb-store" disabled="disabled">
-                                    <i class="fa fa-apple me-2" aria-hidden="true" />App Store</button>
+                                <t t-call="theme_babana_v18.download_client"/>
+                                <t t-call="theme_babana_v18.download_driver"/>
                             </div>
                         </div>
                     </div>
@@ -251,13 +249,13 @@
                             <details class="bb-question">
                                 <summary>What is Babana?</summary>
                                 <div class="bb-answer">
-                                    <p>Babana is an urban mobility platform for electric motorcycle taxis in Cameroon.</p>
+                                    <p>Babana offers electric motorcycle taxi rides within Douala.</p>
                                 </div>
                             </details>
                             <details class="bb-question">
-                                <summary>Which cities is Babana designed for?</summary>
+                                <summary>Where is Babana available?</summary>
                                 <div class="bb-answer">
-                                    <p>Babana focuses on Douala and Yaoundé. Availability may vary by neighbourhood.</p>
+                                    <p>Babana is currently available only in Douala. Availability may vary by neighbourhood.</p>
                                 </div>
                             </details>
                             <details class="bb-question">
@@ -269,7 +267,7 @@
                             <details class="bb-question">
                                 <summary>Where can I download the app?</summary>
                                 <div class="bb-answer">
-                                    <p>Official Android and iOS links will appear in the download section when available.</p>
+                                    <p>The download section provides separate Google Play internal testing links for Babana and Babana Pro. Only authorised testers can use them.</p>
                                 </div>
                             </details>
                         </div>
