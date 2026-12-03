@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import RNMapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import type { Details, Region } from 'react-native-maps';
-import type { LatLng, MapMarker, MapMarkerKind, MapRoute, MapViewProps } from '../../types';
+import type { LatLng, MapMarker, MapMarkerKind, MapViewProps } from '../../types';
 import { MAP_MARKER_COLORS } from '../../markerColors';
 import { RECENTER_EPSILON, createHeadingTracker } from '../../heading';
 import { glideDurationMs, useGlidingPosition } from '../../glide';
 import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
 import { DEFAULT_ZOOM } from '../../defaultZoom';
+import { routeKeyOf } from '../../routeAhead';
 
 /**
  * Seul fichier du paquet, avec `navigation.ts` et `places.ts`, qui importe `react-native-maps` --
@@ -33,14 +34,6 @@ const DRIVER_Z_INDEX = 1000;
 // Une vue de repère personnalisée doit être retracée tant qu'elle se met en page (sinon Android
 // l'affiche vide), puis plus jamais : retracer chaque repère à chaque image coûte la batterie.
 const MARKER_SETTLE_MS = 500;
-
-function routeKeyOf(route: MapRoute | undefined): string | null {
-  const points = route?.points ?? [];
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (!first || !last) return null;
-  return `${points.length}:${first.latitude},${first.longitude}:${last.latitude},${last.longitude}`;
-}
 
 function sameCenter(a: LatLng, b: LatLng): boolean {
   return Math.abs(a.latitude - b.latitude) <= RECENTER_EPSILON && Math.abs(a.longitude - b.longitude) <= RECENTER_EPSILON;

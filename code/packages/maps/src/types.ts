@@ -30,6 +30,9 @@ export interface MapMarker {
 /** Tracé affiché sur la carte (suivi de course, résumé de course -- L6-09). */
 export interface MapRoute {
   points: LatLng[];
+  /** Identité du tracé entier, quand `points` n'en montre qu'une partie (`routeAhead.ts`) : un
+   * fournisseur recadre sur un changement de clé, pas sur chaque raccourcissement. */
+  key?: string;
 }
 
 /** Itinéraire calculé (`fetchRoute`) : le tracé plus ce que le service de routage en sait. */

@@ -262,7 +262,8 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
       // Cadrer le tracé entier quand il change -- pas à chaque position du chauffeur, qui
       // arracherait la carte au doigt du chauffeur toutes les quelques secondes.
       var first = pts[0], last = pts[pts.length - 1];
-      var key = pts.length + ':' + first.latitude + ',' + first.longitude + ':' + last.latitude + ',' + last.longitude;
+      // La clé du tracé entier quand celui-ci est coupé derrière la moto (routeAhead.ts).
+      var key = state.route.key || (pts.length + ':' + first.latitude + ',' + first.longitude + ':' + last.latitude + ',' + last.longitude);
       if (key !== routeKey) {
         routeKey = key;
         if (state.frameRoute !== false) {

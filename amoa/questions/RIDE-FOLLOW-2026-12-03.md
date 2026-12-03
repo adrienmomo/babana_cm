@@ -17,3 +17,12 @@ tourner dans le sens de la marche ; le tracé ne doit montrer que ce qui reste �
   course inchangé. Le client suit la moto à une seconde près. » Coût : trois fois plus de messages
   en course seulement, quelques Ko par minute. La mesure batterie du pilote (D85) reste due, à
   cette cadence.
+
+## 2. Tracé coupé derrière la moto (fait)
+
+- `packages/maps/src/routeAhead.ts` : la moto est projetée sur le segment le plus proche ; il reste
+  ce point puis la suite. Appliqué une seule fois, dans le `MapView` public du paquet, pour les
+  trois fournisseurs, quand la carte porte exactement une moto (suivi client, course chauffeur).
+- La clé du tracé (`MapRoute.key`) reste celle du tracé entier : sans elle, chaque raccourcissement
+  passait pour un nouvel itinéraire et la carte du client se recadrait à chaque relevé.
+- Tests `routeAhead.test.ts` (8), écrits avant le code. Vérification à l'écran : voir §4.
