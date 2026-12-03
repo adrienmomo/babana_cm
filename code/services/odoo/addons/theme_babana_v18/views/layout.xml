@@ -1,5 +1,14 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo>
+    <template id="standard_contact_intake" inherit_id="website.contactus"
+              name="Babana standard contact intake" priority="75">
+        <xpath expr="//form[@id='contactus_form']" position="attributes">
+            <attribute name="data-model_name">babana_contact_standard</attribute>
+        </xpath>
+        <xpath expr="//form[@id='contactus_form']//input[@name='email_to']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
     <template id="header_brand" inherit_id="website.option_header_brand_logo" name="Babana header brand" priority="40">
         <xpath expr="//a[@data-name='Navbar Logo']" position="attributes">
             <attribute name="href">/</attribute>
@@ -39,6 +48,11 @@
             <xpath expr="//t[@t-call='website.placeholder_header_language_selector']" position="move"/>
         </xpath>
     </template>
+    <template id="hide_public_sign_in" inherit_id="portal.user_sign_in" name="Babana public navigation without sign-in">
+        <xpath expr="//li[a[@t-attf-href='/web/login']]" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
     <template id="footer_copyright" inherit_id="website.layout" name="Babana copyright" priority="45">
         <xpath expr="//div[hasclass('o_footer_copyright')]" position="attributes">
             <attribute name="class" add="bb-copyright" separator=" "/>
@@ -52,12 +66,13 @@
             <a href="/#telecharger" class="oe_unremovable btn btn-primary btn_cta">Download the app</a>
         </xpath>
     </template>
-    <template id="submenu_single_home" inherit_id="website.submenu" name="Babana single home menu">
+    <template id="submenu_single_home" inherit_id="website.submenu" name="Babana menu without duplicate links">
         <xpath expr="//li[a[@t-att-href='submenu._clean_url()']]" position="before">
             <t t-set="babana_home_template" t-value="request.env.ref('theme_babana_v18.menu_home').id"/>
         </xpath>
         <xpath expr="//li[a[@t-att-href='submenu._clean_url()']]" position="attributes">
             <attribute name="t-if" add="(submenu.url != '/' or submenu.sudo().theme_template_id.id == babana_home_template or babana_home_template not in submenu.parent_id.child_id.sudo().mapped('theme_template_id').ids)" separator=" and "/>
+            <attribute name="t-if" add="(submenu.url != '/contactus' or '/contact-assistance' not in submenu.parent_id.child_id.mapped('url'))" separator=" and "/>
         </xpath>
     </template>
     <template id="footer" inherit_id="website.footer_custom" priority="40" name="Babana footer">
@@ -70,7 +85,7 @@
                                 <img class="bb-brand-logo bb-brand-logo-white" src="/theme_babana_v18/static/src/img/babana-logo-white.png"
                                      width="817" height="249" alt="Babana"/>
                             </a>
-                            <p>Electric motorcycle taxi travel in Douala and Yaoundé.</p>
+                            <p>Electric motorcycle taxi rides within Douala.</p>
                         </div>
                         <div class="col-6 col-lg-2">
                             <h2>Explore</h2>
@@ -111,7 +126,7 @@
                                 </li>
                             </ul>
                         </div>
-                        <t t-set="babana_legal_urls" t-value="request.env['website.page'].sudo().search([('website_id', '=', website.id), ('is_published', '=', True), ('url', 'in', ['/politique-de-confidentialite', '/cgu'])]).mapped('url')" />
+                        <t t-set="babana_legal_urls" t-value="request.env['website.page'].sudo().search([('website_id', '=', website.id), ('is_published', '=', True), ('url', 'in', ['/politique-de-confidentialite', '/cgu', '/suppression-compte'])]).mapped('url')" />
                         <div class="col-6 col-lg-2" t-if="babana_legal_urls">
                             <h2>Legal information</h2>
                             <ul class="list-unstyled">
@@ -120,6 +135,9 @@
                                 </li>
                                 <li t-if="'/cgu' in babana_legal_urls">
                                     <a href="/cgu">Terms of use</a>
+                                </li>
+                                <li t-if="'/suppression-compte' in babana_legal_urls">
+                                    <a href="/suppression-compte">Account deletion</a>
                                 </li>
                             </ul>
                         </div>

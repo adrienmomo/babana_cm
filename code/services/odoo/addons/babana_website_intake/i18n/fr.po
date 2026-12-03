@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. module: babana_website_intake
+#. odoo-python
+#: code:addons/babana_website_intake/controllers/intake.py:0
+msgid "Too many submissions. Please try again later."
+msgstr "Trop d’envois. Réessayez dans quelques minutes."
+
+#. module: babana_website_intake
+#. odoo-python
+#: code:addons/babana_website_intake/controllers/intake.py:0
+msgid "Please fill in the form correctly."
+msgstr "Veuillez vérifier les informations du formulaire."
+
+#. module: babana_website_intake
+#. odoo-python
+#: code:addons/babana_website_intake/controllers/intake.py:0
+msgid "Suspicious activity detected by Google reCaptcha."
+msgstr "Une activité suspecte a été détectée par Google reCAPTCHA."

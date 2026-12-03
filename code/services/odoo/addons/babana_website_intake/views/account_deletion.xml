@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_deletion_list" model="ir.ui.view">
+        <field name="name">babana.account.deletion.list</field>
+        <field name="model">babana.account.deletion</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false">
+                <field name="reference"/>
+                <field name="submitted_at"/>
+                <field name="app"/>
+                <field name="full_name"/>
+                <field name="user_id"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="account_deletion_form" model="ir.ui.view">
+        <field name="name">babana.account.deletion.form</field>
+        <field name="model">babana.account.deletion</field>
+        <field name="arch" type="xml">
+            <form create="false" delete="false">
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': True}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Demande">
+                            <field name="reference"/>
+                            <field name="submitted_at"/>
+                            <field name="app"/>
+                            <field name="full_name" readonly="True"/>
+                            <field name="phone" readonly="True"/>
+                            <field name="email" readonly="True"/>
+                            <field name="description" readonly="True"/>
+                            <field name="consent" string="Demande confirmée" readonly="True"/>
+                        </group>
+                        <group string="Traitement">
+                            <field name="user_id" options="{'no_create': True}"/>
+                            <field name="identity_verified"/>
+                            <field name="internal_notes"/>
+                            <field name="decision_notes"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="account_deletion_search" model="ir.ui.view">
+        <field name="name">babana.account.deletion.search</field>
+        <field name="model">babana.account.deletion</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="full_name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="app"/>
+                <filter name="pending" string="À traiter" domain="[('state', 'in', ['new', 'identity', 'processing'])]"/>
+                <filter name="mine" string="Mes demandes" domain="[('user_id', '=', uid)]"/>
+                <group>
+                    <filter name="by_state" string="Statut" context="{'group_by': 'state'}"/>
+                    <filter name="by_app" string="Application" context="{'group_by': 'app'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="account_deletion_action" model="ir.actions.act_window">
+        <field name="name">Suppressions de compte</field>
+        <field name="res_model">babana.account.deletion</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="account_deletion_search"/>
+    </record>
+    <menuitem id="account_deletion_menu" name="Suppressions de compte" parent="babana.babana_menu_root"
+              action="account_deletion_action" sequence="14" groups="babana.group_babana_manager"/>
+</odoo>

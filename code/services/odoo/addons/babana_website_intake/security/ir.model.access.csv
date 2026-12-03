@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_driver_application_manager,driver.application manager,model_babana_driver_application,babana.group_babana_manager,1,1,0,0
+access_support_request_manager,support.request manager,model_babana_support_request,babana.group_babana_manager,1,1,0,0
+access_support_request_supervisor,support.request supervisor,model_babana_support_request,babana.group_babana_supervisor,1,0,0,0
+access_account_deletion_manager,account.deletion manager,model_babana_account_deletion,babana.group_babana_manager,1,1,0,0

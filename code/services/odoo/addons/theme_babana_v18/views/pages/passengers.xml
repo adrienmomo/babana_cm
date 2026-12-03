@@ -3,7 +3,7 @@
     <template id="page_passengers" name="Passengers">
         <t t-call="website.layout">
             <t t-set="additional_title">Passengers</t>
-            <t t-set="website_meta_description">Prepare your ride and read safety guidance for Babana passengers.</t>
+            <t t-set="website_meta_description">Prepare your Babana ride in Douala and read safety guidance for passengers.</t>
             <div id="wrap" class="oe_structure babana-page babana-passengers">
                 <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
                     <div class="container bb-container">
@@ -11,9 +11,9 @@
                             <div class="col-lg-6">
                                 <p class="bb-eyebrow bb-pill">Passenger information</p>
                                 <h1>Your next ride starts with Babana.</h1>
-                                <p class="bb-lead">Plan your trips in Douala and Yaoundé by electric motorcycle taxi.</p>
+                                <p class="bb-lead">Plan your everyday rides in Douala by electric motorcycle taxi.</p>
                                 <div class="bb-actions">
-                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger-babana">Download the app</a>
                                     <a class="btn bb-btn bb-btn-soft" href="#comment-commander">How do I book?</a>
                                 </div>
                             </div>
@@ -21,7 +21,7 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/trajet.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Helmeted driver and passenger in the city" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                 </figure>
                             </div>
                         </div>
@@ -118,7 +118,7 @@
                                     <p>This preview illustrates how to prepare a ride, from pickup to destination.</p>
                                 </div>
                                 <div class="bb-actions">
-                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger">Download the app</a>
+                                    <a class="btn bb-btn bb-btn-yellow" href="/#telecharger-babana">Download the app</a>
                                 </div>
                             </div>
                             <div class="col-lg-6">
@@ -133,11 +133,11 @@
                                         </div>
                                         <div class="bb-route-stop">
                                             <small t-translation="on">Pickup</small>
-                                            <strong>Akwa</strong>
+                                            <strong>Bonanjo</strong>
                                         </div>
                                         <div class="bb-route-stop">
                                             <small t-translation="on">Destination</small>
-                                            <strong>Bonanjo</strong>
+                                            <strong>Akwa</strong>
                                         </div>
                                         <p class="bb-route-caption">Example ride in Douala</p>
                                     </div>
@@ -212,7 +212,7 @@
                             <details class="bb-question">
                                 <summary>Where can I download the app?</summary>
                                 <div class="bb-answer">
-                                    <p>Official Android and iOS links will appear in the download section when available.</p>
+                                    <p>The download section provides separate Google Play internal testing links for Babana and Babana Pro. Only authorised testers can use them.</p>
                                 </div>
                             </details>
                         </div>

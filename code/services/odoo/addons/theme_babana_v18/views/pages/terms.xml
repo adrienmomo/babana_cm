@@ -1,151 +1,103 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="page_terms" name="Terms of use">
         <t t-call="website.layout">
             <t t-set="additional_title">Terms of use</t>
-            <t t-set="website_meta_description">Working draft. The information on this page must be completed and approved before publication.</t>
-            <div id="wrap" class="oe_structure babana-page babana-terms">
-                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+            <t t-set="website_meta_description">Proposed terms for Babana, Babana Pro and babana.dev. The proposed launch rules are pending approval.</t>
+            <t t-set="legal" t-value="website._babana_legal_parameters()"/>
+            <div id="wrap" class="oe_structure babana-page">
+                <section class="bb-hero">
                     <div class="container bb-container">
-                        <div class="row align-items-center g-4 g-lg-5">
-                            <div class="col-lg-8">
-                                <p class="bb-eyebrow bb-pill">Draft document</p>
-                                <h1>Terms of use</h1>
-                                <p class="bb-lead">Working draft. The information on this page must be completed and approved before publication.</p>
-                            </div>
-                        </div>
+                        <p class="bb-eyebrow bb-pill">Draft for approval</p>
+                        <h1>Terms of use</h1>
+                        <p class="bb-lead">Proposed terms for Babana, Babana Pro and babana.dev. The proposed launch rules are pending approval.</p>
+                        <p t-if="legal['effective_date']"><span>Effective date</span> <span t-out="legal['effective_date']"/></p>
                     </div>
                 </section>
-                <section class="s_babana_legal_layout bb-section bb-muted" data-snippet="s_babana_legal_layout" data-name="Babana">
+                <section class="bb-section">
                     <div class="container bb-container">
                         <div class="bb-legal">
-                            <aside>
-                                <details class="bb-legal-toc" open="open">
-                                    <summary>Contents</summary>
-                                    <ol>
-                                        <li>
-                                            <a href="#article-1">Operator identification</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-2">Purpose and scope</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-3">Definitions</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-4">Access and eligibility</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-5">Account creation and management</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-6">Booking process</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-7">Fares and payment</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-8">Cancellation and refunds</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-9">Passenger responsibilities</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-10">Driver partner responsibilities</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-11">Safety and helmets</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-12">Liability and insurance</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-13">Personal data</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-14">Complaints and dispute resolution</a>
-                                        </li>
-                                        <li>
-                                            <a href="#article-15">Changes to these terms and contact</a>
-                                        </li>
-                                    </ol>
-                                </details>
-                            </aside>
+                            <nav class="bb-legal-toc" aria-labelledby="bb-legal-toc-title">
+                                <h2 id="bb-legal-toc-title">Contents</h2>
+                                <ul class="list-unstyled mb-0">
+                                    <li><a href="#service">Service and scope</a></li>
+                                    <li><a href="#comptes">Mobile accounts and eligibility</a></li>
+                                    <li><a href="#securite">Conduct and safety</a></li>
+                                    <li><a href="#courses">Booking and rides</a></li>
+                                    <li><a href="#paiement">Fares and payment</a></li>
+                                    <li><a href="#annulations">Cancellations and refunds</a></li>
+                                    <li><a href="#responsabilite">Responsibilities</a></li>
+                                    <li><a href="#suspension">Suspension and termination</a></li>
+                                    <li><a href="#assistance">Support and complaints</a></li>
+                                    <li><a href="#droits">Intellectual property</a></li>
+                                    <li><a href="#loi">Applicable law and changes</a></li>
+                                </ul>
+                            </nav>
                             <div class="bb-legal-articles">
-                                <article class="bb-card" id="article-1">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">1.</span> Operator identification</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="service">
+                                    <h2>Service and scope</h2>
+                                    <p>Babana operates an urban electric motorcycle ride service within Douala, Cameroon. Babana is the passenger app, Babana Pro is the driver app, and babana.dev provides information and contact forms. Ride availability varies with location and operating conditions.</p>
+                                    <p t-if="not legal['operator_name'] or not legal['registration'] or not legal['registered_address']">The operator’s legal name, registration and registered office are pending confirmation for publication.</p>
+                                    <dl class="bb-legal-values" t-if="legal['operator_name'] and legal['registration'] and legal['registered_address']">
+                                        <div><dt>Operator</dt><dd t-out="legal['operator_name']"/></div>
+                                        <div><dt>Registration</dt><dd t-out="legal['registration']"/></div>
+                                        <div><dt>Registered office</dt><dd t-out="legal['registered_address']"/></div>
+                                    </dl>
                                 </article>
-                                <article class="bb-card" id="article-2">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">2.</span> Purpose and scope</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="comptes">
+                                    <h2>Mobile accounts and eligibility</h2>
+                                    <p>Use your own phone number and keep your verification codes and device secure. Provide accurate information and report suspected misuse through Contact and support. The website application form opens a recruitment request. Access to driving requires separate identity and eligibility checks and Babana approval.</p>
+                                    <p>The proposed launch rules require a valid licence suitable for the vehicle and an identity document for drivers. The minimum ages below are proposals pending approval.</p>
+                                    <dl class="bb-legal-values">
+                                        <div><dt>Minimum passenger age</dt><dd><span t-out="legal['passenger_age']"/> <span>years</span></dd></div>
+                                        <div><dt>Minimum driver age</dt><dd><span t-out="legal['driver_age']"/> <span>years</span></dd></div>
+                                    </dl>
                                 </article>
-                                <article class="bb-card" id="article-3">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">3.</span> Definitions</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="securite">
+                                    <h2>Conduct and safety</h2>
+                                    <p>Passengers should give accurate pickup details, check the assigned driver and vehicle, wear a helmet and follow lawful safety instructions. Drivers must hold the required authorisations, use the assigned eligible vehicle, comply with road rules, carry passengers safely and report any incident. Both parties must treat others respectfully and avoid fraud, harassment and dangerous conduct. For an immediate emergency, contact the appropriate emergency services.</p>
                                 </article>
-                                <article class="bb-card" id="article-4">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">4.</span> Access and eligibility</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="courses">
+                                    <h2>Booking and rides</h2>
+                                    <p>The passenger checks the pickup point, destination and displayed estimate before requesting a ride. Babana looks for an available driver and shows the assignment when confirmed. Meet at the indicated location and report any change. Where supported by the deployed version, the application may allow stops or updated fare estimates.</p>
                                 </article>
-                                <article class="bb-card" id="article-5">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">5.</span> Account creation and management</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="paiement">
+                                    <h2>Fares and payment</h2>
+                                    <p>Amounts are displayed in CFA francs (XAF). The current payment method is cash. The displayed estimate and the final amount may differ according to the applicable fare rules and the ride actually performed. Where the version supports it, route changes, stops or waiting may affect the fare. Check the amount shown in the app and raise any discrepancy with support.</p>
                                 </article>
-                                <article class="bb-card" id="article-6">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">6.</span> Booking process</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="annulations">
+                                    <h2>Cancellations and refunds</h2>
+                                    <p>Free cancellation at launch and no payment for an unperformed ride are proposed rules pending approval. If you dispute a payment or seek a refund, identify the ride and explain the issue through Contact and support. The refund target below applies only to approved refunds and is proposed for validation.</p>
+                                    <dl class="bb-legal-values">
+                                        <div><dt>Launch cancellation fee</dt><dd><span t-out="legal['launch_cancellation_xaf']"/> <span>XAF</span></dd></div>
+                                        <div><dt>Charge for an unperformed ride</dt><dd><span t-out="legal['unperformed_ride_xaf']"/> <span>XAF</span></dd></div>
+                                        <div><dt>Approved refund target</dt><dd><span t-out="legal['refund_business_days']"/> <span>business days</span></dd></div>
+                                    </dl>
                                 </article>
-                                <article class="bb-card" id="article-7">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">7.</span> Fares and payment</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="responsabilite">
+                                    <h2>Responsibilities</h2>
+                                    <p>Babana handles ride requests, assignment and assistance within the scope of the service. Each user is responsible for their conduct and the accuracy of the information they provide. Network outages, traffic and availability may affect timing or tracking. These conditions preserve mandatory rights and remedies under applicable law.</p>
                                 </article>
-                                <article class="bb-card" id="article-8">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">8.</span> Cancellation and refunds</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="suspension">
+                                    <h2>Suspension and termination</h2>
+                                    <p>Access may be restricted for security, fraud, breach of the conditions or loss of driver eligibility, subject to applicable law. Contact support to request review or to stop using the service. A request to delete an account and associated data is handled separately.</p>
                                 </article>
-                                <article class="bb-card" id="article-9">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">9.</span> Passenger responsibilities</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="assistance">
+                                    <h2>Support and complaints</h2>
+                                    <p>Use the Contact and support form and provide the ride reference if available. The times below are proposed service objectives. The preferred complaint window does not limit statutory rights or applicable deadlines.</p>
+                                    <dl class="bb-legal-values">
+                                        <div><dt>Preferred time to submit a complaint</dt><dd><span t-out="legal['complaint_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Response target</dt><dd><span t-out="legal['reply_business_hours']"/> <span>business hours</span></dd></div>
+                                    </dl>
+                                    <p><a t-att-href="legal['support_path']">Contact and support</a></p>
                                 </article>
-                                <article class="bb-card" id="article-10">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">10.</span> Driver partner responsibilities</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="droits">
+                                    <h2>Intellectual property</h2>
+                                    <p>Babana’s applications, trademarks and website content are protected by their respective rights. You may use the service for its intended purpose. Reproduction, redistribution or misuse of protected material requires permission unless permitted by law.</p>
                                 </article>
-                                <article class="bb-card" id="article-11">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">11.</span> Safety and helmets</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="article-12">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">12.</span> Liability and insurance</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="article-13">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">13.</span> Personal data</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="article-14">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">14.</span> Complaints and dispute resolution</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="article-15">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">15.</span> Changes to these terms and contact</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="loi">
+                                    <h2>Applicable law and changes</h2>
+                                    <p>These conditions are governed by Cameroonian law. Contact and support may be used to seek an amicable solution, while preserving access to competent remedies. The published conditions will show their effective date. Material changes will be communicated by the appropriate website or app channel, subject to applicable notice requirements.</p>
                                 </article>
                             </div>
                         </div>

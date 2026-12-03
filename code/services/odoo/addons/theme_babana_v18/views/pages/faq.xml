@@ -3,7 +3,7 @@
     <template id="page_faq" name="FAQ">
         <t t-call="website.layout">
             <t t-set="additional_title">FAQ</t>
-            <t t-set="website_meta_description">Find answers about rides, safety, the app and driver partnerships.</t>
+            <t t-set="website_meta_description">Find answers about Babana rides in Douala, safety, the app and driver applications.</t>
             <div id="wrap" class="oe_structure babana-page babana-faq">
                 <section class="bb-hero bb-hero-centered">
                     <div class="container bb-container text-center">
@@ -39,13 +39,13 @@
                                     <details class="bb-question" data-category="about">
                                         <summary>What is Babana?</summary>
                                         <div class="bb-answer">
-                                            <p>Babana is an urban mobility platform for electric motorcycle taxis in Cameroon.</p>
+                                            <p>Babana offers electric motorcycle taxi rides within Douala.</p>
                                         </div>
                                     </details>
                                     <details class="bb-question" data-category="about">
-                                        <summary>Which cities is Babana designed for?</summary>
+                                        <summary>Where is Babana available?</summary>
                                         <div class="bb-answer">
-                                            <p>Babana focuses on Douala and Yaoundé. Availability may vary by neighbourhood.</p>
+                                            <p>Babana is currently available only in Douala. Availability may vary by neighbourhood.</p>
                                         </div>
                                     </details>
                                 </div>
@@ -108,7 +108,7 @@
                                     <details class="bb-question" data-category="app">
                                         <summary>Where can I download the app?</summary>
                                         <div class="bb-answer">
-                                            <p>Official Android and iOS links will appear in the download section when available.</p>
+                                            <p>The download section provides separate Google Play internal testing links for Babana and Babana Pro. Only authorised testers can use them.</p>
                                         </div>
                                     </details>
                                 </div>
@@ -132,7 +132,7 @@
                                     <details class="bb-question" data-category="support">
                                         <summary>How do I report an incident or a lost item?</summary>
                                         <div class="bb-answer">
-                                            <p>Contact support with the date, city and ride reference if you have it.</p>
+                                            <p>Contact support with the date, neighbourhood and ride reference if you have it.</p>
                                         </div>
                                     </details>
                                     <details class="bb-question" data-category="support">

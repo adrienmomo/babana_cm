@@ -3,7 +3,7 @@
     <template id="page_drivers" name="Become a driver">
         <t t-call="website.layout">
             <t t-set="additional_title">Become a driver</t>
-            <t t-set="website_meta_description">Explore the Babana driver partner process and apply online.</t>
+            <t t-set="website_meta_description">Apply online to drive an electric motorcycle taxi with Babana in Douala.</t>
             <div id="wrap" class="oe_structure babana-page babana-drivers">
                 <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
                     <div class="container bb-container">
@@ -11,7 +11,7 @@
                             <div class="col-lg-6">
                                 <p class="bb-eyebrow bb-pill">Driver partners</p>
                                 <h1>Become a Babana driver partner.</h1>
-                                <p class="bb-lead">Help bring electric motorcycle taxi travel to Douala and Yaoundé.</p>
+                                <p class="bb-lead">Help develop electric urban mobility in Douala.</p>
                                 <div class="bb-actions">
                                     <a class="btn bb-btn bb-btn-yellow" href="/devenir-conducteur#candidature">Apply now</a>
                                     <a class="btn bb-btn bb-btn-soft" href="#pourquoi-babana">Why Babana?</a>
@@ -21,8 +21,21 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/conducteur.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Motorcycle taxi rider wearing a helmet and a safety vest" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                 </figure>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="bb-section bb-muted">
+                    <div class="container bb-container">
+                        <div class="bb-banner bb-download-banner">
+                            <div>
+                                <h2>Babana Pro for drivers</h2>
+                                <t t-call="theme_babana_v18.download_notice"/>
+                            </div>
+                            <div class="bb-actions">
+                                <t t-call="theme_babana_v18.download_driver"/>
                             </div>
                         </div>
                     </div>
@@ -48,7 +61,7 @@
                                         <i class="fa fa-bolt" />
                                     </span>
                                     <h3>Electric mobility</h3>
-                                    <p>Help develop electric motorcycle taxi travel in Cameroon.</p>
+                                    <p>Help passengers get around Douala by electric motorcycle taxi.</p>
                                 </article>
                             </div>
                             <div class="col">
@@ -114,11 +127,8 @@
                             </div>
                             <div class="col-lg-8">
                                 <div class="bb-card bb-form">
-                                    <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-model_name="crm.lead" data-success-mode="message" data-pre-fill="false">
+                                    <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-model_name="babana.driver.application" data-success-mode="message" data-pre-fill="false">
                                         <div class="s_website_form_rows row g-3 s_col_no_bgcolor">
-                                            <div class="s_website_form_field s_website_form_dnone">
-                                                <input class="s_website_form_input" name="name" type="hidden" value="[Babana] Driver application" />
-                                            </div>
                                             <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="char" data-name="Field">
                                                 <label class="form-label s_website_form_label" for="bb-application-0">
                                                     <span class="s_website_form_label_content" t-translation="on">Full name</span>
@@ -148,8 +158,6 @@
                                                 <select t-translation="on" id="bb-application-3" name="Ville / City" class="form-select s_website_form_input" required="required">
                                                     <option t-translation="on" value="">Choose an option</option>
                                                     <option t-translation="on" value="Douala">Douala</option>
-                                                    <option t-translation="on" value="Yaoundé">Yaoundé</option>
-                                                    <option t-translation="on" value="Another city">Another city</option>
                                                 </select>
                                             </div>
                                             <div class="col-12 col-md-6 s_website_form_field s_website_form_custom s_website_form_required" data-type="select" data-name="Field">

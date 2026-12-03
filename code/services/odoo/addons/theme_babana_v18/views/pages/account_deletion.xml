@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="page_account_deletion" name="Account deletion">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Account deletion</t>
+            <t t-set="website_meta_description">Request deletion of your Babana or Babana Pro account and associated data.</t>
+            <t t-set="legal" t-value="website._babana_legal_parameters()"/>
+            <div id="wrap" class="oe_structure babana-page">
+                <section class="bb-hero">
+                    <div class="container bb-container">
+                        <p class="bb-eyebrow bb-pill">Draft for approval</p>
+                        <h1>Account deletion</h1>
+                        <p class="bb-lead">Request deletion of your Babana or Babana Pro account and associated data.</p>
+                        <p t-if="legal['effective_date']"><span>Effective date</span> <span t-out="legal['effective_date']"/></p>
+                    </div>
+                </section>
+                <section class="bb-section">
+                    <div class="container bb-container">
+                        <div class="row g-4 g-lg-5">
+                            <div class="col-lg-4 bb-heading">
+                                <h2>How requests are handled</h2>
+                                <p>You can ask us to delete your account and associated data without signing in. Your request will be reviewed and your identity checked before any action is taken. Do not enter a password, a verification code or an identity document.</p>
+                                <p>Deletion may be limited by documented legal or security obligations. We will explain what was erased and what must be kept. The proposed handling target below is subject to applicable obligations and processing without undue delay.</p>
+                                    <dl class="bb-legal-values">
+                                        <div><dt>Proposed handling target</dt><dd><span t-out="legal['deletion_days']"/> <span>days</span></dd></div>
+                                    </dl>
+                                    <p><a t-att-href="legal['support_path']">Contact and support</a></p>
+                            </div>
+                            <div class="col-lg-8">
+                                <div class="bb-card bb-form s_website_form" data-vcss="001">
+                                    <form action="/website/form/" method="post" enctype="multipart/form-data"
+                                          class="o_mark_required" data-mark="*" data-model_name="babana.account.deletion"
+                                          data-success-mode="message" data-pre-fill="false">
+                                        <div class="s_website_form_rows row g-3">
+                                            <div class="col-12 col-md-6 s_website_form_field">
+                                                <label for="bb-delete-app" class="form-label"><span t-translation="on">Application</span> <span t-translation="off" aria-hidden="true">*</span></label>
+                                                <select id="bb-delete-app" name="app" class="form-select s_website_form_input" required="required">
+                                                    <option value="">Select an application</option>
+                                                    <option value="client">Babana</option>
+                                                    <option value="driver">Babana Pro</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field">
+                                                <label for="bb-delete-contact_name" class="form-label"><span t-translation="on">Full name</span> <span t-translation="off" aria-hidden="true">*</span></label>
+                                                <input id="bb-delete-contact_name" name="contact_name" type="text" class="form-control s_website_form_input" maxlength="120" autocomplete="name" required="required"/>
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field">
+                                                <label for="bb-delete-phone" class="form-label"><span t-translation="on">Phone number linked to the account</span> <span t-translation="off" aria-hidden="true">*</span></label>
+                                                <input id="bb-delete-phone" name="phone" type="tel" class="form-control s_website_form_input" maxlength="40" autocomplete="tel" required="required"/>
+                                            </div>
+                                            <div class="col-12 col-md-6 s_website_form_field">
+                                                <label for="bb-delete-email_from" class="form-label">Contact email (optional)</label>
+                                                <input id="bb-delete-email_from" name="email_from" type="email" class="form-control s_website_form_input" maxlength="254" autocomplete="email"/>
+                                            </div>
+                                            <div class="col-12 s_website_form_field">
+                                                <label for="bb-delete-reason" class="form-label">Reason (optional)</label>
+                                                <textarea id="bb-delete-reason" name="description" class="form-control s_website_form_input" rows="4" maxlength="2000"/>
+                                            </div>
+                                            <div class="col-12 s_website_form_field">
+                                                <label class="bb-consent">
+                                                    <input class="form-check-input s_website_form_input" type="checkbox" name="confirm" value="Yes" required="required"/>
+                                                    <span>I confirm that I am requesting deletion of my account and associated data.</span>
+                                                </label>
+                                            </div>
+                                            <div class="col-12 s_website_form_submit s_website_form_no_submit_label">
+                                                <span id="s_website_form_result" role="status"/>
+                                                <button type="submit" class="btn bb-btn bb-btn-yellow s_website_form_send">Submit deletion request</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                    <div class="s_website_form_end_message d-none" role="status">
+                                        <strong t-translation="on">Your deletion request has been received. Your account remains unchanged while we verify and review your request.</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

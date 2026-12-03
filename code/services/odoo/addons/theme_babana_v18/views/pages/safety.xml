@@ -21,7 +21,7 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/passagers.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Two people wearing helmets on a motorcycle on a Cameroonian street" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                 </figure>
                             </div>
                         </div>
@@ -159,7 +159,7 @@
                         <div class="bb-banner">
                             <div>
                                 <h2>Report an incident</h2>
-                                <p>Include the date, city and ride reference if you have it.</p>
+                                <p>Include the date, neighbourhood and ride reference if you have it.</p>
                             </div>
                             <div class="bb-actions">
                                 <a class="btn bb-btn bb-btn-yellow" href="/contact-assistance">Contact support</a>

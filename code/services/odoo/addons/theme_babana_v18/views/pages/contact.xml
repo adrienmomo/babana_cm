@@ -21,7 +21,7 @@
                                 <figure class="bb-hero-image m-0">
                                     <img class="bb-photo img-fluid" src="/theme_babana_v18/static/src/img/trajet.jpg" width="1200" height="896" loading="eager" decoding="async" fetchpriority="high" alt="Helmeted driver and passenger in the city" />
                                     <span class="bb-photo-label">
-                                        <span aria-hidden="true" />Douala · Yaoundé</span>
+                                        <span aria-hidden="true" />Douala</span>
                                 </figure>
                             </div>
                         </div>
@@ -66,7 +66,7 @@
                             </div>
                             <div class="col-lg-8">
                                 <div class="bb-card bb-form">
-                                    <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-model_name="crm.lead" data-success-mode="message" data-pre-fill="false">
+                                    <form action="/website/form/" method="post" enctype="multipart/form-data" class="o_mark_required" data-mark="*" data-model_name="babana.support.request" data-success-mode="message" data-pre-fill="false">
                                         <div class="s_website_form_rows row g-3 s_col_no_bgcolor">
                                             <div class="col-12 col-md-6 s_website_form_field s_website_form_required" data-type="char" data-name="Field">
                                                 <label class="form-label s_website_form_label" for="bb-contact-0">
@@ -146,7 +146,7 @@
                                     <span class="bb-icon" aria-hidden="true" t-translation="off">
                                         <i class="fa fa-calendar" />
                                     </span>
-                                    <h3>Date and city</h3>
+                                    <h3>Date and neighbourhood</h3>
                                     <p>Tell us when and where the ride took place.</p>
                                 </article>
                             </div>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="support_request_list" model="ir.ui.view">
+        <field name="name">babana.support.request.list</field>
+        <field name="model">babana.support.request</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false">
+                <field name="reference" optional="hide"/>
+                <field name="submitted_at"/>
+                <field name="subject"/>
+                <field name="full_name"/>
+                <field name="phone" optional="show"/>
+                <field name="email" optional="hide"/>
+                <field name="user_id"/>
+                <field name="source" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'new'"/>
+            </list>
+        </field>
+    </record>
+    <record id="support_request_form" model="ir.ui.view">
+        <field name="name">babana.support.request.form</field>
+        <field name="model">babana.support.request</field>
+        <field name="arch" type="xml">
+            <form create="false" delete="false">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="new,review,done" options="{'clickable': True}"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="subject"/></h1></div>
+                    <group>
+                        <group string="Demande">
+                            <field name="full_name"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="subject"/>
+                            <field name="profile"/>
+                            <field name="company_name"/>
+                            <field name="description"/>
+                            <field name="consent"/>
+                        </group>
+                        <group string="Suivi">
+                            <field name="reference"/>
+                            <field name="submitted_at"/>
+                            <field name="source"/>
+                            <field name="website_id"/>
+                            <field name="user_id" options="{'no_create': True}"/>
+                            <field name="internal_notes"/>
+                            <field name="active" invisible="True"/>
+                        </group>
+                    </group>
+                    <group string="Historique CRM" invisible="not legacy_crm_id">
+                        <field name="legacy_crm_id"/>
+                        <field name="legacy_description"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="support_request_kanban" model="ir.ui.view">
+        <field name="name">babana.support.request.kanban</field>
+        <field name="model">babana.support.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" create="false" delete="false"
+                    group_create="false" group_delete="false" groups_draggable="false"
+                    records_draggable="false">
+                <templates>
+                    <t t-name="card">
+                        <field name="subject" class="fw-bold"/>
+                        <field name="submitted_at"/>
+                        <field name="user_id"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="support_request_search" model="ir.ui.view">
+        <field name="name">babana.support.request.search</field>
+        <field name="model">babana.support.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="full_name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="user_id"/>
+                <field name="legacy_crm_id"/>
+                <field name="subject"/>
+                <filter name="new" string="Nouvelles" domain="[('state', '=', 'new')]"/>
+                <filter name="review" string="En cours" domain="[('state', '=', 'review')]"/>
+                <separator/>
+                <filter name="mine" string="Mes demandes" domain="[('user_id', '=', uid)]"/>
+                <filter name="unassigned" string="Sans responsable" domain="[('user_id', '=', False)]"/>
+                <filter name="legacy" string="Historique CRM" domain="[('source', '=', 'crm')]"/>
+                <filter name="archived" string="Archivées" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="state_group" string="Statut" context="{'group_by': 'state'}"/>
+                    <filter name="user_group" string="Responsable" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="support_request_action" model="ir.actions.act_window">
+        <field name="name">Contact et assistance</field>
+        <field name="res_model">babana.support.request</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="support_request_search"/>
+    </record>
+    <menuitem id="support_request_menu" name="Contact et assistance" parent="babana.babana_menu_root"
+              action="support_request_action" sequence="13" groups="babana.group_babana_manager,babana.group_babana_supervisor"/>
+</odoo>

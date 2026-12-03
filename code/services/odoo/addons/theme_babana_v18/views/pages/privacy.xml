@@ -1,119 +1,92 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="page_privacy" name="Privacy policy">
         <t t-call="website.layout">
             <t t-set="additional_title">Privacy policy</t>
-            <t t-set="website_meta_description">Working draft. The information on this page must be completed and approved before publication.</t>
-            <div id="wrap" class="oe_structure babana-page babana-privacy">
-                <section class="s_babana_hero bb-hero" data-snippet="s_babana_hero" data-name="Babana — Hero">
+            <t t-set="website_meta_description">How personal data is handled across Babana, Babana Pro and babana.dev.</t>
+            <t t-set="legal" t-value="website._babana_legal_parameters()"/>
+            <div id="wrap" class="oe_structure babana-page">
+                <section class="bb-hero">
                     <div class="container bb-container">
-                        <div class="row align-items-center g-4 g-lg-5">
-                            <div class="col-lg-8">
-                                <p class="bb-eyebrow bb-pill">Draft document</p>
-                                <h1>Privacy policy</h1>
-                                <p class="bb-lead">Working draft. The information on this page must be completed and approved before publication.</p>
-                            </div>
-                        </div>
+                        <p class="bb-eyebrow bb-pill">Draft for approval</p>
+                        <h1>Privacy policy</h1>
+                        <p class="bb-lead">How personal data is handled across Babana, Babana Pro and babana.dev.</p>
+                        <p t-if="legal['effective_date']"><span>Effective date</span> <span t-out="legal['effective_date']"/></p>
                     </div>
                 </section>
-                <section class="s_babana_legal_layout bb-section bb-muted" data-snippet="s_babana_legal_layout" data-name="Babana">
+                <section class="bb-section">
                     <div class="container bb-container">
                         <div class="bb-legal">
-                            <aside>
-                                <details class="bb-legal-toc" open="open">
-                                    <summary>Contents</summary>
-                                    <ol>
-                                        <li>
-                                            <a href="#confidentialite-1">Introduction</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-2">Data controller</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-3">Personal data collected</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-4">Use of personal data</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-5">Location data</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-6">Sharing data with third parties</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-7">Data protection and retention</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-8">User rights</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-9">Use of cookies</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-10">Changes to this policy</a>
-                                        </li>
-                                        <li>
-                                            <a href="#confidentialite-11">Data privacy contact</a>
-                                        </li>
-                                    </ol>
-                                </details>
-                            </aside>
+                            <nav class="bb-legal-toc" aria-labelledby="bb-legal-toc-title">
+                                <h2 id="bb-legal-toc-title">Contents</h2>
+                                <ul class="list-unstyled mb-0">
+                                    <li><a href="#responsable">Scope and controller</a></li>
+                                    <li><a href="#donnees">Data and purposes</a></li>
+                                    <li><a href="#permissions">Location and permissions</a></li>
+                                    <li><a href="#partage">Recipients and service providers</a></li>
+                                    <li><a href="#securite">Security and cookies</a></li>
+                                    <li><a href="#conservation">Retention and deletion safeguards</a></li>
+                                    <li><a href="#droits">Your rights and requests</a></li>
+                                </ul>
+                            </nav>
                             <div class="bb-legal-articles">
-                                <article class="bb-card" id="confidentialite-1">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">1.</span> Introduction</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="responsable">
+                                    <h2>Scope and controller</h2>
+                                    <p>This draft covers Babana, Babana Pro and babana.dev. It refers to Cameroon’s Law No. 2024/017 of 23 December 2024 on personal data protection. Before publication, the controller, contacts and applicable grounds must be confirmed for each purpose. Where processing relies on consent, you may withdraw it. An operating system permission or an agreement to be contacted covers its stated purpose.</p>
+                                    <p t-if="not legal['operator_name'] or not legal['registration'] or not legal['registered_address']">The operator’s legal name, registration and registered office are pending confirmation for publication.</p>
+                                    <dl class="bb-legal-values" t-if="legal['operator_name'] and legal['registration'] and legal['registered_address']">
+                                        <div><dt>Operator</dt><dd t-out="legal['operator_name']"/></div>
+                                        <div><dt>Registration</dt><dd t-out="legal['registration']"/></div>
+                                        <div><dt>Registered office</dt><dd t-out="legal['registered_address']"/></div>
+                                    </dl>
                                 </article>
-                                <article class="bb-card" id="confidentialite-2">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">2.</span> Data controller</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="donnees">
+                                    <h2>Data and purposes</h2>
+                                    <p>Accounts and security. Babana uses your phone number, name or display name, verification data, account and session identifiers, IP address where recorded for abuse prevention, and device platform and notification token where push is enabled. An email may be present in your profile. Optional Google sign-in data such as a Google identifier, verified email, name and profile image are used only if that sign-in method is enabled and used.</p>
+                                    <p>Rides and support. Pickup, destination, stops where available, addresses, times, ride status, fares, cash settlement, invoices, ratings and incident reports are used to organise rides, keep records and deal with disputes, billing and safety. Incident reports may include a location and a contact number supplied for emergencies. Where direct rides are enabled, a driver can provide the passenger’s name even if the passenger has no account.</p>
+                                    <p>Driver verification. Babana processes the licence, identity document, eligibility and review decisions. Depending on the version, it also processes a profile photo and periodic selfies reviewed by authorised staff without automated facial recognition. Where the safety recording feature is available, the driver can start a recording that may include other people’s voices. The recording can be attached to a driver and ride for incident review. Driver balance, requests and referral records are processed where those features are enabled.</p>
+                                    <p>Website. Applications, support and deletion requests collect the information entered on the form, any relevant confirmations and receipt or follow-up details. Phone or email is used for follow-up where appropriate. Security and service logs help detect abuse and resolve incidents.</p>
                                 </article>
-                                <article class="bb-card" id="confidentialite-3">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">3.</span> Personal data collected</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="permissions">
+                                    <h2>Location and permissions</h2>
+                                    <p>Babana uses foreground location to centre the map and suggest a pickup point. Babana Pro on supported versions collects driver location while online or on a ride, including in the background, to find nearby rides and show the assigned driver’s progress. Android uses a foreground service with a persistent notification for this mode. Going offline stops availability tracking when no active ride still requires tracking. Detailed traces are stored only where supported by the backend.</p>
+                                    <p>Where supported, the camera or photo picker is used to submit driver documents or take a selfie. The microphone is requested for manual safety recording. Notifications carry ride updates or offers. Android can offer a floating alert and use vibration. Permissions can be managed in device settings. Disabling them may prevent the related function, including going online as a driver.</p>
                                 </article>
-                                <article class="bb-card" id="confidentialite-4">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">4.</span> Use of personal data</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="partage">
+                                    <h2>Recipients and service providers</h2>
+                                    <p>Authorised staff access records for operations, recruitment, verification, support or accounting according to their role. Before a match, the nearby map shows driver positions without names. After assignment, the parties may receive pickup information and contact details needed for the ride. The passenger may see the assigned driver’s name, validated photo and vehicle details where available. Anyone with an active ride-sharing link can view its tracking information until the link expires or is revoked.</p>
+                                    <p>Depending on the deployed configuration, service providers may include Google Maps, Places or Geocoding, a routing service, the SMS provider, Firebase Cloud Messaging, email delivery and hosting or backup providers. reCAPTCHA may be used on website forms when enabled. The active providers, hosting locations, international transfers and applicable safeguards must be confirmed for publication. Babana may disclose information to competent authorities where required by law.</p>
                                 </article>
-                                <article class="bb-card" id="confidentialite-5">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">5.</span> Location data</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="securite">
+                                    <h2>Security and cookies</h2>
+                                    <p>The implementation uses HTTPS and secure WebSockets in its configured deployments, access controls, private document storage and expiring access links. Mobile sessions use the secure storage provided by the device. Some preferences and unsent actions are saved locally. The website uses session and language mechanisms and form security controls. The exact cookies, optional services and expiry values must be inventoried on the deployment before publication.</p>
                                 </article>
-                                <article class="bb-card" id="confidentialite-6">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">6.</span> Sharing data with third parties</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="conservation">
+                                    <h2>Retention and deletion safeguards</h2>
+                                    <p>These proposed schedules require approval. They do not activate automated deletion. Longer restricted retention may be necessary to meet legal obligations or handle a documented incident or dispute. Accounting records follow the applicable statutory requirements, to be confirmed.</p>
+                                    <dl class="bb-legal-values">
+                                        <div><dt>Unsuccessful applications</dt><dd><span t-out="legal['rejected_application_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Pending applications</dt><dd><span t-out="legal['pending_application_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Review of inactive accounts</dt><dd><span t-out="legal['inactive_account_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Selfies after replacement</dt><dd><span t-out="legal['replaced_selfie_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Safety audio, unless longer retention is justified</dt><dd><span t-out="legal['audio_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Detailed GPS tracks</dt><dd><span t-out="legal['gps_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Ride history, subject to specific obligations</dt><dd><span t-out="legal['ride_history_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Support requests after closure</dt><dd><span t-out="legal['support_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Audit log</dt><dd><span t-out="legal['audit_months']"/> <span>months</span></dd></div>
+                                        <div><dt>OTP verification records</dt><dd><span t-out="legal['otp_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Target backup rotation</dt><dd><span t-out="legal['backup_days']"/> <span>days</span></dd></div>
+                                    </dl>
+                                    <p>The current code has expiry or purge mechanisms for OTP records, the audit log and, on supported versions, the detailed GPS trace records. Trace purging excludes rides with an open incident and does not remove the separate route field stored on a ride. Implementing or confirming purge coverage for the remaining proposals is part of release preparation.</p>
                                 </article>
-                                <article class="bb-card" id="confidentialite-7">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">7.</span> Data protection and retention</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="confidentialite-8">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">8.</span> User rights</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="confidentialite-9">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">9.</span> Use of cookies</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="confidentialite-10">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">10.</span> Changes to this policy</h2>
-                                    <p>Content pending legal approval.</p>
-                                </article>
-                                <article class="bb-card" id="confidentialite-11">
-                                    <h2>
-                                        <span class="bb-legal-number" t-translation="off">11.</span> Data privacy contact</h2>
-                                    <p>Content pending legal approval.</p>
+                                <article class="bb-card" id="droits">
+                                    <h2>Your rights and requests</h2>
+                                    <p>Subject to applicable conditions, you may request information and access, correction, erasure or restriction, object to a processing operation, withdraw consent, request portability and challenge relevant automated decisions or ask for human review. You may bring a complaint before the competent authority. Contact and support is the provisional channel for privacy requests. We may ask for proportionate proof of identity through a secure process.</p>
+                                    <p><a t-att-href="legal['support_path']">Contact and support</a></p>
+                                    <p>The account deletion page will accept requests for Babana and Babana Pro when published. We verify ownership before acting. Closing access alone does not erase associated data. The response will explain data deleted and any necessary exceptions once the request has been processed. Do not submit verification codes or identity documents through the form.</p>
+                                    <p t-if="request.env['website.page'].sudo().search_count([('website_id', '=', website.id), ('url', '=', '/suppression-compte'), ('is_published', '=', True)])">
+                                        <a href="/suppression-compte">Account deletion</a>
+                                    </p>
                                 </article>
                             </div>
                         </div>
