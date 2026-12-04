@@ -54,11 +54,12 @@ BABANA_GOOGLE_MAPS_API_KEY ?=
 # -- c'est donc ici, comme pour BABANA_MAPS_SEARCH_URL, que le développement pose la valeur
 # locale, vers l'origine dédiée aux apps natives (infra/caddy/Caddyfile, api.$BABANA_DOMAIN).
 BABANA_API_URL ?= https://api.localhost
-# Tuiles OpenStreetMap des apps natives Chauffeur et Client (développement seulement : le serveur public de la
-# fondation interdit l'usage intensif -- la production pose un fournisseur de tuiles).
-BABANA_MAP_TILE_URL ?= https://tile.openstreetmap.org/{z}/{x}/{y}.png
-# Crédit exigé par le fournisseur de tuiles ci-dessus -- requis avec BABANA_MAP_TILE_URL (D43).
-BABANA_MAP_TILE_ATTRIBUTION ?= © OSM
+# Carte des apps natives : Google Maps par défaut -- tout développement et toute vérification se font
+# sur Google (demande du 4 décembre). Les tuiles OpenStreetMap (carte Leaflet) ne s'activent que
+# posées explicitement : BABANA_MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
+# BABANA_MAP_TILE_ATTRIBUTION="© OSM" make driver (crédit requis avec l'adresse, D43).
+BABANA_MAP_TILE_URL ?=
+BABANA_MAP_TILE_ATTRIBUTION ?=
 # Itinéraires de l'app Chauffeur, et accroche des motos à la route dans les deux apps (format OSRM). Serveur de démonstration public : développement
 # seulement, usage léger -- la production pose le service de routage retenu.
 BABANA_ROUTING_URL ?= https://router.project-osrm.org
