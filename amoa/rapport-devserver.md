@@ -271,3 +271,29 @@ l'apex.
 - La doctrine (04, §6) réservait l'apex au partage de trajet et à `assetlinks.json`, avec un
   « site vitrine ultérieur ». Sur ce serveur, le partage reste sur `share.` ; aucun
   `/.well-known/assetlinks.json` n'est servi aujourd'hui (il ne l'était pas avant non plus).
+
+## DEVSERVER — mise à jour vers 5d2cd9b (4 décembre, préparation de la release des apps)
+
+Serveur passé de `0f785ab` à `5d2cd9b` (123 commits), selon « Mise à jour du code » du README.
+
+- **Sauvegarde d'abord** : `/var/lib/babana/backups/20261204-1949-before-update/` (root, 700) —
+  `babana.dump` (pg_dump -Fc, 6,3 Mo) et `filestore.tgz` (910 entrées, 5 Mo).
+- **Arbre du serveur** : les fichiers nginx modifiés sans commit le 30 novembre étaient identiques
+  à `origin/master` ; `babana_website_intake` et `theme_babana_v18`, copiés à la main le 3 décembre
+  hors git et déjà installés, aussi (comparés fichier à fichier). Retirés puis repris par le
+  `git pull`, rien de perdu. L'arbre est propre.
+- **Odoo** : `-u babana,babana_website_intake,theme_babana_v18`, Odoo arrêté pendant la mise à
+  jour. Migration `18.0.1.1.0` jouée (encaisse à remettre retirée : tables de caisse, remises,
+  écarts). Aucune erreur. Versions : babana 18.0.1.1.0, babana_website_intake 18.0.1.1.0,
+  theme_babana_v18 18.0.1.2.0.
+- **Temps réel** : `npm ci`, construction de contracts et realtime, `pm2 reload` (simulateur de
+  routage rechargé aussi).
+- **Vérifié depuis l'extérieur** : santé temps réel, connexion admin, site public (et `/web/login`
+  toujours 404 sur l'apex), page de partage, thc-it.cm ; connexion chauffeur réelle par l'API
+  (demande de code puis `000000` → jetons).
+- **Configuration** : les trois nouvelles variables (`BABANA_ROAD_SNAP_METERS`,
+  `BABANA_POLICE_PHONE_NUMBER`, `BABANA_AUDIO_RECORDING_MAX_MS`) sont lues au build des apps, avec
+  défaut ; rien à ajouter dans `/etc/babana/babana.env`.
+
+Non fait : aucune course complète jouée contre le serveur depuis la mise à jour, et les APK n'ont
+pas été reconstruits — ceux de novembre parlent à une API qui a perdu les routes de caisse.
