@@ -106,7 +106,7 @@ export function AccountScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
           les pièces en cartes avec leur pastille d'état, l'apparence en dernier. */}
-      <Card tone="brand" index={0} style={styles.identity}>
+      <Card tone="brand" style={styles.identity}>
         <View style={styles.avatarRing}>
           <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
         </View>
@@ -119,7 +119,7 @@ export function AccountScreen({ navigation }: Props) {
         <Chip label="✓ Compte chauffeur validé" tone="brand" style={styles.centered} />
       </Card>
 
-      <Card index={1} style={styles.menu}>
+      <Card style={styles.menu}>
         {user?.driverPriority ? (
           <MenuRow
             testID="account-row-priority"
@@ -145,8 +145,8 @@ export function AccountScreen({ navigation }: Props) {
         </Pressable>
       ) : null}
       {documents.status === 'loaded'
-        ? documents.slots.map((slot, rowIndex) => (
-            <Card index={rowIndex + 2} key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
+        ? documents.slots.map((slot) => (
+            <Card key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
               <View style={styles.documentHead}>
                 <IconTile glyph={DOCUMENT_GLYPHS[slot.status]} tone={DOCUMENT_TONES[slot.status]} size={36} />
                 <Text style={styles.rowLabel}>{DOCUMENT_LABELS[slot.type]}</Text>
@@ -182,7 +182,7 @@ export function AccountScreen({ navigation }: Props) {
         : null}
 
       {/* 15 novembre : clair, sombre, noir ou celui du téléphone -- gardé sur ce téléphone. */}
-      <Card index={8}>
+      <Card>
         <ThemePicker />
       </Card>
     </ScrollView>

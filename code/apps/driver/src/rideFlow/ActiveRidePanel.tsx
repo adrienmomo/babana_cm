@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { enterUp, fadeIn, fadeOut, layout } from '../motion';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
 import { ApiError, QUICK_MESSAGE_LABELS, quickMessagesFor, translateApiError } from '@babana/api-client';
 import { CancelRideSheet, MessageBubble, QuickMessageChips } from '@babana/ui';
@@ -559,8 +558,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   return (
     <View style={styles.overlay} pointerEvents="box-none" testID="active-ride-screen">
       <View style={styles.topStack} pointerEvents="box-none">
-      <Animated.View style={styles.card} layout={layout}>
-        <Animated.Text key={stage} entering={fadeIn} style={styles.phaseTitle} testID="active-ride-phase">
+      <Animated.View style={styles.card}>
+        <Animated.Text key={stage} style={styles.phaseTitle} testID="active-ride-phase">
           {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? (directClientName ? 'Course directe' : 'Sur place') : 'Course en cours'}
         </Animated.Text>
         {directClientName ? (
@@ -693,7 +692,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         ) : null}
       </Animated.View>
       {incomingMessage ? (
-        <Animated.View entering={enterUp()} exiting={fadeOut}>
+        <Animated.View>
           <MessageBubble
             testID="active-ride-incoming-message"
             author="Client"
@@ -756,7 +755,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       />
 
       {messagesOpen && stage !== 'transit' ? (
-        <Animated.View style={styles.messagesTray} entering={enterUp()} exiting={fadeOut}>
+        <Animated.View style={styles.messagesTray}>
           <QuickMessageChips options={DRIVER_QUICK_MESSAGES} onSend={handleSendQuickMessage} testID="active-ride-quick-messages" />
         </Animated.View>
       ) : null}

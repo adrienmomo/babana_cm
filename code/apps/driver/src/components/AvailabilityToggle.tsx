@@ -9,7 +9,6 @@ import { locationTracker } from '../location';
 import { takeSelfie } from '../selfie';
 import { applyAvailability } from '../availability';
 import Animated from 'react-native-reanimated';
-import { enterUp, fadeOut, layout } from '../motion';
 
 /**
  * Bascule en ligne / hors ligne (L6-11, D7). Un curseur à glisser sur toute la largeur (D20,
@@ -123,7 +122,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
 
   if (blocked && !online && !inCourse) {
     return (
-      <Animated.View style={styles.container} layout={layout}>
+      <Animated.View style={styles.container}>
         <Pressable
           testID="availability-blocked"
           accessibilityRole="button"
@@ -148,7 +147,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
   }
 
   return (
-    <Animated.View style={styles.container} layout={layout}>
+    <Animated.View style={styles.container}>
       {/* Un glissement, pas un appui : passer hors ligne par un effleurement de poche ferait
           disparaître le chauffeur du pool sans qu'il le sache. L'état courant est dans le libellé
           (« Hors ligne » / « En ligne ») et dans la teinte -- jamais la couleur seule. */}
@@ -163,7 +162,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
       />
 
       {refusalError ? (
-        <Animated.View style={styles.refusal} testID="availability-refusal" entering={enterUp()} exiting={fadeOut}>
+        <Animated.View style={styles.refusal} testID="availability-refusal">
           <Text style={styles.refusalText}>{translateApiError(refusalError)}</Text>
           {refusalError.code === 'SELFIE_REQUIRED' ? (
             <Pressable
@@ -195,7 +194,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
       ) : null}
 
       {networkError ? (
-        <Animated.Text style={styles.explanation} testID="availability-network-error" entering={enterUp()} exiting={fadeOut}>
+        <Animated.Text style={styles.explanation} testID="availability-network-error">
           La mise à jour a échoué. Réessayez.
         </Animated.Text>
       ) : null}

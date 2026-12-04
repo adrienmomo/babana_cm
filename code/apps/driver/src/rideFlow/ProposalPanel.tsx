@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { layout } from '../motion';
 import { reverseGeocode } from '@babana/maps';
 import type { LatLng } from '@babana/maps';
 import type { realtime } from '@babana/contracts';
@@ -395,7 +394,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
 
   return (
     <View style={styles.overlay} pointerEvents="box-none" testID="proposal-screen">
-      <Animated.View style={styles.card} layout={layout}>
+      <Animated.View style={styles.card}>
         <Text style={styles.title}>Nouvelle proposition</Text>
 
         {details ? (

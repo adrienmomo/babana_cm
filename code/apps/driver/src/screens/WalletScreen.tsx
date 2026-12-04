@@ -119,7 +119,7 @@ export function WalletScreen(_props: Props) {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         {/* Maquette Stitch (29 novembre) : le solde en carte vedette, les trois actions en tuiles
             dessous, puis la limite et l'historique en cartes. */}
-        <Card tone="brand" index={0}>
+        <Card tone="brand">
           <SectionLabel trailing={<View style={[styles.liveDot, wallet.blocked ? styles.liveDotBlocked : null]} />}>Solde</SectionLabel>
           <BigFigure testID="wallet-balance" value={formatMoney(wallet.balance)} danger={wallet.blocked} size={44} />
           <View testID="wallet-available">
@@ -133,7 +133,7 @@ export function WalletScreen(_props: Props) {
         </Card>
 
         <SectionLabel>Limite du solde</SectionLabel>
-        <Card index={1} testID="wallet-limit">
+        <Card testID="wallet-limit">
           <View style={styles.limitRow}>
             <IconTile glyph={wallet.blocked ? '!' : '✓'} tone={wallet.blocked ? 'danger' : 'brand'} />
             <View style={styles.limitText}>
@@ -151,13 +151,13 @@ export function WalletScreen(_props: Props) {
 
         <SectionLabel>Historique des opérations</SectionLabel>
         {empty ? (
-          <Card index={2} testID="wallet-history-empty" style={styles.empty}>
+          <Card testID="wallet-history-empty" style={styles.empty}>
             <Text style={styles.emptyTitle}>Aucun résultat</Text>
             <Text style={styles.muted}>Vous n'avez pas encore effectué d'opérations</Text>
           </Card>
         ) : null}
-        {openRequests.map((request, rowIndex) => (
-          <Card index={rowIndex + 2} key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
+        {openRequests.map((request) => (
+          <Card key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
             <IconTile glyph={request.type === 'topup' ? '+' : '↑'} tone={request.state === 'rejected' ? 'danger' : 'warning'} />
             <View style={styles.lineText}>
               <Text style={styles.lineTitle}>{REQUEST_LABELS[request.type]}</Text>
@@ -177,7 +177,7 @@ export function WalletScreen(_props: Props) {
           </Card>
         ))}
         {wallet.movements.map((movement, index) => (
-          <Card index={index + 2 + openRequests.length} key={`movement-${index}`} style={styles.line} testID="wallet-movement">
+          <Card key={`movement-${index}`} style={styles.line} testID="wallet-movement">
             <IconTile glyph={MOVEMENT_GLYPHS[movement.type]} tone={movement.amount > 0 ? 'brand' : 'neutral'} />
             <View style={styles.lineText}>
               <Text style={styles.lineTitle}>{MOVEMENT_LABELS[movement.type]}</Text>

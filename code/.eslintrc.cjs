@@ -27,6 +27,18 @@ module.exports = {
             ],
           },
         ],
+        // Écran blanc (4 décembre) : une animation d'entrée, de sortie ou de mise en page Reanimated
+        // part d'un état caché et ne montre l'élément que si elle s'exécute -- animations du système
+        // coupées, la feuille d'accueil du client restait hors écran. Aucun élément ne dépend d'une
+        // animation pour être visible (`src/motion.ts`, `test/config/no-layout-animations.test.ts`).
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector: "JSXAttribute[name.name=/^(entering|exiting|layout)$/]",
+            message:
+              "Pas d'animation d'entrée, de sortie ou de mise en page : un élément ne doit jamais attendre une animation pour être visible (écran blanc du 4 décembre).",
+          },
+        ],
       },
     },
     {

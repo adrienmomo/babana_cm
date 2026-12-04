@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { enterUp } from '../motion';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { formatRideDate } from '../format';
@@ -115,11 +114,11 @@ export function RidePointsScreen() {
         </Text>
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
-      renderItem={({ item, index }) => {
+      renderItem={({ item }) => {
         const gain = item.delta > 0;
         const route = [item.pickupLabel, item.dropoffLabel].filter(Boolean).join(' → ');
         return (
-          <Animated.View entering={enterUp(index)} style={styles.row} testID={`ride-points-entry-${item.id}`}>
+          <Animated.View style={styles.row} testID={`ride-points-entry-${item.id}`}>
             <View style={[styles.badge, gain ? styles.badgeGain : styles.badgeLoss]}>
               <Text style={[styles.delta, gain ? styles.gain : styles.loss]} testID={`ride-points-delta-${item.id}`}>
                 {signed(item.delta)}

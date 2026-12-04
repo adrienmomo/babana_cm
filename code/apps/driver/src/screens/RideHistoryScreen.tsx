@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { enterUp } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StarRating } from '@babana/ui';
 import { ApiError, translateApiError } from '@babana/api-client';
@@ -126,8 +125,8 @@ export function RideHistoryScreen(_props: Props) {
       onEndReachedThreshold={0.5}
       ListEmptyComponent={<Text style={styles.muted}>Aucune course pour le moment.</Text>}
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
-      renderItem={({ item, index }) => (
-        <Animated.View entering={enterUp(index)} testID={`history-row-${item.id}`} style={styles.row}>
+      renderItem={({ item }) => (
+        <Animated.View testID={`history-row-${item.id}`} style={styles.row}>
           <View style={styles.rowHeader}>
             <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
             <Chip label={DRIVER_STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />

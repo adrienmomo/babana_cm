@@ -121,8 +121,8 @@ export function ReferralScreen(_props: Props) {
         </Text>
       ) : (
         <View style={styles.list}>
-          {referral.referrals.map((entry, rowIndex) => (
-            <Card index={rowIndex} key={entry.id} testID={`referral-entry-${entry.id}`} style={styles.row}>
+          {referral.referrals.map((entry) => (
+            <Card key={entry.id} testID={`referral-entry-${entry.id}`} style={styles.row}>
               <IconTile glyph={initial(entry.clientLabel)} tone={STATE_TONES[entry.state]} />
               <View style={styles.rowMain}>
                 <Text style={styles.rowLabel}>{entry.clientLabel}</Text>

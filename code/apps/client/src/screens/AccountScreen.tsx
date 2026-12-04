@@ -54,7 +54,7 @@ export function AccountScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
           l'apparence en dernier -- même langage que le profil de l'app Chauffeur. */}
-      <Card tone="brand" index={0} style={styles.identity}>
+      <Card tone="brand" style={styles.identity}>
         <View style={styles.avatarRing}>
           <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
         </View>
@@ -67,7 +67,7 @@ export function AccountScreen({ navigation }: Props) {
         {user?.phoneVerified ? <Chip label="✓ Numéro de téléphone vérifié" tone="brand" style={styles.centered} /> : null}
       </Card>
 
-      <Card index={1} style={styles.menu}>
+      <Card style={styles.menu}>
         <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('History')} />
         <MenuRow testID="account-row-referral" glyph="★" label="Code de parrainage" onPress={() => navigation.navigate('Referral')} />
         <View style={styles.row} testID="account-row-payment">
@@ -78,7 +78,7 @@ export function AccountScreen({ navigation }: Props) {
       </Card>
 
       {/* 15 novembre : clair, sombre, noir ou celui du téléphone -- gardé sur ce téléphone. */}
-      <Card index={2}>
+      <Card>
         <ThemePicker />
       </Card>
     </ScrollView>

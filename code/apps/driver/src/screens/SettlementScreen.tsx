@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import Animated, { BounceIn } from 'react-native-reanimated';
-import { enterUp, fadeOut, layout } from '../motion';
+import Animated from 'react-native-reanimated';
 import { StarRating } from '@babana/ui';
 import { Pressable, Text, View } from 'react-native';
 import { buttonLabelsOf, buttonsOf, makeStyles, radius } from '../theme';
@@ -98,13 +97,13 @@ export function SettlementScreen({ route, navigation }: Props) {
 
   return (
     <View style={styles.container} testID="settlement-screen">
-      <Animated.Text style={styles.title} entering={enterUp(0)}>
+      <Animated.Text style={styles.title}>
         Encaissement espèces
       </Animated.Text>
 
       {/* 29 novembre : le montant dans une carte teal, qui entre en premier -- c'est ce que le
           chauffeur doit lire d'un coup d'œil, billets en main. */}
-      <Animated.View style={styles.amountBlock} entering={enterUp(1)}>
+      <Animated.View style={styles.amountBlock}>
         <Text style={styles.amountLabel}>Montant à encaisser</Text>
         <Text style={styles.amount} testID="settlement-amount">
           {formatMoney(amount)}
@@ -114,7 +113,7 @@ export function SettlementScreen({ route, navigation }: Props) {
 
       {/* Course directe (27 novembre) : le client n'a pas de compte -- rien à noter. */}
       {direct ? null : (
-      <Animated.View style={styles.ratingCard} testID="settlement-client-rating" entering={enterUp(2)} layout={layout}>
+      <Animated.View style={styles.ratingCard} testID="settlement-client-rating">
         <Text style={styles.ratingTitle}>Notez votre client</Text>
         <StarRating value={clientRating} onChange={handleRateClient} size={36} testIDPrefix="settlement-client" />
         {ratingPhase === 'saved' ? (
@@ -128,8 +127,8 @@ export function SettlementScreen({ route, navigation }: Props) {
       )}
 
       {phase === 'settled' ? (
-        <Animated.View style={styles.result} testID="settlement-result" entering={enterUp(0)}>
-          <Animated.View style={styles.check} entering={BounceIn.duration(520)}>
+        <Animated.View style={styles.result} testID="settlement-result">
+          <Animated.View style={styles.check}>
             <Text style={styles.checkMark}>✓</Text>
           </Animated.View>
           <Text style={styles.resultLine} testID="settlement-confirmed">
@@ -145,7 +144,7 @@ export function SettlementScreen({ route, navigation }: Props) {
           </Pressable>
         </Animated.View>
       ) : phase === 'queued' ? (
-        <Animated.View style={styles.pending} testID="settlement-queued" entering={enterUp(0)} exiting={fadeOut}>
+        <Animated.View style={styles.pending} testID="settlement-queued">
           <Text style={styles.pendingText}>
             Encaissement en attente — il sera renvoyé dès que la connexion revient.
           </Text>

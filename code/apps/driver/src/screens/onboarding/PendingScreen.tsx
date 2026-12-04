@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { enterUp } from '../../motion';
 import { makeStyles } from '../../theme';
 import { IconTile, type Tone } from '../../components/kit';
 import { Button } from '@babana/ui';
@@ -47,8 +46,8 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
           : 'Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu.'}
       </Text>
 
-      {slots.map((slot, rowIndex) => (
-        <Animated.View entering={enterUp(rowIndex)} key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
+      {slots.map((slot) => (
+        <Animated.View key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
           <View style={styles.rowHead}>
             <IconTile glyph={STATUS_GLYPHS[slot.status]} tone={STATUS_TONES[slot.status]} size={36} />
             <Text style={styles.rowTitle}>{DOCUMENT_LABELS[slot.type]}</Text>

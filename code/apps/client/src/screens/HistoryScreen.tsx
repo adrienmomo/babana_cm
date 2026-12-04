@@ -3,7 +3,6 @@ import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button, Chip, makeStyles, type Tone } from '@babana/ui';
 import Animated from 'react-native-reanimated';
-import { enterUp } from '../motion';
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
@@ -105,8 +104,8 @@ export function HistoryScreen({ navigation }: Props) {
         </Text>
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
-      renderItem={({ item, index }) => (
-        <Animated.View entering={enterUp(index)}>
+      renderItem={({ item }) => (
+        <Animated.View>
           <Pressable
             testID={`history-row-${item.id}`}
             disabled={!item.invoiceAvailable}

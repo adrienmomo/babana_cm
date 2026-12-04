@@ -5,7 +5,6 @@ import { Button, TextField, makeStyles } from '@babana/ui';
 import { MAP_MARKER_COLORS } from '@babana/maps';
 import Animated from 'react-native-reanimated';
 import { PressableScale } from '../components/PressableScale';
-import { enterUp, layout } from '../motion';
 import { asRideId } from '@babana/navigation';
 import { ApiError, USER_MESSAGES, translateApiError, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
@@ -170,7 +169,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       {/* Maquette Stitch (29 novembre) : le trajet en étapes, les deux gammes en cartes à
           choisir, le prix en carte vedette. Le prix n'est demandé que pour la gamme choisie : il
           s'affiche dans la carte du devis, pas sur chaque gamme. */}
-      <Animated.View style={styles.pointsSummary} entering={enterUp(0)}>
+      <Animated.View style={styles.pointsSummary}>
         <View style={styles.stop}>
           <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
           <Text style={styles.pointText} numberOfLines={1}>
@@ -193,7 +192,7 @@ export function QuoteScreen({ route, navigation }: Props) {
         </View>
       </Animated.View>
 
-      <Animated.View style={styles.classRow} entering={enterUp(1)}>
+      <Animated.View style={styles.classRow}>
         {VEHICLE_CLASSES.map((candidate) => {
           const selected = candidate === vehicleClass;
           return (
@@ -223,7 +222,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       ) : null}
 
       {quote && !loading ? (
-        <Animated.View style={styles.quoteBox} testID="quote-box" entering={enterUp(2)} layout={layout}>
+        <Animated.View style={styles.quoteBox} testID="quote-box">
           {/* D20 : le montant et le détail dominent l'écran -- pas une exigence esthétique. */}
           <Text style={styles.amount}>{formatMoney(quote.amount)}</Text>
           <Text style={styles.payment} testID="quote-payment">

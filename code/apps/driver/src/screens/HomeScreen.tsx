@@ -61,7 +61,7 @@ import { attachProposalHost } from '../proposalWatch';
 import { PressableScale } from '../components/PressableScale';
 import { useOnlineReadiness } from '../useOnlineReadiness';
 import { refreshOnlineReadiness } from '../onlineReadiness';
-import { EASE_IN_OUT, fadeIn, popIn, sheetIn, sheetOut } from '../motion';
+import { EASE_IN_OUT } from '../motion';
 import type {
   ActiveRideParams,
   DriverParamList,
@@ -508,7 +508,7 @@ export function HomeScreen({ navigation, route }: Props) {
               barStyle="light-content"
             />
           ) : null}
-          <Animated.View style={styles.blockedBar} entering={fadeIn}>
+          <Animated.View style={styles.blockedBar}>
             <Pressable
               testID="home-blocked-bar"
               accessibilityRole="button"
@@ -536,7 +536,6 @@ export function HomeScreen({ navigation, route }: Props) {
               styles.profileButton,
               blocked ? styles.belowBlockedBar : null,
             ]}
-            entering={popIn(0)}
           >
             <PressableScale
               testID="home-open-profile"
@@ -557,7 +556,6 @@ export function HomeScreen({ navigation, route }: Props) {
           <Animated.View
             style={[styles.statusChip, blocked ? styles.belowBlockedBar : null]}
             pointerEvents="none"
-            entering={fadeIn}
           >
             <StatusDot state={connectionState} />
             <Text style={styles.connectionState} testID="connection-state">
@@ -575,8 +573,6 @@ export function HomeScreen({ navigation, route }: Props) {
           <Animated.View
             style={styles.bottomPanel}
             testID="home-bottom-panel"
-            entering={sheetIn}
-            exiting={sheetOut}
           >
             {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
                 l'application. Bouton rond flottant sur la carte, en bas à gauche, ancré au-dessus
@@ -584,10 +580,10 @@ export function HomeScreen({ navigation, route }: Props) {
             {/* Sécurité (28 novembre), en bas à droite, et « recentrer » juste au-dessus -- même
                 ancrage que la course directe, en face. */}
             <View style={styles.rightFloat} testID="home-map-controls">
-              <Animated.View entering={popIn(1)}>
+              <Animated.View>
                 <RecenterButton onPress={handleRecenter} />
               </Animated.View>
-              <Animated.View entering={popIn(2)}>
+              <Animated.View>
                 <SecurityCenter
                   rideId={null}
                   getPosition={getSecurityPosition}
@@ -606,7 +602,6 @@ export function HomeScreen({ navigation, route }: Props) {
               onPress={() => navigation.navigate('Money')}
               hitSlop={6}
               pressedScale={0.9}
-              entering={popIn(1)}
               style={() => styles.moneyButton}
             >
               <Image
@@ -634,7 +629,6 @@ export function HomeScreen({ navigation, route }: Props) {
               }
               hitSlop={8}
               pressedScale={0.9}
-              entering={popIn(2)}
               style={() => [
                 styles.directRide,
                 blocked ? styles.directRideBlocked : null,
@@ -717,8 +711,6 @@ export function HomeScreen({ navigation, route }: Props) {
           key={`proposal-${flow.params.rideId}`}
           style={StyleSheet.absoluteFill}
           pointerEvents="box-none"
-          entering={sheetIn}
-          exiting={sheetOut}
         >
           <ProposalPanel
             // Une autre proposition (autre course) repart d'un panneau neuf.
@@ -735,8 +727,6 @@ export function HomeScreen({ navigation, route }: Props) {
           key={`ride-${flow.ride.rideId}`}
           style={StyleSheet.absoluteFill}
           pointerEvents="box-none"
-          entering={sheetIn}
-          exiting={sheetOut}
         >
           <ActiveRidePanel
             key={flow.ride.rideId}

@@ -3,7 +3,6 @@ import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import Animated from 'react-native-reanimated';
-import { layout, sheetIn } from '../motion';
 import { ApiError, QUICK_MESSAGE_LABELS, StreamLivenessWatchdog, quickMessagesFor, translateApiError, type ConnectionState } from '@babana/api-client';
 import { Button, CancelRideSheet, MessageBubble, QuickMessageChips, makeStyles, useTheme, Avatar } from '@babana/ui';
 import type { http, realtime } from '@babana/contracts';
@@ -384,7 +383,7 @@ export function TrackingScreen({ route, navigation }: Props) {
 
       {/* Maquette Stitch (29 novembre) : la carte en haut, une feuille dessous -- l'étape, le
           chauffeur, les actions, le trajet. */}
-      <Animated.View style={styles.sheet} entering={sheetIn} layout={layout}>
+      <Animated.View style={styles.sheet}>
       <View style={styles.handle} />
       <Text style={styles.phaseTitle} testID="tracking-phase">
         {phase === 'course' ? 'Course en cours' : driverArrived ? 'Votre chauffeur est arrivé' : 'Votre chauffeur arrive'}

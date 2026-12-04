@@ -6,7 +6,6 @@ import { ApiError, translateApiError, type AuthState } from '@babana/api-client'
 import { authClient, takeSessionLossNotice } from '../auth';
 import { APP_NAME } from '../brand';
 import { SPLASH_LOGO_WIDTH } from '../components/BrandSplash';
-import { enterUp, fadeIn } from '../motion';
 import { makeStyles } from '../theme';
 
 const LOGO = require('../assets/logo.png');
@@ -41,8 +40,8 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
       // 29 novembre : le logo du splash, à la même taille -- le splash s'efface sur lui.
       header={
         <View style={styles.header}>
-          <Animated.Image source={LOGO} resizeMode="contain" style={styles.logo} entering={fadeIn} accessibilityIgnoresInvertColors />
-          <Animated.View entering={enterUp(1)}>
+          <Animated.Image source={LOGO} resizeMode="contain" style={styles.logo} accessibilityIgnoresInvertColors />
+          <Animated.View>
             <Text style={styles.subtitle} accessibilityRole="header">
               {APP_NAME}
             </Text>

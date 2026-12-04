@@ -6,7 +6,6 @@ import { fetchActivity, fetchWallet } from '../api/cash';
 import { formatMoney, ridesLabel } from '../format';
 import Animated from 'react-native-reanimated';
 import { makeStyles } from '../theme';
-import { enterUp } from '../motion';
 import { BigFigure, Card, IconTile, SectionLabel } from '../components/kit';
 import { PressableScale } from '../components/PressableScale';
 import type { DriverParamList } from '../navigation/types';
@@ -59,7 +58,7 @@ export function MoneyScreen({ navigation }: Props) {
       {/* Maquette Stitch (29 novembre) : le solde en tête, la recette du jour choisi sous ses
           barres, puis les dernières commandes. */}
       <PressableScale testID="money-wallet-card" accessibilityRole="button" onPress={() => navigation.navigate('Wallet')}>
-        <Card tone="brand" index={0}>
+        <Card tone="brand">
           <SectionLabel trailing={<Text style={styles.chevron}>›</Text>}>Solde</SectionLabel>
           <BigFigure testID="money-wallet-balance" value={wallet ? formatMoney(wallet.balance) : '—'} danger={wallet?.blocked} size={30} />
           <Text style={styles.walletHint}>Recharger, retirer, historique</Text>
@@ -67,7 +66,7 @@ export function MoneyScreen({ navigation }: Props) {
       </PressableScale>
 
       <SectionLabel>Recette encaissée</SectionLabel>
-      <Card index={1}>
+      <Card>
         <View>
           <BigFigure testID="money-day-amount" value={day ? formatMoney(day.collected) : '—'} size={36} />
           <Text style={styles.dayLabel} testID="money-day-label">
@@ -96,7 +95,6 @@ export function MoneyScreen({ navigation }: Props) {
                 >
                   <View style={styles.barTrack}>
                     <Animated.View
-                      entering={enterUp(index)}
                       style={[styles.bar, { height: `${Math.max(6, (bucket.collected / best) * 100)}%` }, active ? styles.barActive : null]}
                     />
                   </View>
@@ -109,7 +107,7 @@ export function MoneyScreen({ navigation }: Props) {
       </Card>
 
       <PressableScale testID="money-latest-rides" accessibilityRole="button" onPress={() => navigation.navigate('RideHistory')}>
-        <Card index={2} style={styles.rowCard}>
+        <Card style={styles.rowCard}>
           <IconTile glyph="↺" tone="neutral" />
           <Text style={styles.rowTitle}>Dernières commandes</Text>
           <Text style={styles.chevron}>›</Text>

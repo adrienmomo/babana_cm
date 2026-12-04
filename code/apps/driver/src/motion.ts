@@ -1,14 +1,4 @@
-import {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FadeOut,
-  LinearTransition,
-  ReduceMotion,
-  SlideInDown,
-  SlideOutDown,
-  ZoomIn,
-} from 'react-native-reanimated';
+import { Easing, ReduceMotion } from 'react-native-reanimated';
 
 /**
  * Mouvement de l'app Chauffeur (29 novembre) : un seul vocabulaire, pour que chaque écran bouge de
@@ -17,10 +7,15 @@ import {
  * temps réel le chargent.
  *
  * Règles :
- * - une entrée dure `DURATION.enter`, une sortie est plus courte (`DURATION.exit`) : on voit
- *   arriver, on ne regarde pas partir ;
- * - les listes entrent en cascade (`enterUp(index)`), plafonnée à `STAGGER_MAX` éléments -- au-delà,
- *   la cascade ralentirait la lecture au lieu de la guider ;
+ * - **aucun élément n'attend une animation pour être visible** (4 décembre) : plus d'animation
+ *   d'entrée, de sortie ni de mise en page (`entering`, `exiting`, `layout`). Elles partent d'un
+ *   état caché -- hors écran, transparent -- et ne montrent l'élément que si elles s'exécutent ;
+ *   animations du système coupées (économiseur de batterie, options pour développeurs,
+ *   accessibilité), la feuille d'accueil du client restait hors écran : écran blanc sous la carte,
+ *   vu sur de vrais téléphones. Interdit par le lint et par
+ *   `test/config/no-layout-animations.test.ts` ;
+ * - ce qui bouge part toujours de son état visible : l'enfoncement sous le doigt, les ressorts,
+ *   les valeurs partagées (`useSharedValue`) ;
  * - « Réduire les animations » du téléphone est respecté partout (`ReduceMotion.System`).
  */
 export const DURATION = {
@@ -43,34 +38,3 @@ export const SPRING = {
   reduceMotion: ReduceMotion.System,
 } as const;
 
-const STAGGER_MS = 45;
-const STAGGER_MAX = 8;
-
-/** Entrée d'un bloc ou d'une ligne de liste : fondu + légère montée, en cascade selon `index`. */
-export function enterUp(index = 0) {
-  return FadeInDown.duration(DURATION.enter)
-    .delay(Math.min(index, STAGGER_MAX) * STAGGER_MS)
-    .easing(EASE_OUT)
-    .withInitialValues({ transform: [{ translateY: 14 }] })
-    .reduceMotion(ReduceMotion.System);
-}
-
-export const fadeIn = FadeIn.duration(DURATION.base).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
-export const fadeOut = FadeOut.duration(DURATION.exit).reduceMotion(ReduceMotion.System);
-
-/** Un bloc qui change de taille ou de place (bandeau qui apparaît, ligne retirée) glisse au lieu de sauter. */
-export const layout = LinearTransition.duration(DURATION.base).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
-
-/** Feuille du bas (panneau d'accueil, proposition, course) : elle monte du bord de l'écran. */
-export const sheetIn = SlideInDown.duration(DURATION.enter + 60)
-  .easing(EASE_OUT)
-  .reduceMotion(ReduceMotion.System);
-export const sheetOut = SlideOutDown.duration(DURATION.base).easing(EASE_IN_OUT).reduceMotion(ReduceMotion.System);
-
-/** Bouton flottant sur la carte : il apparaît en grossissant, en cascade selon `index`. */
-export function popIn(index = 0) {
-  return ZoomIn.duration(DURATION.base)
-    .delay(120 + Math.min(index, STAGGER_MAX) * STAGGER_MS)
-    .easing(EASE_OUT)
-    .reduceMotion(ReduceMotion.System);
-}

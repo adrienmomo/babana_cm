@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { enterUp } from '../motion';
 import { makeStyles } from '../theme';
 import { Card, IconTile } from '../components/kit';
 import { blockerLine, type BlockerLine } from '../onlineBlockerActions';
@@ -72,7 +71,7 @@ export function OnlineChecklistScreen({ navigation }: Props) {
         {blockers.map((blocker, index) => {
           const line = blockerLine(blocker);
           return (
-            <Animated.View key={line.key} entering={enterUp(index)}>
+            <Animated.View key={line.key}>
               {index > 0 ? <View style={styles.separator} /> : null}
               <Pressable
                 testID={`online-blocker-${line.key}`}

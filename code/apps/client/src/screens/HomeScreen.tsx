@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { enterUp, fadeOut, layout, sheetIn } from '../motion';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import { labelFor } from '../placeLabel';
@@ -344,7 +343,7 @@ export function HomeScreen({ navigation }: Props) {
         </View>
       </View>
 
-      <Animated.View style={styles.sheet} entering={sheetIn} layout={layout}>
+      <Animated.View style={styles.sheet}>
         <View style={styles.handle} />
 
         {locationError ? (
@@ -370,7 +369,7 @@ export function HomeScreen({ navigation }: Props) {
           />
 
           {stops.map((stop, index) => (
-            <Animated.View key={`stop-${index}`} style={styles.stopRow} testID={`stop-row-${index}`} entering={enterUp()} exiting={fadeOut} layout={layout}>
+            <Animated.View key={`stop-${index}`} style={styles.stopRow} testID={`stop-row-${index}`}>
               <PointButton
                 testID={`stop-slot-${index}`}
                 title={`Arrêt ${index + 1}`}

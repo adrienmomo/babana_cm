@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -28,6 +28,10 @@ const BACKGROUND = { light: '#FFFFFF', dark: '#121417' } as const;
 const MIN_VISIBLE_MS = 450;
 /** Au-delà, l'attente se remarque : une barre discrète montre que l'app travaille. */
 const SHOW_PROGRESS_AFTER_MS = 900;
+/** Le voile se retire au plus tard ce délai après le début de sa sortie, que son fondu ait rendu la
+ * main ou non (4 décembre) : animations du système coupées, un fondu peut ne jamais rappeler sa fin,
+ * et ce voile opaque laissait l'app entière blanche. */
+const EXIT_BACKSTOP_MS = 1_200;
 
 type Props = {
   /** La session est résolue (connecté ou non) : l'app peut se montrer. */
@@ -44,6 +48,7 @@ type Props = {
 export function BrandSplash({ ready, onDone }: Props) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [mountedAt] = useState(() => Date.now());
+  const done = useRef(false);
   const logoScale = useSharedValue(1);
   const logoOpacity = useSharedValue(1);
   const backdrop = useSharedValue(1);
@@ -67,6 +72,13 @@ export function BrandSplash({ ready, onDone }: Props) {
   useEffect(() => {
     if (!ready) return;
     const wait = Math.max(0, MIN_VISIBLE_MS - (Date.now() - mountedAt));
+    // Une seule fin : celle du fondu, ou le filet si le fondu ne la donne jamais.
+    const finish = () => {
+      if (done.current) return;
+      done.current = true;
+      onDone();
+    };
+    const backstop = setTimeout(finish, wait + EXIT_BACKSTOP_MS);
     const timer = setTimeout(() => {
       cancelAnimation(logoOpacity);
       cancelAnimation(progress);
@@ -82,11 +94,14 @@ export function BrandSplash({ ready, onDone }: Props) {
       backdrop.value = withDelay(
         120,
         withTiming(0, { duration: DURATION.splash - 120, easing: EASE_OUT }, (finished) => {
-          if (finished) scheduleOnRN(onDone);
+          if (finished) scheduleOnRN(finish);
         })
       );
     }, wait);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(backstop);
+    };
   }, [ready, mountedAt, onDone, backdrop, logoOpacity, logoScale, progress, progressOpacity]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
