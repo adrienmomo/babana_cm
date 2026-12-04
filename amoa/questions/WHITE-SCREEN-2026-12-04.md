@@ -48,3 +48,6 @@ Les entrées en glissé / fondu des feuilles, cartes et lignes de liste (refonte
 les éléments apparaissent d'un coup. Une entrée animée pourrait revenir, à condition de partir de
 l'état visible (par exemple une valeur partagée qui ne fait que déplacer de quelques pixels un
 élément déjà opaque) — à décider.
+
+`make test` : tout vert sauf les 2 tests déjà rouges avant ce correctif (`app-names.test.ts`, écran de
+lancement iOS, en attente d'arbitrage) ; contrôle du bundle web relancé seul : vert.
