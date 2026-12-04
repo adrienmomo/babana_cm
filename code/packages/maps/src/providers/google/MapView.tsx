@@ -71,6 +71,20 @@ function MarkerBody({ kind }: { kind: MapMarkerKind }) {
 }
 
 function BabanaMarker({ marker, rotation }: { marker: MapMarker; rotation: number }) {
+  const isDriver = marker.kind === 'driver';
+  // La moto glisse d'une position à la suivante (14 novembre, `glide.ts`) ; les épingles restent.
+  // Le glissement vit ici, au-dessus du repère natif : un virage recrée ce dernier sans faire
+  // repartir la moto de sa nouvelle position.
+  const coordinate = useGlidingPosition(marker.position, isDriver);
+  // Sous la nouvelle architecture Android, react-native-maps (1.29) ne lit `rotation` et `flat`
+  // qu'à la création du repère natif : un cap changé ensuite est ignoré, et la moto garde son
+  // premier cap quel que soit le sens de la route (constaté le 4 décembre). Un repère neuf par cap,
+  // au degré près -- le cap accroché à la route ne change qu'aux virages.
+  const degrees = Math.round(rotation);
+  return <NativeMarker key={isDriver ? degrees : 0} marker={marker} coordinate={coordinate} rotation={isDriver ? degrees : 0} />;
+}
+
+function NativeMarker({ marker, coordinate, rotation }: { marker: MapMarker; coordinate: LatLng; rotation: number }) {
   const [tracksViewChanges, setTracksViewChanges] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setTracksViewChanges(false), MARKER_SETTLE_MS);
@@ -78,17 +92,17 @@ function BabanaMarker({ marker, rotation }: { marker: MapMarker; rotation: numbe
   }, []);
   const isDriver = marker.kind === 'driver';
   const isPin = marker.kind === 'pickup' || marker.kind === 'dropoff' || marker.kind === 'stop';
-  // La moto glisse d'une position à la suivante (14 novembre, `glide.ts`) ; les épingles restent.
-  const coordinate = useGlidingPosition(marker.position, isDriver);
   return (
     <Marker
       identifier={marker.id}
       coordinate={coordinate}
       title={marker.label}
       anchor={isPin ? { x: 0.5, y: 1 } : { x: 0.5, y: 0.5 }}
-      // La moto tourne avec la carte (vue de dessus) : `flat`, et le cap en degrés depuis le nord.
-      flat={isDriver}
-      rotation={isDriver ? rotation : 0}
+      // `rotation` est un angle à l'écran, calculé ici (cap de la moto moins celui de la carte) :
+      // `flat`, qui devait laisser Google tourner la moto avec la carte, est ignoré par Android
+      // sous la nouvelle architecture -- carte tournée, la moto restait en travers (4 décembre).
+      flat={false}
+      rotation={rotation}
       zIndex={isDriver ? DRIVER_Z_INDEX : 1}
       tracksViewChanges={tracksViewChanges}
     >
@@ -104,11 +118,21 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
   const routeKey = useRef<string | null>(null);
   const lastRecenterSignal = useRef(recenterSignal);
   const headingFor = useRef(createHeadingTracker()).current;
-  // Cap de la caméra (`followHeading`), déduit des centres successifs -- un suivi à part de celui
-  // des repères, et la mémoire d'une caméra tournée, pour la ramener au nord ensuite.
+  // Cap de la caméra quand la carte ne porte aucune moto (`followHeading`), déduit des centres
+  // successifs ; et la mémoire d'une caméra tournée, pour la ramener au nord ensuite.
   const cameraHeading = useRef(createHeadingTracker()).current;
   const rotated = useRef(false);
+  const lastHeading = useRef<number | undefined>(undefined);
 
+  // Un seul cap par moto : son sens de marche -- le long de la route (`roadSnap.ts`), ou son
+  // déplacement au-delà du rayon d'accroche. Aucune boussole, aucune orientation du téléphone.
+  const motoHeadings = markers.map((marker) => (marker.kind === 'driver' ? marker.bearing ?? headingFor(marker.id, marker.position) : 0));
+  const leadIndex = markers.findIndex((marker) => marker.kind === 'driver');
+  // En course, la carte tourne au cap de la moto, pas au bruit GPS des centres : immobile sur une
+  // route droite, elle ne tourne qu'aux virages (4 décembre).
+  const mapHeading = followHeading
+    ? Math.round(leadIndex >= 0 ? motoHeadings[leadIndex]! : cameraHeading('camera', center)) % 360
+    : 0;
   // Cadrer un itinéraire quand il change -- puis suivre le centre. Même règle que Leaflet : dans
   // la mise à jour où un tracé est cadré, le centre n'arrache pas ce cadrage.
   useEffect(() => {
@@ -131,19 +155,21 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
     // Hors `followHeading`, le cap n'est touché que pour ramener au nord une caméra tournée.
     let heading: number | undefined;
     if (followHeading) {
-      heading = cameraHeading('camera', center);
+      heading = mapHeading;
       rotated.current = true;
     } else if (rotated.current) {
       heading = 0;
       rotated.current = false;
     }
+    const turned = heading !== undefined && heading !== lastHeading.current;
+    if (heading !== undefined) lastHeading.current = heading;
     if ((changed || recenter) && !framed) {
       // Le centre seul : le zoom reste celui que le chauffeur ou le cadrage a choisi.
       mapRef.current?.animateCamera(heading === undefined ? { center } : { center, heading }, { duration: glideMs > 0 ? glideMs : CAMERA_DURATION_MS });
-    } else if (heading === 0) {
-      mapRef.current?.animateCamera({ heading: 0 }, { duration: CAMERA_DURATION_MS });
+    } else if (turned) {
+      mapRef.current?.animateCamera({ heading }, { duration: CAMERA_DURATION_MS });
     }
-  }, [center, route, frameRoute, recenterSignal, followHeading, cameraHeading]);
+  }, [center, route, frameRoute, recenterSignal, followHeading, mapHeading]);
 
   return (
     <RNMapView
@@ -189,12 +215,10 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
           />
         </>
       ) : null}
-      {markers.map((marker) => (
-        <BabanaMarker
-          key={marker.id}
-          marker={marker}
-          rotation={marker.kind === 'driver' ? marker.bearing ?? headingFor(marker.id, marker.position) : 0}
-        />
+      {markers.map((marker, index) => (
+        // À l'écran : le sens de marche, moins le cap de la carte -- en course, la moto pointe
+        // droit vers le haut, le long de sa route.
+        <BabanaMarker key={marker.id} marker={marker} rotation={marker.kind === 'driver' ? (motoHeadings[index]! - mapHeading + 360) % 360 : 0} />
       ))}
     </RNMapView>
   );

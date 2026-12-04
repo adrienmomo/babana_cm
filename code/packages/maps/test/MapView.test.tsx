@@ -11,7 +11,7 @@
 jest.mock('react-native-maps');
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import RNMapView, { Marker, Polyline, __camera } from 'react-native-maps';
+import RNMapView, { Marker, Polyline, __camera, __markerMounts } from 'react-native-maps';
 import { GoogleMapView } from '../src/providers/google/MapView';
 import { MAP_MARKER_COLORS } from '../src/markerColors';
 import type { MapViewProps } from '../src/types';
@@ -82,6 +82,29 @@ describe('suivi du cap en course (3 décembre)', () => {
     await rerender({ center: FURTHER_EAST, followHeading: false });
     const [camera] = __camera.animateCamera.mock.calls.at(-1) as [{ heading?: number }];
     expect(camera.heading).toBe(0);
+  });
+
+  test("la carte tourne au sens de marche de la moto, pas au bruit des centres : immobile sur une route droite (4 décembre)", async () => {
+    // Route droite au cap 47°, relevés bruités de part et d'autre de la chaussée.
+    const across = (meters: number) => ({ latitude: DOUALA.latitude - meters * 0.0000064, longitude: DOUALA.longitude + meters * 0.0000066 });
+    const at = (step: number, noise: number): MapViewProps => {
+      const center = { latitude: DOUALA.latitude + step * 0.00006 + across(noise).latitude - DOUALA.latitude, longitude: DOUALA.longitude + step * 0.000064 + across(noise).longitude - DOUALA.longitude };
+      return { center, followHeading: true, markers: [{ id: 'me', kind: 'driver', position: center, bearing: 47 }] };
+    };
+    const { rerender } = await render(at(0, 0));
+    __camera.animateCamera.mockClear();
+    for (const [step, noise] of [[1, 12], [2, -10], [3, 14], [4, -13], [5, 9]] as const) await rerender(at(step, noise));
+    const headings = __camera.animateCamera.mock.calls.map(([camera]) => (camera as { heading?: number }).heading);
+    expect(headings.length).toBeGreaterThan(0);
+    expect(new Set(headings)).toEqual(new Set([47]));
+  });
+
+  test('au virage, la carte suit le nouveau sens de marche, même sans nouveau centre', async () => {
+    const props = (bearing: number): MapViewProps => ({ center: DOUALA, followHeading: true, markers: [{ id: 'me', kind: 'driver', position: DOUALA, bearing }] });
+    const { rerender } = await render(props(47));
+    __camera.animateCamera.mockClear();
+    await rerender(props(137));
+    expect((__camera.animateCamera.mock.calls.at(-1)![0] as { heading?: number }).heading).toBe(137);
   });
 
   test('sans suivi du cap, la caméra ne touche jamais au cap', async () => {
@@ -237,7 +260,18 @@ describe('repères dessinés par rôle (parité 3f9a235)', () => {
     // Un relevé immobile (bruit GPS) garde le dernier cap.
     await rerender(driverAt({ latitude: 4.050001, longitude: 9.701001 }));
     expect(rotation()).toBeCloseTo(90, 0);
-    expect(renderer.root.findAllByType(Marker)[0].props.flat).toBe(true);
+  });
+
+  test("la moto pointe son sens de marche à l'écran, carte tournée ou non -- sans compter sur `flat` (ignoré par Android, 4 décembre)", async () => {
+    const moto = (followHeading: boolean): MapViewProps => ({ center: DOUALA, followHeading, markers: [{ id: 'me', kind: 'driver', position: DOUALA, bearing: 47 }] });
+    const { renderer, rerender } = await render(moto(false));
+    const props = () => renderer.root.findAllByType(Marker)[0].props;
+    // Carte au nord : la moto est tournée de son cap.
+    expect(props().rotation).toBe(47);
+    expect(props().flat).toBe(false);
+    // Carte tournée au même cap : la moto pointe droit vers le haut de l'écran, le long de la route.
+    await rerender(moto(true));
+    expect(props().rotation).toBe(0);
   });
 
   test('un cap posé sur le repère (parallèle à la route, roadSnap.ts) prime sur le déplacement', async () => {
@@ -247,5 +281,23 @@ describe('repères dessinés par rôle (parité 3f9a235)', () => {
     // Un déplacement vers l'est ne fait pas pointer la moto vers l'est si la route va au sud.
     await rerender({ center: DOUALA, markers: [{ id: 'me', kind: 'driver', position: { latitude: 4.05, longitude: 9.701 }, bearing: 180 }] });
     expect(rotation()).toBe(180);
+  });
+
+  test("un nouveau cap recrée le repère natif : Android (nouvelle architecture) ne lit la rotation qu'à sa création", async () => {
+    const at = (longitude: number, bearing: number): MapViewProps => ({
+      center: DOUALA,
+      markers: [{ id: 'me', kind: 'driver', position: { latitude: 4.05, longitude }, bearing }],
+    });
+    __markerMounts.mockClear();
+    const { renderer, rerender } = await render(at(9.7, 90));
+    expect(__markerMounts).toHaveBeenCalledTimes(1);
+    // Même cap, position nouvelle : le repère est déplacé, pas recréé.
+    await rerender(at(9.7001, 90));
+    expect(__markerMounts).toHaveBeenCalledTimes(1);
+    // La moto tourne au carrefour : seul un repère neuf porte le nouveau cap à l'écran.
+    await rerender(at(9.7002, 180));
+    expect(__markerMounts).toHaveBeenCalledTimes(2);
+    expect(renderer.root.findAllByType(Marker)).toHaveLength(1);
+    expect(renderer.root.findAllByType(Marker)[0].props.rotation).toBe(180);
   });
 });

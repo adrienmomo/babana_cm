@@ -75,6 +75,17 @@ describe('carte Google native', () => {
     map.unmount();
   });
 
+  test('un virage (nouveau cap, repère natif recréé) ne fait pas sauter la moto : elle glisse toujours', () => {
+    const map = render({ center: A, markers: [{ id: 'driver', kind: 'driver', position: A, bearing: 90 }] });
+    map.advance(3_000);
+    map.update({ center: A, markers: [{ id: 'driver', kind: 'driver', position: B, bearing: 45 }] });
+    map.advance(1_500);
+    const halfway = map.coordinateOf('driver');
+    expect(halfway.latitude).toBeCloseTo(4.0505, 4);
+    expect(halfway.longitude).toBeCloseTo(9.7005, 4);
+    map.unmount();
+  });
+
   test('la caméra qui suit la moto glisse sur la même durée', () => {
     const map = render({ center: A, markers: [] });
     map.advance(3_000);

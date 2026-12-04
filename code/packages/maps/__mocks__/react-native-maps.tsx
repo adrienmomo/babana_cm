@@ -30,7 +30,19 @@ const MockMapView = React.forwardRef<typeof __camera, MockMapViewProps>(function
   return <View testID={testID ?? 'mock-map-view'}>{children}</View>;
 });
 
-function MockMarker({ testID, children }: { testID?: string; children?: React.ReactNode }) {
+/**
+ * Une création de repère natif par appel, avec son `identifier`. Sous la nouvelle architecture
+ * Android, `rotation` et `flat` ne sont lus qu'à la création du repère natif (4 décembre) : c'est
+ * par ce compte qu'un test voit qu'un nouveau cap recrée bien le repère.
+ */
+export const __markerMounts = jest.fn();
+
+function MockMarker({ testID, children, identifier }: { testID?: string; children?: React.ReactNode; identifier?: string }) {
+  // L'identifiant de la création, figé : l'effet ne court qu'une fois par repère natif.
+  const [createdAs] = React.useState(identifier);
+  React.useEffect(() => {
+    __markerMounts(createdAs);
+  }, [createdAs]);
   return <View testID={testID ?? 'mock-map-marker'}>{children}</View>;
 }
 
