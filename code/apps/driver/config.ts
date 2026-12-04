@@ -67,6 +67,14 @@ export const MAP_TILE_ATTRIBUTION = process.env.BABANA_MAP_TILE_ATTRIBUTION || u
 export const ROUTING_URL = process.env.BABANA_ROUTING_URL || undefined;
 
 /**
+ * Distance (m) sous laquelle une moto affichée est posée sur la route la plus proche et tournée
+ * parallèlement à elle (`@babana/maps`, `roadSnap.ts`, 4 décembre) ; au-delà, sa position GPS
+ * brute. Un affichage, pas une règle métier. Au-dessus de l'imprécision d'un GPS d'entrée de gamme
+ * en ville, en deçà de la profondeur d'une cour : une moto garée loin de la rue n'y est pas tirée.
+ */
+export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 30;
+
+/**
  * Rayon (mètres) sous lequel le bouton « Sur place » apparaît. Un confort d'affichage, pas une règle
  * métier : le serveur ne conditionne rien à cette proximité. Assez large pour absorber l'imprécision
  * d'un GPS de terminal d'entrée de gamme (quelques dizaines de mètres), assez étroit pour ne pas

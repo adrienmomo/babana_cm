@@ -25,6 +25,11 @@ export interface MapMarker {
   kind: MapMarkerKind;
   position: LatLng;
   label?: string;
+  /**
+   * Cap de la moto (degrés, 0 = nord). Posé par `MapView` (`roadSnap.ts` : parallèle à la route),
+   * jamais par un écran ; absent, le fournisseur le déduit des positions successives.
+   */
+  bearing?: number;
 }
 
 /** Tracé affiché sur la carte (suivi de course, résumé de course -- L6-09). */

@@ -38,3 +38,18 @@ export const MAPS_SEARCH_URL = process.env.BABANA_MAPS_SEARCH_URL || undefined;
  * jamais un repli implicite.
  */
 export const MAPS_GEOCODE_URL = process.env.BABANA_MAPS_GEOCODE_URL || undefined;
+
+/**
+ * Service de routage (format OSRM), même réglage que l'app Chauffeur (`apps/driver/config.ts`) :
+ * ici seulement pour poser les motos sur la route (`ROAD_SNAP_METERS`). Absent : les motos restent
+ * à leur position brute. `make client` pose la valeur de développement (D43).
+ */
+export const ROUTING_URL = process.env.BABANA_ROUTING_URL || undefined;
+
+/**
+ * Distance (m) sous laquelle une moto affichée est posée sur la route la plus proche et tournée
+ * parallèlement à elle (`@babana/maps`, `roadSnap.ts`, 4 décembre) ; au-delà, sa position GPS
+ * brute. Un affichage, pas une règle métier. Au-dessus de l'imprécision d'un GPS d'entrée de gamme
+ * en ville, en deçà de la profondeur d'une cour : une moto garée loin de la rue n'y est pas tirée.
+ */
+export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 30;

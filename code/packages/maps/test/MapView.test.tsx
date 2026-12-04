@@ -239,4 +239,13 @@ describe('repères dessinés par rôle (parité 3f9a235)', () => {
     expect(rotation()).toBeCloseTo(90, 0);
     expect(renderer.root.findAllByType(Marker)[0].props.flat).toBe(true);
   });
+
+  test('un cap posé sur le repère (parallèle à la route, roadSnap.ts) prime sur le déplacement', async () => {
+    const { renderer, rerender } = await render({ center: DOUALA, markers: [{ id: 'me', kind: 'driver', position: DOUALA, bearing: 180 }] });
+    const rotation = () => renderer.root.findAllByType(Marker)[0].props.rotation;
+    expect(rotation()).toBe(180);
+    // Un déplacement vers l'est ne fait pas pointer la moto vers l'est si la route va au sud.
+    await rerender({ center: DOUALA, markers: [{ id: 'me', kind: 'driver', position: { latitude: 4.05, longitude: 9.701 }, bearing: 180 }] });
+    expect(rotation()).toBe(180);
+  });
 });

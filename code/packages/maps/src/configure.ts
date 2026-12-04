@@ -1,6 +1,7 @@
 import { configureGoogleMapsProvider } from './providers/google/config';
 import { setMapTiles } from './providers/osm/config';
 import { setRoutingUrl } from './routingConfig';
+import { setRoadSnapMeters } from './roadSnap';
 
 export interface MapsConfig {
   /** Clé Google pour la recherche de lieu et le géocodage inverse (appels REST). */
@@ -15,6 +16,9 @@ export interface MapsConfig {
   tileAttribution?: string;
   /** Service de routage au format OSRM (itinéraires, `fetchRoute`). Absent : pas d'itinéraire. */
   routingUrl?: string;
+  /** Distance (m) sous laquelle une moto est posée sur la route la plus proche et tournée dans
+   * son sens (`roadSnap.ts`) ; au-delà, sa position brute. Absente : aucune accroche. */
+  roadSnapMeters?: number;
 }
 
 /**
@@ -25,4 +29,5 @@ export function configureMapsProvider(config: MapsConfig): void {
   configureGoogleMapsProvider({ apiKey: config.apiKey, searchUrl: config.searchUrl, geocodeUrl: config.geocodeUrl });
   setMapTiles(config.tileUrl, config.tileAttribution);
   setRoutingUrl(config.routingUrl);
+  setRoadSnapMeters(config.roadSnapMeters);
 }

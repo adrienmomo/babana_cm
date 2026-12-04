@@ -193,7 +193,7 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
         <BabanaMarker
           key={marker.id}
           marker={marker}
-          rotation={marker.kind === 'driver' ? headingFor(marker.id, marker.position) : 0}
+          rotation={marker.kind === 'driver' ? marker.bearing ?? headingFor(marker.id, marker.position) : 0}
         />
       ))}
     </RNMapView>

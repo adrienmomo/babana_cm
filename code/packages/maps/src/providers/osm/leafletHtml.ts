@@ -249,7 +249,8 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
       var at = [m.position.latitude, m.position.longitude];
       if (isDriver) {
         seen[m.id] = true;
-        var bearing = headingFor(m);
+        // Cap posé par roadSnap.ts (parallèle à la route) ; sinon déduit des positions.
+        var bearing = typeof m.bearing === 'number' ? m.bearing : headingFor(m);
         var entry = drivers[m.id];
         if (entry) {
           glideMs = Math.max(glideMs, glide(entry, at));
