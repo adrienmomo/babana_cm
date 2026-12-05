@@ -3,15 +3,15 @@
     <template id="page_privacy" name="Privacy policy">
         <t t-call="website.layout">
             <t t-set="additional_title">Privacy policy</t>
-            <t t-set="website_meta_description">How personal data is handled across Babana, Babana Pro and babana.dev.</t>
+            <t t-set="website_meta_description">How Babana, Babana Pro and babana.dev collect, use, share and protect personal data.</t>
             <t t-set="legal" t-value="website._babana_legal_parameters()"/>
             <div id="wrap" class="oe_structure babana-page">
                 <section class="bb-hero">
                     <div class="container bb-container">
-                        <p class="bb-eyebrow bb-pill">Draft for approval</p>
+                        <p class="bb-eyebrow bb-pill">Personal data protection</p>
                         <h1>Privacy policy</h1>
-                        <p class="bb-lead">How personal data is handled across Babana, Babana Pro and babana.dev.</p>
-                        <p t-if="legal['effective_date']"><span>Effective date</span> <span t-out="legal['effective_date']"/></p>
+                        <p class="bb-lead">How Babana, Babana Pro and babana.dev collect, use, share and protect personal data.</p>
+                        <p>Effective date: 5 December 2026</p>
                     </div>
                 </section>
                 <section class="bb-section">
@@ -25,68 +25,64 @@
                                     <li><a href="#permissions">Location and permissions</a></li>
                                     <li><a href="#partage">Recipients and service providers</a></li>
                                     <li><a href="#securite">Security and cookies</a></li>
-                                    <li><a href="#conservation">Retention and deletion safeguards</a></li>
+                                    <li><a href="#conservation">Retention</a></li>
                                     <li><a href="#droits">Your rights and requests</a></li>
                                 </ul>
                             </nav>
                             <div class="bb-legal-articles">
                                 <article class="bb-card" id="responsable">
                                     <h2>Scope and controller</h2>
-                                    <p>This draft covers Babana, Babana Pro and babana.dev. It refers to Cameroon’s Law No. 2024/017 of 23 December 2024 on personal data protection. Before publication, the controller, contacts and applicable grounds must be confirmed for each purpose. Where processing relies on consent, you may withdraw it. An operating system permission or an agreement to be contacted covers its stated purpose.</p>
-                                    <p t-if="not legal['operator_name'] or not legal['registration'] or not legal['registered_address']">The operator’s legal name, registration and registered office are pending confirmation for publication.</p>
-                                    <dl class="bb-legal-values" t-if="legal['operator_name'] and legal['registration'] and legal['registered_address']">
-                                        <div><dt>Operator</dt><dd t-out="legal['operator_name']"/></div>
-                                        <div><dt>Registration</dt><dd t-out="legal['registration']"/></div>
-                                        <div><dt>Registered office</dt><dd t-out="legal['registered_address']"/></div>
-                                    </dl>
+                                    <p>This policy applies to the Babana passenger app, the Babana Pro driver app and the babana.dev website. Babana is an electric motorcycle taxi service in Douala, Cameroon. The apps are published on Google Play by THC IT, Douala, Cameroon, which is responsible for the processing described here.</p>
+                                    <p>We process personal data in accordance with Cameroon’s Law No. 2024/017 of 23 December 2024 on personal data protection. We process data to provide the service you request, to meet legal obligations, for our legitimate interests in safety and fraud prevention, or with your consent. Where processing relies on consent, you may withdraw it at any time.</p>
+                                    <p>Contact for any privacy question: the <a href="/contact-assistance">Contact and support</a> form, or developer@thc-it.cm.</p>
                                 </article>
                                 <article class="bb-card" id="donnees">
                                     <h2>Data and purposes</h2>
-                                    <p>Accounts and security. Babana uses your phone number, name or display name, verification data, account and session identifiers, IP address where recorded for abuse prevention, and device platform and notification token where push is enabled. An email may be present in your profile. Optional Google sign-in data such as a Google identifier, verified email, name and profile image are used only if that sign-in method is enabled and used.</p>
-                                    <p>Rides and support. Pickup, destination, stops where available, addresses, times, ride status, fares, cash settlement, invoices, ratings and incident reports are used to organise rides, keep records and deal with disputes, billing and safety. Incident reports may include a location and a contact number supplied for emergencies. Where direct rides are enabled, a driver can provide the passenger’s name even if the passenger has no account.</p>
-                                    <p>Driver verification. Babana processes the licence, identity document, eligibility and review decisions. Depending on the version, it also processes a profile photo and periodic selfies reviewed by authorised staff without automated facial recognition. Where the safety recording feature is available, the driver can start a recording that may include other people’s voices. The recording can be attached to a driver and ride for incident review. Driver balance, requests and referral records are processed where those features are enabled.</p>
-                                    <p>Website. Applications, support and deletion requests collect the information entered on the form, any relevant confirmations and receipt or follow-up details. Phone or email is used for follow-up where appropriate. Security and service logs help detect abuse and resolve incidents.</p>
+                                    <p><strong>Account and sign-in.</strong> Your phone number, the one-time verification code sent to it, your name, account and session identifiers, your device platform and the notification token used to send you ride updates. If you choose to sign in with Google, we receive your Google identifier, email, name and profile picture.</p>
+                                    <p><strong>Rides.</strong> Pickup point, destination and stops, times, ride status, distance, fare, cash payment, receipts, ratings, comments and the short messages exchanged between passenger and driver. We use them to organise rides, calculate fares, keep records and handle disputes and safety incidents. When a driver records a direct ride, they may enter the passenger’s name.</p>
+                                    <p><strong>Drivers.</strong> Driving licence, identity document, profile photo, the periodic selfies used to confirm that the registered driver is the one riding (checked by our staff, without automated facial recognition), vehicle details, prepaid balance and its movements, priority points and referrals. A driver can start an audio recording from the safety centre during an incident; it may capture the voices of people nearby and is attached to the driver and the ride for incident review.</p>
+                                    <p><strong>Safety.</strong> When you report an incident or use the emergency feature, we record the report, your position at that moment and the contact details you provide.</p>
+                                    <p><strong>Website.</strong> Driver applications, support requests and deletion requests store the information you enter in the form. Technical logs help us detect abuse and fix problems.</p>
+                                    <p>We do not sell personal data and we do not use it for advertising.</p>
                                 </article>
                                 <article class="bb-card" id="permissions">
                                     <h2>Location and permissions</h2>
-                                    <p>Babana uses foreground location to centre the map and suggest a pickup point. Babana Pro on supported versions collects driver location while online or on a ride, including in the background, to find nearby rides and show the assigned driver’s progress. Android uses a foreground service with a persistent notification for this mode. Going offline stops availability tracking when no active ride still requires tracking. Detailed traces are stored only where supported by the backend.</p>
-                                    <p>Where supported, the camera or photo picker is used to submit driver documents or take a selfie. The microphone is requested for manual safety recording. Notifications carry ride updates or offers. Android can offer a floating alert and use vibration. Permissions can be managed in device settings. Disabling them may prevent the related function, including going online as a driver.</p>
+                                    <p><strong>Babana (passengers).</strong> Location is used only while the app is open, to centre the map and suggest your pickup point.</p>
+                                    <p><strong>Babana Pro (drivers).</strong> While a driver is online or carrying a passenger, the app collects the driver’s precise location, including when the app is closed or in the background, to offer nearby rides and let the passenger follow the driver’s arrival and route. A persistent notification is shown during this whole period. Going offline stops collection. The route of each ride is kept as described under Retention.</p>
+                                    <p>Babana Pro also uses the camera or photo library for documents and selfies, the microphone only when the driver starts a safety recording, and the display over other apps for a floating bubble that brings ride requests to the front. Both apps use notifications for ride updates. You can change permissions at any time in your phone’s settings; some features then stop working, for example a driver cannot go online without location.</p>
                                 </article>
                                 <article class="bb-card" id="partage">
                                     <h2>Recipients and service providers</h2>
-                                    <p>Authorised staff access records for operations, recruitment, verification, support or accounting according to their role. Before a match, the nearby map shows driver positions without names. After assignment, the parties may receive pickup information and contact details needed for the ride. The passenger may see the assigned driver’s name, validated photo and vehicle details where available. Anyone with an active ride-sharing link can view its tracking information until the link expires or is revoked.</p>
-                                    <p>Depending on the deployed configuration, service providers may include Google Maps, Places or Geocoding, a routing service, the SMS provider, Firebase Cloud Messaging, email delivery and hosting or backup providers. reCAPTCHA may be used on website forms when enabled. The active providers, hosting locations, international transfers and applicable safeguards must be confirmed for publication. Babana may disclose information to competent authorities where required by law.</p>
+                                    <p>Our authorised staff access data according to their role: operations, driver verification, support and accounting. Before a ride is assigned, passengers see nearby drivers on the map without their names. Once assigned, the passenger sees the driver’s first name, validated photo and vehicle, and both parties receive the pickup information and contact details needed for the ride. Anyone holding a ride-sharing link that you created can follow that ride until the link expires or you revoke it.</p>
+                                    <p>We use these service providers to run the service: Google (Maps, Places and Geocoding for maps and address search; Firebase Cloud Messaging for notifications; Google sign-in if you use it), the OSRM routing service for routes, an SMS provider for verification codes, and our hosting provider. Some of them process data outside Cameroon; we only share what each one needs to perform its task. We may disclose data to competent authorities when the law requires it.</p>
                                 </article>
                                 <article class="bb-card" id="securite">
                                     <h2>Security and cookies</h2>
-                                    <p>The implementation uses HTTPS and secure WebSockets in its configured deployments, access controls, private document storage and expiring access links. Mobile sessions use the secure storage provided by the device. Some preferences and unsent actions are saved locally. The website uses session and language mechanisms and form security controls. The exact cookies, optional services and expiry values must be inventoried on the deployment before publication.</p>
+                                    <p>All data exchanged between the apps, the website and our servers is encrypted in transit (HTTPS and secure WebSockets). Access to records is restricted by role, documents are stored privately and shared only through expiring links, and app sessions are kept in the phone’s secure storage. The apps keep some preferences and unsent actions on your phone so they work without a network.</p>
+                                    <p>The website uses only the cookies needed to run it: session, language choice and form protection. It uses no advertising or tracking cookies.</p>
                                 </article>
                                 <article class="bb-card" id="conservation">
-                                    <h2>Retention and deletion safeguards</h2>
-                                    <p>These proposed schedules require approval. They do not activate automated deletion. Longer restricted retention may be necessary to meet legal obligations or handle a documented incident or dispute. Accounting records follow the applicable statutory requirements, to be confirmed.</p>
+                                    <h2>Retention</h2>
+                                    <p>We keep data only as long as needed for the purposes above, then delete or anonymise it. Data linked to an open dispute or incident is kept until it is resolved, and accounting records are kept for the period required by law.</p>
                                     <dl class="bb-legal-values">
-                                        <div><dt>Unsuccessful applications</dt><dd><span t-out="legal['rejected_application_months']"/> <span>months</span></dd></div>
-                                        <div><dt>Pending applications</dt><dd><span t-out="legal['pending_application_months']"/> <span>months</span></dd></div>
-                                        <div><dt>Review of inactive accounts</dt><dd><span t-out="legal['inactive_account_months']"/> <span>months</span></dd></div>
-                                        <div><dt>Selfies after replacement</dt><dd><span t-out="legal['replaced_selfie_days']"/> <span>days</span></dd></div>
-                                        <div><dt>Safety audio, unless longer retention is justified</dt><dd><span t-out="legal['audio_days']"/> <span>days</span></dd></div>
-                                        <div><dt>Detailed GPS tracks</dt><dd><span t-out="legal['gps_months']"/> <span>months</span></dd></div>
-                                        <div><dt>Ride history, subject to specific obligations</dt><dd><span t-out="legal['ride_history_months']"/> <span>months</span></dd></div>
-                                        <div><dt>Support requests after closure</dt><dd><span t-out="legal['support_months']"/> <span>months</span></dd></div>
-                                        <div><dt>Audit log</dt><dd><span t-out="legal['audit_months']"/> <span>months</span></dd></div>
-                                        <div><dt>OTP verification records</dt><dd><span t-out="legal['otp_days']"/> <span>days</span></dd></div>
-                                        <div><dt>Target backup rotation</dt><dd><span t-out="legal['backup_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Unsuccessful driver applications</dt><dd><span t-out="legal['rejected_application_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Pending driver applications</dt><dd><span t-out="legal['pending_application_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Inactive accounts, before review</dt><dd><span t-out="legal['inactive_account_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Selfies, after replacement</dt><dd><span t-out="legal['replaced_selfie_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Safety audio recordings</dt><dd><span t-out="legal['audio_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Detailed GPS routes of rides</dt><dd><span t-out="legal['gps_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Ride history</dt><dd><span t-out="legal['ride_history_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Support requests, after closure</dt><dd><span t-out="legal['support_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Security audit log</dt><dd><span t-out="legal['audit_months']"/> <span>months</span></dd></div>
+                                        <div><dt>Verification codes</dt><dd><span t-out="legal['otp_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Backups</dt><dd><span t-out="legal['backup_days']"/> <span>days</span></dd></div>
                                     </dl>
-                                    <p>The current code has expiry or purge mechanisms for OTP records, the audit log and, on supported versions, the detailed GPS trace records. Trace purging excludes rides with an open incident and does not remove the separate route field stored on a ride. Implementing or confirming purge coverage for the remaining proposals is part of release preparation.</p>
                                 </article>
                                 <article class="bb-card" id="droits">
                                     <h2>Your rights and requests</h2>
-                                    <p>Subject to applicable conditions, you may request information and access, correction, erasure or restriction, object to a processing operation, withdraw consent, request portability and challenge relevant automated decisions or ask for human review. You may bring a complaint before the competent authority. Contact and support is the provisional channel for privacy requests. We may ask for proportionate proof of identity through a secure process.</p>
-                                    <p><a t-att-href="legal['support_path']">Contact and support</a></p>
-                                    <p>The account deletion page will accept requests for Babana and Babana Pro when published. We verify ownership before acting. Closing access alone does not erase associated data. The response will explain data deleted and any necessary exceptions once the request has been processed. Do not submit verification codes or identity documents through the form.</p>
-                                    <p t-if="request.env['website.page'].sudo().search_count([('website_id', '=', website.id), ('url', '=', '/suppression-compte'), ('is_published', '=', True)])">
-                                        <a href="/suppression-compte">Account deletion</a>
-                                    </p>
+                                    <p>You may ask to access your data, correct it, delete it, restrict or object to its processing, receive a copy, and withdraw your consent. You may also ask for a human review of a decision that affects you. To use these rights, write to us through <a href="/contact-assistance">Contact and support</a> or at developer@thc-it.cm. We may ask you to confirm that the account is yours. You may also complain to the competent data protection authority in Cameroon.</p>
+                                    <p>To delete your Babana or Babana Pro account and its data, use the <a href="/suppression-compte">Account deletion</a> page.</p>
+                                    <p>We will announce any significant change to this policy on this page and in the apps, with a new effective date.</p>
                                 </article>
                             </div>
                         </div>

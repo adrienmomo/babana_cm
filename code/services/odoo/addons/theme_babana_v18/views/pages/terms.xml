@@ -3,15 +3,15 @@
     <template id="page_terms" name="Terms of use">
         <t t-call="website.layout">
             <t t-set="additional_title">Terms of use</t>
-            <t t-set="website_meta_description">Proposed terms for Babana, Babana Pro and babana.dev. The proposed launch rules are pending approval.</t>
+            <t t-set="website_meta_description">Terms of use of the Babana and Babana Pro apps and the babana.dev website.</t>
             <t t-set="legal" t-value="website._babana_legal_parameters()"/>
             <div id="wrap" class="oe_structure babana-page">
                 <section class="bb-hero">
                     <div class="container bb-container">
-                        <p class="bb-eyebrow bb-pill">Draft for approval</p>
+                        <p class="bb-eyebrow bb-pill">End-user licence and terms</p>
                         <h1>Terms of use</h1>
-                        <p class="bb-lead">Proposed terms for Babana, Babana Pro and babana.dev. The proposed launch rules are pending approval.</p>
-                        <p t-if="legal['effective_date']"><span>Effective date</span> <span t-out="legal['effective_date']"/></p>
+                        <p class="bb-lead">Terms of use of the Babana and Babana Pro apps and the babana.dev website.</p>
+                        <p>Effective date: 5 December 2026</p>
                     </div>
                 </section>
                 <section class="bb-section">
@@ -21,7 +21,7 @@
                                 <h2 id="bb-legal-toc-title">Contents</h2>
                                 <ul class="list-unstyled mb-0">
                                     <li><a href="#service">Service and scope</a></li>
-                                    <li><a href="#comptes">Mobile accounts and eligibility</a></li>
+                                    <li><a href="#comptes">Accounts and eligibility</a></li>
                                     <li><a href="#securite">Conduct and safety</a></li>
                                     <li><a href="#courses">Booking and rides</a></li>
                                     <li><a href="#paiement">Fares and payment</a></li>
@@ -29,25 +29,19 @@
                                     <li><a href="#responsabilite">Responsibilities</a></li>
                                     <li><a href="#suspension">Suspension and termination</a></li>
                                     <li><a href="#assistance">Support and complaints</a></li>
-                                    <li><a href="#droits">Intellectual property</a></li>
+                                    <li><a href="#droits">Licence and intellectual property</a></li>
                                     <li><a href="#loi">Applicable law and changes</a></li>
                                 </ul>
                             </nav>
                             <div class="bb-legal-articles">
                                 <article class="bb-card" id="service">
                                     <h2>Service and scope</h2>
-                                    <p>Babana operates an urban electric motorcycle ride service within Douala, Cameroon. Babana is the passenger app, Babana Pro is the driver app, and babana.dev provides information and contact forms. Ride availability varies with location and operating conditions.</p>
-                                    <p t-if="not legal['operator_name'] or not legal['registration'] or not legal['registered_address']">The operator’s legal name, registration and registered office are pending confirmation for publication.</p>
-                                    <dl class="bb-legal-values" t-if="legal['operator_name'] and legal['registration'] and legal['registered_address']">
-                                        <div><dt>Operator</dt><dd t-out="legal['operator_name']"/></div>
-                                        <div><dt>Registration</dt><dd t-out="legal['registration']"/></div>
-                                        <div><dt>Registered office</dt><dd t-out="legal['registered_address']"/></div>
-                                    </dl>
+                                    <p>Babana is an electric motorcycle taxi service within Douala, Cameroon. Babana is the passenger app, Babana Pro is the driver app, and babana.dev provides information and contact forms. The apps are published on Google Play by THC IT, Douala, Cameroon. By using the apps or the website, you accept these terms and our <a href="/politique-de-confidentialite">Privacy policy</a>. Ride availability varies with location, time and the number of drivers online.</p>
                                 </article>
                                 <article class="bb-card" id="comptes">
-                                    <h2>Mobile accounts and eligibility</h2>
-                                    <p>Use your own phone number and keep your verification codes and device secure. Provide accurate information and report suspected misuse through Contact and support. The website application form opens a recruitment request. Access to driving requires separate identity and eligibility checks and Babana approval.</p>
-                                    <p>The proposed launch rules require a valid licence suitable for the vehicle and an identity document for drivers. The minimum ages below are proposals pending approval.</p>
+                                    <h2>Accounts and eligibility</h2>
+                                    <p>You sign in with your own phone number and a one-time code. Keep your phone and your codes secure, give accurate information and tell us through Contact and support if you suspect misuse of your account.</p>
+                                    <p>Driving with Babana Pro requires an approved application: a valid licence for the vehicle, an identity document, identity checks and Babana’s approval. Drivers must confirm their identity with a selfie when the app asks for it.</p>
                                     <dl class="bb-legal-values">
                                         <div><dt>Minimum passenger age</dt><dd><span t-out="legal['passenger_age']"/> <span>years</span></dd></div>
                                         <div><dt>Minimum driver age</dt><dd><span t-out="legal['driver_age']"/> <span>years</span></dd></div>
@@ -55,49 +49,48 @@
                                 </article>
                                 <article class="bb-card" id="securite">
                                     <h2>Conduct and safety</h2>
-                                    <p>Passengers should give accurate pickup details, check the assigned driver and vehicle, wear a helmet and follow lawful safety instructions. Drivers must hold the required authorisations, use the assigned eligible vehicle, comply with road rules, carry passengers safely and report any incident. Both parties must treat others respectfully and avoid fraud, harassment and dangerous conduct. For an immediate emergency, contact the appropriate emergency services.</p>
+                                    <p>Passengers give an accurate pickup point, check that the driver and vehicle match those shown in the app, wear the helmet provided and follow the driver’s safety instructions. Drivers hold the required authorisations, use the vehicle registered with Babana, respect the highway code, carry passengers safely and report any incident. Everyone treats others with respect; fraud, harassment, violence and dangerous behaviour are forbidden. In an emergency, contact the emergency services first.</p>
                                 </article>
                                 <article class="bb-card" id="courses">
                                     <h2>Booking and rides</h2>
-                                    <p>The passenger checks the pickup point, destination and displayed estimate before requesting a ride. Babana looks for an available driver and shows the assignment when confirmed. Meet at the indicated location and report any change. Where supported by the deployed version, the application may allow stops or updated fare estimates.</p>
+                                    <p>Before requesting a ride, the passenger checks the pickup point, the destination and the estimated fare. Babana offers the request to an available driver nearby and shows the assigned driver once they accept. Meet at the pickup point shown and tell the driver about any change through the app. A driver who accepts a ride and then cancels it, or lets ride requests expire, may lose priority points, as shown in the Babana Pro app.</p>
                                 </article>
                                 <article class="bb-card" id="paiement">
                                     <h2>Fares and payment</h2>
-                                    <p>Amounts are displayed in CFA francs (XAF). The current payment method is cash. The displayed estimate and the final amount may differ according to the applicable fare rules and the ride actually performed. Where the version supports it, route changes, stops or waiting may affect the fare. Check the amount shown in the app and raise any discrepancy with support.</p>
+                                    <p>Fares are shown in CFA francs (XAF) and paid in cash to the driver at the end of the ride. The final fare is calculated by Babana from the distance actually travelled and may differ from the estimate, for example after a detour, an added stop or waiting. The final amount and its breakdown are shown in the app. Drivers manage a prepaid balance in Babana Pro, as described in the app. Report any discrepancy to support.</p>
                                 </article>
                                 <article class="bb-card" id="annulations">
                                     <h2>Cancellations and refunds</h2>
-                                    <p>Free cancellation at launch and no payment for an unperformed ride are proposed rules pending approval. If you dispute a payment or seek a refund, identify the ride and explain the issue through Contact and support. The refund target below applies only to approved refunds and is proposed for validation.</p>
+                                    <p>Cancelling a ride and an unperformed ride cost the passenger the amounts below. To dispute a payment or ask for a refund, send us the ride reference and a description of the problem through Contact and support. Approved refunds are paid within the period below.</p>
                                     <dl class="bb-legal-values">
-                                        <div><dt>Launch cancellation fee</dt><dd><span t-out="legal['launch_cancellation_xaf']"/> <span>XAF</span></dd></div>
+                                        <div><dt>Cancellation fee</dt><dd><span t-out="legal['launch_cancellation_xaf']"/> <span>XAF</span></dd></div>
                                         <div><dt>Charge for an unperformed ride</dt><dd><span t-out="legal['unperformed_ride_xaf']"/> <span>XAF</span></dd></div>
-                                        <div><dt>Approved refund target</dt><dd><span t-out="legal['refund_business_days']"/> <span>business days</span></dd></div>
+                                        <div><dt>Approved refunds paid within</dt><dd><span t-out="legal['refund_business_days']"/> <span>business days</span></dd></div>
                                     </dl>
                                 </article>
                                 <article class="bb-card" id="responsabilite">
                                     <h2>Responsibilities</h2>
-                                    <p>Babana handles ride requests, assignment and assistance within the scope of the service. Each user is responsible for their conduct and the accuracy of the information they provide. Network outages, traffic and availability may affect timing or tracking. These conditions preserve mandatory rights and remedies under applicable law.</p>
+                                    <p>Babana handles ride requests, driver assignment and support. Each user is responsible for their own conduct and for the accuracy of the information they give. Network outages, traffic and driver availability may affect waiting times and live tracking. Nothing in these terms limits the rights you have under mandatory law.</p>
                                 </article>
                                 <article class="bb-card" id="suspension">
                                     <h2>Suspension and termination</h2>
-                                    <p>Access may be restricted for security, fraud, breach of the conditions or loss of driver eligibility, subject to applicable law. Contact support to request review or to stop using the service. A request to delete an account and associated data is handled separately.</p>
+                                    <p>We may restrict or close an account for security reasons, fraud, a breach of these terms or, for drivers, loss of eligibility, in accordance with the law. You may ask for a review through Contact and support, and you may stop using the service at any time. To delete your account and its data, use the <a href="/suppression-compte">Account deletion</a> page.</p>
                                 </article>
                                 <article class="bb-card" id="assistance">
                                     <h2>Support and complaints</h2>
-                                    <p>Use the Contact and support form and provide the ride reference if available. The times below are proposed service objectives. The preferred complaint window does not limit statutory rights or applicable deadlines.</p>
+                                    <p>Use the <a href="/contact-assistance">Contact and support</a> form and give the ride reference if you have it. Please send complaints within the period below so that we can investigate; this does not shorten any legal time limit.</p>
                                     <dl class="bb-legal-values">
-                                        <div><dt>Preferred time to submit a complaint</dt><dd><span t-out="legal['complaint_days']"/> <span>days</span></dd></div>
-                                        <div><dt>Response target</dt><dd><span t-out="legal['reply_business_hours']"/> <span>business hours</span></dd></div>
+                                        <div><dt>Send complaints within</dt><dd><span t-out="legal['complaint_days']"/> <span>days</span></dd></div>
+                                        <div><dt>We reply within</dt><dd><span t-out="legal['reply_business_hours']"/> <span>business hours</span></dd></div>
                                     </dl>
-                                    <p><a t-att-href="legal['support_path']">Contact and support</a></p>
                                 </article>
                                 <article class="bb-card" id="droits">
-                                    <h2>Intellectual property</h2>
-                                    <p>Babana’s applications, trademarks and website content are protected by their respective rights. You may use the service for its intended purpose. Reproduction, redistribution or misuse of protected material requires permission unless permitted by law.</p>
+                                    <h2>Licence and intellectual property</h2>
+                                    <p>We grant you a personal, non-exclusive, non-transferable and revocable licence to install and use the Babana and Babana Pro apps on your own device, for the purpose of the service and in accordance with these terms. You may not copy, modify, reverse engineer, resell or redistribute the apps, or use them in a way that harms the service or other users. The apps, the Babana name and logo and the website content remain the property of their owners. These terms are between you and us, not Google; Google Play’s own terms also apply to downloads.</p>
                                 </article>
                                 <article class="bb-card" id="loi">
                                     <h2>Applicable law and changes</h2>
-                                    <p>These conditions are governed by Cameroonian law. Contact and support may be used to seek an amicable solution, while preserving access to competent remedies. The published conditions will show their effective date. Material changes will be communicated by the appropriate website or app channel, subject to applicable notice requirements.</p>
+                                    <p>These terms are governed by Cameroonian law. Before any legal action, please contact us so that we can look for an amicable solution; this does not affect your access to the competent courts. We will announce significant changes on this page and in the apps, with a new effective date.</p>
                                 </article>
                             </div>
                         </div>

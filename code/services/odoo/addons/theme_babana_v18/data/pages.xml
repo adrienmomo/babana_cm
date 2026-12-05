@@ -51,19 +51,19 @@
     <record id="website_page_privacy" model="theme.website.page">
         <field name="url">/politique-de-confidentialite</field>
         <field name="view_id" ref="page_privacy" />
-        <field name="is_published" eval="False" />
-        <field name="website_indexed" eval="False" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
     </record>
     <record id="website_page_terms" model="theme.website.page">
         <field name="url">/cgu</field>
         <field name="view_id" ref="page_terms" />
-        <field name="is_published" eval="False" />
-        <field name="website_indexed" eval="False" />
+        <field name="is_published" eval="True" />
+        <field name="website_indexed" eval="True" />
     </record>
     <record id="website_page_account_deletion" model="theme.website.page">
         <field name="url">/suppression-compte</field>
         <field name="view_id" ref="page_account_deletion"/>
-        <field name="is_published" eval="False"/>
-        <field name="website_indexed" eval="False"/>
+        <field name="is_published" eval="True"/>
+        <field name="website_indexed" eval="True"/>
     </record>
 </odoo>

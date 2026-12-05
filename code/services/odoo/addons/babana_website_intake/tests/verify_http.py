@@ -93,8 +93,14 @@ for prefix in ("", "/en"):
         if not prefix:
             fr[path] = body
 print("8 pages FR + 8 pages EN et confirmation des deux formulaires")
-for path in ("/cgu", "/politique-de-confidentialite"):
-    assert call(public, path)[0] == 404
+# Pages juridiques publiées le 5 décembre 2026 (liens de la fiche Google Play) : en ligne dans les
+# deux langues, sans mention de brouillon, et liées depuis le pied de page.
+for path in ("/cgu", "/politique-de-confidentialite", "/suppression-compte"):
+    for prefix in ("", "/en"):
+        status, body = call(public, prefix + path)
+        assert status == 200, (prefix, path, status)
+        assert not re.search(r"draft|brouillon|pending|en attente de validation", body, flags=re.I), (prefix, path)
+    assert html.fromstring(fr["/"]).xpath(f"//footer//a[@href='{path}']"), path
 
 status, standard = call(public, "/contactus")
 assert status == 200

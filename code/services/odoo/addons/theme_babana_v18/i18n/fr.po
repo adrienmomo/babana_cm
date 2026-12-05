@@ -1157,8 +1157,8 @@ msgstr "Posez une question à Babana ou signalez un problème concernant un traj
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_contact
 #: model:theme.website.menu,name:theme_babana_v18.menu_contact
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
 msgid "Contact and support"
 msgstr "Contact et assistance"
@@ -1402,7 +1402,6 @@ msgstr "Tarifs et moyens de paiement"
 
 #. module: theme_babana_v18
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_faq
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_accordion_faq
 msgid "Safety and helmets"
 msgstr "Sécurité et port du casque"
@@ -1503,162 +1502,30 @@ msgid "Send us your question using the contact form."
 msgstr "Envoyez-nous votre question via le formulaire de contact."
 
 #. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Working draft. The information on this page must be completed and approved before publication."
-msgstr "Document de travail. Les mentions de cette page restent à compléter et à valider avant publication."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
 msgid "Privacy policy"
 msgstr "Politique de confidentialité"
 
 #. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Draft document"
-msgstr "Document provisoire"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_legal_layout
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 msgid "Contents"
 msgstr "Sommaire"
 
 #. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Data controller"
-msgstr "Responsable du traitement des données"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Personal data collected"
-msgstr "Données personnelles collectées"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Use of personal data"
-msgstr "Utilisation des données personnelles"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Location data"
-msgstr "Données de géolocalisation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Sharing data with third parties"
-msgstr "Partage des données avec des tiers"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Data protection and retention"
-msgstr "Protection et conservation des données"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "User rights"
-msgstr "Droits des utilisateurs"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Use of cookies"
-msgstr "Utilisation des cookies"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Changes to this policy"
-msgstr "Modification de la politique"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Data privacy contact"
-msgstr "Contact concernant les données"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.s_babana_legal_layout
 msgid "Content pending legal approval."
 msgstr "Contenu à compléter après validation juridique."
 
 #. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
 msgid "Terms of use"
 msgstr "Conditions générales d’utilisation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Operator identification"
-msgstr "Identification de l’exploitant"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Purpose and scope"
-msgstr "Objet et champ d’application"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Definitions"
-msgstr "Définitions"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Access and eligibility"
-msgstr "Accès au service et conditions d’utilisation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Account creation and management"
-msgstr "Création et gestion du compte"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Booking process"
-msgstr "Fonctionnement de la réservation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Fares and payment"
-msgstr "Tarifs et modalités de paiement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Cancellation and refunds"
-msgstr "Annulation et remboursement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Passenger responsibilities"
-msgstr "Obligations des passagers"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Driver partner responsibilities"
-msgstr "Obligations des conducteurs partenaires"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Liability and insurance"
-msgstr "Responsabilité et assurance"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Personal data"
-msgstr "Données personnelles"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Complaints and dispute resolution"
-msgstr "Réclamations et règlement des litiges"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Changes to these terms and contact"
-msgstr "Modification des CGU et contact"
 
 #. module: theme_babana_v18
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
@@ -1741,451 +1608,12 @@ msgid "Babana — App download"
 msgstr "Babana — Téléchargement"
 
 #. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "The operator’s legal name, registration and registered office are pending confirmation for publication."
-msgstr "La dénomination juridique, l’immatriculation et le siège de l’exploitant restent à confirmer avant publication."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Operator"
-msgstr "Exploitant"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Registration"
-msgstr "Immatriculation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Registered office"
-msgstr "Siège social"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "years"
-msgstr "ans"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Minimum passenger age"
-msgstr "Âge minimal passager"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Minimum driver age"
-msgstr "Âge minimal chauffeur"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "XAF"
-msgstr "XAF"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Launch cancellation fee"
-msgstr "Frais d’annulation au lancement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Charge for an unperformed ride"
-msgstr "Montant pour une course non effectuée"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "business days"
-msgstr "jours ouvrés"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Approved refund target"
-msgstr "Objectif de remboursement approuvé"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "days"
-msgstr "jours"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Preferred time to submit a complaint"
-msgstr "Délai conseillé pour signaler une réclamation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "business hours"
-msgstr "heures ouvrées"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Response target"
-msgstr "Objectif de réponse"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Service and scope"
-msgstr "Service et périmètre"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Babana operates an urban electric motorcycle ride service within Douala, Cameroon. Babana is the passenger app, Babana Pro is the driver app, and babana.dev provides information and contact forms. Ride availability varies with location and operating conditions."
-msgstr "Babana propose un service de déplacements urbains en motos électriques dans Douala, au Cameroun. Babana est l’application passager, Babana Pro l’application chauffeur et babana.dev fournit des informations et des formulaires. La disponibilité des courses varie selon le lieu et les conditions d’exploitation."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Mobile accounts and eligibility"
-msgstr "Comptes mobiles et inscription"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Use your own phone number and keep your verification codes and device secure. Provide accurate information and report suspected misuse through Contact and support. The website application form opens a recruitment request. Access to driving requires separate identity and eligibility checks and Babana approval."
-msgstr "Utilisez votre propre numéro de téléphone et protégez vos codes de vérification et votre appareil. Fournissez des informations exactes et signalez tout usage suspect via Contact et assistance. Le formulaire du site ouvre une candidature. L’accès à la conduite exige une vérification distincte de l’identité et de l’éligibilité, puis la validation de Babana."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "The proposed launch rules require a valid licence suitable for the vehicle and an identity document for drivers. The minimum ages below are proposals pending approval."
-msgstr "Les conditions proposées au lancement prévoient un permis adapté et valide ainsi qu’une pièce d’identité pour les chauffeurs. Les âges minimaux ci-dessous sont des propositions à valider."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Conduct and safety"
-msgstr "Obligations et sécurité"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Passengers should give accurate pickup details, check the assigned driver and vehicle, wear a helmet and follow lawful safety instructions. Drivers must hold the required authorisations, use the assigned eligible vehicle, comply with road rules, carry passengers safely and report any incident. Both parties must treat others respectfully and avoid fraud, harassment and dangerous conduct. For an immediate emergency, contact the appropriate emergency services."
-msgstr "Le passager indique un lieu de prise en charge exact, vérifie le chauffeur et le véhicule affectés, porte un casque et suit les consignes légitimes de sécurité. Le chauffeur doit disposer des autorisations nécessaires, utiliser le véhicule affecté et autorisé, respecter les règles de circulation, transporter le passager en sécurité et signaler les incidents. Chacun traite les autres avec respect et évite fraude, harcèlement et comportement dangereux. En cas d’urgence immédiate, contactez les services de secours compétents."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "The passenger checks the pickup point, destination and displayed estimate before requesting a ride. Babana looks for an available driver and shows the assignment when confirmed. Meet at the indicated location and report any change. Where supported by the deployed version, the application may allow stops or updated fare estimates."
-msgstr "Le passager vérifie le départ, la destination et l’estimation affichée avant de demander une course. Babana recherche un chauffeur disponible et affiche l’affectation une fois confirmée. Rendez-vous au lieu indiqué et signalez tout changement. Selon la version déployée, l’application peut permettre des arrêts ou un nouveau devis."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Amounts are displayed in CFA francs (XAF). The current payment method is cash. The displayed estimate and the final amount may differ according to the applicable fare rules and the ride actually performed. Where the version supports it, route changes, stops or waiting may affect the fare. Check the amount shown in the app and raise any discrepancy with support."
-msgstr "Les montants sont affichés en francs CFA (XAF). Le paiement se fait actuellement en espèces. L’estimation affichée et le montant final peuvent différer selon les règles tarifaires applicables et la course réellement effectuée. Selon la version, les changements de trajet, les arrêts ou l’attente peuvent influencer le montant. Vérifiez le prix affiché et signalez tout écart à l’assistance."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Cancellations and refunds"
-msgstr "Annulation et remboursement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Free cancellation at launch and no payment for an unperformed ride are proposed rules pending approval. If you dispute a payment or seek a refund, identify the ride and explain the issue through Contact and support. The refund target below applies only to approved refunds and is proposed for validation."
-msgstr "L’annulation gratuite au lancement et l’absence de paiement pour une course non effectuée sont des règles proposées, en attente de validation. Pour contester un paiement ou demander un remboursement, précisez la référence de course et le motif via Contact et assistance. L’objectif ci-dessous concerne les remboursements approuvés et reste à valider."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Responsibilities"
-msgstr "Responsabilités"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Babana handles ride requests, assignment and assistance within the scope of the service. Each user is responsible for their conduct and the accuracy of the information they provide. Network outages, traffic and availability may affect timing or tracking. These conditions preserve mandatory rights and remedies under applicable law."
-msgstr "Babana assure la demande de course, l’affectation et l’assistance dans le périmètre du service. Chaque utilisateur répond de son comportement et de l’exactitude des informations communiquées. Le réseau, la circulation et la disponibilité peuvent affecter les délais ou le suivi. Les présentes conditions préservent les droits et recours impératifs prévus par la loi applicable."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Suspension and termination"
-msgstr "Suspension et résiliation"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Access may be restricted for security, fraud, breach of the conditions or loss of driver eligibility, subject to applicable law. Contact support to request review or to stop using the service. A request to delete an account and associated data is handled separately."
-msgstr "L’accès peut être restreint pour des raisons de sécurité, de fraude, de manquement aux conditions ou de perte d’éligibilité du chauffeur, sous réserve de la loi applicable. Contactez l’assistance pour demander un réexamen ou mettre fin à l’utilisation du service. La suppression d’un compte et des données associées relève d’une procédure distincte."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Use the Contact and support form and provide the ride reference if available. The times below are proposed service objectives. The preferred complaint window does not limit statutory rights or applicable deadlines."
-msgstr "Utilisez le formulaire Contact et assistance et indiquez la référence de la course si vous la connaissez. Les délais ci-dessous sont des objectifs proposés. Le délai de réclamation conseillé ne limite ni les droits légaux ni les délais applicables."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Intellectual property"
-msgstr "Propriété intellectuelle"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Babana’s applications, trademarks and website content are protected by their respective rights. You may use the service for its intended purpose. Reproduction, redistribution or misuse of protected material requires permission unless permitted by law."
-msgstr "Les applications, marques et contenus du site sont protégés par les droits de leurs titulaires respectifs. Vous pouvez utiliser le service pour sa finalité prévue. La reproduction, la redistribution ou l’usage abusif d’éléments protégés requiert une autorisation, sauf disposition légale contraire."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Applicable law and changes"
-msgstr "Droit applicable et modification"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "These conditions are governed by Cameroonian law. Contact and support may be used to seek an amicable solution, while preserving access to competent remedies. The published conditions will show their effective date. Material changes will be communicated by the appropriate website or app channel, subject to applicable notice requirements."
-msgstr "Le droit camerounais régit les présentes conditions. Le formulaire Contact et assistance peut servir à rechercher une solution amiable, sans limiter l’accès aux recours compétents. La version publiée indiquera sa date d’effet. Les modifications importantes seront communiquées sur le site ou dans les applications par le canal approprié, sous réserve des exigences applicables d’information."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-msgid "Proposed terms for Babana, Babana Pro and babana.dev. The proposed launch rules are pending approval."
-msgstr "Projet de conditions pour Babana, Babana Pro et babana.dev. Les règles proposées pour le lancement restent à valider."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Draft for approval"
-msgstr "Projet à valider"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Effective date"
-msgstr "Date d’entrée en vigueur"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "months"
-msgstr "mois"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Unsuccessful applications"
-msgstr "Candidatures non retenues"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Pending applications"
-msgstr "Candidatures en attente"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Review of inactive accounts"
-msgstr "Réexamen des comptes inactifs"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Selfies after replacement"
-msgstr "Selfies après remplacement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Safety audio, unless longer retention is justified"
-msgstr "Audio de sécurité, sauf conservation justifiée"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Detailed GPS tracks"
-msgstr "Traces GPS détaillées"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Ride history, subject to specific obligations"
-msgstr "Historique des courses, sauf obligation particulière"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Support requests after closure"
-msgstr "Assistance après clôture"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Audit log"
-msgstr "Journal d’audit"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "OTP verification records"
-msgstr "Fiches de vérification OTP"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Target backup rotation"
-msgstr "Objectif de rotation des sauvegardes"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.footer
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
 msgid "Account deletion"
 msgstr "Suppression de compte"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Scope and controller"
-msgstr "Périmètre et responsable du traitement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "This draft covers Babana, Babana Pro and babana.dev. It refers to Cameroon’s Law No. 2024/017 of 23 December 2024 on personal data protection. Before publication, the controller, contacts and applicable grounds must be confirmed for each purpose. Where processing relies on consent, you may withdraw it. An operating system permission or an agreement to be contacted covers its stated purpose."
-msgstr "Ce projet couvre Babana, Babana Pro et babana.dev. Il se réfère à la loi camerounaise n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel. Avant publication, le responsable, ses coordonnées et le fondement applicable à chaque finalité doivent être confirmés. Vous pouvez retirer votre consentement lorsque le traitement repose sur celui-ci. Une permission système ou un accord de suivi couvre l’usage qui y est indiqué."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Data and purposes"
-msgstr "Données et finalités"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Accounts and security. Babana uses your phone number, name or display name, verification data, account and session identifiers, IP address where recorded for abuse prevention, and device platform and notification token where push is enabled. An email may be present in your profile. Optional Google sign-in data such as a Google identifier, verified email, name and profile image are used only if that sign-in method is enabled and used."
-msgstr "Comptes et sécurité. Babana utilise votre numéro de téléphone, nom ou nom d’affichage, données de vérification, identifiants de compte et de session, adresse IP lorsqu’elle est enregistrée pour prévenir les abus, et plateforme et jeton d’appareil si les notifications sont activées. Un e-mail peut figurer dans votre profil. L’identifiant Google, l’e-mail vérifié, le nom et l’image de profil ne concernent que les connexions Google effectivement activées et utilisées."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Rides and support. Pickup, destination, stops where available, addresses, times, ride status, fares, cash settlement, invoices, ratings and incident reports are used to organise rides, keep records and deal with disputes, billing and safety. Incident reports may include a location and a contact number supplied for emergencies. Where direct rides are enabled, a driver can provide the passenger’s name even if the passenger has no account."
-msgstr "Courses et assistance. Départ, destination, arrêts si disponibles, adresses, horaires, état de course, tarifs, règlement en espèces, factures, notes et signalements servent à organiser les trajets, tenir l’historique et traiter contestations, facturation et sécurité. Un signalement peut inclure sa localisation et un numéro désigné pour les urgences. Si la course directe est disponible, le chauffeur peut saisir le nom du passager même si celui-ci n’a pas de compte."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Driver verification. Babana processes the licence, identity document, eligibility and review decisions. Depending on the version, it also processes a profile photo and periodic selfies reviewed by authorised staff without automated facial recognition. Where the safety recording feature is available, the driver can start a recording that may include other people’s voices. The recording can be attached to a driver and ride for incident review. Driver balance, requests and referral records are processed where those features are enabled."
-msgstr "Vérification des chauffeurs. Babana traite le permis, la pièce d’identité, l’éligibilité et les décisions de contrôle. Selon la version, une photo de profil et des selfies périodiques sont examinés par le personnel habilité sans reconnaissance faciale automatisée. Lorsque l’enregistrement de sécurité est disponible, le chauffeur peut déclencher une capture susceptible de contenir la voix d’autres personnes. Elle peut être rattachée au chauffeur et à une course pour examiner un incident. Le solde, les demandes liées au solde et le parrainage sont traités si ces fonctions sont activées."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Website. Applications, support and deletion requests collect the information entered on the form, any relevant confirmations and receipt or follow-up details. Phone or email is used for follow-up where appropriate. Security and service logs help detect abuse and resolve incidents."
-msgstr "Site web. Les candidatures et demandes d’assistance ou de suppression recueillent les informations saisies, les confirmations pertinentes et les éléments de réception et de suivi. Le téléphone ou l’e-mail sert à recontacter le demandeur selon le cas. Les journaux de sécurité et de service servent à détecter les abus et à traiter les incidents."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Location and permissions"
-msgstr "Géolocalisation et permissions"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Babana uses foreground location to centre the map and suggest a pickup point. Babana Pro on supported versions collects driver location while online or on a ride, including in the background, to find nearby rides and show the assigned driver’s progress. Android uses a foreground service with a persistent notification for this mode. Going offline stops availability tracking when no active ride still requires tracking. Detailed traces are stored only where supported by the backend."
-msgstr "Babana utilise la localisation au premier plan pour centrer la carte et suggérer un départ. Sur les versions compatibles, Babana Pro collecte la position du chauffeur en ligne ou en course, y compris en arrière-plan, afin de proposer des courses proches et de suivre le chauffeur affecté. Sous Android, ce mode utilise un service de premier plan avec notification persistante. Le passage hors ligne arrête le suivi de disponibilité lorsqu’aucune course active ne nécessite encore de suivi. Les traces détaillées sont enregistrées si le backend le permet."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Where supported, the camera or photo picker is used to submit driver documents or take a selfie. The microphone is requested for manual safety recording. Notifications carry ride updates or offers. Android can offer a floating alert and use vibration. Permissions can be managed in device settings. Disabling them may prevent the related function, including going online as a driver."
-msgstr "Selon la version, la caméra ou le sélecteur de photos permettent d’envoyer une pièce ou de prendre un selfie. Le microphone est demandé pour l’enregistrement manuel de sécurité. Les notifications signalent les propositions ou étapes de course. Android peut proposer une bulle d’alerte et utiliser la vibration. Les permissions se gèrent dans les réglages de l’appareil. Leur retrait peut empêcher la fonction correspondante, dont le passage en ligne du chauffeur."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Recipients and service providers"
-msgstr "Destinataires et prestataires"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Authorised staff access records for operations, recruitment, verification, support or accounting according to their role. Before a match, the nearby map shows driver positions without names. After assignment, the parties may receive pickup information and contact details needed for the ride. The passenger may see the assigned driver’s name, validated photo and vehicle details where available. Anyone with an active ride-sharing link can view its tracking information until the link expires or is revoked."
-msgstr "Les personnes habilitées accèdent aux dossiers selon leur rôle pour l’exploitation, le recrutement, la vérification, l’assistance ou la comptabilité. Avant affectation, la carte montre des positions de chauffeurs sans nom. Après affectation, les parties peuvent recevoir les informations de prise en charge et les coordonnées utiles au trajet. Le passager peut voir le nom, la photo validée et les informations de la moto du chauffeur affecté lorsqu’elles sont disponibles. Toute personne disposant d’un lien de suivi actif peut consulter les informations du suivi jusqu’à son expiration ou sa révocation."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Depending on the deployed configuration, service providers may include Google Maps, Places or Geocoding, a routing service, the SMS provider, Firebase Cloud Messaging, email delivery and hosting or backup providers. reCAPTCHA may be used on website forms when enabled. The active providers, hosting locations, international transfers and applicable safeguards must be confirmed for publication. Babana may disclose information to competent authorities where required by law."
-msgstr "Selon la configuration déployée, les prestataires peuvent inclure Google Maps, Places ou Geocoding, un service d’itinéraires, le prestataire SMS, Firebase Cloud Messaging, le prestataire e-mail et les services d’hébergement ou de sauvegarde. reCAPTCHA peut être utilisé pour les formulaires lorsqu’il est activé. Les prestataires actifs, lieux d’hébergement, transferts internationaux et garanties applicables restent à confirmer avant publication. Babana peut communiquer des informations aux autorités compétentes lorsque la loi l’exige."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Security and cookies"
-msgstr "Sécurité et cookies"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "The implementation uses HTTPS and secure WebSockets in its configured deployments, access controls, private document storage and expiring access links. Mobile sessions use the secure storage provided by the device. Some preferences and unsent actions are saved locally. The website uses session and language mechanisms and form security controls. The exact cookies, optional services and expiry values must be inventoried on the deployment before publication."
-msgstr "La configuration prévoit HTTPS et les WebSockets sécurisés, des droits d’accès, un stockage privé des documents et des liens de lecture temporaires. Les sessions mobiles utilisent le stockage sécurisé de l’appareil. Certaines préférences et actions non transmises restent en local. Le site utilise des mécanismes de session et de langue et des contrôles de sécurité des formulaires. Les cookies exacts, services optionnels et échéances doivent être inventoriés sur le déploiement avant publication."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Retention and deletion safeguards"
-msgstr "Conservation et règles d’effacement"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "These proposed schedules require approval. They do not activate automated deletion. Longer restricted retention may be necessary to meet legal obligations or handle a documented incident or dispute. Accounting records follow the applicable statutory requirements, to be confirmed."
-msgstr "Les durées ci-dessous sont proposées et restent à valider. Elles ne déclenchent aucune purge automatique. Une conservation plus longue et à accès restreint peut être nécessaire pour respecter une obligation légale ou traiter un incident ou litige documenté. Les pièces comptables suivent les obligations légales applicables, à confirmer."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "The current code has expiry or purge mechanisms for OTP records, the audit log and, on supported versions, the detailed GPS trace records. Trace purging excludes rides with an open incident and does not remove the separate route field stored on a ride. Implementing or confirming purge coverage for the remaining proposals is part of release preparation."
-msgstr "Le code prévoit des mécanismes d’expiration ou de purge pour les fiches OTP, le journal d’audit et, selon la version, les enregistrements de traces GPS détaillées. La purge des traces exclut les courses avec incident ouvert et n’efface pas le champ de tracé distinct de la course. La préparation du lancement comprend l’implémentation ou la vérification de la purge pour les autres propositions."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Your rights and requests"
-msgstr "Vos droits et demandes"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "Subject to applicable conditions, you may request information and access, correction, erasure or restriction, object to a processing operation, withdraw consent, request portability and challenge relevant automated decisions or ask for human review. You may bring a complaint before the competent authority. Contact and support is the provisional channel for privacy requests. We may ask for proportionate proof of identity through a secure process."
-msgstr "Sous réserve des conditions applicables, vous pouvez demander information et accès, rectification, effacement ou limitation, vous opposer à un traitement, retirer votre consentement, demander la portabilité, contester certaines décisions automatisées ou demander une intervention humaine. Vous pouvez saisir l’autorité compétente. Contact et assistance sert de canal provisoire pour les demandes relatives à la confidentialité. Une vérification d’identité proportionnée peut vous être demandée par un canal sécurisé."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "The account deletion page will accept requests for Babana and Babana Pro when published. We verify ownership before acting. Closing access alone does not erase associated data. The response will explain data deleted and any necessary exceptions once the request has been processed. Do not submit verification codes or identity documents through the form."
-msgstr "La page de suppression acceptera les demandes pour Babana et Babana Pro après publication. L’identité du titulaire est vérifiée avant toute action. La fermeture de l’accès, à elle seule, n’efface pas les données associées. La réponse indiquera les données effacées et les exceptions nécessaires une fois la demande traitée. Ne transmettez ni codes de vérification ni pièces d’identité via le formulaire."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
-msgid "How personal data is handled across Babana, Babana Pro and babana.dev."
-msgstr "Traitement des données personnelles dans Babana, Babana Pro et babana.dev."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "How requests are handled"
-msgstr "Comment la demande est traitée"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "You can ask us to delete your account and associated data without signing in. Your request will be reviewed and your identity checked before any action is taken. Do not enter a password, a verification code or an identity document."
-msgstr "Vous pouvez demander la suppression de votre compte et des données associées sans vous connecter. Votre demande sera examinée et votre identité vérifiée avant toute action. Ne saisissez ni mot de passe, ni code de vérification, ni pièce d’identité."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Deletion may be limited by documented legal or security obligations. We will explain what was erased and what must be kept. The proposed handling target below is subject to applicable obligations and processing without undue delay."
-msgstr "Des obligations légales ou de sécurité documentées peuvent limiter l’effacement. Nous indiquerons ce qui a été effacé et ce qui doit être conservé. L’objectif proposé ci-dessous reste soumis aux obligations applicables et au traitement sans retard injustifié."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Proposed handling target"
-msgstr "Objectif de traitement proposé"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Application"
-msgstr "Application"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Select an application"
-msgstr "Sélectionner une application"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Phone number linked to the account"
-msgstr "Numéro de téléphone associé au compte"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Contact email (optional)"
-msgstr "E-mail de contact (facultatif)"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Reason (optional)"
-msgstr "Motif (facultatif)"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "I confirm that I am requesting deletion of my account and associated data."
-msgstr "Je confirme demander la suppression de mon compte et des données associées."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Submit deletion request"
-msgstr "Envoyer la demande de suppression"
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Your deletion request has been received. Your account remains unchanged while we verify and review your request."
-msgstr "Votre demande de suppression a été reçue. Votre compte reste inchangé pendant la vérification et l’examen de la demande."
-
-#. module: theme_babana_v18
-#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
-msgid "Request deletion of your Babana or Babana Pro account and associated data."
-msgstr "Demandez la suppression de votre compte Babana ou Babana Pro et des données associées."
 
 #. module: theme_babana_v18
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.download_notice
@@ -2206,3 +1634,497 @@ msgstr "Babana Pro pour les chauffeurs · Google Play"
 #: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_drivers
 msgid "Babana Pro for drivers"
 msgstr "Babana Pro pour les chauffeurs"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "How Babana, Babana Pro and babana.dev collect, use, share and protect personal data."
+msgstr "Comment Babana, Babana Pro et babana.dev collectent, utilisent, partagent et protègent les données personnelles."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Personal data protection"
+msgstr "Protection des données personnelles"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Effective date: 5 December 2026"
+msgstr "En vigueur le 5 décembre 2026"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Scope and controller"
+msgstr "Champ d’application et responsable"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Data and purposes"
+msgstr "Données et finalités"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Location and permissions"
+msgstr "Localisation et autorisations"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Recipients and service providers"
+msgstr "Destinataires et prestataires"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Security and cookies"
+msgstr "Sécurité et cookies"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Retention"
+msgstr "Durées de conservation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Your rights and requests"
+msgstr "Vos droits et demandes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "This policy applies to the Babana passenger app, the Babana Pro driver app and the babana.dev website. Babana is an electric motorcycle taxi service in Douala, Cameroon. The apps are published on Google Play by THC IT, Douala, Cameroon, which is responsible for the processing described here."
+msgstr "Cette politique s’applique à l’application passager Babana, à l’application conducteur Babana Pro et au site babana.dev. Babana est un service de moto-taxi électrique à Douala, au Cameroun. Les applications sont publiées sur Google Play par THC IT, Douala, Cameroun, responsable des traitements décrits ici."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "We process personal data in accordance with Cameroon’s Law No. 2024/017 of 23 December 2024 on personal data protection. We process data to provide the service you request, to meet legal obligations, for our legitimate interests in safety and fraud prevention, or with your consent. Where processing relies on consent, you may withdraw it at any time."
+msgstr "Nous traitons les données personnelles conformément à la loi camerounaise n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel. Nous les traitons pour fournir le service que vous demandez, pour respecter nos obligations légales, pour nos intérêts légitimes en matière de sécurité et de prévention de la fraude, ou avec votre consentement. Lorsqu’un traitement repose sur votre consentement, vous pouvez le retirer à tout moment."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Contact for any privacy question: the"
+msgstr "Pour toute question sur vos données : le formulaire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "form, or developer@thc-it.cm."
+msgstr ", ou developer@thc-it.cm."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Account and sign-in.</strong> Your phone number, the one-time verification code sent to it, your name, account and session identifiers, your device platform and the notification token used to send you ride updates. If you choose to sign in with Google, we receive your Google identifier, email, name and profile picture."
+msgstr "<strong>Compte et connexion.</strong> Votre numéro de téléphone, le code de vérification à usage unique qui lui est envoyé, votre nom, les identifiants de compte et de session, la plateforme de votre téléphone et le jeton de notification qui sert à vous envoyer les informations de course. Si vous choisissez de vous connecter avec Google, nous recevons votre identifiant Google, votre adresse e-mail, votre nom et votre photo de profil."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Rides.</strong> Pickup point, destination and stops, times, ride status, distance, fare, cash payment, receipts, ratings, comments and the short messages exchanged between passenger and driver. We use them to organise rides, calculate fares, keep records and handle disputes and safety incidents. When a driver records a direct ride, they may enter the passenger’s name."
+msgstr "<strong>Courses.</strong> Point de prise en charge, destination et arrêts, horaires, état de la course, distance, tarif, paiement en espèces, reçus, notes, commentaires et messages courts échangés entre passager et conducteur. Nous les utilisons pour organiser les courses, calculer les tarifs, tenir nos registres et traiter les litiges et incidents de sécurité. Lorsqu’un conducteur enregistre une course directe, il peut saisir le nom du passager."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Drivers.</strong> Driving licence, identity document, profile photo, the periodic selfies used to confirm that the registered driver is the one riding (checked by our staff, without automated facial recognition), vehicle details, prepaid balance and its movements, priority points and referrals. A driver can start an audio recording from the safety centre during an incident; it may capture the voices of people nearby and is attached to the driver and the ride for incident review."
+msgstr "<strong>Conducteurs.</strong> Permis de conduire, pièce d’identité, photo de profil, selfies périodiques servant à vérifier que le conducteur inscrit est bien celui qui roule (contrôlés par notre équipe, sans reconnaissance faciale automatisée), informations sur le véhicule, solde prépayé et ses mouvements, points de priorité et parrainages. Lors d’un incident, un conducteur peut lancer un enregistrement audio depuis le centre de sécurité ; il peut capter la voix des personnes présentes et est rattaché au conducteur et à la course pour l’examen de l’incident."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Safety.</strong> When you report an incident or use the emergency feature, we record the report, your position at that moment and the contact details you provide."
+msgstr "<strong>Sécurité.</strong> Lorsque vous signalez un incident ou utilisez la fonction d’urgence, nous enregistrons le signalement, votre position à ce moment et les coordonnées que vous fournissez."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Website.</strong> Driver applications, support requests and deletion requests store the information you enter in the form. Technical logs help us detect abuse and fix problems."
+msgstr "<strong>Site internet.</strong> Les candidatures de conducteurs, demandes d’assistance et demandes de suppression conservent les informations saisies dans le formulaire. Des journaux techniques nous aident à détecter les abus et à corriger les problèmes."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "We do not sell personal data and we do not use it for advertising."
+msgstr "Nous ne vendons pas les données personnelles et ne les utilisons pas à des fins publicitaires."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Babana (passengers).</strong> Location is used only while the app is open, to centre the map and suggest your pickup point."
+msgstr "<strong>Babana (passagers).</strong> La localisation n’est utilisée que lorsque l’application est ouverte, pour centrer la carte et proposer votre point de prise en charge."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<strong>Babana Pro (drivers).</strong> While a driver is online or carrying a passenger, the app collects the driver’s precise location, including when the app is closed or in the background, to offer nearby rides and let the passenger follow the driver’s arrival and route. A persistent notification is shown during this whole period. Going offline stops collection. The route of each ride is kept as described under Retention."
+msgstr "<strong>Babana Pro (conducteurs).</strong> Tant qu’un conducteur est en ligne ou transporte un passager, l’application collecte sa position précise, y compris lorsqu’elle est fermée ou en arrière-plan, pour lui proposer les courses proches et permettre au passager de suivre son arrivée et son trajet. Une notification permanente est affichée pendant toute cette période. Passer hors ligne arrête la collecte. Le trajet de chaque course est conservé comme indiqué dans la section Durées de conservation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Babana Pro also uses the camera or photo library for documents and selfies, the microphone only when the driver starts a safety recording, and the display over other apps for a floating bubble that brings ride requests to the front. Both apps use notifications for ride updates. You can change permissions at any time in your phone’s settings; some features then stop working, for example a driver cannot go online without location."
+msgstr "Babana Pro utilise aussi l’appareil photo ou la galerie pour les documents et les selfies, le micro uniquement lorsque le conducteur lance un enregistrement de sécurité, et l’affichage par-dessus les autres applications pour une bulle flottante qui ramène les demandes de course au premier plan. Les deux applications utilisent les notifications pour les informations de course. Vous pouvez modifier les autorisations à tout moment dans les réglages du téléphone ; certaines fonctions cessent alors de marcher, par exemple un conducteur ne peut pas passer en ligne sans localisation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Our authorised staff access data according to their role: operations, driver verification, support and accounting. Before a ride is assigned, passengers see nearby drivers on the map without their names. Once assigned, the passenger sees the driver’s first name, validated photo and vehicle, and both parties receive the pickup information and contact details needed for the ride. Anyone holding a ride-sharing link that you created can follow that ride until the link expires or you revoke it."
+msgstr "Nos équipes habilitées accèdent aux données selon leur rôle : exploitation, vérification des conducteurs, assistance et comptabilité. Avant l’affectation d’une course, les passagers voient les conducteurs proches sur la carte, sans leur nom. Une fois la course affectée, le passager voit le prénom du conducteur, sa photo validée et son véhicule, et chacun reçoit les informations de prise en charge et les coordonnées nécessaires à la course. Toute personne disposant d’un lien de partage de trajet que vous avez créé peut suivre cette course jusqu’à l’expiration du lien ou sa révocation."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "We use these service providers to run the service: Google (Maps, Places and Geocoding for maps and address search; Firebase Cloud Messaging for notifications; Google sign-in if you use it), the OSRM routing service for routes, an SMS provider for verification codes, and our hosting provider. Some of them process data outside Cameroon; we only share what each one needs to perform its task. We may disclose data to competent authorities when the law requires it."
+msgstr "Nous faisons appel à ces prestataires pour faire fonctionner le service : Google (Maps, Places et Geocoding pour les cartes et la recherche d’adresses ; Firebase Cloud Messaging pour les notifications ; la connexion Google si vous l’utilisez), le service d’itinéraires OSRM, un fournisseur de SMS pour les codes de vérification, et notre hébergeur. Certains traitent des données hors du Cameroun ; nous ne leur transmettons que ce dont chacun a besoin pour sa tâche. Nous pouvons communiquer des données aux autorités compétentes lorsque la loi l’exige."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "All data exchanged between the apps, the website and our servers is encrypted in transit (HTTPS and secure WebSockets). Access to records is restricted by role, documents are stored privately and shared only through expiring links, and app sessions are kept in the phone’s secure storage. The apps keep some preferences and unsent actions on your phone so they work without a network."
+msgstr "Toutes les données échangées entre les applications, le site et nos serveurs sont chiffrées en transit (HTTPS et WebSockets sécurisés). L’accès aux dossiers est limité selon le rôle, les documents sont stockés de façon privée et partagés uniquement par des liens à durée limitée, et les sessions des applications sont conservées dans le stockage sécurisé du téléphone. Les applications gardent certaines préférences et actions non encore envoyées sur votre téléphone pour fonctionner sans réseau."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "The website uses only the cookies needed to run it: session, language choice and form protection. It uses no advertising or tracking cookies."
+msgstr "Le site n’utilise que les cookies nécessaires à son fonctionnement : session, choix de la langue et protection des formulaires. Il n’utilise aucun cookie publicitaire ou de suivi."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "We keep data only as long as needed for the purposes above, then delete or anonymise it. Data linked to an open dispute or incident is kept until it is resolved, and accounting records are kept for the period required by law."
+msgstr "Nous ne conservons les données que le temps nécessaire aux finalités ci-dessus, puis nous les supprimons ou les anonymisons. Les données liées à un litige ou un incident en cours sont conservées jusqu’à sa résolution, et les pièces comptables pendant la durée imposée par la loi."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Unsuccessful driver applications"
+msgstr "Candidatures de conducteurs non retenues"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "<span>months</span>"
+msgstr "<span>mois</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Pending driver applications"
+msgstr "Candidatures de conducteurs en attente"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Inactive accounts, before review"
+msgstr "Comptes inactifs, avant réexamen"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Selfies, after replacement"
+msgstr "Selfies, après remplacement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "<span>days</span>"
+msgstr "<span>jours</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Safety audio recordings"
+msgstr "Enregistrements audio de sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Detailed GPS routes of rides"
+msgstr "Trajets GPS détaillés des courses"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Ride history"
+msgstr "Historique des courses"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Support requests, after closure"
+msgstr "Demandes d’assistance, après clôture"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Security audit log"
+msgstr "Journal d’audit de sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Verification codes"
+msgstr "Codes de vérification"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "Backups"
+msgstr "Sauvegardes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "You may ask to access your data, correct it, delete it, restrict or object to its processing, receive a copy, and withdraw your consent. You may also ask for a human review of a decision that affects you. To use these rights, write to us through"
+msgstr "Vous pouvez demander à accéder à vos données, à les rectifier, à les effacer, à en limiter le traitement ou à vous y opposer, à en recevoir une copie, et retirer votre consentement. Vous pouvez aussi demander qu’une décision qui vous concerne soit réexaminée par une personne. Pour exercer ces droits, écrivez-nous via"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "or at developer@thc-it.cm. We may ask you to confirm that the account is yours. You may also complain to the competent data protection authority in Cameroon."
+msgstr "ou à developer@thc-it.cm. Nous pouvons vous demander de confirmer que le compte vous appartient. Vous pouvez également saisir l’autorité camerounaise compétente en matière de protection des données."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "To delete your Babana or Babana Pro account and its data, use the"
+msgstr "Pour supprimer votre compte Babana ou Babana Pro et ses données, utilisez la page"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "page."
+msgstr "."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_privacy
+msgid "We will announce any significant change to this policy on this page and in the apps, with a new effective date."
+msgstr "Toute modification importante de cette politique sera annoncée sur cette page et dans les applications, avec une nouvelle date d’entrée en vigueur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Terms of use of the Babana and Babana Pro apps and the babana.dev website."
+msgstr "Conditions d’utilisation des applications Babana et Babana Pro et du site babana.dev."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "End-user licence and terms"
+msgstr "Licence utilisateur et conditions"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Service and scope"
+msgstr "Service et champ d’application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Accounts and eligibility"
+msgstr "Comptes et conditions d’accès"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Conduct and safety"
+msgstr "Comportement et sécurité"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Fares and payment"
+msgstr "Tarifs et paiement"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Cancellations and refunds"
+msgstr "Annulations et remboursements"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Responsibilities"
+msgstr "Responsabilités"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Suspension and termination"
+msgstr "Suspension et résiliation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Licence and intellectual property"
+msgstr "Licence et propriété intellectuelle"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Applicable law and changes"
+msgstr "Droit applicable et modifications"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Babana is an electric motorcycle taxi service within Douala, Cameroon. Babana is the passenger app, Babana Pro is the driver app, and babana.dev provides information and contact forms. The apps are published on Google Play by THC IT, Douala, Cameroon. By using the apps or the website, you accept these terms and our"
+msgstr "Babana est un service de moto-taxi électrique dans Douala, au Cameroun. Babana est l’application passager, Babana Pro l’application conducteur, et babana.dev fournit informations et formulaires de contact. Les applications sont publiées sur Google Play par THC IT, Douala, Cameroun. En utilisant les applications ou le site, vous acceptez ces conditions et notre"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid ". Ride availability varies with location, time and the number of drivers online."
+msgstr ". La disponibilité des courses varie selon le lieu, l’heure et le nombre de conducteurs en ligne."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "You sign in with your own phone number and a one-time code. Keep your phone and your codes secure, give accurate information and tell us through Contact and support if you suspect misuse of your account."
+msgstr "Vous vous connectez avec votre propre numéro de téléphone et un code à usage unique. Protégez votre téléphone et vos codes, donnez des informations exactes et prévenez-nous via Contact et assistance si vous soupçonnez une utilisation abusive de votre compte."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Driving with Babana Pro requires an approved application: a valid licence for the vehicle, an identity document, identity checks and Babana’s approval. Drivers must confirm their identity with a selfie when the app asks for it."
+msgstr "Conduire avec Babana Pro nécessite une candidature acceptée : un permis valable pour le véhicule, une pièce d’identité, des vérifications d’identité et l’accord de Babana. Les conducteurs doivent confirmer leur identité par un selfie lorsque l’application le demande."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Minimum passenger age"
+msgstr "Âge minimum des passagers"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "<span>years</span>"
+msgstr "<span>ans</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Minimum driver age"
+msgstr "Âge minimum des conducteurs"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Passengers give an accurate pickup point, check that the driver and vehicle match those shown in the app, wear the helmet provided and follow the driver’s safety instructions. Drivers hold the required authorisations, use the vehicle registered with Babana, respect the highway code, carry passengers safely and report any incident. Everyone treats others with respect; fraud, harassment, violence and dangerous behaviour are forbidden. In an emergency, contact the emergency services first."
+msgstr "Les passagers indiquent un point de prise en charge exact, vérifient que le conducteur et le véhicule correspondent à ceux affichés dans l’application, portent le casque fourni et suivent les consignes de sécurité du conducteur. Les conducteurs détiennent les autorisations requises, utilisent le véhicule enregistré auprès de Babana, respectent le code de la route, transportent les passagers en sécurité et signalent tout incident. Chacun traite les autres avec respect ; la fraude, le harcèlement, la violence et les comportements dangereux sont interdits. En cas d’urgence, contactez d’abord les services de secours."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Before requesting a ride, the passenger checks the pickup point, the destination and the estimated fare. Babana offers the request to an available driver nearby and shows the assigned driver once they accept. Meet at the pickup point shown and tell the driver about any change through the app. A driver who accepts a ride and then cancels it, or lets ride requests expire, may lose priority points, as shown in the Babana Pro app."
+msgstr "Avant de commander, le passager vérifie le point de prise en charge, la destination et le tarif estimé. Babana propose la demande à un conducteur disponible à proximité et affiche le conducteur affecté dès qu’il accepte. Retrouvez-vous au point de prise en charge indiqué et signalez tout changement au conducteur via l’application. Un conducteur qui accepte une course puis l’annule, ou qui laisse expirer des demandes, peut perdre des points de priorité, comme indiqué dans l’application Babana Pro."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Fares are shown in CFA francs (XAF) and paid in cash to the driver at the end of the ride. The final fare is calculated by Babana from the distance actually travelled and may differ from the estimate, for example after a detour, an added stop or waiting. The final amount and its breakdown are shown in the app. Drivers manage a prepaid balance in Babana Pro, as described in the app. Report any discrepancy to support."
+msgstr "Les tarifs sont affichés en francs CFA (XAF) et payés en espèces au conducteur à la fin de la course. Le tarif final est calculé par Babana d’après la distance réellement parcourue et peut différer de l’estimation, par exemple après un détour, un arrêt ajouté ou une attente. Le montant final et son détail sont affichés dans l’application. Les conducteurs gèrent un solde prépayé dans Babana Pro, comme décrit dans l’application. Signalez tout écart à l’assistance."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Cancelling a ride and an unperformed ride cost the passenger the amounts below. To dispute a payment or ask for a refund, send us the ride reference and a description of the problem through Contact and support. Approved refunds are paid within the period below."
+msgstr "L’annulation d’une course et une course non effectuée coûtent au passager les montants ci-dessous. Pour contester un paiement ou demander un remboursement, envoyez-nous la référence de la course et une description du problème via Contact et assistance. Les remboursements acceptés sont versés dans le délai ci-dessous."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Cancellation fee"
+msgstr "Frais d’annulation"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "<span>XAF</span>"
+msgstr "<span>FCFA</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Charge for an unperformed ride"
+msgstr "Montant dû pour une course non effectuée"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Approved refunds paid within"
+msgstr "Remboursements acceptés versés sous"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "<span>business days</span>"
+msgstr "<span>jours ouvrés</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Babana handles ride requests, driver assignment and support. Each user is responsible for their own conduct and for the accuracy of the information they give. Network outages, traffic and driver availability may affect waiting times and live tracking. Nothing in these terms limits the rights you have under mandatory law."
+msgstr "Babana gère les demandes de course, l’affectation des conducteurs et l’assistance. Chaque utilisateur est responsable de son comportement et de l’exactitude des informations qu’il fournit. Les coupures de réseau, la circulation et la disponibilité des conducteurs peuvent influer sur les temps d’attente et le suivi en direct. Rien dans ces conditions ne limite les droits que vous tenez de la loi."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "We may restrict or close an account for security reasons, fraud, a breach of these terms or, for drivers, loss of eligibility, in accordance with the law. You may ask for a review through Contact and support, and you may stop using the service at any time. To delete your account and its data, use the"
+msgstr "Nous pouvons restreindre ou fermer un compte pour des raisons de sécurité, en cas de fraude, de manquement à ces conditions ou, pour les conducteurs, de perte des conditions d’accès, dans le respect de la loi. Vous pouvez demander un réexamen via Contact et assistance, et cesser d’utiliser le service à tout moment. Pour supprimer votre compte et ses données, utilisez la page"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Use the"
+msgstr "Utilisez le formulaire"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "form and give the ride reference if you have it. Please send complaints within the period below so that we can investigate; this does not shorten any legal time limit."
+msgstr "en indiquant la référence de la course si vous l’avez. Merci d’envoyer vos réclamations dans le délai ci-dessous pour que nous puissions enquêter ; cela ne réduit aucun délai légal."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "Send complaints within"
+msgstr "Réclamations à envoyer sous"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "We reply within"
+msgstr "Nous répondons sous"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "<span>business hours</span>"
+msgstr "<span>heures ouvrées</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "We grant you a personal, non-exclusive, non-transferable and revocable licence to install and use the Babana and Babana Pro apps on your own device, for the purpose of the service and in accordance with these terms. You may not copy, modify, reverse engineer, resell or redistribute the apps, or use them in a way that harms the service or other users. The apps, the Babana name and logo and the website content remain the property of their owners. These terms are between you and us, not Google; Google Play’s own terms also apply to downloads."
+msgstr "Nous vous accordons une licence personnelle, non exclusive, non transférable et révocable pour installer et utiliser les applications Babana et Babana Pro sur votre propre appareil, aux fins du service et conformément à ces conditions. Vous ne pouvez pas copier, modifier, décompiler, revendre ou redistribuer les applications, ni les utiliser d’une manière qui nuit au service ou aux autres utilisateurs. Les applications, le nom et le logo Babana et le contenu du site restent la propriété de leurs titulaires. Ces conditions vous lient à nous, et non à Google ; les conditions propres à Google Play s’appliquent aussi aux téléchargements."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_terms
+msgid "These terms are governed by Cameroonian law. Before any legal action, please contact us so that we can look for an amicable solution; this does not affect your access to the competent courts. We will announce significant changes on this page and in the apps, with a new effective date."
+msgstr "Ces conditions sont régies par le droit camerounais. Avant toute action en justice, contactez-nous afin de rechercher une solution amiable ; cela ne limite pas votre accès aux juridictions compétentes. Les modifications importantes seront annoncées sur cette page et dans les applications, avec une nouvelle date d’entrée en vigueur."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Request deletion of your Babana or Babana Pro account and associated data."
+msgstr "Demandez la suppression de votre compte Babana ou Babana Pro et des données associées."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Your account"
+msgstr "Votre compte"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "How requests are handled"
+msgstr "Traitement des demandes"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Use this form to delete your Babana (passenger) or Babana Pro (driver) account and its data. You do not need to sign in. We first check that the account is yours, usually by calling or sending a message to the phone number linked to it. Never send us a password, a verification code or an identity document through this form."
+msgstr "Utilisez ce formulaire pour supprimer votre compte Babana (passager) ou Babana Pro (conducteur) et ses données. Vous n’avez pas besoin de vous connecter. Nous vérifions d’abord que le compte vous appartient, généralement par un appel ou un message au numéro de téléphone associé. N’envoyez jamais de mot de passe, de code de vérification ou de pièce d’identité via ce formulaire."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "<strong>Deleted:</strong> your profile, phone number, name, photos and documents, selfies, notification tokens and the detailed GPS routes of your rides."
+msgstr "<strong>Supprimés :</strong> votre profil, votre numéro de téléphone, votre nom, vos photos et documents, vos selfies, vos jetons de notification et les trajets GPS détaillés de vos courses."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "<strong>Kept for a limited time:</strong> ride and payment records required for accounting and tax purposes, and data linked to an open incident or dispute, for the periods given in our"
+msgstr "<strong>Conservés pour une durée limitée :</strong> les relevés de courses et de paiements exigés pour la comptabilité et la fiscalité, et les données liées à un incident ou un litige en cours, pendant les durées indiquées dans notre"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid ". We will tell you what was deleted and what had to be kept."
+msgstr ". Nous vous indiquerons ce qui a été supprimé et ce qui a dû être conservé."
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Requests processed within"
+msgstr "Demandes traitées sous"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Application"
+msgstr "Application"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "<select id=\"bb-delete-app\" name=\"app\" class=\"form-select s_website_form_input\" required=\"required\">\n                                                    <option value=\"\">Select an application</option>\n                                                    <option value=\"client\">Babana</option>\n                                                    <option value=\"driver\">Babana Pro</option>\n                                                </select>"
+msgstr "<select id=\"bb-delete-app\" name=\"app\" class=\"form-select s_website_form_input\" required=\"required\">\n                                                    <option value=\"\">Choisir une application</option>\n                                                    <option value=\"client\">Babana</option>\n                                                    <option value=\"driver\">Babana Pro</option>\n                                                </select>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Phone number linked to the account"
+msgstr "Numéro de téléphone associé au compte"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Contact email (optional)"
+msgstr "E-mail de contact (facultatif)"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Reason (optional)"
+msgstr "Motif (facultatif)"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "<span>I confirm that I am requesting deletion of my account and associated data.</span>"
+msgstr "<span>Je confirme demander la suppression de mon compte et des données associées.</span>"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Submit deletion request"
+msgstr "Envoyer la demande de suppression"
+
+#. module: theme_babana_v18
+#: model_terms:theme.ir.ui.view,arch:theme_babana_v18.page_account_deletion
+msgid "Your deletion request has been received. Your account remains unchanged while we verify and review your request."
+msgstr "Votre demande de suppression a bien été reçue. Votre compte reste inchangé pendant que nous vérifions et examinons votre demande."

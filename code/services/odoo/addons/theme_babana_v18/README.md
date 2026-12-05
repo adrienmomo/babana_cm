@@ -1,6 +1,6 @@
 # Babana pour Odoo 18
 
-Module `theme_babana_v18`, version `18.0.1.2.0`. Le thème comprend huit pages publiques et trois brouillons. Il conserve la charte Babana, les logos, le favicon, Plus Jakarta Sans et les visuels du thème Odoo 19. Les sources anglaises et le catalogue `i18n/fr.po` fournissent les deux langues.
+Module `theme_babana_v18`, version `18.0.1.2.0`. Le thème comprend onze pages publiques, dont trois pages juridiques. Il conserve la charte Babana, les logos, le favicon, Plus Jakarta Sans et les visuels du thème Odoo 19. Les sources anglaises et le catalogue `i18n/fr.po` fournissent les deux langues.
 
 ## Installation sur l’instance locale Odoo 18
 
@@ -46,7 +46,7 @@ docker logs --since 5m "$ODOO18"
 - Vérifier les pages publiques en navigation privée en français et en anglais à 390, 768 et 1 440 px. Contrôler les liens, les CTA, le CSS, les deux logos, le favicon et les sélecteurs de langue.
 - Tester la recherche accentuée et non accentuée, les filtres et le message sans résultat dans la FAQ. Insérer les sept snippets dans une page de test depuis Website Builder.
 - Envoyer des données fictives via les deux formulaires en recette. Vérifier la confirmation, le dossier dans le menu Babana correspondant et la conservation des champs. Tester également le formulaire standard `/contactus` et les copies enregistrées dans les pages.
-- Vérifier les trois brouillons en tant qu’éditeur et confirmer leur absence du sitemap et de la navigation publique. Les liens Google Play indiquent la restriction aux testeurs autorisés.
+- Vérifier les trois pages juridiques dans les deux langues et leurs liens dans le pied de page. Les liens Google Play indiquent la restriction aux testeurs autorisés.
 - En multisite, comparer un second site avant et après l’application du thème au site Babana. Odoo copie les vues, menus, pages et assets sur le site sélectionné.
 
 ## Portage technique
@@ -59,9 +59,9 @@ La FAQ utilise `publicWidget` sur Odoo 18. Le sélecteur de langue passe les par
 
 Les URL de Google Play et les paramètres à valider sont dans `models/site_parameters.py`. Les deux URL actuelles correspondent à des tests internes et les invitations sont gérées dans Google Play. Au lancement, remplacer les URL et adapter l’avis de test interne dans `views/downloads.xml` et `i18n/fr.po`. Aucun lien iOS n’est fourni.
 
-Les CGU, la politique de confidentialité et la demande de suppression restent non publiées et non indexées. Le pied de page ne présente leurs liens que pour les pages publiées sur le site concerné. La publication nécessite la validation de l’exploitant et de ses coordonnées, du droit applicable avec les procédures en vigueur, des paramètres commerciaux, des versions effectivement distribuées et de l’exploitation des demandes. Le formulaire Contact et assistance est le canal provisoire. Les adresses e-mail proposées restent à confirmer.
+Les CGU (qui tiennent lieu de licence utilisateur), la politique de confidentialité et la demande de suppression sont publiées et indexées depuis le 5 décembre 2026 : ce sont les liens déclarés dans la fiche Google Play des deux applications. L’éditeur indiqué est THC IT, Douala (compte développeur Google Play) ; le contact est le formulaire Contact et assistance et developer@thc-it.cm. Restent à ajouter dès qu’ils sont connus : raison sociale exacte de l’exploitant, numéro RCCM et siège social.
 
-### Conservation à valider
+### Conservation
 
 Les valeurs proposées affichées dans la politique ne configurent aucune purge. Le code métier dispose d’une purge OTP par autovacuum (deux jours par défaut), d’une purge du journal d’audit (730 jours par défaut) et d’une purge des traces GPS détaillées sur les versions qui possèdent le modèle (365 jours par défaut, avec protection des incidents ouverts). La purge des traces n’efface pas le champ de polyline écrit séparément sur la course. La rotation de 30 jours est un objectif : le script de sauvegarde versionné prévoit une rotation distante de 14 jours et la configuration réelle reste à confirmer.
 

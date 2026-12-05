@@ -8,10 +8,9 @@
             <div id="wrap" class="oe_structure babana-page">
                 <section class="bb-hero">
                     <div class="container bb-container">
-                        <p class="bb-eyebrow bb-pill">Draft for approval</p>
+                        <p class="bb-eyebrow bb-pill">Your account</p>
                         <h1>Account deletion</h1>
                         <p class="bb-lead">Request deletion of your Babana or Babana Pro account and associated data.</p>
-                        <p t-if="legal['effective_date']"><span>Effective date</span> <span t-out="legal['effective_date']"/></p>
                     </div>
                 </section>
                 <section class="bb-section">
@@ -19,10 +18,11 @@
                         <div class="row g-4 g-lg-5">
                             <div class="col-lg-4 bb-heading">
                                 <h2>How requests are handled</h2>
-                                <p>You can ask us to delete your account and associated data without signing in. Your request will be reviewed and your identity checked before any action is taken. Do not enter a password, a verification code or an identity document.</p>
-                                <p>Deletion may be limited by documented legal or security obligations. We will explain what was erased and what must be kept. The proposed handling target below is subject to applicable obligations and processing without undue delay.</p>
+                                <p>Use this form to delete your Babana (passenger) or Babana Pro (driver) account and its data. You do not need to sign in. We first check that the account is yours, usually by calling or sending a message to the phone number linked to it. Never send us a password, a verification code or an identity document through this form.</p>
+                                <p><strong>Deleted:</strong> your profile, phone number, name, photos and documents, selfies, notification tokens and the detailed GPS routes of your rides.</p>
+                                <p><strong>Kept for a limited time:</strong> ride and payment records required for accounting and tax purposes, and data linked to an open incident or dispute, for the periods given in our <a href="/politique-de-confidentialite">Privacy policy</a>. We will tell you what was deleted and what had to be kept.</p>
                                     <dl class="bb-legal-values">
-                                        <div><dt>Proposed handling target</dt><dd><span t-out="legal['deletion_days']"/> <span>days</span></dd></div>
+                                        <div><dt>Requests processed within</dt><dd><span t-out="legal['deletion_days']"/> <span>days</span></dd></div>
                                     </dl>
                                     <p><a t-att-href="legal['support_path']">Contact and support</a></p>
                             </div>
