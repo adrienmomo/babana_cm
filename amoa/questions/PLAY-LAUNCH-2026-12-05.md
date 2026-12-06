@@ -44,9 +44,11 @@ Fait : politique de confidentialité ; publicités ; identifiant publicitaire ; 
 santé ; fonctions financières (« Other » : solde conducteur, recharge/retrait seulement demandés et
 réglés en espèces à l'agence) ; Data safety rempli (brouillon) ; catégorie Maps & Navigation.
 
-Pas fait (Chrome a cessé de répondre sur la fenêtre des coordonnées, probablement une invite du
-gestionnaire de mots de passe) : coordonnées publiques (champs remplis, non enregistrés), fiche du
-store, piste de test fermé (pays, testeurs, release v2).
+Complété le 6 décembre : coordonnées publiques publiées (developer@thc-it.cm, https://babana.dev) ;
+fiche FR complète (descriptions, icône, bannière déclarée IA, 5 captures dans l'ordre) ; test fermé
+« Alpha » : 178 pays, liste « Babana Project Testers » (12), URL de retour, **version 2 (1.1) en
+release brouillon** (16,7 Mo). Play refuse d'enregistrer la release au-delà du brouillon tant que
+deux points ne sont pas faits : Sign in details, et la déclaration Foreground service (vidéo).
 
 ## 4. Ce qui reste au maître d'ouvrage (bloquant pour l'envoi en revue)
 
@@ -62,10 +64,10 @@ store, piste de test fermé (pays, testeurs, release v2).
 4. **Vidéo de localisation en arrière-plan** (Babana Pro, exigée par deux déclarations :
    Location permissions et Foreground service) : enregistrée sur l'AVD, à mettre sur YouTube en
    « Non répertoriée », puis coller le lien. Textes de la déclaration : `code/docs/play-store-declarations.md`.
-   Fichiers : scratchpad `play-assets/babana-pro-background-location-fast.mp4` (44 s) et l'original.
-5. Babana Pro : enregistrer les coordonnées, fiche du store (images prêtes dans `play-assets/` :
-   `driver-icon-512.png`, `driver-feature-1024x500.png`, `driver-shot-1..5.png`), piste fermée
-   (tous pays, même liste de testeurs, version 2 depuis la bibliothèque).
+   Fichiers : `../captures/babana-pro-background-location-fast.mp4` (44 s) et l'original
+   (le dossier `captures/` à côté du dépôt contient aussi les images des deux fiches).
+5. Babana Pro : une fois 1 et 4 faits, ouvrir la release brouillon de la piste « Alpha »,
+   « Preview and confirm », puis « Save ».
 6. **Publishing overview** de chaque app : « Send changes for review ». Le compteur de 14 jours
    démarre quand la release est publiée sur la piste fermée et que les 12 testeurs l'ont acceptée
    (lien d'adhésion affiché dans l'onglet Testers après publication).
