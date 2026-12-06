@@ -82,7 +82,11 @@ construction, depuis `code/apps/<app>/android`, après `npm run build` des paque
 | `BABANA_MAPS_SEARCH_URL` | `https://places.googleapis.com/v1/places:searchText` | — |
 | `BABANA_MAPS_GEOCODE_URL` | `https://maps.googleapis.com/maps/api/geocode/json` | — |
 | `BABANA_MAP_TILE_URL` | vide (carte Google) | vide (carte Google) |
+| `BABANA_OSM_PLACES_URL` | vide (recherche Google) | vide |
 | `BABANA_ROUTING_URL` | — | `https://router.project-osrm.org` (comme `make driver`) |
+
+Builds Play depuis la version 3 : OpenStreetMap seul (tuiles, recherche Photon), voir
+`docs/play-store.md`.
 
 Puis `./gradlew --no-daemon assembleRelease`. Deux pièges :
 

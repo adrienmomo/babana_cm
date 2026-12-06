@@ -42,3 +42,34 @@ export function getMapTiles(): MapTiles | undefined {
 export function _resetMapTileUrlForTests(): void {
   tiles = undefined;
 }
+
+/**
+ * Recherche de lieu et géocodage inverse sur les données OpenStreetMap (6 décembre, version 3 des
+ * apps : OpenStreetMap seul, ni carte ni recherche Google) : adresse d'un service au format Photon
+ * (`<url>/api`, `<url>/reverse`). Photon plutôt que Nominatim : la recherche part pendant la
+ * frappe (`PlaceSearchField`), ce que le service public de Nominatim interdit.
+ *
+ * `undefined` = recherche Google, comme pour les tuiles : aucune adresse par défaut (D43).
+ */
+let placesUrl: string | undefined;
+let placesBias: { latitude: number; longitude: number } | undefined;
+
+export function setOsmPlacesUrl(url: string | undefined, bias?: { latitude: number; longitude: number }): void {
+  placesUrl = url ? url.replace(/\/+$/, '') : undefined;
+  placesBias = bias;
+}
+
+/** Point vers lequel la recherche rapproche ses résultats (la ville servie), posé par l'app. */
+export function getOsmPlacesBias(): { latitude: number; longitude: number } | undefined {
+  return placesBias;
+}
+
+export function getOsmPlacesUrl(): string | undefined {
+  return placesUrl;
+}
+
+/** Réservé aux tests. */
+export function _resetOsmPlacesUrlForTests(): void {
+  placesUrl = undefined;
+  placesBias = undefined;
+}

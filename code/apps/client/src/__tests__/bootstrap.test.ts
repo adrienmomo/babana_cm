@@ -6,11 +6,13 @@ jest.mock('../../config', () => ({
   MAPS_GEOCODE_URL: 'https://geocode.example.test/geocode',
   MAP_TILE_URL: 'https://tiles.example.test/{z}/{x}/{y}.png',
   MAP_TILE_ATTRIBUTION: '© Tuiles Exemple',
+  OSM_PLACES_URL: 'https://photon.example.test',
+  PLACES_BIAS: { latitude: 4.05, longitude: 9.77 },
 }));
 
 import { bootstrap } from '../bootstrap';
 
-test("la carte native du Client suit l'adresse de tuiles configurée (OpenStreetMap), comme celle du Chauffeur", () => {
+test("la carte native du Client suit l'adresse de tuiles configurée (OpenStreetMap), sa recherche le service OpenStreetMap configuré", () => {
   bootstrap();
   expect(mockConfigureMapsProvider).toHaveBeenCalledWith({
     apiKey: 'rest-key',
@@ -18,5 +20,7 @@ test("la carte native du Client suit l'adresse de tuiles configurée (OpenStreet
     geocodeUrl: 'https://geocode.example.test/geocode',
     tileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png',
     tileAttribution: '© Tuiles Exemple',
+    placesUrl: 'https://photon.example.test',
+    placesBias: { latitude: 4.05, longitude: 9.77 },
   });
 });

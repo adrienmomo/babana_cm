@@ -48,6 +48,24 @@ BABANA_MAP_TILE_URL= BABANA_ROUTING_URL=https://router.project-osrm.org \
 make android-bundles
 ```
 
+**Depuis la version 3 (6 décembre) : OpenStreetMap seul**, ni carte ni recherche Google. Même
+commande sans clé Google ni adresses Google, avec les tuiles et la recherche OpenStreetMap :
+
+```bash
+BABANA_ANDROID_SIGNING_DIR="$PWD/../../babana-secrets/android-signing" \
+BABANA_VERSION_CODE=3 BABANA_VERSION_NAME=1.2 \
+BABANA_API_URL=https://api.babana.dev BABANA_REALTIME_WS_URL=wss://api.babana.dev/rt/ws \
+BABANA_MAP_TILE_URL='https://tile.openstreetmap.org/{z}/{x}/{y}.png' \
+BABANA_MAP_TILE_ATTRIBUTION='© OpenStreetMap' \
+BABANA_OSM_PLACES_URL=https://photon.komoot.io \
+BABANA_ROUTING_URL=https://router.project-osrm.org \
+make android-bundles
+```
+
+Les trois services sont publics, sans garantie de service ni engagement de volume : acceptables
+pour le test fermé (12 testeurs), à remplacer par des services choisis (ou hébergés) avant la
+production. La navigation reste un lien vers l'app de guidage du téléphone.
+
 Résultat : `dist/android/babana-{client,driver}-<versionCode>.aab`. Le script refuse une adresse
 non chiffrée, vérifie que le bundle JS contient l'hôte d'API demandé et que le `.aab` est signé
 par la clé d'envoi attendue. Chaque app est construite avec un `TMPDIR` neuf : le cache Metro ne

@@ -1,7 +1,6 @@
 /**
- * Carte Leaflet (OpenStreetMap) dans une WebView, recherche et navigation Google conservées. Le
- * choix se fait par configuration (`tileUrl`) : sans elle, la carte reste celle de Google -- l'app
- * Client n'est pas touchée.
+ * Carte Leaflet (OpenStreetMap) dans une WebView. Le choix se fait par configuration (`tileUrl`) :
+ * sans elle, la carte reste celle de Google. Même règle pour la recherche (`placesUrl`, Photon).
  */
 jest.mock('react-native-maps');
 jest.mock('react-native-webview');
@@ -14,7 +13,7 @@ import { configureMapsProvider } from '../src/configure';
 import { OsmMapView } from '../src/providers/osm/MapView';
 import { buildLeafletHtml } from '../src/providers/osm/leafletHtml';
 import { MAP_MARKER_COLORS } from '../src/markerColors';
-import { _resetMapTileUrlForTests } from '../src/providers/osm/config';
+import { _resetMapTileUrlForTests, _resetOsmPlacesUrlForTests } from '../src/providers/osm/config';
 import { _resetGoogleMapsApiKeyForTests, getGoogleMapsApiKey, getSearchUrl } from '../src/providers/google/config';
 import { MapView } from '../src/MapView';
 import { activeMapProvider } from '../src/activeProvider';
@@ -245,16 +244,49 @@ describe('MapView public (choix du fond de carte par configuration)', () => {
   });
 });
 
-describe('la recherche et la navigation restent celles de Google', () => {
+describe('recherche : Google par défaut, OpenStreetMap (Photon) quand placesUrl est posée', () => {
+  afterEach(() => {
+    _resetOsmPlacesUrlForTests();
+    jest.restoreAllMocks();
+  });
+
+  function mockFetch(body: unknown) {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(body) }) as unknown as typeof fetch;
+  }
+  const calledUrl = () => String((global.fetch as jest.Mock).mock.calls.at(-1)[0]);
+
   test("configureMapsProvider alimente toujours la clé et l'adresse de recherche Google", () => {
     configureMapsProvider({ apiKey: 'rest-key', searchUrl: 'https://places.example.test', tileUrl: TILES, tileAttribution: ATTRIBUTION });
     expect(getGoogleMapsApiKey()).toBe('rest-key');
     expect(getSearchUrl()).toBe('https://places.example.test');
   });
 
-  test('le fournisseur actif réutilise searchPlace, reverseGeocode et openNavigation de Google', () => {
-    expect(activeMapProvider.searchPlace).toBe(googleMapProvider.searchPlace);
-    expect(activeMapProvider.reverseGeocode).toBe(googleMapProvider.reverseGeocode);
+  test('sans placesUrl : la recherche et le géocodage inverse partent chez Google', async () => {
+    configureMapsProvider({ apiKey: 'k', searchUrl: 'https://places.example.test', geocodeUrl: 'https://geocode.example.test' });
+    mockFetch({ places: [] });
+    await activeMapProvider.searchPlace('Akwa');
+    expect(calledUrl()).toBe('https://places.example.test');
+    mockFetch({ status: 'ZERO_RESULTS' });
+    await activeMapProvider.reverseGeocode(CENTER);
+    expect(calledUrl()).toMatch(/^https:\/\/geocode\.example\.test\//);
+  });
+
+  test("avec placesUrl : aucune requête Google, même si une adresse Google est aussi posée", async () => {
+    configureMapsProvider({
+      apiKey: 'k',
+      searchUrl: 'https://places.example.test',
+      geocodeUrl: 'https://geocode.example.test',
+      placesUrl: 'https://photon.example.test',
+      placesBias: CENTER,
+    });
+    mockFetch({ features: [] });
+    await activeMapProvider.searchPlace('Akwa');
+    expect(calledUrl()).toMatch(/^https:\/\/photon\.example\.test\/api\?/);
+    await activeMapProvider.reverseGeocode(CENTER);
+    expect(calledUrl()).toMatch(/^https:\/\/photon\.example\.test\/reverse\?/);
+  });
+
+  test('la navigation reste le lien vers l\'app de guidage', () => {
     expect(activeMapProvider.openNavigation).toBe(googleMapProvider.openNavigation);
   });
 });

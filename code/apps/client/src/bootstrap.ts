@@ -1,5 +1,5 @@
 import { configureMapsProvider } from '@babana/maps';
-import { GOOGLE_MAPS_API_KEY, MAP_TILE_ATTRIBUTION, MAP_TILE_URL, MAPS_GEOCODE_URL, MAPS_SEARCH_URL, ROAD_SNAP_METERS, ROUTING_URL } from '../config';
+import { GOOGLE_MAPS_API_KEY, MAP_TILE_ATTRIBUTION, MAP_TILE_URL, MAPS_GEOCODE_URL, MAPS_SEARCH_URL, OSM_PLACES_URL, PLACES_BIAS, ROAD_SNAP_METERS, ROUTING_URL } from '../config';
 
 /**
  * Point d'accroche unique et nommé pour toute configuration à effectuer une seule fois, au tout
@@ -17,6 +17,8 @@ export function bootstrap(): void {
     geocodeUrl: MAPS_GEOCODE_URL,
     tileUrl: MAP_TILE_URL,
     tileAttribution: MAP_TILE_ATTRIBUTION,
+    placesUrl: OSM_PLACES_URL,
+    placesBias: PLACES_BIAS,
     routingUrl: ROUTING_URL,
     roadSnapMeters: ROAD_SNAP_METERS,
   });

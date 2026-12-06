@@ -1,5 +1,5 @@
 import { configureMapsProvider } from '@babana/maps';
-import { GOOGLE_MAPS_API_KEY, MAP_TILE_ATTRIBUTION, MAP_TILE_URL, ROAD_SNAP_METERS, ROUTING_URL } from '../config';
+import { GOOGLE_MAPS_API_KEY, MAP_TILE_ATTRIBUTION, MAP_TILE_URL, OSM_PLACES_URL, PLACES_BIAS, ROAD_SNAP_METERS, ROUTING_URL } from '../config';
 import { configureProposalAlerts } from './proposalAlert';
 import { locationTracker } from './location';
 import { startRideTrace } from './location/rideTraceSetup';
@@ -21,6 +21,8 @@ export function bootstrap(): void {
     apiKey: GOOGLE_MAPS_API_KEY,
     tileUrl: MAP_TILE_URL,
     tileAttribution: MAP_TILE_ATTRIBUTION,
+    placesUrl: OSM_PLACES_URL,
+    placesBias: PLACES_BIAS,
     routingUrl: ROUTING_URL,
     roadSnapMeters: ROAD_SNAP_METERS,
   });

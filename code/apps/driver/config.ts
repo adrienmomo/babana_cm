@@ -58,6 +58,21 @@ export const MAP_TILE_URL = process.env.BABANA_MAP_TILE_URL || undefined;
 export const MAP_TILE_ATTRIBUTION = process.env.BABANA_MAP_TILE_ATTRIBUTION || undefined;
 
 /**
+ * Recherche de lieu et géocodage inverse sur les données OpenStreetMap (service au format Photon,
+ * `https://photon.komoot.io` par exemple) : posée, elle remplace Google pour ces deux appels
+ * (version 3, 6 décembre : OpenStreetMap seul). Absente, `BABANA_MAPS_SEARCH_URL` /
+ * `BABANA_MAPS_GEOCODE_URL` (Google ou mock-maps) restent en vigueur. Aucune valeur par défaut (D43).
+ */
+export const OSM_PLACES_URL = process.env.BABANA_OSM_PLACES_URL || undefined;
+
+/**
+ * Point vers lequel la recherche OpenStreetMap rapproche ses résultats : la ville servie, Douala
+ * (même point que le centrage par défaut des cartes). Sans lui, « marché central » remonte d'abord
+ * ceux d'autres villes. Une donnée géographique, pas un réglage métier.
+ */
+export const PLACES_BIAS = { latitude: 4.0511, longitude: 9.7679 };
+
+/**
  * Service de routage (format OSRM) qui calcule l'itinéraire du chauffeur vers le client puis vers
  * la destination (`fetchRoute`, @babana/maps). Absent : la carte reste sans tracé -- jamais un
  * serveur public choisi à la place de l'exploitant (D43). `make driver` pose la valeur de

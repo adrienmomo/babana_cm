@@ -1,5 +1,6 @@
+import type { LatLng } from './types';
 import { configureGoogleMapsProvider } from './providers/google/config';
-import { setMapTiles } from './providers/osm/config';
+import { setMapTiles, setOsmPlacesUrl } from './providers/osm/config';
 import { setRoutingUrl } from './routingConfig';
 import { setRoadSnapMeters } from './roadSnap';
 
@@ -14,6 +15,11 @@ export interface MapsConfig {
   tileUrl?: string;
   /** Crédit exigé par le fournisseur de tuiles -- requis dès que `tileUrl` est posée. */
   tileAttribution?: string;
+  /** Service de recherche au format Photon (données OpenStreetMap) : recherche de lieu et
+   * géocodage inverse. Absent : ceux de Google (`searchUrl`, `geocodeUrl`). */
+  placesUrl?: string;
+  /** Point vers lequel la recherche OpenStreetMap rapproche ses résultats (la ville servie). */
+  placesBias?: LatLng;
   /** Service de routage au format OSRM (itinéraires, `fetchRoute`). Absent : pas d'itinéraire. */
   routingUrl?: string;
   /** Distance (m) sous laquelle une moto est posée sur la route la plus proche et tournée dans
@@ -28,6 +34,7 @@ export interface MapsConfig {
 export function configureMapsProvider(config: MapsConfig): void {
   configureGoogleMapsProvider({ apiKey: config.apiKey, searchUrl: config.searchUrl, geocodeUrl: config.geocodeUrl });
   setMapTiles(config.tileUrl, config.tileAttribution);
+  setOsmPlacesUrl(config.placesUrl, config.placesBias);
   setRoutingUrl(config.routingUrl);
   setRoadSnapMeters(config.roadSnapMeters);
 }
