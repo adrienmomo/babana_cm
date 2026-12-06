@@ -81,3 +81,28 @@ la release au-delà du brouillon tant que Sign in details n'est pas rempli.
 - Selfie approuvé créé à la main pour le chauffeur 711 (base locale) pour enregistrer la vidéo.
 - Les mêmes bundles pointent vers le serveur de dev (api.babana.dev) : les testeurs utiliseront
   ce serveur, OTP fixé à 000000.
+
+## Version 3 — OpenStreetMap seul (6 décembre)
+
+Demande : publier une version 3 sans Google Maps, ni pour la carte ni pour la recherche.
+
+- Code (commit 220defe) : `@babana/maps` sait chercher un lieu et géocoder à l'envers sur les
+  données OpenStreetMap (service au format Photon), choisi par `BABANA_OSM_PLACES_URL` dans les
+  deux apps — même règle que les tuiles : posée, elle remplace Google ; absente, rien ne change.
+  Résultats filtrés au Cameroun et rapprochés de Douala (sans ce biais, « marché central »
+  remontait Yaoundé, Malabo et N'Djaména avant Douala). Tests : `test/osmPlaces.test.ts`, choix du
+  fournisseur dans `osmMapView.test.tsx`, amorçage des deux apps. `make test` : vert sauf les deux
+  tests `app-names.test.ts` déjà rouges (ROAD-SNAP, WHITE-SCREEN).
+- Bundles `dist/android/babana-{client,driver}-3.aab` (versionCode 3, 1.2), signés par les clés
+  d'envoi : tuiles tile.openstreetmap.org, recherche photon.komoot.io, routage OSRM public, aucune
+  clé ni adresse Google (vérifié dans le bundle JS ; la seule mention `googleapis` restante est
+  Firebase, les notifications). Recette dans `code/docs/play-store.md`.
+- Services publics sans garantie ni engagement de volume : acceptables pour 12 testeurs, à
+  remplacer (ou héberger) avant la production. La navigation reste un lien vers l'app de guidage.
+- **Pas encore vu dans l'app avec une connexion** : l'APK v3 démarre et ouvre l'écran de connexion
+  (AVD, serveur de dev), mais une autre session utilisait les émulateurs en même temps (Metro,
+  injecteurs GPS). Mes installations ont remplacé ses apps de débogage ; elles sont réinstallées,
+  mais l'app Client de l'émulateur 5554 a perdu sa session (données effacées) : se reconnecter.
+- Reste : téléverser les deux `.aab` (63 Mo, au-delà de ce que je peux envoyer depuis le
+  navigateur) dans la bibliothèque de chaque app, puis une release v3 sur la piste « Alpha ».
+  Babana : la version 2 est en cours d'examen ; Babana Pro : version 2 publiée en test fermé.
