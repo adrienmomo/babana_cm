@@ -40,6 +40,8 @@ async function render(props: MapViewProps) {
 beforeEach(() => {
   __camera.animateCamera.mockClear();
   __camera.fitToCoordinates.mockClear();
+  __camera.getCamera.mockClear();
+  __camera.getCamera.mockResolvedValue({ zoom: 17 });
 });
 
 afterEach(async () => {
@@ -299,5 +301,63 @@ describe('repères dessinés par rôle (parité 3f9a235)', () => {
     expect(__markerMounts).toHaveBeenCalledTimes(2);
     expect(renderer.root.findAllByType(Marker)).toHaveLength(1);
     expect(renderer.root.findAllByType(Marker)[0].props.rotation).toBe(180);
+  });
+});
+
+describe('motos proches révélées (7 décembre)', () => {
+  // L'accueil Client ouvre au zoom 17 (~±250 m) ; le serveur cherche les motos à 3 km. Une moto à
+  // 430 m au nord était comptée (« 1 en ligne ») sans jamais être dessinée à l'écran.
+  const NORTH = { latitude: DOUALA.latitude + 0.0039, longitude: DOUALA.longitude };
+  const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 400 } } };
+
+  async function settle() {
+    await ReactTestRenderer.act(async () => {
+      await Promise.resolve();
+    });
+  }
+
+  function zoomCalls() {
+    return __camera.animateCamera.mock.calls.filter(([camera]) => (camera as { zoom?: number }).zoom !== undefined);
+  }
+
+  test('élargit le cadrage juste assez pour la moto, sans déplacer le centre (le départ)', async () => {
+    const { renderer, rerender } = await render({ center: DOUALA });
+    await ReactTestRenderer.act(() => renderer.root.findByType(RNMapView).props.onLayout(layout));
+    await rerender({ center: DOUALA, reveal: { key: 'depart-1', points: [NORTH] } });
+    await settle();
+    expect(zoomCalls()).toHaveLength(1);
+    expect(zoomCalls()[0]![0]).toEqual({ center: DOUALA, zoom: 15 });
+  });
+
+  test('une fois par clé, jamais vers un zoom plus serré, jamais pendant un toucher', async () => {
+    const { renderer, rerender } = await render({ center: DOUALA });
+    const map = () => renderer.root.findByType(RNMapView).props;
+    await ReactTestRenderer.act(() => map().onLayout(layout));
+
+    await rerender({ center: DOUALA, reveal: { key: 'depart-1', points: [NORTH] } });
+    await settle();
+    await rerender({ center: DOUALA, reveal: { key: 'depart-1', points: [NORTH] } });
+    await settle();
+    expect(zoomCalls()).toHaveLength(1);
+
+    __camera.getCamera.mockResolvedValue({ zoom: 14 });
+    await rerender({ center: DOUALA, reveal: { key: 'depart-2', points: [NORTH] } });
+    await settle();
+    expect(zoomCalls()).toHaveLength(1);
+
+    __camera.getCamera.mockResolvedValue({ zoom: 17 });
+    await ReactTestRenderer.act(() => map().onTouchStart());
+    await rerender({ center: DOUALA, reveal: { key: 'depart-3', points: [NORTH] } });
+    await settle();
+    expect(zoomCalls()).toHaveLength(1);
+  });
+
+  test('une moto déjà visible : rien ne bouge', async () => {
+    const { renderer, rerender } = await render({ center: DOUALA });
+    await ReactTestRenderer.act(() => renderer.root.findByType(RNMapView).props.onLayout(layout));
+    const near = { latitude: DOUALA.latitude + 0.0004, longitude: DOUALA.longitude };
+    await rerender({ center: DOUALA, reveal: { key: 'depart-1', points: [near] } });
+    await settle();
+    expect(zoomCalls()).toHaveLength(0);
   });
 });

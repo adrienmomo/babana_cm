@@ -26,6 +26,9 @@ interface GoogleMap {
   addListener(eventName: string, handler: () => void): GoogleMapsEventListener;
   setCenter(position: GoogleLatLngLiteral): void;
   setOptions(options: { styles: unknown[] | null }): void;
+  getZoom(): number | undefined;
+  setZoom(zoom: number): void;
+  getDiv(): { clientWidth: number; clientHeight: number };
 }
 
 interface GoogleMarkerOptions {

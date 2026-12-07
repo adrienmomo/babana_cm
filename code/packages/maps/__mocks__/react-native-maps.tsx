@@ -14,6 +14,9 @@ import { View } from 'react-native';
 export const __camera = {
   animateCamera: jest.fn(),
   fitToCoordinates: jest.fn(),
+  // Zoom courant de la caméra (7 décembre, motos proches révélées) : un test le règle avec
+  // `mockResolvedValue({ zoom })`.
+  getCamera: jest.fn(async () => ({ zoom: 17 })),
 };
 
 interface MockMapViewProps {

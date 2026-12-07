@@ -8,6 +8,7 @@ import { RECENTER_EPSILON, createHeadingTracker } from '../../heading';
 import { glideDurationMs, useGlidingPosition } from '../../glide';
 import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
 import { DEFAULT_ZOOM } from '../../defaultZoom';
+import { zoomToReveal } from '../../reveal';
 import { routeKeyOf } from '../../routeAhead';
 
 /**
@@ -111,7 +112,7 @@ function NativeMarker({ marker, coordinate, rotation }: { marker: MapMarker; coo
   );
 }
 
-export function GoogleMapView({ center, markers = [], route, onRegionChange, frameRoute = true, appearance = 'light', recenterSignal, followHeading = false, style }: MapViewProps) {
+export function GoogleMapView({ center, markers = [], route, onRegionChange, frameRoute = true, appearance = 'light', recenterSignal, followHeading = false, reveal, style }: MapViewProps) {
   const mapRef = useRef<RNMapView | null>(null);
   const lastCenter = useRef<LatLng>(center);
   const lastCenterAt = useRef<number | null>(null);
@@ -123,6 +124,13 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
   const cameraHeading = useRef(createHeadingTracker()).current;
   const rotated = useRef(false);
   const lastHeading = useRef<number | undefined>(undefined);
+  // Motos proches révélées (`reveal`, 7 décembre) : la taille de la carte pour le calcul du zoom,
+  // un doigt posé (jamais de cadrage sous le doigt), la dernière clé servie.
+  const size = useRef<{ width: number; height: number } | null>(null);
+  const touching = useRef(false);
+  const revealKey = useRef<string | null>(null);
+  const centerNow = useRef(center);
+  centerNow.current = center;
 
   // Un seul cap par moto : son sens de marche -- le long de la route (`roadSnap.ts`), ou son
   // déplacement au-delà du rayon d'accroche. Aucune boussole, aucune orientation du téléphone.
@@ -171,6 +179,27 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
     }
   }, [center, route, frameRoute, recenterSignal, followHeading, mapHeading]);
 
+  // Une fois par clé : élargir autour du centre, jamais resserrer. Le déplacement est programmé
+  // (`isGesture` faux) : il n'est jamais relayé comme une désignation.
+  useEffect(() => {
+    if (!reveal || reveal.key === revealKey.current) return;
+    revealKey.current = reveal.key;
+    if (touching.current || !size.current) return;
+    const zoom = zoomToReveal(centerNow.current, reveal.points, size.current);
+    if (zoom === null) return;
+    const at = centerNow.current;
+    mapRef.current
+      ?.getCamera()
+      .then((camera) => {
+        if (camera.zoom !== undefined && zoom < camera.zoom) {
+          mapRef.current?.animateCamera({ center: at, zoom }, { duration: CAMERA_DURATION_MS });
+        }
+      })
+      .catch(() => {
+        // Caméra illisible (carte démontée entre-temps) : rien à révéler.
+      });
+  }, [reveal]);
+
   return (
     <RNMapView
       ref={mapRef}
@@ -181,6 +210,18 @@ export function GoogleMapView({ center, markers = [], route, onRegionChange, fra
       rotateEnabled={false}
       // Un zoom, pas une étendue en degrés : le même niveau que Leaflet et Google JS (`defaultZoom.ts`).
       initialCamera={{ center, zoom: DEFAULT_ZOOM, heading: 0, pitch: 0 }}
+      onLayout={(event) => {
+        size.current = { width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height };
+      }}
+      onTouchStart={() => {
+        touching.current = true;
+      }}
+      onTouchEnd={() => {
+        touching.current = false;
+      }}
+      onTouchCancel={() => {
+        touching.current = false;
+      }}
       onMapReady={() => {
         // Un tracé présent dès l'ouverture a pu être cadré avant que la carte n'ait une taille.
         if (frameRoute && route && route.points.length > 0) {

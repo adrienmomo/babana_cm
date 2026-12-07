@@ -82,7 +82,20 @@ export interface MapViewProps {
    * (l'app Chauffeur n'a pas de version web).
    */
   followHeading?: boolean;
+  /**
+   * Montrer ces points (7 décembre, les motos proches de l'accueil Client) : chaque nouvelle `key`
+   * élargit le cadrage juste assez pour qu'ils soient tous visibles, **sans déplacer `center`** --
+   * sur l'accueil, le centre est le départ, sous le réticule. Jamais plus serré que le zoom courant,
+   * jamais pendant un toucher, et jamais relayé comme une désignation (`onRegionChange`).
+   */
+  reveal?: MapReveal;
   style?: StyleProp<ViewStyle>;
+}
+
+export interface MapReveal {
+  /** Une nouvelle clé déclenche un cadrage ; la même clé, jamais deux fois. */
+  key: string;
+  points: LatLng[];
 }
 
 export type MapAppearance = 'light' | 'dark' | 'black';

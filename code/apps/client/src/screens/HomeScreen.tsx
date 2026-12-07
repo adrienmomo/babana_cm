@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
+import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker, type MapReveal } from '@babana/maps';
 import { labelFor } from '../placeLabel';
 import { Button, makeStyles, useTheme } from '@babana/ui';
 import type { http, realtime } from '@babana/contracts';
@@ -79,6 +79,15 @@ export function HomeScreen({ navigation }: Props) {
   // croissant écarte la réponse d'un abonnement déjà remplacé, même raison que PlacePicker pour
   // une recherche texte abandonnée.
   const subscriptionRequest = useRef(0);
+  // Motos proches révélées (7 décembre) : la carte ouvre au zoom 17 (~±250 m) alors que le serveur
+  // cherche les motos à 3 km -- « 1 en ligne », aucune moto à l'écran (version publiée). Une fois
+  // par départ, la première liste non vide fait élargir la carte juste assez pour les montrer, sans
+  // déplacer le départ (`reveal`, @babana/maps) -- et seulement si la carte est encore sur lui.
+  const [reveal, setReveal] = useState<MapReveal | undefined>(undefined);
+  const regionNow = useRef(region);
+  regionNow.current = region;
+  const departureNow = useRef(departure);
+  departureNow.current = departure;
 
   // --- Position du client au chargement (D22 : aucune capture ponctuelle n'existait avant ce
   // soir) -- échec géré sans bloquer l'écran (spécification) : la carte reste sur Douala, le
@@ -148,12 +157,20 @@ export function HomeScreen({ navigation }: Props) {
       refusalRetry = null;
     };
 
+    let revealed = false;
     const unsubscribeMessages = onRealtimeMessage((message) => {
       if (subscriptionRequest.current !== thisRequest) return;
       if (isNearbyDriversMessage(message)) {
         watchdog?.recordActivity();
         setNearbyDrivers(message.payload.drivers);
         setSubscribeRefusal(null);
+        if (!revealed && message.payload.drivers.length > 0) {
+          revealed = true;
+          const start = departureNow.current?.position;
+          const onStart =
+            start !== undefined && start.latitude === regionNow.current.latitude && start.longitude === regionNow.current.longitude;
+          if (onStart) setReveal({ key: `depart-${thisRequest}`, points: message.payload.drivers.map((driver) => driver.position) });
+        }
       } else if (isNearbySubscribeAckMessage(message)) {
         if (!message.payload.accepted) {
           setSubscribeRefusal({ retryAfterMs: message.payload.retryAfterMs });
@@ -305,7 +322,14 @@ export function HomeScreen({ navigation }: Props) {
           points du trajet dans une feuille en bas. La carte reste un bloc à part entière (pas un
           fond sous la feuille) : le réticule marque ainsi toujours son centre exact. */}
       <View style={styles.mapWrap}>
-        <MapView appearance={colors.scheme} center={region} markers={markers} onRegionChange={handleRegionChange} style={styles.map} />
+        <MapView
+          appearance={colors.scheme}
+          center={region}
+          markers={markers}
+          onRegionChange={handleRegionChange}
+          reveal={reveal}
+          style={styles.map}
+        />
         {/* Réticule = l'épingle du point en cours de désignation, à la couleur de son rôle (même
             palette que les épingles de la carte) ; sa pointe marque le centre exact de la carte. */}
         <View style={styles.reticle} pointerEvents="none" testID="reticle">

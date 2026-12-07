@@ -246,3 +246,58 @@ du maître d'ouvrage) : à faire avant la version 4.
   l'app de débogage, mêmes réglages) ; suite complète sur base fraîche.
 - Reste au maître d'ouvrage : téléverser les deux `.aab`, release v4 sur la piste « Alpha »,
   envoi en examen.
+
+## « Je ne vois pas les motos autour de mon départ » (7 décembre, soir)
+
+**Ce que le serveur de dev montrait** (api.babana.dev) :
+- Pendant le test du maître d'ouvrage (12 h 12 – 12 h 31), **aucun chauffeur en ligne** : le
+  dernier était passé hors ligne à 11 h 53. Deux veilles de la file des chauffeurs disponibles
+  (Redis) de 17 h 37 à ~19 h 22 : aucun chauffeur en ligne non plus.
+- Matinée (adresse 129.0.205.15, les deux apps sur le même réseau, sans doute le même
+  téléphone) : Aristide Mbarga en ligne à 11 h 03 (après un selfie) puis 11 h 39 – 11 h 53 (course
+  directe créée puis annulée à 11 h 41) ; l'app Client ouverte à 11 h 52.
+- Seul Aristide peut passer en ligne aujourd'hui ; Emmanuel Ndoumbè devra refaire un selfie
+  (> 24 h) ; Cédric Ewané, Guy Njoya et Roland Kotto ont un solde nul (`INSUFFICIENT_BALANCE`).
+  **Guy Njoya et Roland Kotto portent en plus une clé `admin-hold` dans Redis alors qu'ils sont
+  approuvés** (aucune trace de suspension côté Odoo) : rechargés, ils resteraient invisibles.
+  Non corrigé, à décider.
+- Écarté par le code : une course directe annulée qui laisserait le chauffeur « engagé » (la
+  réconciliation l'efface en 20 s et le journalise ; aucun avertissement aujourd'hui) ; l'horloge du
+  téléphone (les envois sont datés à l'heure estimée du serveur).
+
+**Reproduction sur la pile locale** (même code serveur), deux émulateurs : chauffeur 711 en ligne à
+430 m du départ → dans le pool, et l'accueil Client affiche « Moto disponible · 1 en ligne » ;
+Babana Pro renvoyé à l'écran d'accueil du téléphone : ses positions continuent d'arriver (plus de
+30 min, la moto déplacée en arrière-plan se déplace dans le pool). **Mais aucune moto dessinée** :
+toutes les cartes ouvrent au zoom 17 (choisi le 3 décembre, ~±250 m) alors que le serveur cherche
+les motos à 3 km. Ramenée à 110 m, la moto apparaît.
+
+**Décision du maître d'ouvrage (7 décembre, à numéroter au débrief)** : une fois par départ, à
+l'arrivée de la première liste non vide, la carte de l'accueil s'élargit juste assez pour montrer
+le départ et les motos proches, puis ne bouge plus ; jamais pendant que le client fait glisser la
+carte. Le zoom 17 reste celui d'ouverture.
+
+**Réalisé** :
+- `@babana/maps` : `zoomToReveal` (`src/reveal.ts`, zoom entier le plus serré ≤ 17 où tous les
+  points tiennent autour d'un centre fixe, marges 40 / 96 dp) et la prop `reveal` ({ key, points })
+  dans les trois fournisseurs : Google natif (`getCamera` / `animateCamera`), Leaflet (zoom calculé
+  côté app, appliqué par la page), Google JS (web). Règles communes : le centre ne bouge pas (sur
+  l'accueil, c'est le départ sous le réticule), une fois par clé, jamais plus serré que le zoom
+  courant, jamais sous un doigt posé, et **jamais relayé comme une désignation** — la page Leaflet
+  efface le drapeau de geste laissé par un simple toucher, le web ignore le « idle » qui suit.
+- Accueil Client : `reveal` posé une fois par abonnement (donc par départ), à la première liste non
+  vide, seulement si la carte est encore sur le départ.
+- Tests vus rouges puis verts : `reveal.test.ts` (contrôlé par un calcul indépendant en mètres),
+  `osmReveal.test.ts` (script réel de la page, Leaflet simulé), `MapView.test.tsx` (Google natif),
+  `osmMapView.test.tsx`, `webMapView.test.tsx`, `HomeScreen.test.tsx` (5 cas). Suites : maps 158,
+  Client 258, Chauffeur 515 ; lint vert ; typecheck : les deux erreurs antérieures de
+  `services/realtime/test`.
+- **Vu sur l'émulateur** : moto à 430 m, carte élargie au zoom 15 autour du départ, moto visible,
+  départ et arrivée intacts ; glisser la carte désigne ensuite l'arrivée normalement, sans nouveau
+  recadrage.
+
+Pour les testeurs : changement de l'app Client seule — à embarquer dans le prochain bundle (la v4
+construite cet après-midi ne le contient pas).
+
+Constat annexe : la base Redis **locale** porte des centaines de drapeaux « en ligne » et ~30
+chauffeurs dans le pool, restes des suites de test (interrompues) autour de (4,05 ; 9,70).

@@ -29,6 +29,22 @@ class FakeMap {
   setOptions(options: { styles: unknown[] | null }) {
     this.styles = options.styles;
   }
+  // Caméra (7 décembre, motos proches révélées) : le zoom courant et la taille du conteneur.
+  zoom = 17;
+  zoomCalls: number[] = [];
+  getZoom() {
+    return this.zoom;
+  }
+  setZoom(zoom: number) {
+    this.zoom = zoom;
+    this.zoomCalls.push(zoom);
+  }
+  setCenter(center: { lat: number; lng: number }) {
+    this.options.center = center;
+  }
+  getDiv() {
+    return { clientWidth: 411, clientHeight: 400 };
+  }
 }
 
 class FakeMarker {
@@ -267,5 +283,44 @@ describe('WebMapView (fournisseur web, L6-18)', () => {
     });
     jest.useRealTimers();
   });
-});
 
+  it('7 décembre : les motos proches révélées -- le cadrage s’élargit autour du départ, sans valoir désignation', async () => {
+    configureGoogleMapsProvider({ apiKey: 'test-maps-key' });
+    const { mapInstances } = installFakeGoogleMaps();
+    const center = { latitude: 4.0511, longitude: 9.7679 };
+    const north = { latitude: 4.055, longitude: 9.7679 };
+    const onRegionChange = jest.fn();
+
+    let root!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      root = ReactTestRenderer.create(<WebMapView center={center} onRegionChange={onRegionChange} />, { createNodeMock: () => ({}) });
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const map = mapInstances[0]!;
+
+    await ReactTestRenderer.act(async () => {
+      root.update(<WebMapView center={center} onRegionChange={onRegionChange} reveal={{ key: 'depart-1', points: [north] }} />);
+    });
+    expect(map.zoomCalls).toEqual([15]);
+    // Le « idle » qui suit ce cadrage programmé n'est pas un choix de l'utilisateur.
+    map.listeners.idle?.();
+    expect(onRegionChange).not.toHaveBeenCalled();
+    // Le suivant, si : un geste réel.
+    map.listeners.idle?.();
+    expect(onRegionChange).toHaveBeenCalledTimes(1);
+
+    // Même clé : rien ; carte déjà plus large : jamais resserrée.
+    await ReactTestRenderer.act(async () => {
+      root.update(<WebMapView center={center} onRegionChange={onRegionChange} reveal={{ key: 'depart-1', points: [north] }} />);
+    });
+    map.zoom = 13;
+    await ReactTestRenderer.act(async () => {
+      root.update(<WebMapView center={center} onRegionChange={onRegionChange} reveal={{ key: 'depart-2', points: [north] }} />);
+    });
+    expect(map.zoomCalls).toEqual([15]);
+
+    ReactTestRenderer.act(() => { root.unmount(); });
+  });
+});

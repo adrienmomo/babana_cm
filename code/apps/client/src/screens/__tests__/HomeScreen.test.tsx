@@ -8,14 +8,21 @@ import type { LocationResult } from '../../location.types';
 let capturedOnRegionChange: ((point: LatLng) => void) | null = null;
 let capturedMarkers: { id: string; kind: string; label?: string }[] = [];
 let capturedCenter: LatLng | null = null;
+let capturedReveal: { key: string; points: LatLng[] } | undefined;
 const mockReverseGeocode = jest.fn<Promise<string | null>, [LatLng]>();
 const mockSearchPlace = jest.fn<Promise<PlaceResult[]>, [string]>();
 
 jest.mock('@babana/maps', () => {
   const { View } = jest.requireActual('react-native');
   return {
-    MapView: (props: { center?: LatLng; onRegionChange?: (point: LatLng) => void; markers?: { id: string; kind: string; label?: string }[] }) => {
+    MapView: (props: {
+      center?: LatLng;
+      onRegionChange?: (point: LatLng) => void;
+      markers?: { id: string; kind: string; label?: string }[];
+      reveal?: { key: string; points: LatLng[] };
+    }) => {
       capturedOnRegionChange = props.onRegionChange ?? null;
+      capturedReveal = props.reveal;
       capturedCenter = props.center ?? null;
       capturedMarkers = props.markers ?? [];
       return <View testID="mock-map" />;
@@ -124,6 +131,7 @@ async function designate(root: ReactTestRenderer, slotTestID: string, point: Lat
 beforeEach(() => {
   jest.clearAllMocks();
   capturedOnRegionChange = null;
+  capturedReveal = undefined;
   realtimeListener = null;
   connectionStateListener = null;
   mockGetCurrentPosition.mockResolvedValue({ status: 'error', reason: 'position-unavailable' });
@@ -637,3 +645,80 @@ describe('HomeScreen -- destinations récentes', () => {
     expect(root.root.findAllByProps({ testID: 'recent-destinations' })).toHaveLength(0);
   });
 });
+
+describe('motos proches révélées (7 décembre)', () => {
+  // Version publiée : « Moto disponible · 1 en ligne », et aucune moto à l'écran -- la carte ouvre
+  // au zoom 17 (~±250 m) alors que le serveur cherche à 3 km. Une fois par départ, la première liste
+  // non vide fait élargir la carte juste assez pour montrer ces motos (`reveal`, @babana/maps), sans
+  // déplacer le départ.
+  const FAR = driver({ position: { latitude: CLIENT_GPS.latitude + 0.0039, longitude: CLIENT_GPS.longitude }, distanceMeters: 430 });
+  const OTHER = driver({ position: { latitude: CLIENT_GPS.latitude - 0.004, longitude: CLIENT_GPS.longitude + 0.002 }, distanceMeters: 500 });
+
+  beforeEach(() => {
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValue('Akwa');
+  });
+
+  it('la première liste non vide pour ce départ révèle ses motos, centrée sur le départ', async () => {
+    await renderHome();
+    expect(capturedReveal).toBeUndefined();
+
+    await act(async () => {
+      emitNearbyDrivers([FAR, OTHER]);
+    });
+
+    expect(capturedReveal?.points).toEqual([FAR.position, OTHER.position]);
+    expect(capturedCenter).toEqual(CLIENT_GPS);
+  });
+
+  it('une seule fois par départ : la liste qui revient toutes les 5 s ne recadre pas', async () => {
+    await renderHome();
+    await act(async () => {
+      emitNearbyDrivers([FAR]);
+    });
+    const first = capturedReveal;
+    await act(async () => {
+      emitNearbyDrivers([FAR, OTHER]);
+    });
+    expect(capturedReveal?.key).toBe(first?.key);
+    expect(capturedReveal?.points).toEqual([FAR.position]);
+  });
+
+  it('aucune moto : rien à révéler, la carte reste au zoom d’ouverture', async () => {
+    await renderHome();
+    await act(async () => {
+      emitNearbyDrivers([]);
+    });
+    expect(capturedReveal).toBeUndefined();
+  });
+
+  it('un nouveau départ, une nouvelle révélation', async () => {
+    const root = await renderHome();
+    await act(async () => {
+      emitNearbyDrivers([FAR]);
+    });
+    const first = capturedReveal;
+
+    await designate(root, 'departure-slot', ELSEWHERE);
+    await act(async () => {
+      emitNearbyDrivers([OTHER]);
+    });
+
+    expect(capturedReveal?.key).not.toBe(first?.key);
+    expect(capturedReveal?.points).toEqual([OTHER.position]);
+  });
+
+  it('la carte déjà déplacée vers l’arrivée : aucun cadrage autour d’un autre point que le départ', async () => {
+    await renderHome();
+    // Le départ est posé (GPS) ; le client fait glisser la carte pour désigner l'arrivée avant
+    // que la première liste n'arrive.
+    await act(async () => {
+      await capturedOnRegionChange?.(ELSEWHERE);
+    });
+    await act(async () => {
+      emitNearbyDrivers([FAR]);
+    });
+    expect(capturedReveal).toBeUndefined();
+  });
+});
+

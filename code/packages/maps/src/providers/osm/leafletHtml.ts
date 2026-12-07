@@ -46,6 +46,8 @@ export interface LeafletState {
   recenterSignal?: number;
   /** `MapViewProps.followHeading` : le sens de la marche en haut. */
   followHeading?: boolean;
+  /** `MapViewProps.reveal`, zoom déjà calculé (`zoomToReveal`) : appliqué une fois par clé. */
+  reveal?: { key: string; zoom: number };
 }
 
 /** JSON sûr à l'intérieur d'une balise <script> et d'une chaîne injectée. */
@@ -237,6 +239,9 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
     nextFrame(step);
   };
   var routeKey = null;
+  // « reveal » (7 décembre) : la dernière clé servie, et un doigt posé sur la carte.
+  var revealKey = null;
+  var touching = false;
   var lastCenter = initial.center;
   var lastRecenterSignal = initial.recenterSignal;
   var update = function (state) {
@@ -332,6 +337,16 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
         map.setView([state.center.latitude, state.center.longitude], map.getZoom());
       }
     }
+    // Motos proches révélées (7 décembre) : une fois par clé, élargir autour du centre -- jamais
+    // resserrer, jamais sous un doigt posé. Un cadrage programmé n'est pas une désignation : le
+    // drapeau de geste laissé par un simple toucher est effacé avant.
+    if (state.reveal && state.reveal.key !== revealKey) {
+      revealKey = state.reveal.key;
+      if (!touching && !framed && state.reveal.zoom < map.getZoom()) {
+        userGesture = false;
+        map.setView([state.center.latitude, state.center.longitude], state.reveal.zoom);
+      }
+    }
     // Sens de la marche en haut : la carte tourne de -cap. Hors suivi, elle revient au nord.
     if (state.followHeading) {
       var heading = headingFor({ id: '__camera', position: state.center });
@@ -346,7 +361,9 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
   var userGesture = false;
   var markGesture = function () { userGesture = true; };
   var container = map.getContainer();
-  container.addEventListener('touchstart', markGesture, { passive: true });
+  container.addEventListener('touchstart', function () { markGesture(); touching = true; }, { passive: true });
+  container.addEventListener('touchend', function () { touching = false; }, { passive: true });
+  container.addEventListener('touchcancel', function () { touching = false; }, { passive: true });
   container.addEventListener('mousedown', markGesture);
   container.addEventListener('wheel', markGesture, { passive: true });
   map.on('moveend', function () {

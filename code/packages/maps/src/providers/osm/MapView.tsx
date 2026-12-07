@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import type { MapViewProps } from '../../types';
 import { buildLeafletHtml, updateScript } from './leafletHtml';
+import { zoomToReveal } from '../../reveal';
 
 /**
  * Carte Leaflet / OpenStreetMap dans une WebView -- aucun SDK Google Maps, donc aucune clé pour la
@@ -21,7 +22,7 @@ export interface OsmMapViewProps extends MapViewProps {
   tileAttribution: string;
 }
 
-export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, style, tileUrlTemplate, tileAttribution }: OsmMapViewProps) {
+export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, reveal, style, tileUrlTemplate, tileAttribution }: OsmMapViewProps) {
   const webViewRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
   const loaded = useRef(false);
 
@@ -29,10 +30,22 @@ export function OsmMapView({ center, markers = [], route, onRegionChange, frameR
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const html = useMemo(() => buildLeafletHtml({ tileUrlTemplate, tileAttribution, center, markers, route, frameRoute, appearance, followHeading }), []);
 
+  // Motos proches révélées (7 décembre) : le zoom est calculé ici, à la taille réelle de la carte
+  // (`zoomToReveal`, commun aux trois fournisseurs) ; la page ne fait que l'appliquer, une fois par
+  // clé. Une clé reçue avant la taille de la carte part dès que celle-ci est connue.
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const revealState = useMemo(() => {
+    if (!reveal || !size) return undefined;
+    const zoom = zoomToReveal(center, reveal.points, size);
+    return zoom === null ? undefined : { key: reveal.key, zoom };
+    // Calculé pour une clé, au centre de ce moment-là : un centre qui bouge ensuite ne recadre pas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal?.key, size]);
+
   const push = useCallback(() => {
     if (!loaded.current) return;
-    webViewRef.current?.injectJavaScript(updateScript({ center, markers, route, frameRoute, appearance, recenterSignal, followHeading }));
-  }, [center, markers, route, frameRoute, appearance, recenterSignal, followHeading]);
+    webViewRef.current?.injectJavaScript(updateScript({ center, markers, route, frameRoute, appearance, recenterSignal, followHeading, reveal: revealState }));
+  }, [center, markers, route, frameRoute, appearance, recenterSignal, followHeading, revealState]);
 
   // Premier rendu : la page porte déjà l'état initial. Ensuite, chaque changement est poussé.
   const firstRun = useRef(true);
@@ -60,7 +73,11 @@ export function OsmMapView({ center, markers = [], route, onRegionChange, frameR
   );
 
   return (
-    <View style={[styles.fill, style]}>
+    <View
+      testID="osm-map"
+      style={[styles.fill, style]}
+      onLayout={(event) => setSize({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+    >
       <WebView
         ref={(instance) => {
           webViewRef.current = instance;

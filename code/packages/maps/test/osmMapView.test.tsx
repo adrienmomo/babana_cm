@@ -290,3 +290,31 @@ describe('recherche : Google par défaut, OpenStreetMap (Photon) quand placesUrl
     expect(activeMapProvider.openNavigation).toBe(googleMapProvider.openNavigation);
   });
 });
+
+describe('motos proches révélées (7 décembre)', () => {
+  // La page calcule-t-elle le zoom ? Non : il vient de `zoomToReveal` (test/reveal.test.ts), à la
+  // taille réelle de la carte -- la page ne fait que l'appliquer, une fois par clé.
+  const NORTH = { latitude: CENTER.latitude + 0.0039, longitude: CENTER.longitude };
+
+  test('le zoom qui montre les motos part vers la page, une fois la taille de la carte connue', async () => {
+    const element = (reveal?: { key: string; points: typeof NORTH[] }) => (
+      <OsmMapView center={CENTER} reveal={reveal} tileUrlTemplate={TILES} tileAttribution={ATTRIBUTION} />
+    );
+    const root = await render(element());
+    await ReactTestRenderer.act(async () => {
+      root.root.findByType(WebView).props.onLoadEnd();
+    });
+    const container = root.root.findByProps({ testID: 'osm-map' });
+    await ReactTestRenderer.act(async () => {
+      container.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 400 } } });
+    });
+    mockInjectJavaScript.mockClear();
+
+    await ReactTestRenderer.act(async () => {
+      root.update(element({ key: 'depart-1', points: [NORTH] }));
+    });
+
+    const script = String(mockInjectJavaScript.mock.calls.at(-1)?.[0]);
+    expect(script).toContain('"reveal":{"key":"depart-1","zoom":15}');
+  });
+});

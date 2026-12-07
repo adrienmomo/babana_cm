@@ -7,6 +7,7 @@ import { markerIconUrl } from './markerIcon';
 import { useGlidingPosition } from '../../glide';
 import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
 import { DEFAULT_ZOOM } from '../../defaultZoom';
+import { zoomToReveal } from '../../reveal';
 
 /**
  * Troisième fournisseur de carte (L6-18, D22) -- Google Maps JavaScript, chargé à la demande.
@@ -16,7 +17,7 @@ import { DEFAULT_ZOOM } from '../../defaultZoom';
  * Zoom par défaut à l'ouverture : celui des trois fournisseurs (`defaultZoom.ts`).
  */
 
-export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', recenterSignal, style }: MapViewProps) {
+export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', recenterSignal, reveal, style }: MapViewProps) {
   // `View` (react-native-web) transmet son ref au noeud DOM sous-jacent au moment du montage
   // réel dans un navigateur -- ce que les types de `react-native` (natif) ne modélisent pas
   // (aucun paquet `react-native-web` en dépendance de type ici) : `any` assumé, jamais un import
@@ -34,6 +35,9 @@ export function WebMapView({ center, markers = [], route, onRegionChange, appear
   const initialCenterRef = useRef(center);
   const onRegionChangeRef = useRef(onRegionChange);
   onRegionChangeRef.current = onRegionChange;
+  // Un cadrage programmé (`reveal`) est suivi d'un « idle » qui n'est pas un geste : le relayer
+  // remplirait le champ actif avec le départ (7 décembre).
+  const skipNextIdle = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +56,10 @@ export function WebMapView({ center, markers = [], route, onRegionChange, appear
           clickableIcons: false,
         });
         map.addListener('idle', () => {
+          if (skipNextIdle.current) {
+            skipNextIdle.current = false;
+            return;
+          }
           const nextCenter = map.getCenter();
           if (nextCenter) {
             onRegionChangeRef.current?.({ latitude: nextCenter.lat(), longitude: nextCenter.lng() });
@@ -83,6 +91,22 @@ export function WebMapView({ center, markers = [], route, onRegionChange, appear
     lastRecenterSignal.current = recenterSignal;
     mapRef.current?.setCenter({ lat: centerRef.current.latitude, lng: centerRef.current.longitude });
   }, [ready, recenterSignal]);
+
+  // Motos proches révélées (7 décembre) : une fois par clé, élargir autour du centre, jamais
+  // resserrer -- même règle que les fournisseurs natifs (`reveal.ts`).
+  const revealKey = useRef<string | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !reveal || reveal.key === revealKey.current) return;
+    revealKey.current = reveal.key;
+    const div = map.getDiv();
+    const zoom = zoomToReveal(centerRef.current, reveal.points, { width: div.clientWidth, height: div.clientHeight });
+    const current = map.getZoom();
+    if (zoom === null || current === undefined || zoom >= current) return;
+    skipNextIdle.current = true;
+    map.setCenter({ lat: centerRef.current.latitude, lng: centerRef.current.longitude });
+    map.setZoom(zoom);
+  }, [ready, reveal]);
 
   // Thème de l'app (15 novembre) : style sombre de Google, ou le style par défaut.
   useEffect(() => {
