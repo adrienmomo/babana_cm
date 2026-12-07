@@ -37,7 +37,18 @@ for app in client driver; do
   # finirait dans le bundle. Un TMPDIR neuf par app isole aussi des Metro de développement
   # en cours, qui écrivent dans le cache partagé.
   build_tmp="$(mktemp -d)"
-  (cd "$ROOT/apps/$app/android" && TMPDIR="$build_tmp" ./gradlew --no-daemon "-Dorg.gradle.jvmargs=$jvm_args" bundleRelease)
+  touch "$build_tmp/started"
+  # `--rerun` (option de tâche Gradle) : le bundle JS est toujours refait, ni « à jour » ni repris
+  # du cache de build -- voir la vérification qui suit.
+  (cd "$ROOT/apps/$app/android" && TMPDIR="$build_tmp" ./gradlew --no-daemon "-Dorg.gradle.jvmargs=$jvm_args" \
+    createBundleReleaseJsAndAssets --rerun bundleRelease)
+
+  # 7 décembre : la version 4 de Babana Pro est sortie avec le JS de la version 3 -- Gradle a jugé
+  # la tâche du bundle JS « UP-TO-DATE », ses entrées ne couvrant pas packages/* (le correctif était
+  # dans @babana/maps, rien n'avait changé sous apps/driver). Un bundle non régénéré est refusé.
+  js="$ROOT/apps/$app/android/app/build/generated/assets/react/release/index.android.bundle"
+  [ -n "$(find "$js" -newer "$build_tmp/started" 2>/dev/null)" ] \
+    || fail "$app : bundle JS non régénéré par ce build (tâche Gradle jugée à jour) -- il serait celui d'un build précédent"
   rm -rf "$build_tmp"
 
   aab="$ROOT/apps/$app/android/app/build/outputs/bundle/release/app-release.aab"

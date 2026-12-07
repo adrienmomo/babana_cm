@@ -209,3 +209,40 @@ sockets fermées par chaque test) reste à faire — c'est un test instable, don
 inconvénient. `make lint` vert ; `make typecheck` : les deux mêmes erreurs antérieures de
 `services/realtime/test`. Pas de passage sur base fraîche (`make reset` effacerait la base locale
 du maître d'ouvrage) : à faire avant la version 4.
+
+## Déploiement et version 4 (7 décembre, après le push du maître d'ouvrage)
+
+**Serveur de dev** (`5d2cd9b` → `348bfc7`, README « Mise à jour du code ») :
+- Sauvegarde d'abord : `/var/lib/babana/backups/20261207-1521-before-update/` (`babana.dump`
+  lisible, 489 tables ; `filestore.tgz`, 924 entrées). Arbre du serveur propre avant le `git pull`.
+- `-u babana` (Odoo arrêté) : met aussi à jour `babana_website_intake` et `theme_babana_v18`, qui
+  en dépendent — dont les pages juridiques liées aux fiches Play. Vérifié avant : les pages en ligne
+  portaient déjà le texte du 5 décembre (FR et EN), rien de visible ne change. Aucune erreur
+  (avertissement connu : `babana.website.submission.limit` sans règle d'accès, module
+  `babana_website_intake`). Traductions non écrasées.
+- Temps réel : `npm ci`, contracts et realtime construits, `pm2 reload`.
+- Vérifié de l'extérieur : santé API et temps réel, `/`, `/politique-de-confidentialite`, `/cgu`,
+  `/suppression-compte` (200), `/web/login` toujours 404 sur l'apex, back-office 200. Par l'API, avec
+  le passager de test : commande 201, seconde commande **409 `CLIENT_HAS_ACTIVE_RIDE`**,
+  `session.synced` porte **`clientPendingRide`** (même course, points, 525 FCFA, heure), course
+  annulée ensuite. Aucun `dispatch` appelé : aucun chauffeur sollicité.
+
+**Bundles version 4** (`versionCode` 4, `1.3`, recette OpenStreetMap seul de `docs/play-store.md`) :
+`dist/android/babana-client-4.aab` et `babana-driver-4.aab`, signés par les clés d'envoi.
+- **Défaut trouvé dans `infra/scripts/android-bundles.sh`** : au premier passage, Gradle a jugé
+  « UP-TO-DATE » la tâche du bundle JS de Babana Pro et y a remis le JS de la version 3 — ses
+  entrées ne couvrent pas `packages/*`, et rien n'avait changé sous `apps/driver`. Le `.aab` était
+  signé, à l'hôte d'API attendu, donc accepté par le script : Babana Pro v4 aurait gardé la
+  recherche Photon cassée. Vu en inspectant le bundle (ni l'en-tête `User-Agent` ni le nouveau
+  code d'erreur). Correctif : la tâche est forcée (`createBundleReleaseJsAndAssets --rerun`), et
+  le script **refuse un bundle JS plus ancien que le build**. Garde écrite d'abord et vue rouge
+  (second passage sans correctif : « client : bundle JS non régénéré »), puis verte avec le
+  correctif. Pas de test automatisé : le script exige les clés d'envoi (hors dépôt) ; la preuve
+  est ce passage réel, conformément à D62.
+- Contenu vérifié dans les deux bundles : `photon.komoot.io`, l'en-tête `User-Agent`,
+  `CLIENT_HAS_ACTIVE_RIDE`, `clientPendingRide` (et `resumedState` dans Babana), `api.babana.dev` ;
+  aucune adresse de recherche Google.
+- **Non fait** : installer ces bundles de release sur un appareil (les écrans ont été vus avec
+  l'app de débogage, mêmes réglages) ; suite complète sur base fraîche.
+- Reste au maître d'ouvrage : téléverser les deux `.aab`, release v4 sur la piste « Alpha »,
+  envoi en examen.

@@ -70,3 +70,6 @@ Résultat : `dist/android/babana-{client,driver}-<versionCode>.aab`. Le script r
 non chiffrée, vérifie que le bundle JS contient l'hôte d'API demandé et que le `.aab` est signé
 par la clé d'envoi attendue. Chaque app est construite avec un `TMPDIR` neuf : le cache Metro ne
 tient pas compte de l'environnement, et des Metro de développement peuvent tourner en même temps.
+Le bundle JS est toujours refait (`createBundleReleaseJsAndAssets --rerun`) et le script refuse
+un bundle qui ne l'aurait pas été : Gradle ne suit pas `packages/*`, et a repris le 7 décembre
+le JS de la version 3 dans la version 4 de Babana Pro (correctif dans `@babana/maps` seul).
