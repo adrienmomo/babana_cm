@@ -295,6 +295,14 @@ class InternalController(http.Controller):
         # `ride.assigned` : une seule définition de ce que le client voit de son chauffeur.
         if role == "client" and ride.state in ("assigned", "in_progress") and ride.driver_id:
             payload["clientRide"] = ride._babana_client_ride_details()
+        # 7 décembre : et celui dont la course cherche encore un chauffeur rouvre l'attente
+        # (Réessayer / Annuler) -- sans quoi l'accueil la cachait, et chaque nouvelle commande
+        # était refusée (une seule course active par client, L4-01).
+        if role == "client" and ride.state in ("requested", "proposed", "rejected"):
+            payload["clientPendingRide"] = {
+                **ride._babana_client_pending_ride_details(),
+                "requestedAt": _common.iso_datetime(ride.requested_at),
+            }
         return payload, 200
 
     # --- POST /internal/share/resolve (L8-03, sens temps réel -> Odoo) ------------------------

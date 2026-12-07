@@ -24,6 +24,7 @@ import { ReferralScreen } from '../screens/ReferralScreen';
 import { flushPendingResume, startRideResume, type ResumeNavigation } from '../rideResume';
 import type { AuthParamList, ClientParamList } from './types';
 import { SCREEN_TITLES } from './titles';
+import { replaceWithRideFlow } from './transitions';
 import { useNavigationTheme } from '../appearance';
 import { pushRegistrar } from '../push';
 
@@ -168,12 +169,14 @@ function ClientNavigator() {
 }
 
 /** Reprise du suivi après une relance de l'app (14 novembre, `rideResume.ts`) : le suivi s'ouvre
- * par-dessus l'accueil, et « retour » y ramène, comme après une commande. */
+ * par-dessus l'accueil, et « retour » y ramène, comme après une commande. L'attente (7 décembre)
+ * s'ouvre comme après « Commander » : seule dans la pile (`replaceWithRideFlow`). */
 const resumeNavigation: ResumeNavigation = {
   isReady: () => navigationRef.isReady(),
   currentRoute: () => navigationRef.getCurrentRoute(),
   openTracking: (params) =>
     navigationRef.reset({ index: 1, routes: [{ name: 'Home' }, { name: 'Tracking', params }] }),
+  openWaiting: (params) => replaceWithRideFlow(navigationRef, params),
 };
 
 export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => void } = {}) {

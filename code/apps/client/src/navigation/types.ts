@@ -45,6 +45,9 @@ export type ClientParamList = {
     /** Horodatage de la commande (Date.now()) -- L6-08 critère 5 : instrumenter chaque abandon
      * avec son délai suppose de savoir depuis quand le client attend. */
     requestedAt: number;
+    /** Attente rouverte après une relance de l'app (7 décembre, `rideResume.ts`) : l'état de la
+     * course côté serveur. Présent, l'écran ne relance pas la recherche lui-même. */
+    resumedState?: 'requested' | 'proposed' | 'rejected';
   };
   Tracking: {
     rideId: RideId;

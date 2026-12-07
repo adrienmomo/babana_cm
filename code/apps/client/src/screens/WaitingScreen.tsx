@@ -57,6 +57,18 @@ function statusText(phase: Phase): string {
   }
 }
 
+/**
+ * Attente rouverte après une relance de l'app (7 décembre) : proposée, un chauffeur a la demande
+ * sous les yeux -- on attend sa réponse. Sinon la recherche est passée (ou se termine) sans
+ * chauffeur : la main au client, « Réessayer » ou « Annuler ». Un chauffeur trouvé entre-temps
+ * arrive quand même par `ride.assigned`.
+ */
+function initialPhase(resumedState: ClientParamList['Waiting']['resumedState']): Phase {
+  if (resumedState === 'proposed') return { kind: 'proposed' };
+  if (resumedState) return { kind: 'unmatched' };
+  return { kind: 'searching' };
+}
+
 function isRideAssigned(message: realtime.ServerToClientMessage): message is realtime.RideAssignedMessage {
   return message.type === 'ride.assigned';
 }
@@ -78,8 +90,8 @@ export function WaitingScreen({ route, navigation }: Props) {
   const { colors } = useTheme();
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
-  const { rideId, amount, origin, destination, requestedAt } = route.params;
-  const [phase, setPhase] = useState<Phase>({ kind: 'searching' });
+  const { rideId, amount, origin, destination, requestedAt, resumedState } = route.params;
+  const [phase, setPhase] = useState<Phase>(() => initialPhase(resumedState));
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   // 6 novembre : « Annuler » demande d'abord pourquoi (facultatif pour le client).
@@ -113,11 +125,13 @@ export function WaitingScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     ensureRealtimeConnected();
-    if (!started.current) {
+    // Attente rouverte après une relance : la recherche a déjà eu lieu. La relancer reste une
+    // décision du client (« Réessayer »), jamais un effet de la relance (invariant 1).
+    if (!started.current && !resumedState) {
       started.current = true;
       dispatch();
     }
-  }, [dispatch]);
+  }, [dispatch, resumedState]);
 
   useEffect(
     () =>

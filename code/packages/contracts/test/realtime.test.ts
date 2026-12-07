@@ -448,6 +448,36 @@ describe('exemples valides — serveur vers client', () => {
       },
     });
     assert.equal(clientResumed.payload.clientRide?.driver.licensePlate, 'LT 4821 AC');
+    // 7 décembre : le client relancé pendant la recherche reçoit de quoi rouvrir l'attente --
+    // points, arrêts, montant annoncé et heure de commande ; jamais de chauffeur, il n'y en a pas.
+    const pendingResumed = SessionSyncedMessageSchema.parse({
+      type: 'session.synced',
+      id: randomUUID(),
+      emittedAt: now,
+      payload: {
+        activeRideId: rideId,
+        activeRideState: 'requested',
+        clientPendingRide: {
+          origin: { latitude: 4.05, longitude: 9.7, label: 'Carrefour Ndokoti' },
+          destination: { latitude: 4.06, longitude: 9.71, label: null },
+          stops: [{ latitude: 4.055, longitude: 9.705, label: 'Pharmacie du Rond-Point' }],
+          amount: 525,
+          requestedAt: now,
+        },
+        activeProposal: null,
+        rideStateKnown: true,
+        driverOnline: null,
+        serverTime: now,
+      },
+    });
+    assert.equal(pendingResumed.payload.clientPendingRide?.amount, 525);
+    assert.equal(pendingResumed.payload.clientPendingRide?.stops.length, 1);
+    assert.throws(() =>
+      SessionSyncedMessageSchema.parse({
+        ...pendingResumed,
+        payload: { ...pendingResumed.payload, clientPendingRide: { ...pendingResumed.payload.clientPendingRide, driverId: randomUUID() } },
+      })
+    );
     // La carte du chauffeur suit `ride.assigned` champ par champ : un champ en trop ou manquant est refusé.
     assert.throws(() =>
       SessionSyncedMessageSchema.parse({

@@ -9,10 +9,15 @@ import { onRealtimeMessage } from './realtime';
  * désormais sa course (`clientRide`, envoyé à chaque connexion) : ce module, indépendant des
  * écrans comme dans l'app Chauffeur (`proposalWatch.ts`), rouvre le suivi par-dessus l'accueil.
  *
+ * Et l'attente (7 décembre, version 3 publiée) : fermée pendant la recherche, l'app rouvrait
+ * l'accueil -- la course y restait invisible, impossible à annuler, et chaque nouvelle commande
+ * était refusée (une course active par client). `clientPendingRide` rouvre l'attente.
+ *
  * Rien n'est deviné ici (invariant 3) : l'état vient du serveur, les points et le chauffeur aussi.
  */
 
 export type TrackingParams = ClientParamList['Tracking'];
+export type WaitingParams = ClientParamList['Waiting'];
 
 const UNNAMED_POINT = 'Point choisi sur la carte';
 
@@ -34,32 +39,62 @@ export function trackingParamsFrom(message: realtime.ServerToClientMessage): Tra
   };
 }
 
+/** L'attente à rouvrir, ou `null` : pas de course qui cherche encore un chauffeur. */
+export function waitingParamsFrom(message: realtime.ServerToClientMessage): WaitingParams | null {
+  if (message.type !== 'session.synced') return null;
+  const { activeRideId, activeRideState, clientPendingRide } = message.payload;
+  if (!activeRideId || !clientPendingRide) return null;
+  if (activeRideState !== 'requested' && activeRideState !== 'proposed' && activeRideState !== 'rejected') return null;
+  return {
+    rideId: asRideId(activeRideId),
+    origin: point(clientPendingRide.origin),
+    destination: point(clientPendingRide.destination),
+    stops: clientPendingRide.stops.map(point),
+    amount: clientPendingRide.amount,
+    requestedAt: Date.parse(clientPendingRide.requestedAt),
+    resumedState: activeRideState,
+  };
+}
+
 export interface ResumeNavigation {
   isReady(): boolean;
   /** L'écran affiché et ses paramètres, pour ne pas rouvrir un suivi déjà à l'écran. */
   currentRoute(): { name: string; params?: unknown } | undefined;
   openTracking(params: TrackingParams): void;
+  openWaiting(params: WaitingParams): void;
 }
 
-let pending: TrackingParams | null = null;
+type ResumeTarget = { screen: 'Tracking'; params: TrackingParams } | { screen: 'Waiting'; params: WaitingParams };
 
-/** Décision : ouvrir le suivi, ou le garder pour quand la navigation sera prête. */
-export function resumeTracking(params: TrackingParams, navigation: ResumeNavigation): void {
+let pending: ResumeTarget | null = null;
+
+/** Décision : ouvrir l'écran de la course, ou le garder pour quand la navigation sera prête. */
+function resume(target: ResumeTarget, navigation: ResumeNavigation): void {
   if (!navigation.isReady()) {
-    pending = params;
+    pending = target;
     return;
   }
   const route = navigation.currentRoute();
-  const shown = route?.name === 'Tracking' && (route.params as TrackingParams | undefined)?.rideId === params.rideId;
-  if (shown) return; // simple reconnexion : l'écran de suivi en cours sait déjà où il en est
-  navigation.openTracking(params);
+  const shown =
+    route?.name === target.screen && (route.params as { rideId?: string } | undefined)?.rideId === target.params.rideId;
+  if (shown) return; // simple reconnexion : l'écran de cette course sait déjà où il en est
+  if (target.screen === 'Tracking') navigation.openTracking(target.params);
+  else navigation.openWaiting(target.params);
+}
+
+export function resumeTracking(params: TrackingParams, navigation: ResumeNavigation): void {
+  resume({ screen: 'Tracking', params }, navigation);
+}
+
+export function resumeWaiting(params: WaitingParams, navigation: ResumeNavigation): void {
+  resume({ screen: 'Waiting', params }, navigation);
 }
 
 /** À appeler quand la navigation devient prête (`NavigationContainer.onReady`). */
 export function flushPendingResume(navigation: ResumeNavigation): void {
-  const params = pending;
+  const target = pending;
   pending = null;
-  if (params) resumeTracking(params, navigation);
+  if (target) resume(target, navigation);
 }
 
 let started = false;
@@ -69,7 +104,12 @@ export function startRideResume(navigation: ResumeNavigation): void {
   if (started) return;
   started = true;
   onRealtimeMessage((message) => {
-    const params = trackingParamsFrom(message);
-    if (params) resumeTracking(params, navigation);
+    const tracking = trackingParamsFrom(message);
+    if (tracking) {
+      resumeTracking(tracking, navigation);
+      return;
+    }
+    const waiting = waitingParamsFrom(message);
+    if (waiting) resumeWaiting(waiting, navigation);
   });
 }

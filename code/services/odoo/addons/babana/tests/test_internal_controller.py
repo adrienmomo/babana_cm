@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from odoo.tests.common import HttpCase, tagged
 
+from ..controllers import _common
 from ..services import push
 
 
@@ -299,7 +300,13 @@ class TestInternalController(HttpCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"rideId": ride.public_id, "state": "proposed"})
+        body = response.json()
+        self.assertEqual((body["rideId"], body["state"]), (ride.public_id, "proposed"))
+        # 7 décembre (décision du maître d'ouvrage) : une course qui cherche encore porte aussi de
+        # quoi rouvrir l'attente -- détail vérifié par le test dédié ci-dessous. Jusque-là, cette
+        # réponse ne contenait que l'identifiant et l'état.
+        self.assertIn("clientPendingRide", body)
+        self.assertNotIn("clientRide", body)
 
     def test_active_ride_for_driver_returns_the_one_active_ride(self):
         client = self._make_client_user("sub-active-ride-driver-client")
@@ -353,6 +360,58 @@ class TestInternalController(HttpCase):
                 "driverId": driver.public_id,
             },
         )
+
+    def test_active_ride_for_client_still_searching_carries_what_the_waiting_screen_needs(self):
+        # 7 décembre (version 3 publiée) : une app Client fermée pendant la recherche rouvrait
+        # l'accueil -- la course y restait invisible, impossible à annuler, et chaque nouvelle
+        # commande était refusée. La reprise rouvre l'attente : points, arrêts dans l'ordre,
+        # montant annoncé, heure de commande -- et jamais de chauffeur, il n'y en a pas encore.
+        client = self._make_client_user("sub-resume-waiting-client")
+        _driver_user, driver = self._make_driver_user("sub-resume-waiting-driver")
+        vals = dict(
+            self._base_vals(client.partner_id),
+            pickup_label="Carrefour Ndokoti",
+            estimated_amount=525,
+            stop_ids=[
+                (0, 0, {"sequence": 2, "latitude": 4.058, "longitude": 9.75, "label": False}),
+                (0, 0, {"sequence": 1, "latitude": 4.055, "longitude": 9.72, "label": "Pharmacie du Rond-Point"}),
+            ],
+        )
+        ride = self.env["babana.ride"].sudo().action_request(vals)
+
+        def resume():
+            response = self._post(
+                "/session/active-ride",
+                {"userId": client.babana_public_id, "role": "client"},
+                secret=self._real_secret(),
+            )
+            self.assertEqual(response.status_code, 200)
+            return response.json()
+
+        expected = {
+            "origin": {"latitude": 4.05, "longitude": 9.70, "label": "Carrefour Ndokoti"},
+            "destination": {"latitude": 4.06, "longitude": 9.77, "label": None},
+            "stops": [
+                {"latitude": 4.055, "longitude": 9.72, "label": "Pharmacie du Rond-Point"},
+                {"latitude": 4.058, "longitude": 9.75, "label": None},
+            ],
+            "amount": 525,
+            "requestedAt": _common.iso_datetime(ride.requested_at),
+        }
+        body = resume()
+        self.assertEqual(body["state"], "requested")
+        self.assertEqual(body["clientPendingRide"], expected)
+        self.assertNotIn("clientRide", body)
+
+        # Proposée à un chauffeur qui n'a pas encore répondu : toujours l'attente.
+        ride.sudo().action_propose(by_partner=client.partner_id, driver=driver)
+        self.assertEqual(resume()["clientPendingRide"], expected)
+
+        # Acceptée : le suivi prend le relais, l'attente disparaît.
+        ride.sudo().action_accept(by_driver=driver)
+        body = resume()
+        self.assertIn("clientRide", body)
+        self.assertNotIn("clientPendingRide", body)
 
     def test_active_ride_for_driver_carries_what_the_app_needs_to_resume(self):
         # 6 novembre : un chauffeur dont l'app est relancée en pleine course retombait sur

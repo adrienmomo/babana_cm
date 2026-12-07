@@ -73,11 +73,11 @@ afterEach(async () => {
   });
 });
 
-async function renderWaiting(navigation = fakeNavigation()) {
+async function renderWaiting(navigation = fakeNavigation(), extraParams: { resumedState?: 'requested' | 'proposed' | 'rejected' } = {}) {
   const route = {
     key: 'Waiting',
     name: 'Waiting' as const,
-    params: { rideId: RIDE_ID, amount: 1200, origin: ORIGIN, destination: DESTINATION, requestedAt: Date.now() },
+    params: { rideId: RIDE_ID, amount: 1200, origin: ORIGIN, destination: DESTINATION, requestedAt: Date.now(), ...extraParams },
   };
   let root!: ReactTestRenderer;
   await act(async () => {
@@ -410,5 +410,52 @@ describe('WaitingScreen -- l’attente se voit', () => {
     });
 
     expect(shown(root, 'search-pulse')).toBe(false);
+  });
+});
+
+describe('WaitingScreen -- rouverte après une relance de l’app (7 décembre)', () => {
+  // Version 3 publiée : l'app fermée pendant la recherche rouvrait l'accueil -- la course y restait
+  // invisible et impossible à annuler, et chaque nouvelle commande était refusée. La reprise
+  // (`rideResume.ts`) rouvre cette attente ; relancer la recherche reste une décision du client
+  // (« Réessayer »), jamais un effet de la relance (invariant 1 : une écriture par décision).
+  it('course encore sans chauffeur : aucune recherche relancée, « Réessayer » et « Annuler » à portée', async () => {
+    const { root } = await renderWaiting(fakeNavigation(), { resumedState: 'requested' });
+
+    expect(dispatchCalls()).toHaveLength(0);
+    expect(shown(root, 'retry-dispatch')).toBe(true);
+    expect(shown(root, 'cancel-waiting')).toBe(true);
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'retry-dispatch' }).props.onPress();
+    });
+    expect(dispatchCalls()).toHaveLength(1);
+  });
+
+  it('après un refus (« rejected ») : de même, la main au client', async () => {
+    const { root } = await renderWaiting(fakeNavigation(), { resumedState: 'rejected' });
+
+    expect(dispatchCalls()).toHaveLength(0);
+    expect(shown(root, 'retry-dispatch')).toBe(true);
+  });
+
+  it('proposée à un chauffeur : on attend sa réponse, sans relancer ni proposer « Réessayer »', async () => {
+    const { root, navigation } = await renderWaiting(fakeNavigation(), { resumedState: 'proposed' });
+
+    expect(dispatchCalls()).toHaveLength(0);
+    expect(shown(root, 'retry-dispatch')).toBe(false);
+    expect(texts(root)).toContain('Un chauffeur proche a reçu votre demande…');
+
+    await act(async () => {
+      emit('ride.assigned', {
+        rideId: RIDE_ID,
+        driverId: DRIVER_ID,
+        firstName: 'Emmanuel',
+        photoUrl: null,
+        motorcycleClass: 'standard',
+        licensePlate: 'LT 4821 AC',
+        phoneNumber: null,
+      });
+    });
+    expect(navigation.replace).toHaveBeenCalledWith('Tracking', expect.objectContaining({ rideId: RIDE_ID }));
   });
 });

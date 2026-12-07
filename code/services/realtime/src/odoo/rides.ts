@@ -103,12 +103,25 @@ export interface ActiveRide {
    * affecté ; la carte du chauffeur est complétée par `ws/resync.ts`. `null` si Odoo n'en donne
    * pas, ou une forme invalide. */
   clientRide: OdooClientRide | null;
+  /** De quoi rouvrir l'attente côté client (7 décembre) : course encore sans chauffeur. Transmise
+   * telle qu'Odoo la donne -- rien à compléter ici ; `null` si absente ou mal formée. */
+  clientPendingRide: realtime.ClientPendingRideSnapshot | null;
 }
 
 export interface OdooClientRide {
   origin: realtime.ClientActiveRideSnapshot['origin'];
   destination: realtime.ClientActiveRideSnapshot['destination'];
   driverId: string;
+}
+
+function parseClientPendingRide(raw: unknown): realtime.ClientPendingRideSnapshot | null {
+  if (raw === undefined || raw === null) return null;
+  const parsed = realtime.ClientPendingRideSnapshotSchema.safeParse(raw);
+  if (!parsed.success) {
+    console.error('[L3-11] course client en attente mal formée renvoyée par Odoo -- non transmise :', parsed.error.issues);
+    return null;
+  }
+  return parsed.data;
 }
 
 function parseClientRide(raw: unknown): OdooClientRide | null {
@@ -140,7 +153,7 @@ export async function fetchActiveRide(
     role: context.role,
     lastKnownRideId,
   });
-  const body = result as { rideId?: unknown; state?: unknown; ride?: unknown; clientRide?: unknown };
+  const body = result as { rideId?: unknown; state?: unknown; ride?: unknown; clientRide?: unknown; clientPendingRide?: unknown };
   const ride = body.ride === undefined ? null : realtime.ActiveRideSnapshotSchema.safeParse(body.ride);
   if (ride && !ride.success) {
     console.error('[L3-11] course active mal formée renvoyée par Odoo -- non transmise :', ride.error.issues);
@@ -150,5 +163,6 @@ export async function fetchActiveRide(
     state: typeof body.state === 'string' ? (body.state as http.RideState) : null,
     ride: ride && ride.success ? ride.data : null,
     clientRide: context.role === 'client' ? parseClientRide(body.clientRide) : null,
+    clientPendingRide: context.role === 'client' ? parseClientPendingRide(body.clientPendingRide) : null,
   };
 }

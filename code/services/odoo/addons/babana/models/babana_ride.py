@@ -317,6 +317,26 @@ class BabanaRide(models.Model):
             "driverId": self.driver_id.public_id,
         }
 
+    def _babana_client_pending_ride_details(self):
+        """Ce que le client revoit de sa course encore sans chauffeur après une relance de l'app
+        (7 décembre, `/internal/session/active-ride`) : de quoi rouvrir l'attente -- ses points
+        avec leur libellé, les arrêts dans l'ordre et le montant annoncé ; l'heure de commande est
+        sérialisée par le contrôleur (format du contrat). Aucun chauffeur : il n'y en a pas encore."""
+        self.ensure_one()
+
+        def point(latitude, longitude, label):
+            return {"latitude": latitude, "longitude": longitude, "label": label or None}
+
+        return {
+            "origin": point(self.pickup_latitude, self.pickup_longitude, self.pickup_label),
+            "destination": point(self.dropoff_latitude, self.dropoff_longitude, self.dropoff_label),
+            "stops": [
+                point(stop.latitude, stop.longitude, stop.label)
+                for stop in self.stop_ids.sorted(lambda s: (s.sequence, s.id))
+            ],
+            "amount": self.estimated_amount,
+        }
+
     def _babana_compute_final_amount(self):
         """Montant d'une course SANS grille gelée (créée hors du flux /quote, ou avant L2-08) :
         l'estimé. Les courses du vrai flux sont tarifées à la fin par L4-15

@@ -429,6 +429,23 @@ export const ClientActiveRideSnapshotSchema = z.object({
 });
 export type ClientActiveRideSnapshot = z.infer<typeof ClientActiveRideSnapshotSchema>;
 
+/**
+ * Ce que le client revoit de sa course encore sans chauffeur après une relance de l'app
+ * (7 décembre) : de quoi rouvrir l'attente (Réessayer / Annuler) au lieu de l'accueil, où il ne
+ * pouvait ni la voir ni l'annuler -- et où chaque nouvelle commande était refusée. Les arrêts dans
+ * l'ordre, le montant annoncé, l'heure de commande. Strict : aucun chauffeur ici, il n'y en a pas.
+ */
+export const ClientPendingRideSnapshotSchema = z
+  .object({
+    origin: ClientRidePointSchema,
+    destination: ClientRidePointSchema,
+    stops: z.array(ClientRidePointSchema),
+    amount: MoneyAmountSchema,
+    requestedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type ClientPendingRideSnapshot = z.infer<typeof ClientPendingRideSnapshotSchema>;
+
 export const SessionSyncedPayloadSchema = z.object({
   activeRideId: RideIdSchema.nullable(),
   activeRideState: RideStateSchema.nullable(),
@@ -437,6 +454,9 @@ export const SessionSyncedPayloadSchema = z.object({
   /** Présent pour un client dont la course est `assigned` ou `in_progress` (14 novembre : l'app
    * relancée rouvre le suivi au lieu de l'accueil), absent sinon. */
   clientRide: ClientActiveRideSnapshotSchema.optional(),
+  /** Présent pour un client dont la course cherche encore un chauffeur (`requested`, `proposed`,
+   * `rejected`) : l'app relancée rouvre l'attente (7 décembre). Absent sinon. */
+  clientPendingRide: ClientPendingRideSnapshotSchema.optional(),
   activeProposal: ActiveProposalSchema.nullable(),
   rideStateKnown: z.boolean(),
   driverOnline: z.boolean().nullable(),

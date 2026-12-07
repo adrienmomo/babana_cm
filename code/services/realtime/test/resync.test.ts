@@ -20,7 +20,7 @@ import { TEST_REDIS_URL } from './helpers/redis';
 
 let odooServer: http.Server;
 let odooRequests: unknown[] = [];
-let odooResponse: { rideId: string | null; state: string | null; ride?: unknown; clientRide?: unknown } | 'error' = { rideId: null, state: null };
+let odooResponse: { rideId: string | null; state: string | null; ride?: unknown; clientRide?: unknown; clientPendingRide?: unknown } | 'error' = { rideId: null, state: null };
 let config: Config;
 let redis: Redis;
 
@@ -203,6 +203,34 @@ describe('handleSessionResync (L3-11)', () => {
       driver: { driverId, firstName: 'Emmanuel', lastName: 'Ndoumbè', photoUrl: null, motorcycleClass: 'standard', licensePlate: 'LT 4821 AC', phoneNumber: '+237690110201' },
     });
     await redis.del(`babana:driver:profile:${driverId}`, `babana:driver:profile:fetched-at:${driverId}`);
+  });
+
+  test("7 décembre : le client relancé pendant la recherche reçoit de quoi rouvrir l'attente, tel qu'Odoo le donne", async () => {
+    const clientPendingRide = {
+      origin: { latitude: 4.05, longitude: 9.7, label: 'Carrefour Ndokoti' },
+      destination: { latitude: 4.06, longitude: 9.71, label: null },
+      stops: [{ latitude: 4.055, longitude: 9.705, label: null }],
+      amount: 525,
+      requestedAt: '2026-12-07T11:12:52Z',
+    };
+    odooResponse = { rideId: '11111111-1111-4111-8111-111111111111', state: 'requested', clientPendingRide };
+    const client = fakeSocket();
+
+    await handleSessionResync(config, redis, fakeProposals().proposals, clientContext(), client.socket, { lastKnownRideId: null });
+
+    const parsed = realtime.SessionSyncedMessageSchema.parse(client.messages[0]);
+    assert.deepEqual(parsed.payload.clientPendingRide, clientPendingRide);
+    assert.equal(parsed.payload.clientRide, undefined);
+
+    // Jamais à un chauffeur ; jamais une forme invalide, complétée ou non.
+    const driver = fakeSocket();
+    await handleSessionResync(config, redis, fakeProposals().proposals, driverContext(), driver.socket, { lastKnownRideId: null });
+    assert.equal(realtime.SessionSyncedMessageSchema.parse(driver.messages[0]).payload.clientPendingRide, undefined);
+
+    odooResponse = { rideId: '11111111-1111-4111-8111-111111111111', state: 'requested', clientPendingRide: { ...clientPendingRide, amount: undefined } };
+    const malformed = fakeSocket();
+    await handleSessionResync(config, redis, fakeProposals().proposals, clientContext(), malformed.socket, { lastKnownRideId: null });
+    assert.equal(realtime.SessionSyncedMessageSchema.parse(malformed.messages[0]).payload.clientPendingRide, undefined);
   });
 
   test("14 novembre : jamais la course d'un client à un chauffeur, ni une course client mal formée", async () => {

@@ -144,10 +144,68 @@ façon, débloqués par la transition d'annulation (rôle superviseur, motif éc
 C2026000062 (+237699336312, aujourd'hui) et C2026000031 (+237698966719, depuis le 9 novembre).
 
 **Reste, décidé par le maître d'ouvrage** : une app relancée pendant la recherche doit rouvrir
-l'écran d'attente (Réessayer / Annuler), comme le suivi pour une course affectée. En cours.
+l'écran d'attente (Réessayer / Annuler), comme le suivi pour une course affectée. Fait, voir
+ci-dessous.
 
 État des suites pour ce commit : maps 143/143, contracts 157/157, api-client 107/107, Odoo
 `TestRideController` + `TestRideStateMachine` + `TestRideModel` 89/89, `make lint` vert.
 `make test` complet : à passer avec la reprise de l'attente. `make typecheck` : deux erreurs
 antérieures dans `services/realtime/test` (`internal.test.ts:888`, `outbox.test.ts:449`),
 fichiers non touchés ici.
+
+### Reprise de l'attente après une relance (7 décembre, décision du maître d'ouvrage)
+
+Cause du blocage ci-dessus : `rideResume.ts` ne rouvrait que le suivi (`assigned`,
+`in_progress`). Choix retenu parmi trois (rouvrir l'attente / annulation par le serveur à
+l'épuisement / message seul) : rouvrir l'attente.
+
+- `session.synced` gagne `clientPendingRide` (facultatif, strict) : points avec libellé, arrêts
+  dans l'ordre, montant annoncé, heure de commande — pour une course `requested`, `proposed` ou
+  `rejected`. Odoo le fournit (`/internal/session/active-ride`,
+  `babana.ride._babana_client_pending_ride_details`), le service temps réel le relaie tel quel
+  (aucune donnée durable de son côté, invariant 1), l'app rouvre l'attente seule dans la pile
+  (`replaceWithRideFlow`, comme après « Commander »).
+- **L'attente rouverte ne relance pas la recherche** : `proposed` attend la réponse du chauffeur ;
+  `requested` / `rejected` montrent « Aucun chauffeur… » avec Réessayer / Annuler. Relancer reste
+  une décision du client — une relance d'app ou une reconnexion n'écrit rien (invariant 1). Un
+  `requested` dont la chaîne d'élargissement tourne encore (≈ 10 s) affiche donc « aucun
+  chauffeur » quelques secondes trop tôt ; un chauffeur trouvé entre-temps arrive quand même par
+  `ride.assigned`.
+- Test existant modifié, à relire : `test_active_ride_for_client_returns_the_one_active_ride`
+  attendait la réponse exacte `{rideId, state}` pour une course `proposed`. La décision du jour
+  y ajoute `clientPendingRide` : l'identifiant et l'état restent vérifiés, la présence du nouveau
+  champ (et l'absence de `clientRide`) est désormais affirmée, avec la date de la décision.
+- Tests : contrat (`realtime.test.ts`, forme stricte), Odoo
+  (`test_active_ride_for_client_still_searching_carries_what_the_waiting_screen_needs`),
+  temps réel (`resync.test.ts`), app (`rideResume.test.ts`, `WaitingScreen.test.tsx`), chacun vu
+  rouge puis vert. Un passage de `rideResume` + `WaitingScreen` a échoué une fois (1/35) sans
+  détail capturé ; huit passages suivants verts — non reproduit, signalé ici plutôt que tu.
+- **Vu sur l'émulateur** (app Client de débogage, pile locale, réglages de la v3 : tuiles OSM,
+  Photon, OSRM) : départ « vers 5N.439 » (géocodage inverse Photon, là où la v3 affichait des
+  coordonnées), recherche « marche deido » → lieux de Douala, commande sans moto → « Aucun
+  chauffeur… », app tuée (`am force-stop`) puis relancée → l'attente revient avec les mêmes points
+  et le même prix, la course n'a aucune écriture de plus que sa création ; « Annuler » → course
+  `cancelled` (client), retour à l'accueil.
+
+Pour que les testeurs en profitent : pousser `master`, mettre à jour le serveur de dev (`git
+pull`, `-u babana`, redémarrage d'Odoo, reconstruction du temps réel sous pm2), puis bundles
+**version 4** (`BABANA_VERSION_CODE=4`, recette `docs/play-store.md`). Le serveur mis à jour reste
+compatible avec la v3 : champ de plus ignoré par son contrat, et `CLIENT_HAS_ACTIVE_RIDE` y
+retombe sur le message générique.
+
+**État des suites (les deux commits du jour)** : `make test` lancé en entier, interrompu par la fin
+de session pendant `test/` — même blocage que le 2 décembre (un test de concurrence dépasse son
+délai, sa boucle survit à `after()`, le processus ne se termine jamais). Repris étape par étape :
+Odoo 1 280 / 1 280 ; api-client 107, contracts 157, maps 143, navigation 4, temps réel 312, Client
+253, Chauffeur 515 — tous verts ; vérificateurs de contrat, bundle web, `bootstrap.sh`, nginx et
+résilience (3/3) verts. `test/` : 108 / 111. Rouges : les deux `config/app-names.test.ts` (déjà
+rouges, 1er et 6 décembre) et **un scénario de `concurrency/ride-transitions` différent à chaque
+passage** — scénarios 2 et 3 au premier (délai dépassé, chauffeur « jamais apparu dans
+nearby.drivers »), scénario 1 au second (« chauffeur inattendu ») ; le fichier seul, pool vide :
+3/3 verts. Cause déjà décrite le 2 décembre (`PRIORITE-ANNULATION-2026-12-02.md`) : deux fichiers
+de `test/` posent leurs chauffeurs aux mêmes coordonnées et tournent en parallèle. Ce lot ne touche
+ni la recherche ni la réservation. La tâche proposée alors (coordonnées propres à chaque fichier,
+sockets fermées par chaque test) reste à faire — c'est un test instable, donc un défaut, pas un
+inconvénient. `make lint` vert ; `make typecheck` : les deux mêmes erreurs antérieures de
+`services/realtime/test`. Pas de passage sur base fraîche (`make reset` effacerait la base locale
+du maître d'ouvrage) : à faire avant la version 4.
