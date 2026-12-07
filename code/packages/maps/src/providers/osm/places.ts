@@ -15,6 +15,13 @@ import { getOsmPlacesBias, getOsmPlacesUrl } from './config';
 const COUNTRY_CODE = 'CM';
 const SEARCH_LIMIT = 8;
 const SEARCH_FETCHED = 20;
+/**
+ * Identité de l'app auprès du service. Sans elle, le `fetch` d'Android part avec celle d'OkHttp
+ * (`okhttp/4.x.y`), que photon.komoot.io refuse en 403 : constaté le 7 décembre sur la version 3
+ * publiée -- recherche muette, départ et arrivée affichés en coordonnées. Les tests Jest (Node)
+ * ne voient pas ce refus : leur `fetch` est mocké, et celui de Node a sa propre identité.
+ */
+const USER_AGENT = 'Babana';
 
 interface PhotonProperties {
   name?: string;
@@ -59,7 +66,7 @@ function toPlaceResult(feature: PhotonFeature): PlaceResult | null {
 }
 
 async function getFeatures(url: URL, what: string): Promise<PhotonFeature[]> {
-  const response = await fetch(url.toString());
+  const response = await fetch(url.toString(), { headers: { 'User-Agent': USER_AGENT } });
   const body = (await response.json().catch(() => null)) as PhotonResponse | null;
   if (!response.ok || body === null) {
     throw new Error(`@babana/maps: ${what} échoué (HTTP ${response.status}).`);

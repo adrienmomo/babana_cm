@@ -15,6 +15,8 @@ import json
 import logging
 from datetime import timedelta
 
+import psycopg2
+
 from odoo import http
 from odoo.exceptions import UserError
 from odoo.http import request
@@ -262,11 +264,26 @@ class RideController(http.Controller):
 
         # La course référence l'estimation plutôt que de recalculer (L2-04, L4-03R) : c'est ce
         # qui garantit que le client paie ce qu'on lui a montré. Rien n'est recalculé ici.
-        ride = env["babana.ride"].sudo().action_request(
-            ride_vals_from_quote(
-                quote, client=user.partner_id, pickup_note=pickup_note, labels=labels, stop_labels=stop_labels
-            )
-        )
+        # Une course déjà active pour ce client (`requested` compris) : l'index
+        # babana_ride_one_active_per_client (L4-01, critère 2 bis) refuse la seconde. Savepoint
+        # pour n'annuler que cette tentative -- sans lui, la transaction de la requête reste
+        # annulée et la libération de la clé d'idempotence (_common.run_idempotent) échoue à son
+        # tour : un 500 INTERNAL_ERROR à chaque « Commander » (7 décembre, version 3 publiée).
+        # Traduit ici et pas dans action_request, dont les tests (L4-02) attendent l'erreur de
+        # base brute -- même traduction que DRIVER_ALREADY_TAKEN pour l'index chauffeur.
+        try:
+            with env.cr.savepoint():
+                ride = env["babana.ride"].sudo().action_request(
+                    ride_vals_from_quote(
+                        quote, client=user.partner_id, pickup_note=pickup_note, labels=labels, stop_labels=stop_labels
+                    )
+                )
+        except psycopg2.errors.UniqueViolation as exc:
+            if "babana_ride_one_active_per_client" not in str(exc):
+                raise
+            return _common.error_payload(
+                "CLIENT_HAS_ACTIVE_RIDE", "une course est déjà en cours pour ce client"
+            ), 409
         return _summary(ride), 201
 
     # --- POST /rides/{id}/dispatch -- le serveur choisit le chauffeur le plus proche ----------

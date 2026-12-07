@@ -176,7 +176,7 @@ doute, le code (`packages/contracts/src/http/`) a raison, pas cette colonne.
 
 | Endpoint | Transition | Erreurs spécifiques | Implémenté |
 |---|---|---|---|
-| `POST /rides` | `draft → requested` | `QUOTE_EXPIRED`, `QUOTE_NOT_FOUND`, `VALIDATION_ERROR` (indication > 140 caractères) | Oui |
+| `POST /rides` | `draft → requested` | `QUOTE_EXPIRED`, `QUOTE_NOT_FOUND`, `CLIENT_HAS_ACTIVE_RIDE` (course précédente encore active, recherche comprise), `VALIDATION_ERROR` (indication > 140 caractères) | Oui |
 | `POST /rides/{id}/dispatch` | `requested → proposed` ou `rejected → proposed` (« Réessayer ») | `RIDE_NOT_FOUND`, `RIDE_NOT_OWNED`, `RIDE_INVALID_TRANSITION`, `NO_DRIVER_AVAILABLE`, `VALIDATION_ERROR` (corps non vide) | Oui |
 | `POST /rides/{id}/start` | `assigned → in_progress` | `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL` | Oui |
 | `POST /rides/{id}/arrived` | aucune (`assigned`, écrit `arrived_at` une fois) | `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL` | Oui |
@@ -511,6 +511,7 @@ Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici 
 | `SMS_UNAVAILABLE` | 503 | Envoi du SMS impossible |
 | `QUOTE_EXPIRED` | 410 | Estimation expirée |
 | `QUOTE_NOT_FOUND` | 404 | Estimation inconnue |
+| `CLIENT_HAS_ACTIVE_RIDE` | 409 | Le client a déjà une course active (`requested` compris, index L4-01) |
 | `PROMO_CODE_INVALID` | 400 | Code promo invalide |
 | `RIDE_NOT_FOUND` | 404 | Course inconnue |
 | `RIDE_INVALID_TRANSITION` | 409 | Transition interdite depuis l'état courant |

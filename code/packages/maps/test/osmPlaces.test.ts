@@ -110,6 +110,23 @@ describe('searchPlace / reverseGeocode (OpenStreetMap, Photon)', () => {
     expect(label).toBe('Auberge Welcome, Avenue Japoma, Songbikako, Douala III');
   });
 
+  it("s'identifie à chaque requête : l'identité par défaut d'Android (okhttp) est refusée en 403", async () => {
+    // Constaté le 7 décembre sur la version 3 publiée : photon.komoot.io répond 403 à
+    // « okhttp/4.x.y », l'identité que le `fetch` d'Android envoie quand l'app n'en pose aucune --
+    // recherche muette, départ et arrivée affichés en coordonnées.
+    setOsmPlacesUrl(PHOTON_URL);
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ features: [] }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await searchPlace('Akwa');
+    await reverseGeocode(DOUALA);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls as [string, RequestInit | undefined][]) {
+      expect(new Headers(init?.headers).get('User-Agent')).toMatch(/^Babana\b/);
+    }
+  });
+
   it('géocodage inverse sans lieu trouvé : null', async () => {
     setOsmPlacesUrl(PHOTON_URL);
     mockFetchOnce({ features: [] });

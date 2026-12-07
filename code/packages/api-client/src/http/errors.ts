@@ -57,6 +57,7 @@ export const USER_MESSAGES = {
   TOO_MANY_STOPS: "Trop d'arrêts pour une seule course.",
 
   RIDE_NOT_FOUND: "Cette course n'existe pas ou n'est plus disponible.",
+  CLIENT_HAS_ACTIVE_RIDE: 'Vous avez déjà une course en cours. Annulez-la avant d\'en commander une autre.',
   INVOICE_NOT_AVAILABLE: "La facture n'est disponible qu'une fois la course payée.",
   CLIENT_EMAIL_MISSING: "Aucune adresse email n'est associée à votre compte.",
   INVOICE_EMAIL_FAILED: "L'envoi de la facture a échoué. Réessayez dans un instant.",

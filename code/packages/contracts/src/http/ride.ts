@@ -63,7 +63,7 @@ export type CreateRideRequest = z.infer<typeof CreateRideRequestSchema>;
 export const CreateRideResponseSchema = RideSummarySchema;
 export type CreateRideResponse = z.infer<typeof CreateRideResponseSchema>;
 
-export const CreateRideErrors = ['QUOTE_EXPIRED', 'QUOTE_NOT_FOUND'] as const;
+export const CreateRideErrors = ['QUOTE_EXPIRED', 'QUOTE_NOT_FOUND', 'CLIENT_HAS_ACTIVE_RIDE'] as const;
 
 export const createRideRequestExample: CreateRideRequest = {
   quoteId: '7c9e2a1b-3d4e-4f5a-9b8c-1d2e3f4a5b6c',

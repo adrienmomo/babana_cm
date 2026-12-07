@@ -106,3 +106,48 @@ Demande : publier une version 3 sans Google Maps, ni pour la carte ni pour la re
 - Reste : téléverser les deux `.aab` (63 Mo, au-delà de ce que je peux envoyer depuis le
   navigateur) dans la bibliothèque de chaque app, puis une release v3 sur la piste « Alpha ».
   Babana : la version 2 est en cours d'examen ; Babana Pro : version 2 publiée en test fermé.
+
+## Version 3 publiée : recherche muette et « Commander » en erreur (7 décembre)
+
+Constat du maître d'ouvrage sur un téléphone (app Client v3) : départ et arrivée affichés en
+coordonnées, recherche sans résultat, et « Une erreur inattendue s'est produite » à chaque
+« Commander ». Deux défauts indépendants.
+
+**1. Photon refuse l'identité d'Android.** photon.komoot.io répond 403 à `okhttp/4.x.y`, ce que
+le `fetch` de React Native envoie sur Android quand l'app ne pose pas d'en-tête `User-Agent`
+(vérifié par curl : 403 pour `okhttp/4.12.0` et `okhttp/4.9.2`, 200 pour `okhttp` seul, `Babana`,
+`Dalvik/…`, `Mozilla/5.0`). Les tests Jest ne pouvaient pas le voir (fetch mocké). OSRM et les
+tuiles OSM acceptent `okhttp`. Correctif : `@babana/maps` envoie `User-Agent: Babana` à Photon
+(recherche et géocodage inverse) ; le module réseau Android garde un `User-Agent` posé par l'app
+(`NetworkingModule.kt`, OkHttp n'ajoute le sien qu'en son absence). Test rouge puis vert dans
+`packages/maps/test/osmPlaces.test.ts`. **Ne touche les testeurs qu'avec une version 4.**
+
+**2. `POST /rides` en 500 quand une course est déjà active.** Journal du serveur de dev : course
+C2026000062 commandée à 12 h 12, aucun chauffeur (`ride.unmatched` après les élargissements),
+app fermée puis rouverte à 12 h 13 : l'accueil, pas l'attente — `rideResume.ts` ne rouvre que les
+courses `assigned` / `in_progress`. Chaque nouvelle commande heurtait alors l'index
+`babana_ride_one_active_per_client` (L4-01, critère 2 bis), remonté brut, puis la libération de la
+clé d'idempotence échouait sur la transaction annulée (`InFailedSqlTransaction`) : 500.
+Correctif serveur : `controllers/ride.py::_create_ride` pose un savepoint et traduit la violation
+en **`CLIENT_HAS_ACTIVE_RIDE` (409)** — dans le contrôleur et pas dans `action_request`, dont deux
+tests L4-02 attendent l'erreur de base brute. Code ajouté au catalogue (`@babana/contracts`,
+`CreateRideErrors`, message de l'app, `docs/contracts/http-api.md`). Test rouge (500, même trace
+qu'en production) puis vert dans `test_ride_controller.py`, avec rejeu de la même clé après
+annulation. Les apps v3 afficheront encore le message générique pour ce code (inconnu d'elles).
+
+Je propose D-suivant : `CLIENT_HAS_ACTIVE_RIDE` (409) entre au catalogue C-01 de `createRide`,
+pendant client de `DRIVER_ALREADY_TAKEN` pour l'index chauffeur — la spécification L4-03 ne
+nommait que la traduction côté chauffeur.
+
+**Données du serveur de dev (accord du maître d'ouvrage)** : deux clients bloqués de la même
+façon, débloqués par la transition d'annulation (rôle superviseur, motif écrit) :
+C2026000062 (+237699336312, aujourd'hui) et C2026000031 (+237698966719, depuis le 9 novembre).
+
+**Reste, décidé par le maître d'ouvrage** : une app relancée pendant la recherche doit rouvrir
+l'écran d'attente (Réessayer / Annuler), comme le suivi pour une course affectée. En cours.
+
+État des suites pour ce commit : maps 143/143, contracts 157/157, api-client 107/107, Odoo
+`TestRideController` + `TestRideStateMachine` + `TestRideModel` 89/89, `make lint` vert.
+`make test` complet : à passer avec la reprise de l'attente. `make typecheck` : deux erreurs
+antérieures dans `services/realtime/test` (`internal.test.ts:888`, `outbox.test.ts:449`),
+fichiers non touchés ici.

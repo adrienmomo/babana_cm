@@ -654,6 +654,32 @@ class TestRideController(HttpCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["error"]["code"], "QUOTE_NOT_FOUND")
 
+    def test_create_ride_while_one_is_active_is_client_has_active_ride_not_an_internal_error(self):
+        # 7 décembre (version 3 publiée) : un client dont la course précédente cherchait encore un
+        # chauffeur recevait 500 INTERNAL_ERROR à chaque « Commander » -- l'index
+        # babana_ride_one_active_per_client (L4-01, critère 2 bis) remontait brut, puis la
+        # libération de la clé d'idempotence échouait sur la transaction déjà annulée.
+        client_token, _ = self._sign_in("sub-createride-twice", "client")
+        first = self._post("/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)})
+        self.assertEqual(first.status_code, 201)
+
+        key = str(uuid.uuid4())
+        second = self._post(
+            "/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)}, idempotency_key=key
+        )
+
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(second.json()["error"]["code"], "CLIENT_HAS_ACTIVE_RIDE")
+
+        # Un refus métier n'est pas mis en cache : la même clé commande une fois la première
+        # course annulée.
+        cancelled = self._post(f"/api/v1/rides/{first.json()['id']}/cancel", client_token, {})
+        self.assertEqual(cancelled.status_code, 200)
+        retry = self._post(
+            "/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)}, idempotency_key=key
+        )
+        self.assertEqual(retry.status_code, 201)
+
     # --- POST /rides/{id}/complete (L4-03R) ------------------------------------------------------
 
     def test_full_happy_path_up_to_completed(self):

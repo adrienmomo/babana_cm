@@ -50,6 +50,10 @@ export const ErrorCode = z.enum([
 
   // Cycle de vie de la course
   'RIDE_NOT_FOUND',
+  // Le client a déjà une course active (`requested` compris) : l'index
+  // babana_ride_one_active_per_client (L4-01, critère 2 bis) refuse la seconde -- traduit le
+  // 7 décembre, il remontait jusque-là en INTERNAL_ERROR.
+  'CLIENT_HAS_ACTIVE_RIDE',
   'RIDE_INVALID_TRANSITION',
   // « Client absent » demandé avant la fin du délai de grâce compté depuis « Sur place ».
   'NO_SHOW_TOO_EARLY',
@@ -129,6 +133,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   STOP_NOT_FOUND: 404,
 
   RIDE_NOT_FOUND: 404,
+  CLIENT_HAS_ACTIVE_RIDE: 409,
   INVOICE_NOT_AVAILABLE: 409,
   CLIENT_EMAIL_MISSING: 409,
   INVOICE_EMAIL_FAILED: 502,
@@ -195,6 +200,7 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   TOO_MANY_STOPS: "Plus d'arrêts que le maximum autorisé par course (babana.max_stops_per_ride).",
 
   RIDE_NOT_FOUND: "Aucune course pour cet identifiant.",
+  CLIENT_HAS_ACTIVE_RIDE: "Le client a déjà une course en cours (recherche de chauffeur comprise) ; la terminer ou l'annuler avant d'en commander une autre.",
   INVOICE_NOT_AVAILABLE: "Cette course n'a pas de facture : seule une course encaissée en a une.",
   CLIENT_EMAIL_MISSING: "Aucune adresse email n'est connue pour ce client.",
   INVOICE_EMAIL_FAILED: "L'envoi de la facture par email a été tenté mais a échoué ; réessayer plus tard.",
