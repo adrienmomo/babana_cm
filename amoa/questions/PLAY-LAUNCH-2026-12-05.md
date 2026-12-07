@@ -299,5 +299,17 @@ carte. Le zoom 17 reste celui d'ouverture.
 Pour les testeurs : changement de l'app Client seule — à embarquer dans le prochain bundle (la v4
 construite cet après-midi ne le contient pas).
 
+**Suite, à la demande du maître d'ouvrage (bundles v4 jamais envoyés)** :
+- Bundles v4 supprimés et reconstruits depuis `89012d0` (arbre propre, même recette, même
+  `versionCode` 4 / `1.3`) : `dist/android/babana-{client,driver}-4.aab`, bundle JS régénéré pour
+  les deux apps (garde du script). Contenu vérifié : la révélation des motos (`depart-`, `osm-map` ;
+  `revealKey`, `touchcancel` et `state.reveal.zoom` dans la page Leaflet, stockée en UTF-16 par
+  Hermes), plus les correctifs de l'après-midi (`User-Agent`, `CLIENT_HAS_ACTIVE_RIDE`,
+  `clientPendingRide`, `resumedState`), Photon, api.babana.dev, aucune adresse Google.
+- Non-habilitations levées sur le serveur de dev pour Guy Njoya et Roland Kotto (dossiers
+  `approved`), par le chemin officiel — `realtime_client._notify_driver_available_now`, l'appel que
+  fait Odoo à la réactivation d'un dossier, sans écriture en base. Plus aucune clé `admin-hold` sur
+  le serveur. Leur solde reste nul : ils ne peuvent toujours pas passer en ligne sans recharge.
+
 Constat annexe : la base Redis **locale** porte des centaines de drapeaux « en ligne » et ~30
 chauffeurs dans le pool, restes des suites de test (interrompues) autour de (4,05 ; 9,70).
