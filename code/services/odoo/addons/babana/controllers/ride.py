@@ -25,7 +25,7 @@ from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 from . import _common
 from ..models.babana_ride import PICKUP_NOTE_MAX_LENGTH, PLACE_LABEL_MAX_LENGTH
 from ..models.babana_rating import RatingAlreadySubmitted, RatingNotAllowed
-from ..models.babana_ride_state import NO_SHOW_REASON, RideInvalidTransition, RideNoShowTooEarly
+from ..models.babana_ride_state import NO_SHOW_REASON, ClientHasOngoingRide, RideInvalidTransition, RideNoShowTooEarly
 from ..models.babana_ride_stop import StopNotFound, StopQuoteExpired, TooManyStops
 from ..services import dispatch, realtime_client, stops as stops_service
 from ..services.pricing import FareBreakdown, round_breakdown_for_wire
@@ -262,15 +262,29 @@ class RideController(http.Controller):
                 "QUOTE_EXPIRED", "l'estimation a expiré ; en redemander une"
             ), 410
 
+        # 8 décembre (décision de l'utilisateur) : la commande remplace la course du client
+        # qu'aucun chauffeur n'a encore acceptée -- annulée d'abord, au nom du client, avec le
+        # même nettoyage que POST /cancel. Une course acceptée ou commencée refuse la commande,
+        # sans rien écrire. Hors du savepoint ci-dessous (D33) : action_cancel enregistre ses
+        # notifications au commit.
+        try:
+            superseded = env["babana.ride"].sudo()._babana_cancel_unbooked_rides(user.partner_id)
+        except ClientHasOngoingRide:
+            return _common.error_payload(
+                "CLIENT_HAS_ACTIVE_RIDE", "une course est déjà en cours pour ce client"
+            ), 409
+        for previous in superseded.filtered("driver_id"):
+            realtime_client.notify_cancellation_async(env, previous.driver_id.public_id)
+
         # La course référence l'estimation plutôt que de recalculer (L2-04, L4-03R) : c'est ce
         # qui garantit que le client paie ce qu'on lui a montré. Rien n'est recalculé ici.
-        # Une course déjà active pour ce client (`requested` compris) : l'index
-        # babana_ride_one_active_per_client (L4-01, critère 2 bis) refuse la seconde. Savepoint
-        # pour n'annuler que cette tentative -- sans lui, la transaction de la requête reste
-        # annulée et la libération de la clé d'idempotence (_common.run_idempotent) échoue à son
-        # tour : un 500 INTERNAL_ERROR à chaque « Commander » (7 décembre, version 3 publiée).
-        # Traduit ici et pas dans action_request, dont les tests (L4-02) attendent l'erreur de
-        # base brute -- même traduction que DRIVER_ALREADY_TAKEN pour l'index chauffeur.
+        # L'index babana_ride_one_active_per_client (L4-01, critère 2 bis) reste le garde-fou
+        # d'une commande concurrente du même client. Savepoint pour n'annuler que cette
+        # tentative -- sans lui, la transaction de la requête reste annulée et la libération de
+        # la clé d'idempotence (_common.run_idempotent) échoue à son tour : un 500 INTERNAL_ERROR
+        # à chaque « Commander » (7 décembre, version 3 publiée). Traduit ici et pas dans
+        # action_request, dont les tests (L4-02) attendent l'erreur de base brute -- même
+        # traduction que DRIVER_ALREADY_TAKEN pour l'index chauffeur.
         try:
             with env.cr.savepoint():
                 ride = env["babana.ride"].sudo().action_request(

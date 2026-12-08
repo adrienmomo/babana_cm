@@ -313,3 +313,75 @@ construite cet après-midi ne le contient pas).
 
 Constat annexe : la base Redis **locale** porte des centaines de drapeaux « en ligne » et ~30
 chauffeurs dans le pool, restes des suites de test (interrompues) autour de (4,05 ; 9,70).
+
+## Version 4 installée, mêmes symptômes ? (8 décembre, matin)
+
+**Constat du maître d'ouvrage** : après mise à jour de l'app, la recherche reste muette et
+« Commander » affiche toujours « Une erreur inattendue s'est produite. Réessayez dans un instant. »
+
+**Vérifié** :
+- Le bundle `dist/android/babana-client-4.aab` contient bien les trois correctifs : l'identité
+  `Babana` envoyée à Photon, le message de `CLIENT_HAS_ACTIVE_RIDE` (« Vous avez déjà une course en
+  cours… », stocké en UTF-16 par Hermes) et la reprise de l'attente (`clientPendingRide`,
+  `resumedState`).
+- Photon, ce matin : 200 avec l'identité `Babana`, 403 avec `okhttp/4.12.0`.
+- Serveur de dev : Odoo et temps réel sur `348bfc7`. L'essai de 06:41 (heure de Douala) a reçu
+  **409 `CLIENT_HAS_ACTIVE_RIDE`** trois fois, plus aucun 500. Course `46f5ced5` commandée à
+  06:41:02, encore en recherche ; le client se reconnecte à 06:41:23 puis 06:41:54 (`/me`,
+  `/devices`, `/rides`) et recommande depuis l'écran de commande au lieu de retrouver l'attente.
+- Une app de version 3 ne connaît pas le code `CLIENT_HAS_ACTIVE_RIDE` : la réponse ne passe pas
+  son schéma d'erreur et devient `INTERNAL_ERROR`, dont le message est **exactement** celui vu sur
+  le téléphone. Recherche muette, attente non reprise, message identique : le téléphone exécute
+  encore le JavaScript de la version 3. Le serveur ne peut pas le confirmer (aucune requête ne
+  porte la version de l'app) ; à vérifier sur le téléphone (Paramètres > Applications > Babana :
+  1.3 attendu) et dans la Play Console (version 4 envoyée en revue ? publiée sur « Alpha » ?).
+- Essai fait aux environs de Yaoundé (3,78 ; 11,61), hors de Douala : sans incidence sur ces
+  défauts (zone 1 attribuée, tarif calculé).
+
+### Une nouvelle commande annule la course sans chauffeur (décision du maître d'ouvrage)
+
+**Décision, 8 décembre** : « si un client crée une nouvelle course, elle annule automatiquement
+toute course non réservée ; elle n'annule pas une course en cours ». Je propose D-suivant : une
+commande annule, au nom du client, ses courses qu'aucun chauffeur n'a acceptées (`requested`,
+`proposed`, `rejected`) ; une course `assigned` ou `in_progress` refuse la commande
+(`CLIENT_HAS_ACTIVE_RIDE`, 409) sans rien écrire. *À numéroter au débrief.*
+
+`rejected` est inclus (« toute course non réservée ») : l'index ne l'oppose pas à une nouvelle
+course, mais laissée telle quelle elle resterait en attente de « Réessayer » à côté de la nouvelle.
+Elle prend la catégorie `abandon_after_rejection`, comme toute annulation après refus.
+
+**Réalisé** :
+- `babana.ride._babana_cancel_unbooked_rides(client)` (`models/babana_ride_state.py`) : refuse
+  (`ClientHasOngoingRide`) si une course est `assigned`/`in_progress`, sinon annule chaque course
+  sans chauffeur accepté par `action_cancel` (invariant 2), acteur `client`, motif « Remplacée par
+  une nouvelle commande du client ». Une écriture par course remplacée, déclenchée par la décision
+  du client (invariant 1).
+- `POST /rides` : appel après la validation de l'estimation (une estimation invalide n'annule rien),
+  **hors du savepoint** de la création (D33 : `action_cancel` enregistre ses notifications au
+  commit) ; même nettoyage que `POST /cancel` pour une course `proposed` — réservation du chauffeur
+  relâchée et engagement effacé au commit (`notify_cancellation_async`). L'index reste le garde-fou
+  d'une commande concurrente (savepoint et 409 inchangés). La recherche du temps réel s'arrête
+  d'elle-même : `continue_search` est sans effet sur une course annulée.
+- Contrat : description de `CLIENT_HAS_ACTIVE_RIDE` (`packages/contracts/src/http/errors.ts`) et
+  `docs/contracts/http-api.md`. Le message de l'app (« Vous avez déjà une course en cours.
+  Annulez-la avant d'en commander une autre. ») reste juste pour une course acceptée.
+- Tests (`test_ride_controller.py`) vus rouges puis verts : course en recherche, course proposée
+  (réservation du chauffeur relâchée), course refusée remplacées ; course acceptée (409, rien
+  d'écrit, clé d'idempotence non mise en cache) et course commencée avec une course refusée à côté
+  (409, la refusée n'est pas annulée) jamais touchées. **Test modifié** :
+  `test_create_ride_while_one_is_active_is_client_has_active_ride_not_an_internal_error` attendait
+  un 409 derrière une course *en recherche* — exactement ce que la décision change ; il devient
+  `test_create_ride_never_cancels_a_ride_a_driver_has_accepted` (même vérification du 409 et de la
+  clé, derrière une course acceptée).
+
+Effet pour les testeurs, **sans nouvelle version de l'app** une fois le serveur mis à jour : même
+une app restée en version 3 commande à nouveau après une relance (la course en recherche est
+annulée), et la course `46f5ced5` restée en recherche sur le serveur sera annulée par la prochaine
+commande de ce client.
+
+**État des suites** (base locale, pas une base fraîche — `make reset` effacerait la base de travail
+du maître d'ouvrage) : Odoo **1284 tests, 0 échec** ; contrats 157 verts, `tsc` et build verts ;
+`make lint` vert (un avertissement antérieur dans `packages/maps/src/routing.ts`) ; suites
+d'intégration (`test/`, Odoo relancé sur ce code) 109/111 — les deux rouges sont
+`config/app-names.test.ts`, déjà rouges et signalés depuis le 1er décembre (nom sous l'icône iOS
+remplacé par le logo). Pas encore déployé sur le serveur de dev : en attente du push.

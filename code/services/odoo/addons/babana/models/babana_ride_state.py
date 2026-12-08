@@ -20,6 +20,7 @@ from odoo.exceptions import UserError
 
 from ..services import priority, push, realtime_client
 from ..services.pricing import FareBreakdown, round_breakdown_for_wire
+from .babana_ride import TOGETHER_STATES
 
 _logger = logging.getLogger(__name__)
 
@@ -45,11 +46,20 @@ class RideNoShowTooEarly(RideInvalidTransition):
     -- traduit en NO_SHOW_TOO_EARLY (C-01)."""
 
 
+class ClientHasOngoingRide(UserError):
+    """Nouvelle commande alors qu'une course du client est acceptée ou commencée -- traduit en
+    CLIENT_HAS_ACTIVE_RIDE (C-01)."""
+
+
 # Motif réservé d'une annulation « client absent » (cancel_reason), et le délai de grâce qui
 # l'autorise, compté depuis « Sur place » (`arrived_at`). Paramètre métier : Paramètres > Babana.
 NO_SHOW_REASON = "client_no_show"
 NO_SHOW_GRACE_PARAM = "babana.no_show_grace_seconds"
 NO_SHOW_GRACE_DEFAULT = 300
+
+# Motif (cancel_reason) de la course qu'une nouvelle commande du même client remplace
+# (`_babana_cancel_unbooked_rides`). Texte lisible au back-office, pas un code.
+SUPERSEDED_BY_NEW_REQUEST_REASON = "Remplacée par une nouvelle commande du client"
 
 
 class BabanaRideState(models.Model):
@@ -764,3 +774,28 @@ class BabanaRideState(models.Model):
         if self.driver_id:
             self.driver_id.sudo()._babana_enforce_compliance()
         return self
+
+    # --- Une commande remplace la course qu'aucun chauffeur n'a acceptée -----------------------
+
+    # 8 décembre (décision de l'utilisateur, à numéroter au débrief) : une course qu'aucun
+    # chauffeur n'a encore acceptée -- recherche en cours, proposition en attente, refus -- ne
+    # bloque plus une nouvelle commande du même client, elle est annulée par celle-ci. Constaté
+    # sur la version 3 publiée : une app relancée en pleine recherche ne montrait plus la course,
+    # et chaque « Commander » était refusé (une seule course active par client, L4-01).
+    _UNBOOKED_STATES = ("requested", "proposed", "rejected")
+
+    @api.model
+    def _babana_cancel_unbooked_rides(self, client):
+        """Annule, au nom du client, ses courses qu'aucun chauffeur n'a acceptées -- juste avant
+        sa nouvelle demande (controllers/ride.py::_create_ride). Une course acceptée ou commencée
+        n'est jamais annulée ainsi : ClientHasOngoingRide, et rien n'est écrit, pas même
+        l'annulation d'une course refusée restée à côté. Chaque annulation passe par
+        action_cancel (invariant 2), notifications au commit comprises. Renvoie les courses
+        annulées : l'appelant relâche la réservation de leur chauffeur, comme POST /cancel."""
+        own = [("client_id", "=", client.id)]
+        if self.search_count(own + [("state", "in", TOGETHER_STATES)], limit=1):
+            raise ClientHasOngoingRide("Une course acceptée ou commencée est en cours pour ce client.")
+        rides = self.search(own + [("state", "in", self._UNBOOKED_STATES)], order="id")
+        for ride in rides:
+            ride.action_cancel(actor_role="client", actor_record=client, reason=SUPERSEDED_BY_NEW_REQUEST_REASON)
+        return rides

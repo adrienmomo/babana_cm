@@ -200,7 +200,7 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   TOO_MANY_STOPS: "Plus d'arrêts que le maximum autorisé par course (babana.max_stops_per_ride).",
 
   RIDE_NOT_FOUND: "Aucune course pour cet identifiant.",
-  CLIENT_HAS_ACTIVE_RIDE: "Le client a déjà une course en cours (recherche de chauffeur comprise) ; la terminer ou l'annuler avant d'en commander une autre.",
+  CLIENT_HAS_ACTIVE_RIDE: "Le client a une course acceptée par un chauffeur ou commencée ; la terminer ou l'annuler avant d'en commander une autre. Une course sans chauffeur (recherche, proposition, refus) ne bloque pas : la nouvelle commande l'annule.",
   INVOICE_NOT_AVAILABLE: "Cette course n'a pas de facture : seule une course encaissée en a une.",
   CLIENT_EMAIL_MISSING: "Aucune adresse email n'est connue pour ce client.",
   INVOICE_EMAIL_FAILED: "L'envoi de la facture par email a été tenté mais a échoué ; réessayer plus tard.",

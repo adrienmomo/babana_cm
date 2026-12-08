@@ -29,6 +29,7 @@ import requests
 from odoo.tests.common import HttpCase, tagged
 
 from ._realtime_ws import bring_driver_online
+from ..models.babana_ride_state import SUPERSEDED_BY_NEW_REQUEST_REASON
 from ..services import realtime_client
 
 
@@ -654,31 +655,120 @@ class TestRideController(HttpCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["error"]["code"], "QUOTE_NOT_FOUND")
 
-    def test_create_ride_while_one_is_active_is_client_has_active_ride_not_an_internal_error(self):
-        # 7 décembre (version 3 publiée) : un client dont la course précédente cherchait encore un
-        # chauffeur recevait 500 INTERNAL_ERROR à chaque « Commander » -- l'index
-        # babana_ride_one_active_per_client (L4-01, critère 2 bis) remontait brut, puis la
-        # libération de la clé d'idempotence échouait sur la transaction déjà annulée.
-        client_token, _ = self._sign_in("sub-createride-twice", "client")
-        first = self._post("/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)})
-        self.assertEqual(first.status_code, 201)
+    # 8 décembre (décision de l'utilisateur) : commander remplace la course du client qu'aucun
+    # chauffeur n'a encore acceptée -- recherche en cours, proposition en attente, refus -- au lieu
+    # d'être refusé : une app relancée en pleine recherche (version 3) ne montrait plus cette
+    # course, et chaque « Commander » échouait. Une course acceptée ou commencée, elle, n'est
+    # jamais annulée par une nouvelle commande.
+
+    def _client(self, sub):
+        token, public_id = self._sign_in(sub, "client")
+        user = self.env["res.users"].sudo().search([("babana_public_id", "=", public_id)])
+        return token, user.partner_id
+
+    def _order(self, client_token, idempotency_key=None):
+        return self._post(
+            "/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)}, idempotency_key=idempotency_key
+        )
+
+    def test_create_ride_cancels_the_clients_ride_still_searching(self):
+        client_token, client = self._client("sub-createride-supersede-searching")
+        searching = self._make_ride(client)
+
+        response = self._order(client_token)
+
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["state"], "requested")
+        searching.invalidate_recordset()
+        self.assertEqual(searching.state, "cancelled")
+        self.assertEqual(searching.cancelled_by_role, "client")
+        self.assertEqual(searching.cancel_reason, SUPERSEDED_BY_NEW_REQUEST_REASON)
+
+    def test_create_ride_cancels_a_ride_proposed_to_a_driver_and_frees_that_driver(self):
+        client_token, client = self._client("sub-createride-supersede-proposed")
+        _driver_token, driver = self._make_dispatchable_driver("sub-createride-supersede-proposed-driver")
+        proposed = self._make_ride(client)
+        self.assertEqual(self._post(f"/api/v1/rides/{proposed.public_id}/dispatch", client_token).status_code, 200)
+        self.assertEqual(proposed.state, "proposed")
+
+        with patch.object(realtime_client, "notify_cancellation_async") as release:
+            response = self._order(client_token)
+
+        self.assertEqual(response.status_code, 201, response.text)
+        proposed.invalidate_recordset()
+        self.assertEqual(proposed.state, "cancelled")
+        # Même nettoyage qu'une annulation par le client (POST /cancel) : la réservation du
+        # chauffeur est relâchée au commit -- sans quoi il resterait hors du vivier.
+        self.assertEqual([call.args[1] for call in release.call_args_list], [driver.public_id])
+
+    def test_create_ride_cancels_a_ride_left_rejected(self):
+        client_token, client = self._client("sub-createride-supersede-rejected")
+        _driver_token, driver = self._make_dispatchable_driver("sub-createride-supersede-rejected-driver")
+        rejected = self._make_ride(client)
+        self._post(f"/api/v1/rides/{rejected.public_id}/dispatch", client_token)
+        rejected.action_reject(by_driver=driver, reason="trop loin")
+        self.assertEqual(rejected.state, "rejected")
+
+        response = self._order(client_token)
+
+        self.assertEqual(response.status_code, 201, response.text)
+        rejected.invalidate_recordset()
+        self.assertEqual(rejected.state, "cancelled")
+        self.assertEqual(rejected.cancel_category, "abandon_after_rejection")
+
+    def test_create_ride_never_cancels_a_ride_a_driver_has_accepted(self):
+        # 7 décembre (version 3 publiée) : l'index babana_ride_one_active_per_client (L4-01,
+        # critère 2 bis) remontait brut en 500 INTERNAL_ERROR, puis la libération de la clé
+        # d'idempotence échouait sur la transaction déjà annulée. Depuis le 8 décembre, seule une
+        # course acceptée ou commencée refuse encore la commande -- et rien n'est écrit.
+        client_token, client = self._client("sub-createride-twice")
+        _driver_token, driver = self._make_dispatchable_driver("sub-createride-twice-driver")
+        accepted = self._make_ride(client)
+        self._post(f"/api/v1/rides/{accepted.public_id}/dispatch", client_token)
+        self.assertEqual(self._accept_via_internal_channel(accepted.public_id, driver.public_id).status_code, 200)
 
         key = str(uuid.uuid4())
-        second = self._post(
-            "/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)}, idempotency_key=key
-        )
+        second = self._order(client_token, idempotency_key=key)
 
         self.assertEqual(second.status_code, 409)
         self.assertEqual(second.json()["error"]["code"], "CLIENT_HAS_ACTIVE_RIDE")
+        accepted.invalidate_recordset()
+        self.assertEqual(accepted.state, "assigned")
+        self.assertFalse(accepted.cancelled_at)
 
         # Un refus métier n'est pas mis en cache : la même clé commande une fois la première
         # course annulée.
-        cancelled = self._post(f"/api/v1/rides/{first.json()['id']}/cancel", client_token, {})
+        cancelled = self._post(f"/api/v1/rides/{accepted.public_id}/cancel", client_token, {})
         self.assertEqual(cancelled.status_code, 200)
-        retry = self._post(
-            "/api/v1/rides", client_token, {"quoteId": self._make_quote(client_token)}, idempotency_key=key
-        )
+        retry = self._order(client_token, idempotency_key=key)
         self.assertEqual(retry.status_code, 201)
+
+    def test_create_ride_never_cancels_a_started_ride_nor_a_ride_left_rejected_beside_it(self):
+        # Une course commencée et, à côté, une course restée refusée (l'index ne les oppose pas) :
+        # la commande est refusée, et la course refusée n'est pas annulée pour autant -- un refus
+        # n'écrit rien.
+        client_token, client = self._client("sub-createride-started")
+        _refusing_token, refusing = self._make_dispatchable_driver("sub-createride-started-refusing")
+        driver_token, driver = self._make_dispatchable_driver("sub-createride-started-driver", meters_north=150)
+        rejected = self._make_ride(client)
+        self._post(f"/api/v1/rides/{rejected.public_id}/dispatch", client_token)
+        self.assertEqual(rejected.driver_id, refusing)
+        # Refus écrit directement : sa réservation reste prise (pas de commit dans un HttpCase),
+        # la course suivante va donc à l'autre chauffeur.
+        rejected.action_reject(by_driver=refusing, reason="trop loin")
+        started = self._make_ride(client)
+        self._post(f"/api/v1/rides/{started.public_id}/dispatch", client_token)
+        self.assertEqual(started.driver_id, driver)
+        self.assertEqual(self._accept_via_internal_channel(started.public_id, driver.public_id).status_code, 200)
+        self.assertEqual(self._post(f"/api/v1/rides/{started.public_id}/start", driver_token).status_code, 200)
+
+        response = self._order(client_token)
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "CLIENT_HAS_ACTIVE_RIDE")
+        started.invalidate_recordset()
+        rejected.invalidate_recordset()
+        self.assertEqual((started.state, rejected.state), ("in_progress", "rejected"))
 
     # --- POST /rides/{id}/complete (L4-03R) ------------------------------------------------------
 
