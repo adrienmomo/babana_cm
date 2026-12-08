@@ -385,3 +385,42 @@ du maître d'ouvrage) : Odoo **1284 tests, 0 échec** ; contrats 157 verts, `tsc
 d'intégration (`test/`, Odoo relancé sur ce code) 109/111 — les deux rouges sont
 `config/app-names.test.ts`, déjà rouges et signalés depuis le 1er décembre (nom sous l'icône iOS
 remplacé par le logo). Pas encore déployé sur le serveur de dev : en attente du push.
+
+## 8 décembre — motos et activation des chauffeurs testeurs (serveur de dev)
+
+À la demande du maître d'ouvrage (« ce sont tous des comptes testeurs, il faut les activer »),
+sur `admin.babana.dev`, par `odoo shell` sous l'utilisateur admin et par les méthodes des boutons du
+back-office :
+- **Quatre motos créées et affectées** (`babana.assignment`, historique tenu) : `LT 9101 TB` →
+  chauffeur 6 (+237654369998), `LT 9102 TB` → 7 (+237679646388), `LT 9103 TB` → 8,
+  `LT 9104 TB` → 9 (+237651089999). Sanili SL125 2024, gamme standard, assurance « Assurance de
+  test » jusqu'au 31/12/2027. `LT 231 SR` (créée à la main ce matin) et `LT 2288 CF` restent
+  disponibles.
+- **Dossiers 6 et 9 approuvés** par `action_approve` : les pièces du 9 étaient déjà vérifiées ; les
+  trois pièces du 6, téléversées ce matin (fichiers présents dans MinIO), vérifiées par
+  `action_verify`. Fiches employé « Testeur 9998 » et « Testeur 9999 » (le client lit le premier
+  mot : « Testeur »).
+- **Dossiers 7 et 8 approuvés sans pièces**, décision du maître d'ouvrage : aucune pièce
+  téléversée, `action_approve` les refuse. Mêmes écritures qu'`action_approve` moins le contrôle
+  des pièces, par l'ORM (journal d'audit et temps réel inchangés), motif posé au fil du dossier.
+  Fiches « Testeur 6388 » et « Manfouo Teufa Cerena Merveille ».
+- **Recharge de 5 000 FCFA chacun**, reçu `TEST`, par l'assistant de recharge.
+- Reste un seul blocage pour passer en ligne : le **selfie**, pris dans l'app (un selfie en attente
+  suffit, aucune revue n'est requise).
+
+**Croisements avec le back-office, à arbitrer :**
+- Le dossier 6 avait été **rejeté à 16 h 11 UTC le même jour** par l'utilisateur 16
+  (manfouomerveille9@gmail.com) : « pas de piece », sans ouvrir ses pièces (aucun accès au journal).
+  L'approbation de 16 h 24 l'a renversé.
+- Le dossier 8 est désormais rattaché à l'**utilisateur 16, compte interne administrateur**, au lieu
+  du compte téléphone `phone:+237687901706` (utilisateur 19) qui l'a créé. Changé dans le
+  back-office entre 16 h 15 et 16 h 25 UTC, pas par cette session. L'app Babana Pro connectée par
+  ce numéro ne retrouve plus ce dossier. Tentatives au même moment d'ajouter des pièces au dossier 8
+  depuis la fiche chauffeur, sans fichier : trois refus sur `storage_key` non nul — la fiche laisse
+  créer une ligne de pièce qui ne peut pas exister.
+
+**Défaut latent relevé, non corrigé** : `babana.driver.motorcycle_id` est calculé sans
+`@api.depends` ; dans une même transaction, une affectation suivie d'une approbation est refusée
+(« aucune moto n'est affectée »), la valeur lue avant l'affectation restant en cache. Sans effet au
+back-office, où les deux gestes sont deux requêtes ; contourné ici par un commit et
+`invalidate_all()` entre les deux.
