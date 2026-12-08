@@ -455,3 +455,15 @@ déjà passée à 8 km) 109/111, les deux rouges étant `config/app-names.test.t
 1er décembre ; les deux vérifications de `docs/contracts/` OK ; `make lint` vert (avertissement
 antérieur dans `packages/maps/src/routing.ts`). Pas encore déployé sur le serveur de dev : en
 attente du push (puis `git pull`, build et redémarrage pm2 du service temps réel).
+
+**Déployé sur le serveur de dev** (8 décembre au soir, après le push) : `348bfc7` → `61b58a0`,
+arbre propre avant `git pull`. Sauvegarde `/var/lib/babana/backups/20261208-2034-before-update/`
+(base relue par `pg_restore -l`, et magasin de fichiers). `npm ci`, build des contrats et du service
+temps réel (`default(8000)` dans le `dist`), `pm2 reload babana-realtime`, redémarrage d'Odoo.
+**Sans `-u babana`** : le code Odoo de la période (`controllers/ride.py`, une méthode dans
+`babana_ride_state.py`) n'ajoute ni champ, ni donnée, ni vue — un redémarrage suffit, et la mise à
+jour en cascade des modules du site (pages légales publiques) est évitée. Vérifié : santé Odoo et
+temps réel à 200, back-office et site public à 200, aucune erreur au journal depuis le
+redémarrage (un refus de connexion du temps réel vers Odoo pendant le redémarrage, sans suite).
+Effet pour les testeurs : motos proches à 8 km et nouvelle commande qui remplace une course sans
+chauffeur (SUPERSEDE-UNBOOKED), sans nouvelle version de l'app.
