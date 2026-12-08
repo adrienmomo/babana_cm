@@ -69,8 +69,8 @@ réel en commentaire au-dessus de son schéma.
 | `session.resync` | Client ou chauffeur | `{ lastKnownRideId }` | Voir « Politique de reconnexion » |
 
 `radiusMeters` de `nearby.subscribe` est facultatif depuis le 15 novembre : l'app Client ne
-l'envoie plus, et le serveur applique son rayon, `NEARBY_MAX_RADIUS_METERS` (3 km par défaut, 5 km
-avant). Un rayon envoyé reste borné par cette même valeur, et à 50 km dans le schéma — un garde-fou
+l'envoie plus, et le serveur applique son rayon, `NEARBY_MAX_RADIUS_METERS` (8 km par défaut depuis
+le 8 décembre ; 3 km du 15 novembre, 5 km avant). Un rayon envoyé reste borné par cette même valeur, et à 50 km dans le schéma — un garde-fou
 anti-abus au niveau du contrat. Au plus 5 chauffeurs, anonymes (D80).
 
 `excludeDriverIds` (défaut `[]`, L3-08, 24 août) porte les chauffeurs déjà refusés sur la course

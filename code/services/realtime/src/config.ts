@@ -55,8 +55,8 @@ const ConfigSchema = z.object({
 
   /** Rayon des chauffeurs proches montrés au client (L3-03) : celui d'une demande sans rayon (ce
    * que l'app Client envoie depuis le 15 novembre), et le plafond d'une demande qui en porte un.
-   * 3 km par décision du maître d'ouvrage du 15 novembre (5 km avant). */
-  NEARBY_MAX_RADIUS_METERS: z.coerce.number().positive().default(3_000),
+   * 8 km par décision du maître d'ouvrage du 8 décembre (3 km le 15 novembre, 5 km avant). */
+  NEARBY_MAX_RADIUS_METERS: z.coerce.number().positive().default(8_000),
 
   /** Élargissement du rayon (L3-08), quand aucun chauffeur ne reste après exclusion des
    * refusants sur cette course -- ou qu'aucun n'était disponible dans le rayon initial. Palier

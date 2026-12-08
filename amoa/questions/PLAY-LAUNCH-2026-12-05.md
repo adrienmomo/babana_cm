@@ -424,3 +424,34 @@ back-office :
 (« aucune moto n'est affectée »), la valeur lue avant l'affectation restant en cache. Sans effet au
 back-office, où les deux gestes sont deux requêtes ; contourné ici par un commit et
 `invalidate_all()` entre les deux.
+
+## 8 décembre — motos proches montrées dans un rayon de 8 km
+
+Décision du maître d'ouvrage : les apps montrent les chauffeurs dans un rayon de **8 km** (3 km
+depuis le 15 novembre, 5 km avant). Seule l'app Client montre des motos proches ; l'app Chauffeur
+n'en montre aucune.
+- `NEARBY_MAX_RADIUS_METERS` passe de 3 000 à **8 000** par défaut
+  (`services/realtime/src/config.ts`). L'app Client n'envoie pas de rayon : rien ne change dans
+  les apps, aucune nouvelle version n'est nécessaire. Le serveur de dev ne surcharge pas la valeur
+  (`/etc/babana/babana.env`) : elle y prend effet avec le déploiement du code.
+- Inchangés : la recherche de chauffeur (`babana.dispatch_radius_meters`, réglages Odoo), la prise
+  en charge facturée (cercles de cette même recherche, D81), le plafond de 5 motos montrées, et
+  l'élargissement L3-08 (plafond 15 km, toujours au-dessus de 8 km).
+- Effet visible : la carte d'accueil s'élargit une fois pour montrer les motos comptées ; une moto
+  à 8 km la fait s'ouvrir vers le zoom 11, soit à peu près tout Douala.
+- **Test modifié** (décision, pas adaptation au code) :
+  `15 novembre -- ... 3 km par défaut` devient `8 décembre -- ... 8 km par défaut` dans
+  `services/realtime/test/nearby.test.ts` : une moto à ~5 km (cachée à 3 km) est montrée, une à
+  ~8,9 km ne l'est pas. Vu rouge (3000 !== 8000), puis vert.
+- Contrat et documentation : commentaire de `NearbySubscribePayloadSchema` et
+  `docs/contracts/realtime-events.md`.
+- Constat annexe : `tsc` du service temps réel était déjà rouge avant ce changement, deux erreurs
+  dans des tests (`test/internal.test.ts:888`, `test/outbox.test.ts:449` : un nombre passé là où
+  ioredis attend une chaîne).
+
+**État des suites** (base locale ; suite Odoo non relancée, aucun code Odoo touché) : `npm test` —
+contrats 157, temps réel 312, paquets et apps verts ; intégration (`test/`, contre la pile locale
+déjà passée à 8 km) 109/111, les deux rouges étant `config/app-names.test.ts`, connus depuis le
+1er décembre ; les deux vérifications de `docs/contracts/` OK ; `make lint` vert (avertissement
+antérieur dans `packages/maps/src/routing.ts`). Pas encore déployé sur le serveur de dev : en
+attente du push (puis `git pull`, build et redémarrage pm2 du service temps réel).
