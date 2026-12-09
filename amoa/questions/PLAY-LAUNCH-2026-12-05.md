@@ -480,3 +480,11 @@ chauffeur 10 (+237655427049), inscrit à 07 h 01 UTC, personne n'ayant touché a
   d'`action_approve` moins le contrôle des pièces, motif au fil du dossier). Fiche employé
   « Testeur 7049 ».
 - Recharge de 5 000 FCFA, reçu `TEST`. Reste le selfie, pris dans l'app.
+
+## 9 décembre au soir — activation du chauffeur testeur 11 (serveur de dev)
+
+Même demande : le chauffeur 11 (+237699767767), inscrit à 17 h 24 UTC, personne n'ayant touché au
+dossier avant. Moto `LT 9106 TB` créée et affectée ; ses trois pièces (une de chaque, fichiers
+présents, permis valable jusqu'au 27 avril 2027) vérifiées ; **approbation normale** par
+`action_approve`, fiche employé « Testeur 7767 » ; recharge de 5 000 FCFA, reçu `TEST`. Reste le
+selfie, pris dans l'app.
