@@ -467,3 +467,16 @@ temps réel à 200, back-office et site public à 200, aucune erreur au journal 
 redémarrage (un refus de connexion du temps réel vers Odoo pendant le redémarrage, sans suite).
 Effet pour les testeurs : motos proches à 8 km et nouvelle commande qui remplace une course sans
 chauffeur (SUPERSEDE-UNBOOKED), sans nouvelle version de l'app.
+
+## 9 décembre — activation du chauffeur testeur 10 (serveur de dev)
+
+À la demande du maître d'ouvrage (« valider le nouveau compte chauffeur, ajouter 5 000 ») : le
+chauffeur 10 (+237655427049), inscrit à 07 h 01 UTC, personne n'ayant touché au dossier avant.
+- Moto `LT 9105 TB` créée (mêmes caractéristiques que celles du 8 décembre) et affectée.
+- Pièces : deux pièces d'identité et deux photos de profil envoyées, **aucun permis** — l'app n'en
+  a jamais envoyé (aucun refus au journal). La plus récente de chaque type est vérifiée ; les deux
+  doublons plus anciens restent « en attente ».
+- **Approuvé sans permis**, par le même chemin que les dossiers 7 et 8 la veille (écritures
+  d'`action_approve` moins le contrôle des pièces, motif au fil du dossier). Fiche employé
+  « Testeur 7049 ».
+- Recharge de 5 000 FCFA, reçu `TEST`. Reste le selfie, pris dans l'app.
