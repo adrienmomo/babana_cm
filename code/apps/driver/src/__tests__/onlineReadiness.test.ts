@@ -39,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
   delete (NativeModules as Record<string, unknown>).BabanaOnlineService;
+  delete (NativeModules as Record<string, unknown>).BabanaLocationSettings;
 });
 
 describe('onlineReadiness (1er décembre)', () => {
@@ -101,7 +102,45 @@ describe('onlineReadiness (1er décembre)', () => {
   });
 
   describe('régler un motif du téléphone', () => {
-    it('localisation coupée : ouvre les réglages de localisation', async () => {
+    // Localisation en un geste (10 décembre) : la fenêtre des services Google, sans quitter l'app.
+    function locationDialog(outcome: 'enabled' | 'denied' | 'unavailable') {
+      const requestEnable = jest.fn().mockResolvedValue(outcome);
+      (NativeModules as Record<string, unknown>).BabanaLocationSettings = { requestEnable };
+      return requestEnable;
+    }
+
+    it('localisation coupée : la fenêtre « activer » des services Google, sans passer par les réglages', async () => {
+      androidPhone({ locationEnabled: false });
+      const requestEnable = locationDialog('enabled');
+      const sendIntent = jest.spyOn(Linking, 'sendIntent').mockResolvedValue();
+
+      await resolveDeviceBlocker('LOCATION_DISABLED');
+
+      expect(requestEnable).toHaveBeenCalledTimes(1);
+      expect(sendIntent).not.toHaveBeenCalled();
+    });
+
+    it('fenêtre refusée : le chauffeur reste où il est, aucun réglage ouvert', async () => {
+      androidPhone({ locationEnabled: false });
+      locationDialog('denied');
+      const sendIntent = jest.spyOn(Linking, 'sendIntent').mockResolvedValue();
+
+      await resolveDeviceBlocker('LOCATION_DISABLED');
+
+      expect(sendIntent).not.toHaveBeenCalled();
+    });
+
+    it('aucune fenêtre possible (pas de services Google) : ouvre les réglages de localisation', async () => {
+      androidPhone({ locationEnabled: false });
+      locationDialog('unavailable');
+      const sendIntent = jest.spyOn(Linking, 'sendIntent').mockResolvedValue();
+
+      await resolveDeviceBlocker('LOCATION_DISABLED');
+
+      expect(sendIntent).toHaveBeenCalledWith('android.settings.LOCATION_SOURCE_SETTINGS');
+    });
+
+    it('module natif absent (ancienne version installée) : ouvre les réglages de localisation', async () => {
       androidPhone({ locationEnabled: false });
       const sendIntent = jest.spyOn(Linking, 'sendIntent').mockResolvedValue();
       await resolveDeviceBlocker('LOCATION_DISABLED');

@@ -14,6 +14,31 @@ export function formatDistance(distanceMeters: number): string {
   return `${(distanceMeters / 1000).toFixed(1)} km`;
 }
 
+/**
+ * Distance à vol d'oiseau d'un lieu proposé (« Votre trajet », 10 décembre) -- un repère pour
+ * départager deux résultats du même nom, pas la longueur du trajet : « ≈ » et un arrondi à 100 m
+ * (puis à 100 m près en km) pour ne pas promettre une précision qu'elle n'a pas (L6-06, critère 5).
+ */
+export function formatApproxDistance(distanceMeters: number): string {
+  if (distanceMeters < 950) return `≈ ${Math.max(100, Math.round(distanceMeters / 100) * 100)} m`;
+  return `≈ ${(distanceMeters / 1000).toFixed(1)} km`;
+}
+
+/** Distance à vol d'oiseau entre deux points (haversine), en mètres -- pour l'affichage seulement. */
+export function crowFliesMeters(
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number }
+): number {
+  const earthRadiusMeters = 6_371_000;
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRadians(to.latitude - from.latitude);
+  const dLon = toRadians(to.longitude - from.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(from.latitude)) * Math.cos(toRadians(to.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * earthRadiusMeters * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
 export function formatEta(etaSeconds: number): string {
   // La durée vient d'un modèle voiture corrigé côté serveur (É8, L10-03) par un facteur qui vaut
   // 1.0 aujourd'hui -- non calibré. "≈" et l'arrondi à la minute évitent d'afficher une précision

@@ -6,14 +6,27 @@ const mockPermissionRequest = jest.fn();
 const mockGetCurrentPosition = jest.fn();
 const mockRequestAuthorization = jest.fn();
 
+// Localisation en un geste (10 décembre) : le module natif `BabanaLocationSettings`, et les
+// réglages du téléphone en dernier recours.
+const mockNativeModules: { BabanaLocationSettings?: { requestEnable: jest.Mock; isLocationEnabled: jest.Mock } } = {};
+const mockOpenSettings = jest.fn().mockResolvedValue(undefined);
+const mockSendIntent = jest.fn().mockResolvedValue(undefined);
+
 jest.mock('react-native', () => ({
   get Platform() {
     return { OS: mockPlatformOS };
   },
+  get NativeModules() {
+    return mockNativeModules;
+  },
+  Linking: {
+    openSettings: (...args: unknown[]) => mockOpenSettings(...args),
+    sendIntent: (...args: unknown[]) => mockSendIntent(...args),
+  },
   PermissionsAndroid: {
     request: (...args: unknown[]) => mockPermissionRequest(...args),
     PERMISSIONS: { ACCESS_FINE_LOCATION: 'android.permission.ACCESS_FINE_LOCATION' },
-    RESULTS: { GRANTED: 'granted', DENIED: 'denied' },
+    RESULTS: { GRANTED: 'granted', DENIED: 'denied', NEVER_ASK_AGAIN: 'never_ask_again' },
   },
 }));
 
@@ -27,6 +40,7 @@ import { getCurrentPosition } from '../location';
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlatformOS = 'ios';
+  delete mockNativeModules.BabanaLocationSettings;
 });
 
 describe('getCurrentPosition (L6-06)', () => {
@@ -87,5 +101,87 @@ describe('getCurrentPosition (L6-06)', () => {
 
     expect(result).toEqual({ status: 'error', reason: 'permission-denied' });
     expect(mockGetCurrentPosition).not.toHaveBeenCalled();
+  });
+});
+
+describe('localisation du téléphone allumée en un geste (10 décembre)', () => {
+  function android(enable: 'enabled' | 'denied' | 'unavailable', locationEnabled = false) {
+    mockPlatformOS = 'android';
+    mockPermissionRequest.mockResolvedValue('granted');
+    const requestEnable = jest.fn().mockResolvedValue(enable);
+    mockNativeModules.BabanaLocationSettings = { requestEnable, isLocationEnabled: jest.fn().mockResolvedValue(locationEnabled) };
+    mockGetCurrentPosition.mockImplementation((success) => success({ coords: { latitude: 4.06, longitude: 9.71 } }));
+    return requestEnable;
+  }
+
+  it('après la permission, la fenêtre des services Google ; acceptée, le relevé suit', async () => {
+    const requestEnable = android('enabled');
+
+    const result = await getCurrentPosition();
+
+    expect(requestEnable).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ status: 'success', position: { latitude: 4.06, longitude: 9.71 } });
+    expect(mockSendIntent).not.toHaveBeenCalled();
+  });
+
+  it('fenêtre refusée : « location-disabled », sans relevé ni réglages ouverts', async () => {
+    android('denied');
+
+    const result = await getCurrentPosition({ userInitiated: true });
+
+    expect(result).toEqual({ status: 'error', reason: 'location-disabled' });
+    expect(mockGetCurrentPosition).not.toHaveBeenCalled();
+    expect(mockSendIntent).not.toHaveBeenCalled();
+  });
+
+  it('aucune fenêtre possible et localisation coupée : les réglages, seulement sur un geste du client', async () => {
+    android('unavailable');
+    await expect(getCurrentPosition()).resolves.toEqual({ status: 'error', reason: 'location-disabled' });
+    expect(mockSendIntent).not.toHaveBeenCalled();
+
+    await expect(getCurrentPosition({ userInitiated: true })).resolves.toEqual({ status: 'error', reason: 'location-disabled' });
+    expect(mockSendIntent).toHaveBeenCalledWith('android.settings.LOCATION_SOURCE_SETTINGS');
+  });
+
+  it('aucune fenêtre possible mais localisation allumée : le relevé, comme avant', async () => {
+    android('unavailable', true);
+
+    await expect(getCurrentPosition()).resolves.toEqual({ status: 'success', position: { latitude: 4.06, longitude: 9.71 } });
+  });
+
+  it('la permission refusée définitivement : les réglages de l’app, seulement sur un geste du client', async () => {
+    mockPlatformOS = 'android';
+    mockPermissionRequest.mockResolvedValue('never_ask_again');
+
+    await expect(getCurrentPosition()).resolves.toEqual({ status: 'error', reason: 'permission-denied' });
+    expect(mockOpenSettings).not.toHaveBeenCalled();
+
+    await expect(getCurrentPosition({ userInitiated: true })).resolves.toEqual({ status: 'error', reason: 'permission-denied' });
+    expect(mockOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('juste allumée, la position tarde : quelques nouveaux essais au lieu d’un échec (vu sur l’émulateur le 10 décembre)', async () => {
+    jest.useFakeTimers();
+    android('enabled');
+    mockGetCurrentPosition
+      .mockImplementationOnce((_success, error) => error({ code: 2 }))
+      .mockImplementationOnce((_success, error) => error({ code: 2 }))
+      .mockImplementation((success) => success({ coords: { latitude: 4.06, longitude: 9.71 } }));
+
+    const pending = getCurrentPosition({ userInitiated: true });
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    await expect(pending).resolves.toEqual({ status: 'success', position: { latitude: 4.06, longitude: 9.71 } });
+    expect(mockGetCurrentPosition).toHaveBeenCalledTimes(3);
+    jest.useRealTimers();
+  });
+
+  it('déjà allumée : un seul relevé, et son échec est rendu tel quel', async () => {
+    android('enabled', true);
+    mockGetCurrentPosition.mockImplementation((_success, error) => error({ code: 2 }));
+
+    await expect(getCurrentPosition()).resolves.toEqual({ status: 'error', reason: 'position-unavailable' });
+    expect(mockGetCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(mockNativeModules.BabanaLocationSettings?.requestEnable).not.toHaveBeenCalled();
   });
 });

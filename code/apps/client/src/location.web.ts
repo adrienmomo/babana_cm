@@ -1,6 +1,6 @@
-import { mapGeolocationErrorCode, type LocationResult } from './location.types';
+import { mapGeolocationErrorCode, type LocationRequestOptions, type LocationResult } from './location.types';
 
-export type { LocationResult, LocationFailureReason } from './location.types';
+export type { LocationResult, LocationFailureReason, LocationRequestOptions } from './location.types';
 
 /**
  * Équivalent web de `location.ts` (L6-06, D22) -- l'API `navigator.geolocation` standard du
@@ -8,7 +8,9 @@ export type { LocationResult, LocationFailureReason } from './location.types';
  * demander ici, contrairement à Android. Mêmes codes d'erreur W3C que le natif
  * (`mapGeolocationErrorCode`, `location.types.ts`) : une seule table de correspondance.
  */
-export async function getCurrentPosition(): Promise<LocationResult> {
+// `_options` : même signature que le natif ; le navigateur montre lui-même son invite, et aucune
+// page ne peut allumer la localisation du téléphone.
+export async function getCurrentPosition(_options: LocationRequestOptions = {}): Promise<LocationResult> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return { status: 'error', reason: 'position-unavailable' };
   }

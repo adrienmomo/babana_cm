@@ -1,22 +1,36 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
-import { mapGeolocationErrorCode, type LocationResult } from './location.types';
+import { mapGeolocationErrorCode, type LocationRequestOptions, type LocationResult } from './location.types';
 import { APP_NAME } from './brand';
 
-export type { LocationResult, LocationFailureReason } from './location.types';
+export type { LocationResult, LocationFailureReason, LocationRequestOptions } from './location.types';
 
 /**
- * Position ponctuelle du client au chargement de HomeScreen (L6-06) -- native (iOS/Android).
- * `location.web.ts` porte l'équivalent web (extension de plateforme résolue par webpack ET par
- * Metro, même mécanisme que le reste du monorepo pour D22 -- aucun `Platform.OS === 'web'` dans
- * un écran).
+ * Position ponctuelle du client (L6-06) -- native (iOS/Android). `location.web.ts` porte
+ * l'équivalent web (extension de plateforme résolue par webpack ET par Metro, même mécanisme que le
+ * reste du monorepo pour D22 -- aucun `Platform.OS === 'web'` dans un écran).
  *
- * Un échec ne rejette jamais : `{ status: 'error', reason }` -- HomeScreen ouvre alors sur
- * Douala par défaut, le client désigne son départ à la main (spécification L6-06). `reason`
- * distingue les trois causes (doute §2, 23 août) : l'écran ne doit plus les confondre.
+ * Trois étapes, dans l'ordre où Android les exige : la permission, la localisation du téléphone
+ * (allumée en un geste depuis le 10 décembre, `BabanaLocationSettings`), puis le relevé.
+ *
+ * Un échec ne rejette jamais : `{ status: 'error', reason }` -- l'écran le dit et laisse saisir
+ * une adresse. `reason` distingue les causes (doute §2, 23 août) : l'écran ne doit pas les confondre.
  */
 
-async function ensurePermission(): Promise<boolean> {
+/** Réponse de la fenêtre « activer la localisation » (LocationSettingsModule.kt). */
+type EnableOutcome = 'enabled' | 'denied' | 'unavailable';
+
+interface LocationSettingsModule {
+  requestEnable(): Promise<EnableOutcome>;
+  isLocationEnabled(): Promise<boolean>;
+}
+
+function locationSettings(): LocationSettingsModule | null {
+  const native = (NativeModules as { BabanaLocationSettings?: LocationSettingsModule }).BabanaLocationSettings;
+  return native && typeof native.requestEnable === 'function' ? native : null;
+}
+
+async function ensurePermission(userInitiated: boolean): Promise<boolean> {
   if (Platform.OS !== 'android') {
     // iOS : la boîte de dialogue système s'affiche au premier appel de getCurrentPosition ;
     // requestAuthorization() la déclenche explicitement plutôt que d'attendre ce premier appel,
@@ -31,13 +45,47 @@ async function ensurePermission(): Promise<boolean> {
     buttonPositive: 'Autoriser',
     buttonNegative: 'Refuser',
   });
-  return granted === PermissionsAndroid.RESULTS.GRANTED;
+  if (granted === PermissionsAndroid.RESULTS.GRANTED) return true;
+  // Refus définitif : Android ne montre plus sa fenêtre. Seul un geste du client (« Activer ») mène
+  // aux réglages de l'app -- jamais l'ouverture de l'écran.
+  if (granted === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN && userInitiated) {
+    await Linking.openSettings().catch(() => undefined);
+  }
+  return false;
 }
 
-export async function getCurrentPosition(): Promise<LocationResult> {
-  const allowed = await ensurePermission();
-  if (!allowed) return { status: 'error', reason: 'permission-denied' };
+/**
+ * Juste allumée, la localisation n'a pas encore de fournisseur prêt : le premier relevé échoue
+ * (« position indisponible ») une à deux secondes. Vu sur l'émulateur le 10 décembre, et dans la
+ * vidéo de Yango (sa « Votre position » fraîchement allumée était ignorée). Quelques nouveaux
+ * essais, seulement dans ce cas, dans la même enveloppe que le délai d'un relevé.
+ */
+const JUST_ENABLED_FIX_ATTEMPTS = 4;
+const JUST_ENABLED_RETRY_DELAY_MS = 1_500;
+const FIX_TIMEOUT_MS = 10_000;
 
+type LocationState = 'on' | 'just-enabled' | 'off';
+
+/**
+ * La localisation du téléphone, allumée en un geste (10 décembre) : la fenêtre des services Google,
+ * sans quitter l'app. Faute de fenêtre possible (pas de services Google, iOS), les réglages du
+ * système -- seulement sur un geste du client.
+ */
+async function ensureLocationOn(userInitiated: boolean): Promise<LocationState> {
+  const settings = locationSettings();
+  if (!settings) return 'on'; // rien pour le savoir ici : le relevé le dira
+  if (await settings.isLocationEnabled().catch(() => false)) return 'on';
+  const outcome = await settings.requestEnable().catch((): EnableOutcome => 'unavailable');
+  if (outcome === 'enabled') return 'just-enabled';
+  if (outcome === 'denied') return 'off';
+  const enabled = await settings.isLocationEnabled().catch(() => true);
+  if (!enabled && userInitiated) {
+    await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() => undefined);
+  }
+  return enabled ? 'on' : 'off';
+}
+
+function readPosition(): Promise<LocationResult> {
   return new Promise((resolve) => {
     Geolocation.getCurrentPosition(
       (position) =>
@@ -46,7 +94,32 @@ export async function getCurrentPosition(): Promise<LocationResult> {
           position: { latitude: position.coords.latitude, longitude: position.coords.longitude },
         }),
       (error) => resolve({ status: 'error', reason: mapGeolocationErrorCode(error?.code) }),
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: FIX_TIMEOUT_MS, maximumAge: 0 }
     );
   });
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function getCurrentPosition(options: LocationRequestOptions = {}): Promise<LocationResult> {
+  const userInitiated = options.userInitiated ?? false;
+  if (!(await ensurePermission(userInitiated))) return { status: 'error', reason: 'permission-denied' };
+  const state = await ensureLocationOn(userInitiated);
+  if (state === 'off') return { status: 'error', reason: 'location-disabled' };
+
+  let result = await readPosition();
+  for (
+    let attempt = 1;
+    state === 'just-enabled' &&
+    attempt < JUST_ENABLED_FIX_ATTEMPTS &&
+    result.status === 'error' &&
+    result.reason === 'position-unavailable';
+    attempt += 1
+  ) {
+    await wait(JUST_ENABLED_RETRY_DELAY_MS);
+    result = await readPosition();
+  }
+  return result;
 }

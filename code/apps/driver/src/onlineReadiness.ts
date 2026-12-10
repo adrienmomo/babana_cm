@@ -84,14 +84,36 @@ export async function readDeviceBlockers(): Promise<DeviceBlockerCode[]> {
   return blockers;
 }
 
+/** Réponse de la fenêtre « activer la localisation » (LocationSettingsModule.kt, 10 décembre). */
+type EnableOutcome = 'enabled' | 'denied' | 'unavailable';
+
+interface LocationSettingsModule {
+  requestEnable(): Promise<EnableOutcome>;
+}
+
+function locationSettings(): LocationSettingsModule | null {
+  const native = (
+    NativeModules as { BabanaLocationSettings?: LocationSettingsModule }
+  ).BabanaLocationSettings;
+  return native && typeof native.requestEnable === 'function' ? native : null;
+}
+
 /** Règle un motif du téléphone : la fenêtre système quand Android la montre encore, sinon les
- * réglages de l'app (refus définitif). Ne lève jamais. */
+ * réglages (refus définitif, ou aucune fenêtre possible). Ne lève jamais.
+ *
+ * La localisation coupée s'allume en un geste depuis le 10 décembre : la fenêtre des services
+ * Google, sans quitter l'app. Un refus dans cette fenêtre laisse le chauffeur où il est -- il a dit
+ * non ; seule l'absence de fenêtre (pas de services Google) l'envoie dans les réglages. */
 export async function resolveDeviceBlocker(
   code: DeviceBlockerCode,
 ): Promise<void> {
   try {
     if (code === 'LOCATION_DISABLED') {
-      await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS');
+      const outcome = await (locationSettings()?.requestEnable() ??
+        Promise.resolve<EnableOutcome>('unavailable')
+      ).catch((): EnableOutcome => 'unavailable');
+      if (outcome === 'unavailable')
+        await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS');
       return;
     }
     // L'arrière-plan ne se demande qu'après le premier plan (Android le refuse sinon).

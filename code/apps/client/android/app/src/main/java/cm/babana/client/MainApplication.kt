@@ -7,6 +7,7 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import cm.babana.client.keepawake.KeepAwakePackage
+import cm.babana.client.location.LocationSettingsPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -17,6 +18,8 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           // Screen kept on while a map screen is open (keepawake/KeepAwakeModule.kt).
           add(KeepAwakePackage())
+          // One-tap location (location/LocationSettingsModule.kt).
+          add(LocationSettingsPackage())
         },
     )
   }

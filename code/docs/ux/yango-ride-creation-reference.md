@@ -8,6 +8,10 @@ ordering.
 This note records what the video shows **before** any change to the Babana client. Anything
 inferred rather than seen is marked *(inferred)*.
 
+**Follow-up (same day):** the decisions taken on this note (destination-first flow, Home and Quote
+merged into a route screen, one-tap location in both apps, L6-06 map-first priority lifted) and
+what was built are in `amoa/questions/RIDE-CREATION-2026-12-10.md`.
+
 ---
 
 ## 1. Timeline

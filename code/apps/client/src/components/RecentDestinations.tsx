@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { View } from 'react-native';
 import { fetchRecentDestinations } from '../recentDestinations';
 import type { RidePoint } from '../navigation/types';
-import { makeStyles } from '@babana/ui';
+import { PlaceRow } from './PlaceRow';
 
 /**
- * Raccourcis « destinations récentes » sous la recherche de l'accueil. Chargés une fois ; un échec
- * (hors connexion, serveur) n'affiche simplement rien -- la recherche et la carte restent là.
+ * Destinations récentes : une ligne par lieu, touchée d'un doigt (10 décembre, sur le modèle de
+ * Yango -- l'accueil et « Votre trajet » les montrent avant toute saisie). Chargées une fois ; un
+ * échec (hors connexion, serveur) n'affiche simplement rien -- la recherche reste là.
  */
 export function RecentDestinations({ onSelect }: { onSelect: (point: RidePoint) => void }) {
-  const styles = useStyles();
   const [points, setPoints] = useState<RidePoint[]>([]);
 
   useEffect(() => {
@@ -27,45 +27,18 @@ export function RecentDestinations({ onSelect }: { onSelect: (point: RidePoint) 
   if (points.length === 0) return null;
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      // Sans flexGrow: 0, une ScrollView horizontale s'étire en hauteur dans la colonne de l'accueil
-      // et les raccourcis deviennent d'immenses ovales (vu sur l'émulateur le 30 octobre).
-      style={styles.scroller}
-      contentContainerStyle={styles.row}
-      testID="recent-destinations"
-    >
+    <View testID="recent-destinations">
       {points.map((point, index) => (
-        <Pressable
+        <PlaceRow
           key={point.label}
           testID={`recent-destination-${index}`}
+          glyph="🕘"
+          // « vers » marque une approximation au moment de la désignation ; ici c'est un lieu connu.
+          title={point.label.replace(/^vers\s+/i, '')}
+          subtitle="Course récente"
           onPress={() => onSelect(point)}
-          style={styles.chip}
-          accessibilityLabel={`Aller ${point.label}`}
-        >
-          <Text style={styles.chipText} numberOfLines={1}>
-            {/* « vers » marque une approximation au moment de la désignation ; ici c'est un lieu connu. */}
-            {point.label.replace(/^vers\s+/i, '')}
-          </Text>
-        </Pressable>
+        />
       ))}
-    </ScrollView>
+    </View>
   );
 }
-
-const useStyles = makeStyles((c) => ({
-  scroller: { flexGrow: 0, flexShrink: 0 },
-  row: { gap: 8, alignItems: 'center' },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: c.brandBorder,
-    backgroundColor: c.brandSoft,
-    maxWidth: 220,
-    alignSelf: 'center',
-  },
-  chipText: { color: c.brandText, fontWeight: '600' },
-}));

@@ -25,6 +25,23 @@ jest.mock('../../realtime', () => ({
   },
 }));
 
+// La carte du trajet (10 décembre) : le MapView et l'itinéraire, observés sans SDK.
+let capturedMarkers: { id: string; kind: string }[] = [];
+let capturedRoute: { points: unknown[] } | undefined;
+const mockFetchRoute = jest.fn();
+jest.mock('@babana/maps', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    MapView: (props: { markers?: { id: string; kind: string }[]; route?: { points: unknown[] } }) => {
+      capturedMarkers = props.markers ?? [];
+      capturedRoute = props.route;
+      return <View testID="mock-map" />;
+    },
+    fetchRoute: (...args: unknown[]) => mockFetchRoute(...args),
+    MAP_MARKER_COLORS: { pickup: '#3E7BFA', dropoff: '#E5484D', stop: '#F59E0B', driver: '#1A9E5C', client: '#3E7BFA', reticle: '#6B7280' },
+  };
+});
+
 function setConnectionState(state: 'offline' | 'connecting' | 'connected') {
   mockConnectionState = state;
   connectionStateListener?.(state);
@@ -65,7 +82,14 @@ function quoteResponse(overrides: Partial<http.QuoteResponse> = {}): http.QuoteR
 }
 
 function fakeNavigation() {
-  return { navigate: jest.fn(), reset: jest.fn() };
+  return {
+    navigate: jest.fn(),
+    reset: jest.fn(),
+    setParams: jest.fn(),
+    // L'écran garde l'affichage allumé tant que sa carte est à l'écran (décision du 14 novembre).
+    isFocused: () => true,
+    addListener: jest.fn(() => jest.fn()),
+  };
 }
 
 // QuoteScreen tient un setInterval réel (compte à rebours de validité) -- sans démontage
@@ -122,6 +146,9 @@ function texts(root: ReactTestRenderer): string {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  capturedMarkers = [];
+  capturedRoute = undefined;
+  mockFetchRoute.mockResolvedValue(null);
   connectionStateListener = null;
   mockConnectionState = 'connected';
   mockRequest.mockImplementation(async (name: string) => {
@@ -472,4 +499,87 @@ describe('QuoteScreen (L6-07)', () => {
     });
   });
 
+});
+
+// 10 décembre (sur le modèle de Yango) : l'estimation est aussi l'écran du trajet -- la carte et
+// l'itinéraire en haut, les points touchables pour les changer sur place.
+describe('l’écran du trajet (10 décembre)', () => {
+  const STOP = { position: { latitude: 4.056, longitude: 9.76 }, label: 'vers Marché' };
+
+  it('la carte montre le départ, les arrêts et l’arrivée, et l’itinéraire qui les relie', async () => {
+    const line = [ORIGIN.position, STOP.position, DESTINATION.position];
+    mockFetchRoute.mockResolvedValue({ points: line, distanceMeters: 4200, durationSeconds: 600 });
+
+    await renderQuote({ stops: [STOP] });
+
+    expect(mockFetchRoute).toHaveBeenCalledWith(ORIGIN.position, DESTINATION.position, [STOP.position]);
+    expect(capturedMarkers.map((marker) => marker.kind)).toEqual(['pickup', 'stop', 'dropoff']);
+    expect(capturedRoute?.points).toEqual(line);
+  });
+
+  it('sans itinéraire (routage indisponible), la carte garde les points, sans tracé inventé', async () => {
+    await renderQuote();
+
+    expect(capturedMarkers.map((marker) => marker.kind)).toEqual(['pickup', 'dropoff']);
+    expect(capturedRoute).toBeUndefined();
+  });
+
+  it.each([
+    ['quote-departure', 'departure'],
+    ['quote-arrival', 'arrival'],
+  ] as const)('toucher « %s » rouvre « Votre trajet » sur ce point, les autres déjà connus', async (testID, focus) => {
+    const { root, navigation } = await renderQuote({ stops: [STOP] });
+
+    await act(async () => {
+      root.root.findByProps({ testID }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', { origin: ORIGIN, destination: DESTINATION, stops: [STOP], focus });
+  });
+
+  it('« + Arrêt » ouvre « Votre trajet » sur un nouvel arrêt, après les existants', async () => {
+    const { root, navigation } = await renderQuote({ stops: [STOP] });
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'add-stop' }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', { origin: ORIGIN, destination: DESTINATION, stops: [STOP], focus: 'stop-1' });
+  });
+
+  it('un arrêt se retire et se réordonne sur place', async () => {
+    const OTHER = { position: { latitude: 4.058, longitude: 9.77 }, label: 'vers Gare' };
+    const { root, navigation } = await renderQuote({ stops: [STOP, OTHER] });
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'stop-down-0' }).props.onPress();
+    });
+    expect(navigation.setParams).toHaveBeenLastCalledWith({ stops: [OTHER, STOP] });
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'stop-remove-1' }).props.onPress();
+    });
+    expect(navigation.setParams).toHaveBeenLastCalledWith({ stops: [STOP] });
+  });
+
+  it('de nouveaux points (retour de « Votre trajet ») refont l’estimation et l’itinéraire', async () => {
+    const navigation = fakeNavigation();
+    const { root } = await renderQuote({}, navigation);
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+
+    const moved = { position: { latitude: 4.07, longitude: 9.74 }, label: 'vers Deïdo' };
+    await act(async () => {
+      root.update(
+        // @ts-expect-error -- fausse navigation minimale, suffisante pour cet écran
+        <QuoteScreen navigation={navigation} route={{ key: 'Quote', name: 'Quote', params: { origin: moved, destination: DESTINATION } }} />
+      );
+    });
+
+    expect(mockRequest).toHaveBeenCalledTimes(2);
+    expect(mockRequest).toHaveBeenLastCalledWith(
+      'quote',
+      expect.objectContaining({ body: expect.objectContaining({ origin: moved.position }) })
+    );
+    expect(mockFetchRoute).toHaveBeenLastCalledWith(moved.position, DESTINATION.position, []);
+  });
 });

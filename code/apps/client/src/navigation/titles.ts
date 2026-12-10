@@ -8,6 +8,7 @@ import type { ClientParamList } from './types';
  */
 export const SCREEN_TITLES: Record<keyof ClientParamList, string> = {
   Home: APP_NAME,
+  Trip: 'Votre trajet',
   Quote: 'Votre course',
   Waiting: 'Recherche d’un chauffeur',
   // L'écran affiche déjà l'étape (« Votre chauffeur arrive », « Course en cours ») : la barre ne la répète pas.

@@ -38,7 +38,10 @@ interface GoogleGeocodeResponse {
 function toPlaceResult(place: GooglePlace): PlaceResult | null {
   const label = place.displayName?.text ?? place.formattedAddress;
   if (!label || !place.location) return null;
-  return { label, position: { latitude: place.location.latitude, longitude: place.location.longitude } };
+  const position = { latitude: place.location.latitude, longitude: place.location.longitude };
+  // Seconde ligne du résultat (10 décembre) : l'adresse, seulement quand elle dit autre chose que le nom.
+  const address = place.formattedAddress && place.formattedAddress !== label ? place.formattedAddress : undefined;
+  return address ? { label, position, address } : { label, position };
 }
 
 export async function searchPlace(query: string): Promise<PlaceResult[]> {

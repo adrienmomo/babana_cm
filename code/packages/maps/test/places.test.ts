@@ -75,10 +75,20 @@ describe('searchPlace / reverseGeocode (fournisseur Google)', () => {
 
     const results = await searchPlace('Akwa');
 
+    // L'adresse complète devient la seconde ligne du résultat (10 décembre) -- absente si Google n'en donne pas.
     expect(results).toEqual([
-      { label: 'Akwa', position: { latitude: 4.05, longitude: 9.7 } },
+      { label: 'Akwa', position: { latitude: 4.05, longitude: 9.7 }, address: 'Akwa, Douala, Cameroun' },
       { label: 'Marché Central', position: { latitude: 4.04, longitude: 9.69 } },
     ]);
+  });
+
+  it("une adresse identique au nom n'est pas répétée en seconde ligne", async () => {
+    configureGoogleMapsProvider({ apiKey: 'test-key', searchUrl: GOOGLE_SEARCH_URL });
+    mockFetchOnce({
+      places: [{ displayName: { text: 'Douala' }, formattedAddress: 'Douala', location: { latitude: 4.05, longitude: 9.7 } }],
+    });
+
+    expect(await searchPlace('Douala')).toEqual([{ label: 'Douala', position: { latitude: 4.05, longitude: 9.7 } }]);
   });
 
   it('aucun résultat : Google renvoie un objet vide, le paquet une liste vide', async () => {

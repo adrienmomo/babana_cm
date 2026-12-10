@@ -24,7 +24,7 @@ export interface RidePoint {
 }
 
 /**
- * Ce que le client a demandé : départ et arrivée désignés sur HomeScreen. Le client ne choisit
+ * Ce que le client a demandé : départ et arrivée désignés sur « Votre trajet ». Le client ne choisit
  * pas son chauffeur -- la course part au plus proche disponible, choisi par le serveur (D10
  * retiré) -- il n'y a donc plus de liste de chauffeurs ni d'exclusions à faire voyager.
  */
@@ -35,8 +35,27 @@ export interface RideRequest {
   stops?: RidePoint[];
 }
 
+/**
+ * Le champ ouvert sur « Votre trajet » (10 décembre) : `stop-N` est le N-ième arrêt -- N égal au
+ * nombre d'arrêts, c'est un arrêt à ajouter.
+ */
+export type TripField = 'departure' | 'arrival' | `stop-${number}`;
+
+/**
+ * « Votre trajet » (10 décembre, flux de création de course sur le modèle de Yango) : les points
+ * déjà connus, tous facultatifs, et le champ à ouvrir. L'écran rend la main à l'estimation dès que
+ * le départ et l'arrivée sont désignés.
+ */
+export interface TripRequest {
+  origin?: RidePoint;
+  destination?: RidePoint;
+  stops?: RidePoint[];
+  focus: TripField;
+}
+
 export type ClientParamList = {
   Home: undefined;
+  Trip: TripRequest;
   Quote: RideRequest;
   /** La course existe (POST /rides) ; la recherche du chauffeur se lance et se relance ici. */
   Waiting: RideRequest & {

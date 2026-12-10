@@ -170,6 +170,10 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // One-tap location (location/LocationSettingsModule.kt, 10 December). Already packaged through
+    // react-native-maps (same version, its default); declared here so the app code can compile
+    // against SettingsClient.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

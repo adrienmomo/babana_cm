@@ -13,6 +13,7 @@ import { WebDemoBanner } from '../components/WebDemoBanner';
 import { SignInScreen } from '../screens/SignInScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { QuoteScreen } from '../screens/QuoteScreen';
+import { TripScreen } from '../screens/TripScreen';
 import { WaitingScreen } from '../screens/WaitingScreen';
 import { TrackingScreen } from '../screens/TrackingScreen';
 import { AddStopScreen } from '../screens/AddStopScreen';
@@ -155,6 +156,7 @@ function ClientNavigator() {
       screenOptions={({ route }) => ({ title: SCREEN_TITLES[route.name] })}
     >
       <ClientStack.Screen name="Home" component={HomeScreen} options={{ headerRight: ProfileHeaderButton }} />
+      <ClientStack.Screen name="Trip" component={TripScreen} />
       <ClientStack.Screen name="Quote" component={QuoteScreen} />
       <ClientStack.Screen name="Waiting" component={WaitingScreen} />
       <ClientStack.Screen name="Tracking" component={TrackingScreen} />

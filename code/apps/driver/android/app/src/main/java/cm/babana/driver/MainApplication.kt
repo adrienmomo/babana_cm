@@ -20,6 +20,8 @@ class MainApplication : Application(), ReactApplication {
           add(cm.babana.driver.ringtone.RingtonePackage())
           add(cm.babana.driver.bubble.FloatingBubblePackage())
           add(cm.babana.driver.audio.AudioRecorderPackage())
+          // One-tap location (location/LocationSettingsModule.kt).
+          add(cm.babana.driver.location.LocationSettingsPackage())
         },
     )
   }

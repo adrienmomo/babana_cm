@@ -103,6 +103,9 @@ export type MapAppearance = 'light' | 'dark' | 'black';
 export interface PlaceResult {
   label: string;
   position: LatLng;
+  /** Adresse complète du lieu (quartier, ville), quand le fournisseur la donne : seconde ligne d'un
+   * résultat de recherche, pour départager deux repères du même nom (10 décembre). */
+  address?: string;
 }
 
 export interface NavigationOptions {

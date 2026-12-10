@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { LatLng, PlaceResult } from '@babana/maps';
 import type { http } from '@babana/contracts';
@@ -9,6 +9,7 @@ let capturedOnRegionChange: ((point: LatLng) => void) | null = null;
 let capturedMarkers: { id: string; kind: string; label?: string }[] = [];
 let capturedCenter: LatLng | null = null;
 let capturedReveal: { key: string; points: LatLng[] } | undefined;
+let capturedRecenterSignal: number | undefined;
 const mockReverseGeocode = jest.fn<Promise<string | null>, [LatLng]>();
 const mockSearchPlace = jest.fn<Promise<PlaceResult[]>, [string]>();
 
@@ -20,8 +21,10 @@ jest.mock('@babana/maps', () => {
       onRegionChange?: (point: LatLng) => void;
       markers?: { id: string; kind: string; label?: string }[];
       reveal?: { key: string; points: LatLng[] };
+      recenterSignal?: number;
     }) => {
       capturedOnRegionChange = props.onRegionChange ?? null;
+      capturedRecenterSignal = props.recenterSignal;
       capturedReveal = props.reveal;
       capturedCenter = props.center ?? null;
       capturedMarkers = props.markers ?? [];
@@ -38,9 +41,9 @@ jest.mock('../../recentDestinations', () => ({
   fetchRecentDestinations: () => mockFetchRecentDestinations(),
 }));
 
-const mockGetCurrentPosition = jest.fn<Promise<LocationResult>, []>();
+const mockGetCurrentPosition = jest.fn<Promise<LocationResult>, [{ userInitiated?: boolean }?]>();
 jest.mock('../../location', () => ({
-  getCurrentPosition: () => mockGetCurrentPosition(),
+  getCurrentPosition: (options?: { userInitiated?: boolean }) => mockGetCurrentPosition(options),
 }));
 
 let realtimeListener: ((message: unknown) => void) | null = null;
@@ -119,12 +122,10 @@ function texts(root: ReactTestRenderer): string {
     .join(' ');
 }
 
-async function designate(root: ReactTestRenderer, slotTestID: string, point: LatLng) {
+/** Laisse passer la localisation puis le géocodage inverse du départ. */
+async function settle() {
   await act(async () => {
-    root.root.findByProps({ testID: slotTestID }).props.onPress();
-  });
-  await act(async () => {
-    await capturedOnRegionChange?.(point);
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
   });
 }
 
@@ -149,214 +150,150 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('HomeScreen -- arrêts (L6-21)', () => {
-  const STOP_A = { latitude: 4.06, longitude: 9.74 };
-  const STOP_B = { latitude: 4.065, longitude: 9.73 };
-
-  async function withDepartureAndArrival(navigation = fakeNavigation()) {
-    mockReverseGeocode.mockImplementation(async (point: LatLng) =>
-      point === STOP_A ? 'Marché, Douala' : point === STOP_B ? 'Pharmacie, Douala' : 'Repère, Douala'
-    );
-    const root = await renderHome(navigation);
-    await designate(root, 'departure-slot', DOUALA);
-    await designate(root, 'arrival-slot', ELSEWHERE);
-    return root;
-  }
-
-  async function addStopAt(root: ReactTestRenderer, index: number, point: LatLng) {
-    await act(async () => {
-      await root.root.findByProps({ testID: 'add-stop' }).props.onPress();
-    });
-    await designate(root, `stop-slot-${index}`, point);
-  }
-
-  it('« Ajouter un arrêt » n’apparaît qu’une fois départ et arrivée désignés', async () => {
-    const root = await renderHome(fakeNavigation());
-    expect(root.root.findAllByProps({ testID: 'add-stop' })).toHaveLength(0);
-    await designate(root, 'departure-slot', DOUALA);
-    await designate(root, 'arrival-slot', ELSEWHERE);
-    expect(root.root.findAllByProps({ testID: 'add-stop' }).length).toBeGreaterThan(0);
-  });
-
-  it('un arrêt se désigne comme l’arrivée -- au réticule -- et part avec l’estimation, dans l’ordre', async () => {
-    const navigation = fakeNavigation();
-    const root = await withDepartureAndArrival(navigation);
-    await addStopAt(root, 0, STOP_A);
-    await addStopAt(root, 1, STOP_B);
-
-    expect(texts(root)).toContain('vers Marché');
-    expect(texts(root)).toContain('vers Pharmacie');
-    await act(async () => {
-      root.root.findByProps({ testID: 'next-button' }).props.onPress();
-    });
-    const params = (navigation.navigate as jest.Mock).mock.calls[0][1];
-    expect(params.stops.map((stop: { position: LatLng }) => stop.position)).toEqual([STOP_A, STOP_B]);
-  });
-
-  it('un arrêt se réordonne et se retire', async () => {
-    const navigation = fakeNavigation();
-    const root = await withDepartureAndArrival(navigation);
-    await addStopAt(root, 0, STOP_A);
-    await addStopAt(root, 1, STOP_B);
-
-    await act(async () => {
-      root.root.findByProps({ testID: 'stop-down-0' }).props.onPress();
-    });
-    await act(async () => {
-      root.root.findByProps({ testID: 'stop-remove-1' }).props.onPress();
-    });
-    await act(async () => {
-      root.root.findByProps({ testID: 'next-button' }).props.onPress();
-    });
-    const params = (navigation.navigate as jest.Mock).mock.calls[0][1];
-    expect(params.stops.map((stop: { position: LatLng }) => stop.position)).toEqual([STOP_B]);
-  });
-
-  it('sans arrêt, l’estimation part sans champ `stops`', async () => {
-    const navigation = fakeNavigation();
-    const root = await withDepartureAndArrival(navigation);
-    await act(async () => {
-      root.root.findByProps({ testID: 'next-button' }).props.onPress();
-    });
-    expect((navigation.navigate as jest.Mock).mock.calls[0][1]).not.toHaveProperty('stops');
-  });
-
-  it('les arrêts non actifs ont leur épingle d’arrêt sur la carte', async () => {
-    const root = await withDepartureAndArrival();
-    await addStopAt(root, 0, STOP_A);
-    await act(async () => {
-      root.root.findByProps({ testID: 'arrival-slot' }).props.onPress();
-    });
-    expect(capturedMarkers.filter((marker) => marker.kind === 'stop').map((marker) => marker.id)).toEqual(['stop-0']);
-  });
-});
-
-describe('HomeScreen (L6-06)', () => {
-  it('le libellé ne garde que le premier segment de l’adresse : « vers Carrefour Tiff », sans la ville', async () => {
-    mockReverseGeocode.mockResolvedValueOnce('Carrefour Tiff, Douala, Cameroun');
-    const root = await renderHome(fakeNavigation());
-
-    await designate(root, 'departure-slot', DOUALA);
-
-    expect(texts(root)).toContain('vers Carrefour Tiff');
-    expect(texts(root)).not.toContain('Carrefour Tiff, Douala');
-  });
-
-  it('critère 2 : la désignation sur carte seule (sans jamais toucher la recherche) suffit à activer "Suivant"', async () => {
-    mockReverseGeocode.mockResolvedValueOnce('Akwa, Douala').mockResolvedValueOnce('Bonapriso, Douala');
-    const navigation = fakeNavigation();
-    const root = await renderHome(navigation);
-
-    await designate(root, 'departure-slot', DOUALA);
-    await designate(root, 'arrival-slot', ELSEWHERE);
-
-    // "vers " préfixe le libellé du géocodage inverse (doute L6-06 §1) : une approximation, pas
-    // un fait -- jamais appliqué au résultat d'une recherche textuelle délibérée (ligne 166 plus
-    // bas, `handlePlaceSelected`, qui ne passe jamais par `labelFor`).
-    expect(texts(root)).toContain('vers Akwa');
-    expect(texts(root)).toContain('vers Bonapriso');
-    expect(mockSearchPlace).not.toHaveBeenCalled();
-
-    const next = root.root.findByProps({ testID: 'next-button' });
-    expect(next.props.disabled).toBe(false);
-
-    await act(async () => {
-      root.root.findByProps({ testID: 'next-button' }).props.onPress();
-    });
-    expect(navigation.navigate).toHaveBeenCalledWith('Quote', {
-      origin: { position: DOUALA, label: 'vers Akwa' },
-      destination: { position: ELSEWHERE, label: 'vers Bonapriso' },
-    });
-  });
-
-  // 24 octobre : le point en cours de désignation était dessiné deux fois au même endroit -- son
-  // épingle sur la carte ET le réticule 📍 par-dessus. Le réticule le représente seul désormais,
-  // dans la couleur de son rôle (palette de @babana/maps) ; l'autre point garde son épingle.
-  it('le point en cours de désignation n’est dessiné que par le réticule, à la couleur de son rôle', async () => {
-    const root = await renderHome();
-    await designate(root, 'departure-slot', DOUALA);
-    await designate(root, 'arrival-slot', ELSEWHERE);
-
-    // L'arrivée est en cours de désignation : pas d'épingle d'arrivée, réticule rouge.
-    expect(capturedMarkers.map((m) => m.kind)).toContain('pickup');
-    expect(capturedMarkers.map((m) => m.kind)).not.toContain('dropoff');
-    expect(StyleSheet.flatten(root.root.findByProps({ testID: 'reticle-pin' }).props.style).backgroundColor).toBe('#E5484D');
-
-    // Retour au départ (15 novembre) : la carte revient sur le départ, le réticule devient bleu, et
-    // l'arrivée garde son épingle rouge -- le réticule ne la remplace plus.
-    await act(async () => {
-      root.root.findByProps({ testID: 'departure-slot' }).props.onPress();
-    });
-    expect(capturedCenter).toEqual(DOUALA);
-    expect(capturedMarkers.map((m) => m.kind)).toContain('dropoff');
-    expect(capturedMarkers.map((m) => m.kind)).not.toContain('pickup');
-    expect(StyleSheet.flatten(root.root.findByProps({ testID: 'reticle-pin' }).props.style).backgroundColor).toBe('#3E7BFA');
-  });
-
-  it('15 novembre : toucher « Arrivée » amène la carte sur l’arrivée, sans rien redésigner', async () => {
-    mockReverseGeocode.mockResolvedValueOnce('Akwa, Douala').mockResolvedValueOnce('Bonapriso, Douala');
-    const root = await renderHome();
-    await designate(root, 'departure-slot', DOUALA);
-    await designate(root, 'arrival-slot', ELSEWHERE);
-    await act(async () => {
-      root.root.findByProps({ testID: 'departure-slot' }).props.onPress();
-    });
-    await act(async () => {
-      root.root.findByProps({ testID: 'arrival-slot' }).props.onPress();
-    });
-
-    expect(capturedCenter).toEqual(ELSEWHERE);
-    expect(capturedMarkers.map((m) => m.kind)).toContain('pickup');
-    // Les deux points sont intacts : le recentrage n'est pas une désignation.
-    expect(texts(root)).toContain('vers Akwa');
-    expect(texts(root)).toContain('vers Bonapriso');
-    expect(mockReverseGeocode).toHaveBeenCalledTimes(2);
-  });
-
-  it('à l’ouverture, la carte est centrée sur le départ GPS : son épingle bleue reste dessinée sous le réticule de l’arrivée', async () => {
+// Décision du 10 décembre (maître d'ouvrage, retours des testeurs) : l'accueil suit le modèle de
+// Yango -- la carte, « Où allez-vous ? », les destinations récentes. Le départ est la position du
+// téléphone ; départ et arrivée se désignent sur « Votre trajet » (TripScreen). La carte sous
+// réticule de L6-06 n'est plus ici : elle est derrière le bouton « Carte » de « Votre trajet ».
+describe('HomeScreen (10 décembre, sur le modèle de Yango)', () => {
+  it('à l’ouverture, la position du téléphone est le départ : son épingle, « vers <repère> », la carte centrée dessus', async () => {
     mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
     mockReverseGeocode.mockResolvedValue('Bonamoussadi, Douala');
-    const root = await renderHome();
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(StyleSheet.flatten(root.root.findByProps({ testID: 'reticle-pin' }).props.style).backgroundColor).toBe('#E5484D');
-    expect(capturedMarkers.map((m) => m.kind)).toContain('pickup');
 
-    // Une arrivée pas encore désignée laisse la carte où elle est.
-    await act(async () => {
-      root.root.findByProps({ testID: 'arrival-slot' }).props.onPress();
-    });
+    const root = await renderHome();
+    await settle();
+
+    // Pas encore un geste du client : jamais les réglages du téléphone ouverts d'eux-mêmes.
+    expect(mockGetCurrentPosition).toHaveBeenCalledWith({ userInitiated: false });
+    expect(texts(root)).toContain('Départ : vers Bonamoussadi');
     expect(capturedCenter).toEqual(CLIENT_GPS);
+    expect(capturedMarkers.filter((marker) => marker.kind === 'pickup')).toHaveLength(1);
   });
 
-  it('« Suivant » reste désactivé tant que le départ et l’arrivée ne sont pas tous deux désignés', async () => {
+  it('plus de réticule ni de désignation par glissement sur l’accueil : la carte se regarde', async () => {
     const root = await renderHome();
+    await settle();
 
-    expect(root.root.findByProps({ testID: 'next-button' }).props.disabled).toBe(true);
-
-    await designate(root, 'departure-slot', DOUALA);
-
-    expect(root.root.findByProps({ testID: 'next-button' }).props.disabled).toBe(true);
+    expect(root.root.findAllByProps({ testID: 'reticle' })).toHaveLength(0);
+    expect(capturedOnRegionChange).toBeNull();
+    expect(root.root.findAllByProps({ testID: 'next-button' })).toHaveLength(0);
   });
 
-  it('critère 1 : la recherche textuelle désigne aussi un point (second moyen, complémentaire)', async () => {
-    mockSearchPlace.mockResolvedValue([{ label: 'Bonanjo, Douala', position: { latitude: 4.05, longitude: 9.69 } }]);
+  it('« Où allez-vous ? » ouvre « Votre trajet » sur l’arrivée, le départ déjà rempli', async () => {
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValue('Bonamoussadi, Douala');
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'where-to' }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', {
+      origin: { position: CLIENT_GPS, label: 'vers Bonamoussadi' },
+      focus: 'arrival',
+    });
+  });
+
+  it('sans position, « Où allez-vous ? » ouvre « Votre trajet » sur le départ à saisir', async () => {
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'where-to' }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', { focus: 'departure' });
+  });
+
+  it('le départ rappelé sous « Où allez-vous ? » se touche pour le changer', async () => {
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValue('Akwa');
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'departure-summary' }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', {
+      origin: { position: CLIENT_GPS, label: 'vers Akwa' },
+      focus: 'departure',
+    });
+  });
+
+  // Doute L6-06 §2 : les causes ne produisent pas le même message ; dans tous les cas, deux issues.
+  describe.each([
+    ['permission-denied', 'L’accès à votre position est refusé.'],
+    ['location-disabled', 'La localisation du téléphone est coupée.'],
+    ['position-unavailable', 'Position indisponible pour le moment.'],
+    ['timeout', 'La localisation prend du temps.'],
+  ] as const)('position inconnue -- %s', (reason, expectedMessage) => {
+    it(`« Nous ne savons pas où vous êtes », un message distinct (« ${expectedMessage} »), « Saisir une adresse » et « Activer »`, async () => {
+      mockGetCurrentPosition.mockResolvedValue({ status: 'error', reason });
+
+      const root = await renderHome();
+      await settle();
+
+      const card = root.root.findByProps({ testID: 'location-error' });
+      const cardTexts = card.findAllByType(Text).map((n) => String(n.props.children)).join(' ');
+      expect(cardTexts).toContain('Nous ne savons pas où vous êtes');
+      expect(cardTexts).toContain(expectedMessage);
+      expect(root.root.findAllByProps({ testID: 'type-address' }).length).toBeGreaterThan(0);
+      expect(root.root.findAllByProps({ testID: 'enable-location' }).length).toBeGreaterThan(0);
+      expect(texts(root)).toContain('Départ à préciser');
+    });
+  });
+
+  it('« Saisir une adresse » ouvre « Votre trajet » sur le départ', async () => {
+    mockGetCurrentPosition.mockResolvedValue({ status: 'error', reason: 'location-disabled' });
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'type-address' }).props.onPress();
+    });
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', { focus: 'departure' });
+  });
+
+  it('« Activer » redemande la position sur un geste du client, et la carte « Nous ne savons pas » disparaît au succès', async () => {
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'error', reason: 'location-disabled' });
     const root = await renderHome();
+    await settle();
+    expect(root.root.findByProps({ testID: 'location-error' })).toBeTruthy();
 
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValueOnce('Bonamoussadi, Douala');
     await act(async () => {
-      root.root.findByProps({ accessibilityLabel: 'Rechercher le point de départ' }).props.onChangeText('Bonanjo');
+      root.root.findByProps({ testID: 'enable-location' }).props.onPress();
     });
-    // PlacePicker débounce la recherche (400 ms) -- attente réelle, ce composant n'expose pas
-    // d'injection de temporisation à HomeScreen.
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 500));
-    });
+    await settle();
 
-    expect(mockSearchPlace).toHaveBeenCalledWith('Bonanjo');
-    expect(texts(root)).toContain('Bonanjo, Douala');
+    // Un geste du client : la seule demande qui peut finir dans les réglages du téléphone.
+    expect(mockGetCurrentPosition).toHaveBeenLastCalledWith({ userInitiated: true });
+    expect(root.root.findAllByProps({ testID: 'location-error' })).toHaveLength(0);
+    expect(texts(root)).toContain('Départ : vers Bonamoussadi');
+  });
+
+  it('« ma position » relance la localisation et ramène la carte sur le départ', async () => {
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    const root = await renderHome();
+    await settle();
+    const firstSignal = capturedRecenterSignal;
+
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: ELSEWHERE });
+    await act(async () => {
+      root.root.findByProps({ testID: 'locate-me' }).props.onPress();
+    });
+    await settle();
+
+    expect(mockGetCurrentPosition).toHaveBeenLastCalledWith({ userInitiated: true });
+    expect(capturedCenter).toEqual(ELSEWHERE);
+    expect(capturedRecenterSignal).not.toBe(firstSignal);
   });
 
   it('critère 3 : les chauffeurs se mettent à jour en direct, sans rechargement de l’écran', async () => {
@@ -484,63 +421,6 @@ describe('HomeScreen (L6-06)', () => {
     expect(root.root.findAllByProps({ testID: 'nearby-count' })).toHaveLength(0);
   });
 
-  it('le départ est pré-rempli avec la position courante quand la permission est accordée', async () => {
-    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
-    mockReverseGeocode.mockResolvedValue('Bonamoussadi, Douala');
-
-    const root = await renderHome();
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(texts(root)).toContain('vers Bonamoussadi');
-  });
-
-  // Doute L6-06 §2 (amoa/questions/REPONSES-2026-08-23.md §2) : les trois causes d'échec de
-  // localisation ne produisent plus le même message générique, et le départ reste désignable à
-  // la main dans les trois cas (D22, comportement déjà couvert ci-dessous).
-  describe.each([
-    ['permission-denied', 'Localisation refusée.'],
-    ['position-unavailable', 'Position indisponible pour le moment.'],
-    ['timeout', 'La localisation prend du temps.'],
-  ] as const)('échec de localisation -- %s', (reason, expectedFragment) => {
-    it(`affiche un message distinct ("${expectedFragment}") et laisse le départ désignable à la main`, async () => {
-      mockGetCurrentPosition.mockResolvedValue({ status: 'error', reason });
-
-      const root = await renderHome();
-      await act(async () => {
-        await Promise.resolve();
-      });
-
-      expect(texts(root)).toContain(expectedFragment);
-      expect(texts(root)).toContain('Glissez la carte ou recherchez');
-      expect(root.root.findByProps({ testID: 'mock-map' })).toBeTruthy();
-    });
-  });
-
-  it('« Réessayer » sur l’échec de localisation relance getCurrentPosition et efface le message en cas de succès', async () => {
-    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'error', reason: 'timeout' });
-    const root = await renderHome();
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(root.root.findByProps({ testID: 'location-error' })).toBeTruthy();
-
-    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: CLIENT_GPS });
-    mockReverseGeocode.mockResolvedValueOnce('Bonamoussadi, Douala');
-    await act(async () => {
-      root.root.findByProps({ testID: 'retry-location' }).props.onPress();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(root.root.findAllByProps({ testID: 'location-error' })).toHaveLength(0);
-    expect(texts(root)).toContain('vers Bonamoussadi');
-  });
-
   // 25 octobre (demande produit) : le rappel « c'est le point sur la carte qui fait foi » (doute
   // L6-06 §1) est retiré -- la carte reprend sa place. Le libellé reste préfixé « vers » quand il
   // vient du géocodage inverse : c'est lui qui dit encore que ce n'est qu'une approximation.
@@ -605,44 +485,46 @@ describe('HomeScreen -- destinations récentes', () => {
     { position: { latitude: 4.0476, longitude: 9.7059 }, label: 'vers Marché Sandaga' },
   ];
 
-  it('pendant le choix de l’arrivée, un raccourci par destination récente, sans « vers »', async () => {
+  it('les destinations récentes sont sur l’accueil, une ligne chacune, sans « vers »', async () => {
     mockFetchRecentDestinations.mockResolvedValue(RECENT);
     const root = await renderHome();
-
-    await act(async () => {
-      root.root.findByProps({ testID: 'arrival-slot' }).props.onPress();
-    });
+    await settle();
 
     expect(root.root.findByProps({ testID: 'recent-destinations' })).toBeTruthy();
     expect(texts(root)).toContain('Rond-point Deïdo');
     expect(texts(root)).toContain('Marché Sandaga');
+    expect(texts(root)).not.toContain('vers Rond-point');
   });
 
-  it('un raccourci désigne l’arrivée d’un seul geste', async () => {
+  it('départ connu : une destination récente ouvre directement l’estimation -- un seul geste', async () => {
     mockFetchRecentDestinations.mockResolvedValue(RECENT);
-    const root = await renderHome();
-    await act(async () => {
-      root.root.findByProps({ testID: 'arrival-slot' }).props.onPress();
-    });
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValue('Akwa');
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
 
     await act(async () => {
       root.root.findByProps({ testID: 'recent-destination-0' }).props.onPress();
     });
 
-    expect(root.root.findByProps({ testID: 'arrival-slot' }).findAllByType(Text).map((n) => n.props.children)).toContain(
-      'vers Rond-point Deïdo'
-    );
+    expect(navigation.navigate).toHaveBeenCalledWith('Quote', {
+      origin: { position: CLIENT_GPS, label: 'vers Akwa' },
+      destination: RECENT[0],
+    });
   });
 
-  it('pas de raccourci pendant le choix du départ', async () => {
+  it('départ inconnu : la destination récente ouvre « Votre trajet » sur le départ, l’arrivée déjà remplie', async () => {
     mockFetchRecentDestinations.mockResolvedValue(RECENT);
-    const root = await renderHome();
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
 
     await act(async () => {
-      root.root.findByProps({ testID: 'departure-slot' }).props.onPress();
+      root.root.findByProps({ testID: 'recent-destination-1' }).props.onPress();
     });
 
-    expect(root.root.findAllByProps({ testID: 'recent-destinations' })).toHaveLength(0);
+    expect(navigation.navigate).toHaveBeenCalledWith('Trip', { destination: RECENT[1], focus: 'departure' });
   });
 });
 
@@ -661,6 +543,7 @@ describe('motos proches révélées (7 décembre)', () => {
 
   it('la première liste non vide pour ce départ révèle ses motos, centrée sur le départ', async () => {
     await renderHome();
+    await settle();
     expect(capturedReveal).toBeUndefined();
 
     await act(async () => {
@@ -673,6 +556,7 @@ describe('motos proches révélées (7 décembre)', () => {
 
   it('une seule fois par départ : la liste qui revient toutes les 5 s ne recadre pas', async () => {
     await renderHome();
+    await settle();
     await act(async () => {
       emitNearbyDrivers([FAR]);
     });
@@ -694,12 +578,18 @@ describe('motos proches révélées (7 décembre)', () => {
 
   it('un nouveau départ, une nouvelle révélation', async () => {
     const root = await renderHome();
+    await settle();
     await act(async () => {
       emitNearbyDrivers([FAR]);
     });
     const first = capturedReveal;
 
-    await designate(root, 'departure-slot', ELSEWHERE);
+    // Le client a bougé : « ma position » rend un autre départ.
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: ELSEWHERE });
+    await act(async () => {
+      root.root.findByProps({ testID: 'locate-me' }).props.onPress();
+    });
+    await settle();
     await act(async () => {
       emitNearbyDrivers([OTHER]);
     });
@@ -707,18 +597,4 @@ describe('motos proches révélées (7 décembre)', () => {
     expect(capturedReveal?.key).not.toBe(first?.key);
     expect(capturedReveal?.points).toEqual([OTHER.position]);
   });
-
-  it('la carte déjà déplacée vers l’arrivée : aucun cadrage autour d’un autre point que le départ', async () => {
-    await renderHome();
-    // Le départ est posé (GPS) ; le client fait glisser la carte pour désigner l'arrivée avant
-    // que la première liste n'arrive.
-    await act(async () => {
-      await capturedOnRegionChange?.(ELSEWHERE);
-    });
-    await act(async () => {
-      emitNearbyDrivers([FAR]);
-    });
-    expect(capturedReveal).toBeUndefined();
-  });
 });
-

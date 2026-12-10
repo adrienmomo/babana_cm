@@ -17,6 +17,8 @@ import { makeStyles, TextField } from './theme';
 export interface PlaceSearchResult {
   label: string;
   position: { latitude: number; longitude: number };
+  /** Seconde ligne (quartier, ville), quand la recherche la donne (10 décembre). */
+  address?: string;
 }
 
 export interface PlaceSearchFieldProps {
@@ -28,20 +30,36 @@ export interface PlaceSearchFieldProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 400;
-const MIN_QUERY_LENGTH = 3;
+/** En dessous, aucune recherche ne part : l'écran montre ses suggestions sans saisie à la place. */
+export const PLACE_SEARCH_MIN_QUERY_LENGTH = 3;
 
 function defaultWait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function PlaceSearchField({ placeholder, search, onSelect, wait = defaultWait }: PlaceSearchFieldProps) {
-  const styles = useStyles();
-  const [query, setQuery] = useState('');
+export type PlaceSearchOutcome = 'none' | 'empty' | 'failed';
+
+export interface PlaceSearchState {
+  results: PlaceSearchResult[];
+  searching: boolean;
+  /** Ce que la dernière recherche terminée a donné, pour le dire : rien trouvé n'est pas une panne
+   * (constaté le 22 octobre, Google refusait la recherche et l'écran restait muet). */
+  outcome: PlaceSearchOutcome;
+}
+
+/**
+ * La recherche texte, sans son champ (10 décembre) : temporisée, à partir de
+ * `PLACE_SEARCH_MIN_QUERY_LENGTH` caractères, et toujours la réponse de la dernière saisie. Partagée
+ * par `PlaceSearchField` et par l'écran « Votre trajet » de l'app Client, qui a ses propres champs.
+ */
+export function usePlaceSearch(
+  query: string,
+  search: (query: string) => Promise<PlaceSearchResult[]>,
+  wait: (ms: number) => Promise<void> = defaultWait
+): PlaceSearchState {
   const [results, setResults] = useState<PlaceSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
-  // Ce que la dernière recherche terminée a donné, pour le dire : rien trouvé n'est pas une panne
-  // (constaté le 22 octobre, Google refusait la recherche et l'écran restait muet).
-  const [outcome, setOutcome] = useState<'none' | 'empty' | 'failed'>('none');
+  const [outcome, setOutcome] = useState<PlaceSearchOutcome>('none');
   // Identifie la recherche la plus récente : une réponse en retard d'une requête abandonnée ne
   // doit jamais écraser le résultat d'une requête plus récente (l'utilisateur tape vite, le
   // réseau mobile est lent et inégal -- CLAUDE.md, "le réseau mobile est intermittent").
@@ -49,7 +67,8 @@ export function PlaceSearchField({ placeholder, search, onSelect, wait = default
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < MIN_QUERY_LENGTH) {
+    if (trimmed.length < PLACE_SEARCH_MIN_QUERY_LENGTH) {
+      ++requestId.current;
       setResults([]);
       setSearching(false);
       setOutcome('none');
@@ -87,10 +106,16 @@ export function PlaceSearchField({ placeholder, search, onSelect, wait = default
     };
   }, [query, search, wait]);
 
+  return { results, searching, outcome };
+}
+
+export function PlaceSearchField({ placeholder, search, onSelect, wait = defaultWait }: PlaceSearchFieldProps) {
+  const styles = useStyles();
+  const [query, setQuery] = useState('');
+  const { results, searching, outcome } = usePlaceSearch(query, search, wait);
+
   function handleSelect(result: PlaceSearchResult) {
     setQuery('');
-    setResults([]);
-    setOutcome('none');
     onSelect({ position: result.position, label: result.label });
   }
 
