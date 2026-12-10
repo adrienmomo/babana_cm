@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, TextField, makeStyles, useTheme } from '@babana/ui';
+import { Button, makeStyles, useTheme } from '@babana/ui';
 import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute } from '@babana/maps';
 import Animated from 'react-native-reanimated';
 import { asRideId } from '@babana/navigation';
@@ -16,8 +16,8 @@ import { replaceWithRideFlow } from '../navigation/transitions';
 import type { ClientParamList, RidePoint, TripField } from '../navigation/types';
 
 /**
- * Écran d'estimation et de commande (L6-07). Montant, détail décomposé, distance et durée
- * corrigée, un repère facultatif, puis « Commander » -- un seul geste.
+ * Écran d'estimation et de commande (L6-07). Montant, « Commander » -- un seul geste --, puis le
+ * détail décomposé, la distance et la durée corrigée.
  *
  * Depuis le 10 décembre (sur le modèle de Yango), c'est aussi l'écran du trajet : la carte en haut,
  * avec l'itinéraire, et les points touchables pour les changer sur place (« Votre trajet » rend la
@@ -61,9 +61,6 @@ export function QuoteScreen({ route, navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
-  // Repère libre pour le chauffeur (« devant la pharmacie ») : l'adresse formelle n'existe presque
-  // pas à Douala. Facultatif, envoyé avec la commande seulement s'il n'est pas vide.
-  const [pickupNote, setPickupNote] = useState('');
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   // Suivi uniquement pour affiner le message d'échec de la commande (L6-16, "actions interdites
@@ -184,14 +181,14 @@ export function QuoteScreen({ route, navigation }: Props) {
     setOrdering(true);
     setOrderError(null);
     try {
-      const note = pickupNote.trim();
       // Les libellés affichés ici (« vers Carrefour Tiff ») suivent la course : l'historique et la
       // facture les reprennent (L6-10).
       const body: http.CreateRideRequest = {
         quoteId: quote.quoteId,
         pickupLabel: origin.label.slice(0, http.PLACE_LABEL_MAX_LENGTH),
         dropoffLabel: destination.label.slice(0, http.PLACE_LABEL_MAX_LENGTH),
-        ...(note ? { pickupNote: note } : {}),
+        // Plus de repère saisi ici (10 décembre) : la discussion et l'appel avec le chauffeur, à
+        // venir, porteront ces précisions. Le contrat garde `pickupNote`, facultatif.
         ...(stops.length ? { stopLabels: stops.map((stop) => stop.label.slice(0, http.PLACE_LABEL_MAX_LENGTH) || null) } : {}),
       };
       const ride = (await apiClient.request('createRide', { body })) as http.CreateRideResponse;
@@ -318,21 +315,6 @@ export function QuoteScreen({ route, navigation }: Props) {
               </Text>
             )}
           </Animated.View>
-        ) : null}
-
-        {quote && !loading && !expired ? (
-          <View style={styles.noteBox}>
-            <Text style={styles.noteLabel}>Un repère pour le chauffeur (facultatif)</Text>
-            <TextField
-              testID="pickup-note-input"
-              value={pickupNote}
-              onChangeText={setPickupNote}
-              placeholder="Ex. : devant la pharmacie du rond-point"
-              maxLength={http.PICKUP_NOTE_MAX_LENGTH}
-              style={styles.noteInput}
-              returnKeyType="done"
-            />
-          </View>
         ) : null}
 
         {orderError ? <Text style={styles.errorText}>{orderError}</Text> : null}
@@ -523,23 +505,6 @@ const useStyles = makeStyles((c) => ({
   validity: {
     fontSize: 12,
     color: c.muted,
-  },
-  noteBox: {
-    gap: 6,
-  },
-  noteLabel: {
-    color: c.inkSoft,
-    fontWeight: '600',
-  },
-  noteInput: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontSize: 16,
-    color: c.ink,
-    backgroundColor: c.surface,
   },
   errorBox: {
     gap: 8,

@@ -384,7 +384,9 @@ describe('QuoteScreen (L6-07)', () => {
     });
   });
 
-  describe('indication pour le chauffeur (repère, facultatif)', () => {
+  // 10 décembre (maître d'ouvrage) : plus de champ « repère » sur l'estimation -- la discussion et
+  // l'appel avec le chauffeur, à venir, porteront ces précisions.
+  describe('commande sans repère (10 décembre)', () => {
     function mockOrderFlow() {
       mockRequest.mockImplementation(async (name: string) => {
         if (name === 'quote') return quoteResponse();
@@ -393,38 +395,12 @@ describe('QuoteScreen (L6-07)', () => {
       });
     }
 
-    it('un repère saisi part avec la commande, sans les espaces de bord', async () => {
+    it('aucun champ « Un repère pour le chauffeur » : la commande part sans `pickupNote`', async () => {
       mockOrderFlow();
       const { root } = await renderQuote();
 
-      const input = root.root.findByProps({ testID: 'pickup-note-input' });
-      expect(input.props.maxLength).toBe(140);
-      await act(async () => {
-        input.props.onChangeText('  Devant la pharmacie du rond-point ');
-      });
-      await act(async () => {
-        root.root.findByProps({ testID: 'order-button' }).props.onPress();
-      });
-
-      expect(mockRequest).toHaveBeenCalledWith(
-        'createRide',
-        expect.objectContaining({
-          body: {
-            quoteId: quoteResponse().quoteId,
-            pickupLabel: ORIGIN.label,
-            dropoffLabel: DESTINATION.label,
-            pickupNote: 'Devant la pharmacie du rond-point',
-          },
-        })
-      );
-    });
-
-    it('un repère vide (ou fait d’espaces) n’est pas envoyé', async () => {
-      mockOrderFlow();
-      const { root } = await renderQuote();
-      await act(async () => {
-        root.root.findByProps({ testID: 'pickup-note-input' }).props.onChangeText('   ');
-      });
+      expect(root.root.findAll((node) => node.props.testID === 'pickup-note-input')).toHaveLength(0);
+      expect(texts(root)).not.toContain('Un repère pour le chauffeur');
       await act(async () => {
         root.root.findByProps({ testID: 'order-button' }).props.onPress();
       });

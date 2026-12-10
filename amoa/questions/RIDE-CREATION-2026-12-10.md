@@ -156,3 +156,17 @@ du prix après le bouton Commander, pour rendre le bouton plus accessible ».
 - Tests : deux nouveaux, vus rouges puis verts (aucune gamme proposée, estimation en `standard` ;
   le montant au-dessus de « Commander », le détail en dessous) ; retiré avec la décision : « le
   changement de gamme relance l'estimation ». Client : 281 tests verts, lint et `tsc` verts.
+
+## Suite — plus de champ « Un repère pour le chauffeur » (10 décembre)
+
+Demande du maître d'ouvrage : retirer le champ, la discussion et l'appel avec le chauffeur, à venir,
+permettront au client d'apporter ces précisions.
+
+- Le champ est retiré de l'estimation ; la commande part sans `pickupNote`. Le contrat
+  (`POST /rides`, `pickupNote` facultatif), Odoo et l'app Chauffeur (affichage du repère dans la
+  proposition) ne changent pas : le remettre ne touche que l'écran.
+- « Commander » vient désormais juste sous le montant : vu sur l'émulateur Client (course vers
+  Marché Sandaga, 1 025 FCFA), bouton entier à l'écran sans défiler, « Détail du prix » en dessous.
+- Tests : un nouveau, vu rouge puis vert (aucun champ « repère », la commande part sans
+  `pickupNote`) ; retirés avec la décision : « un repère saisi part avec la commande » et « un
+  repère vide n'est pas envoyé ». Client : 280 tests verts, lint et `tsc` verts.
