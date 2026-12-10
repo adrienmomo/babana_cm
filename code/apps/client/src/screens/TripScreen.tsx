@@ -204,6 +204,10 @@ export function TripScreen({ navigation, route }: Props) {
 
   function confirmMap() {
     if (mapGeocoding || !mapLabel) return;
+    // Le ref d'abord : `choose` peut quitter l'écran dans ce même geste, et le garde du retour
+    // (`beforeRemove`) le lit tout de suite -- avant le rendu qui mettrait `modeNow` à jour. Sans
+    // cela, le point validé sur la carte ramenait à la liste au lieu d'ouvrir l'estimation.
+    modeNow.current = 'list';
     setMode('list');
     choose(focus, { position: mapCenter, label: mapLabel });
   }

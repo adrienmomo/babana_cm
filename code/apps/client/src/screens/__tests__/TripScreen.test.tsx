@@ -48,9 +48,17 @@ type BeforeRemove = (event: { preventDefault: () => void }) => void;
 
 function fakeNavigation() {
   const listeners: Record<string, BeforeRemove> = {};
+  // Comme le vrai navigateur : `popTo` retire cet écran, donc passe d'abord par `beforeRemove` ;
+  // `left` ne note le départ que s'il n'a pas été empêché.
+  const left = jest.fn();
   return {
     navigate: jest.fn(),
-    popTo: jest.fn(),
+    popTo: jest.fn((name: string, params: unknown) => {
+      let prevented = false;
+      listeners.beforeRemove?.({ preventDefault: () => (prevented = true) });
+      if (!prevented) left(name, params);
+    }),
+    left,
     addListener: jest.fn((event: string, callback: BeforeRemove) => {
       listeners[event] = callback;
       return jest.fn();
@@ -270,10 +278,46 @@ describe('« Votre trajet » (10 décembre, sur le modèle de Yango)', () => {
 
     await press(root, 'map-pick-confirm');
 
-    expect(navigation.popTo).toHaveBeenCalledWith('Quote', {
+    // Départ et arrivée connus : l'écran est bien quitté pour l'estimation -- le garde du retour
+    // pendant la carte ne doit pas retenir ce départ-là (défaut vu le 10 décembre).
+    expect(navigation.left).toHaveBeenCalledWith('Quote', {
       origin: GPS,
       destination: { position: point, label: 'vers Carrefour Tiff' },
     });
+  });
+
+  it('« Carte » sur le départ, l’arrivée déjà connue : « Valider ce point » ouvre l’estimation', async () => {
+    mockReverseGeocode.mockResolvedValue('Akwa, Douala');
+    const destination: RidePoint = { position: AIRPORT.position, label: AIRPORT.label };
+    const { root, navigation } = await renderTrip({ origin: GPS, destination, focus: 'departure' });
+
+    await press(root, 'trip-map');
+    const point = { latitude: 4.05, longitude: 9.7 };
+    await act(async () => {
+      await capturedOnRegionChange?.(point);
+    });
+    await press(root, 'map-pick-confirm');
+
+    expect(navigation.left).toHaveBeenCalledWith('Quote', {
+      origin: { position: point, label: 'vers Akwa' },
+      destination,
+    });
+  });
+
+  it('« Carte » sur l’arrivée, départ inconnu : « Valider ce point » revient à la liste, sur le départ', async () => {
+    mockReverseGeocode.mockResolvedValue('Carrefour Tiff, Douala');
+    const { root, navigation } = await renderTrip({ focus: 'arrival' });
+
+    await press(root, 'trip-map');
+    await act(async () => {
+      await capturedOnRegionChange?.({ latitude: 4.055, longitude: 9.74 });
+    });
+    await press(root, 'map-pick-confirm');
+
+    expect(navigation.popTo).not.toHaveBeenCalled();
+    expect(has(root, 'reticle')).toBe(false);
+    expect(byTestID(root, 'trip-field-arrival').props.value).toBe('vers Carrefour Tiff');
+    expect(has(root, 'use-my-position')).toBe(true);
   });
 
   it('retour pendant le choix sur la carte : revient à la liste au lieu de quitter l’écran', async () => {

@@ -170,3 +170,27 @@ permettront au client d'apporter ces précisions.
 - Tests : un nouveau, vu rouge puis vert (aucun champ « repère », la commande part sans
   `pickupNote`) ; retirés avec la décision : « un repère saisi part avec la commande » et « un
   repère vide n'est pas envoyé ». Client : 280 tests verts, lint et `tsc` verts.
+
+## Correctif — « Valider ce point » sur la carte n'ouvrait pas l'estimation (10 décembre)
+
+Signalé par le maître d'ouvrage : le point choisi sur la carte, départ et arrivée tous deux connus,
+ramenait à la liste de « Votre trajet » au lieu d'ouvrir l'estimation.
+
+- Cause : « Valider ce point » repassait l'écran en liste puis quittait (`popTo('Quote')`) dans le
+  même geste. Le garde du retour pendant la carte (`beforeRemove`) est appelé tout de suite par le
+  navigateur et lisait encore le mode « carte » (le ref n'était mis à jour qu'au rendu suivant) : il
+  bloquait le départ et revenait à la liste. Les choix par la liste, « Votre position » et les
+  destinations récentes n'étaient pas touchés (déjà en mode liste).
+- Correctif : `confirmMap` met le ref à « liste » avant de choisir le point (`TripScreen.tsx`).
+- Pourquoi les tests ne l'ont pas vu : la fausse navigation n'appelait pas `beforeRemove` sur
+  `popTo`. Elle le fait désormais, comme le vrai navigateur, et note le départ seulement s'il n'est
+  pas empêché.
+- Tests : le test de la carte sur l'arrivée, vu rouge avec la fausse navigation corrigée, puis vert ;
+  deux nouveaux — la carte sur le départ (arrivée connue) ouvre l'estimation (vu rouge puis vert), la
+  carte sur l'arrivée sans départ revient à la liste sur le départ. Client : 282 tests verts, lint
+  et `tsc` verts. `make test` non relancé en entier : seule l'app Client change, et les reliquats
+  Redis des scénarios de concurrence attendent toujours l'accord pour être effacés.
+- Vu sur l'émulateur Client (OSM et Photon) : accueil, « Où allez-vous ? », « Carte », arrivée
+  « vers Tradex MAKEPE », « Valider ce point » → estimation (450 FCFA, itinéraire tracé) ; depuis
+  l'estimation, départ déplacé sur la carte (« vers Bonamoussadi Village ») → retour à la même
+  estimation, mise à jour ; « retour » depuis l'estimation → accueil.
