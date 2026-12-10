@@ -132,3 +132,27 @@ n'a pas été vidé sans accord (`make reset` le ferait).
    recherche : hors du parcours de création, non demandé.
 5. La spécification L6-06 dit toujours « le premier moyen est prioritaire » : à corriger si D-suivant
    est retenu.
+
+## Suite (10 décembre après-midi) — une seule gamme, « Commander » remonté
+
+Demande du maître d'ouvrage : « masquer pour l'instant Standard et Confort, et afficher le détail
+du prix après le bouton Commander, pour rendre le bouton plus accessible ».
+
+- **Gamme** : le sélecteur Standard / Confort est retiré de l'estimation ; elle est demandée en
+  `standard` (constante `VEHICLE_CLASS` de `QuoteScreen.tsx`). Le serveur cote toujours par gamme :
+  remettre le sélecteur, c'est redonner la liste des gammes (version du matin, `4c902de`).
+- **Ordre de l'écran** : carte, points, montant (paiement, moto la plus proche, validité), repère,
+  « Commander », puis « Détail du prix » — les lignes, un total (le montant du serveur, répété, rien
+  de recalculé) et distance · durée.
+- **L6-07 / D20** : le détail reste affiché sans rien déplier, mais sous le bouton ; sur un petit
+  écran il faut défiler pour le lire. Je propose de consigner cet assouplissement du critère 1
+  (« visible sans interaction supplémentaire ») avec D-suivant ci-dessus.
+- Vu sur l'émulateur Client (OSM et Photon, la clé Google manquant toujours) : course vers
+  Bonapriso, 1 400 FCFA, itinéraire tracé ; « Commander » visible sans défiler sur ce gabarit
+  (Pixel 3a), son bas au ras de l'écran ; le détail en dessous, au défilement.
+- Un écran rouge « Should have a queue » vu au rechargement à chaud : l'estimation était ouverte
+  pendant qu'un `useState` lui était retiré ; le rechargement complet l'efface. Artefact de
+  développement, pas un défaut de l'écran.
+- Tests : deux nouveaux, vus rouges puis verts (aucune gamme proposée, estimation en `standard` ;
+  le montant au-dessus de « Commander », le détail en dessous) ; retiré avec la décision : « le
+  changement de gamme relance l'estimation ». Client : 281 tests verts, lint et `tsc` verts.

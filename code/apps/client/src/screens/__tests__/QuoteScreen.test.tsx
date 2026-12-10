@@ -137,6 +137,24 @@ function fcfa(amount: number): string {
   return `${amount.toLocaleString('fr-FR')} FCFA`;
 }
 
+/** Les `testID` des éléments affichés, dans l'ordre où l'écran les dessine (de haut en bas). */
+function testIDsInOrder(root: ReactTestRenderer): string[] {
+  const ids: string[] = [];
+  const walk = (node: ReturnType<ReactTestRenderer['toJSON']>): void => {
+    if (!node) return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (typeof node.props.testID === 'string') ids.push(node.props.testID);
+    (node.children ?? []).forEach((child) => {
+      if (typeof child !== 'string') walk(child);
+    });
+  };
+  walk(root.toJSON());
+  return ids;
+}
+
 function texts(root: ReactTestRenderer): string {
   return root.root
     .findAllByType(Text)
@@ -169,7 +187,7 @@ describe('QuoteScreen (L6-07)', () => {
     expect(texts(root)).toContain(fcfa(1000));
   });
 
-  it('la prise en charge (approche moyenne) et le forfait sont deux lignes distinctes, avant « Commander »', async () => {
+  it('la prise en charge (approche moyenne) et le forfait sont deux lignes distinctes', async () => {
     mockRequest.mockImplementation(async (name: string) => {
       if (name === 'quote') {
         return quoteResponse({
@@ -251,20 +269,25 @@ describe('QuoteScreen (L6-07)', () => {
     expect(texts(root)).not.toContain('Ajustement plancher');
   });
 
-  it('le changement de gamme relance l’estimation côté serveur, jamais un recalcul local (critère 5)', async () => {
+  // 10 décembre (maître d'ouvrage) : le choix Standard / Confort est retiré pour l'instant -- une
+  // seule gamme, demandée au serveur (critère 5 : jamais de montant composé ici).
+  it('aucune gamme à choisir : ni « Standard » ni « Confort », l’estimation est demandée en standard', async () => {
     const { root } = await renderQuote();
-    mockRequest.mockClear();
-    mockRequest.mockImplementation(async (name: string) => {
-      if (name === 'quote') return quoteResponse({ amount: 1800, breakdown: { ...quoteResponse().breakdown, distanceFare: 1600 } });
-      throw new Error('unexpected');
-    });
 
-    await act(async () => {
-      root.root.findByProps({ testID: 'vehicle-class-premium' }).props.onPress();
-    });
+    expect(root.root.findAll((node) => typeof node.props.testID === 'string' && node.props.testID.startsWith('vehicle-class-'))).toHaveLength(0);
+    expect(texts(root)).not.toContain('Confort');
+    expect(mockRequest).toHaveBeenCalledWith('quote', expect.objectContaining({ body: expect.objectContaining({ vehicleClass: 'standard' }) }));
+  });
 
-    expect(mockRequest).toHaveBeenCalledWith('quote', expect.objectContaining({ body: expect.objectContaining({ vehicleClass: 'premium' }) }));
-    expect(texts(root)).toContain(fcfa(1800));
+  // 10 décembre (maître d'ouvrage) : « Commander » plus accessible -- le montant au-dessus, le
+  // détail décomposé en dessous, toujours affiché sans rien toucher (L6-07, critère 1).
+  it('le montant au-dessus de « Commander », le détail décomposé en dessous', async () => {
+    const { root } = await renderQuote();
+
+    const order = testIDsInOrder(root);
+    expect(order.indexOf('quote-amount')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('quote-amount')).toBeLessThan(order.indexOf('order-button'));
+    expect(order.indexOf('order-button')).toBeLessThan(order.indexOf('fare-breakdown'));
   });
 
   it('critère 4 : l’expiration propose une réactualisation plutôt que d’échouer', async () => {

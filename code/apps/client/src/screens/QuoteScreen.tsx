@@ -4,7 +4,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button, TextField, makeStyles, useTheme } from '@babana/ui';
 import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute } from '@babana/maps';
 import Animated from 'react-native-reanimated';
-import { PressableScale } from '../components/PressableScale';
 import { asRideId } from '@babana/navigation';
 import { ApiError, USER_MESSAGES, translateApiError, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
@@ -32,11 +31,12 @@ import type { ClientParamList, RidePoint, TripField } from '../navigation/types'
 
 type Props = NativeStackScreenProps<ClientParamList, 'Quote'>;
 
-const VEHICLE_CLASSES: readonly http.VehicleClass[] = ['standard', 'premium'];
-const VEHICLE_CLASS_LABELS: Record<http.VehicleClass, string> = {
-  standard: 'Standard',
-  premium: 'Confort',
-};
+/**
+ * Une seule gamme pour l'instant (10 décembre, maître d'ouvrage) : le choix Standard / Confort est
+ * retiré de l'écran. Le serveur cote toujours par gamme ; le sélecteur revient en redonnant ici la
+ * liste des gammes (version du 10 décembre au matin, commit 4c902de).
+ */
+const VEHICLE_CLASS: http.VehicleClass = 'standard';
 
 /**
  * Validité restante, comptée depuis la RÉCEPTION de l'estimation avec la durée envoyée par le
@@ -56,7 +56,6 @@ export function QuoteScreen({ route, navigation }: Props) {
   const { origin, destination } = route.params;
   const routeStops = route.params.stops;
   const stops = routeStops ?? [];
-  const [vehicleClass, setVehicleClass] = useState<http.VehicleClass>('standard');
   const [quote, setQuote] = useState<http.QuoteResponse | null>(null);
   const receivedAt = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -71,12 +70,12 @@ export function QuoteScreen({ route, navigation }: Props) {
   // hors connexion" : une commande n'est jamais mise en file, elle échoue vite -- mais un client
   // hors connexion mérite de le savoir plutôt qu'un « réessayez » générique).
   const [connectionState, setConnectionState] = useState<ConnectionState>(() => realtimeClient.getState());
-  // Écarte la réponse d'une requête d'estimation déjà remplacée (changement de gamme, ou
+  // Écarte la réponse d'une requête d'estimation déjà remplacée (nouveaux points, ou
   // réactualisation après expiration) -- même principe que HomeScreen pour nearby.subscribe.
   const requestId = useRef(0);
 
   const fetchQuote = useCallback(
-    async (targetClass: http.VehicleClass) => {
+    async () => {
       const thisRequest = ++requestId.current;
       setLoading(true);
       setQuoteError(null);
@@ -86,7 +85,7 @@ export function QuoteScreen({ route, navigation }: Props) {
           body: {
             origin: origin.position,
             destination: destination.position,
-            vehicleClass: targetClass,
+            vehicleClass: VEHICLE_CLASS,
             // L6-21 : l'itinéraire coté passe par les arrêts, dans l'ordre choisi à l'accueil.
             ...(routeStops?.length ? { stops: routeStops.map((stop) => stop.position) } : {}),
           },
@@ -105,10 +104,10 @@ export function QuoteScreen({ route, navigation }: Props) {
     [origin.position, destination.position, routeStops]
   );
 
-  // Relancée au changement de gamme, et quand « Votre trajet » rend la main avec d'autres points.
+  // Relancée quand « Votre trajet » rend la main avec d'autres points.
   useEffect(() => {
-    fetchQuote(vehicleClass);
-  }, [fetchQuote, vehicleClass]);
+    fetchQuote();
+  }, [fetchQuote]);
 
   // L'itinéraire dessiné sur la carte (É8 : modèle voiture, le tracé est juste, la durée
   // indicative -- la durée affichée reste celle de l'estimation). Sans service de routage ou sans
@@ -280,39 +279,22 @@ export function QuoteScreen({ route, navigation }: Props) {
           </View>
         </Animated.View>
 
-        <Animated.View style={styles.classRow}>
-          {VEHICLE_CLASSES.map((candidate) => {
-            const selected = candidate === vehicleClass;
-            return (
-              <PressableScale
-                key={candidate}
-                testID={`vehicle-class-${candidate}`}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setVehicleClass(candidate)}
-                style={[styles.classCard, selected ? styles.classCardSelected : null]}
-              >
-                <Text style={styles.classGlyph}>{candidate === 'premium' ? '★' : '◆'}</Text>
-                <Text style={[styles.classLabel, selected ? styles.classLabelSelected : null]}>{VEHICLE_CLASS_LABELS[candidate]}</Text>
-                {selected ? <Text style={styles.classCheck}>✓</Text> : null}
-              </PressableScale>
-            );
-          })}
-        </Animated.View>
-
         {loading ? <ActivityIndicator testID="quote-loading" size="large" /> : null}
 
         {quoteError && !loading ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{quoteError}</Text>
-            <Button testID="retry-quote" label="Réessayer" variant="secondary" onPress={() => fetchQuote(vehicleClass)} />
+            <Button testID="retry-quote" label="Réessayer" variant="secondary" onPress={() => fetchQuote()} />
           </View>
         ) : null}
 
         {quote && !loading ? (
           <Animated.View style={styles.quoteBox} testID="quote-box">
-            {/* D20 : le montant et le détail dominent l'écran -- pas une exigence esthétique. */}
-            <Text style={styles.amount}>{formatMoney(quote.amount)}</Text>
+            {/* D20 : le montant domine l'écran. Son détail est juste sous « Commander » (10 décembre),
+                toujours affiché, sans rien à déplier (L6-07, critère 1). */}
+            <Text style={styles.amount} testID="quote-amount">
+              {formatMoney(quote.amount)}
+            </Text>
             <Text style={styles.payment} testID="quote-payment">
               Paiement en espèces au chauffeur
             </Text>
@@ -324,24 +306,11 @@ export function QuoteScreen({ route, navigation }: Props) {
                 ? 'Aucune moto à proximité pour le moment'
                 : `Moto à ${formatEta(quote.pickupEtaSeconds)}`}
             </Text>
-            <View style={styles.breakdown} testID="fare-breakdown">
-              {FARE_LINES.filter((line) => line.alwaysShown || quote.breakdown[line.key] !== 0).map((line) => (
-                <View style={styles.breakdownRow} key={line.key}>
-                  <Text style={styles.breakdownLabel}>{line.label}</Text>
-                  <Text style={styles.breakdownValue}>
-                    {`${line.subtract ? '-' : ''}${formatMoney(Math.abs(Number(quote.breakdown[line.key])))}`}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <Text style={styles.tripMeta}>
-              {formatDistance(quote.distanceMeters)} · {formatEta(quote.etaSeconds)}
-            </Text>
 
             {expired ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{USER_MESSAGES.QUOTE_EXPIRED}</Text>
-                <Button testID="refresh-quote" label="Réactualiser" variant="secondary" onPress={() => fetchQuote(vehicleClass)} />
+                <Button testID="refresh-quote" label="Réactualiser" variant="secondary" onPress={() => fetchQuote()} />
               </View>
             ) : (
               <Text style={styles.validity} testID="quote-validity">
@@ -375,6 +344,29 @@ export function QuoteScreen({ route, navigation }: Props) {
           disabled={!quote || loading || expired || ordering}
         />
         <Text style={styles.dispatchHint}>La course part au chauffeur disponible le plus proche.</Text>
+
+        {/* Le détail décomposé, sous le bouton (10 décembre) : « Commander » se touche sans défiler,
+            le détail reste à l'écran, sans rien à déplier. */}
+        {quote && !loading ? (
+          <View style={styles.breakdownBox} testID="fare-breakdown">
+            <Text style={styles.breakdownTitle}>Détail du prix</Text>
+            {FARE_LINES.filter((line) => line.alwaysShown || quote.breakdown[line.key] !== 0).map((line) => (
+              <View style={styles.breakdownRow} key={line.key}>
+                <Text style={styles.breakdownLabel}>{line.label}</Text>
+                <Text style={styles.breakdownValue}>
+                  {`${line.subtract ? '-' : ''}${formatMoney(Math.abs(Number(quote.breakdown[line.key])))}`}
+                </Text>
+              </View>
+            ))}
+            <View style={[styles.breakdownRow, styles.breakdownTotal]}>
+              <Text style={styles.breakdownTotalLabel}>Total</Text>
+              <Text style={styles.breakdownTotalValue}>{formatMoney(quote.amount)}</Text>
+            </View>
+            <Text style={styles.tripMeta}>
+              {formatDistance(quote.distanceMeters)} · {formatEta(quote.etaSeconds)}
+            </Text>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -477,27 +469,6 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.brandSoft,
   },
   addStopText: { color: c.brandText, fontWeight: '700' },
-  classRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  classCard: {
-    flex: 1,
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  },
-  classCardSelected: { borderColor: c.brand, borderWidth: 2, backgroundColor: c.brandSoft },
-  classGlyph: { color: c.brandText, fontSize: 18, fontWeight: '800' },
-  classLabel: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
-  classLabelSelected: { color: c.brandText },
-  classCheck: { color: c.brandText, fontSize: 18, fontWeight: '800' },
   quoteBox: {
     gap: 8,
     padding: 18,
@@ -512,9 +483,18 @@ const useStyles = makeStyles((c) => ({
     fontWeight: '800',
     letterSpacing: -0.8,
   },
-  breakdown: {
-    gap: 2,
+  breakdownBox: {
+    gap: 4,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
+  breakdownTitle: { color: c.ink, fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  breakdownTotal: { marginTop: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: c.border },
+  breakdownTotalLabel: { color: c.ink, fontWeight: '700' },
+  breakdownTotalValue: { color: c.ink, fontWeight: '700', fontVariant: ['tabular-nums'] },
   breakdownRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
