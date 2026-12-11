@@ -30,6 +30,11 @@ export interface MapMarker {
    * jamais par un écran ; absent, le fournisseur le déduit des positions successives.
    */
   bearing?: number;
+  /**
+   * Repère à l'arrêt (11 décembre) : le chauffeur hors ligne voit sa moto sur sa carte, en gris --
+   * même forme, même place, seule la couleur change (`MAP_MARKER_INACTIVE_COLOR`).
+   */
+  inactive?: boolean;
 }
 
 /** Tracé affiché sur la carte (suivi de course, résumé de course -- L6-09). */

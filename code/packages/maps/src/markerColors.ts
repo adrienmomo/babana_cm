@@ -1,4 +1,4 @@
-import type { MapMarkerKind } from './types';
+import type { MapMarker, MapMarkerKind } from './types';
 
 /**
  * Une couleur par rôle de repère, jamais deux rôles de la même couleur : le chauffeur (teal de
@@ -17,3 +17,12 @@ export const MAP_MARKER_COLORS: Readonly<Record<MapMarkerKind, string>> = {
   stop: '#F59E0B',
   reticle: '#6B7280',
 };
+
+/** Repère à l'arrêt (`MapMarker.inactive`, 11 décembre : le chauffeur hors ligne) : gris ardoise,
+ * distinct du gris du casque de la moto et du réticule. */
+export const MAP_MARKER_INACTIVE_COLOR = '#94A3B8';
+
+/** La couleur d'un repère : celle de son rôle, ou le gris d'un repère à l'arrêt. */
+export function markerColorFor(marker: Pick<MapMarker, 'kind' | 'inactive'>): string {
+  return marker.inactive ? MAP_MARKER_INACTIVE_COLOR : MAP_MARKER_COLORS[marker.kind];
+}

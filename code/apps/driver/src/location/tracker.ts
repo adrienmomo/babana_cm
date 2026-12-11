@@ -19,6 +19,7 @@ import { updateTrackingNotification, hideTrackingNotification, formatLastSentMes
 import { onRealtimeMessage, realtimeClient } from '../realtime';
 import { PositionWatcher, type RawFix } from './watcher';
 import { onSessionLost } from '../auth';
+import { onLocationEnabled } from './locationSwitch';
 import type { RideFix } from './rideTrace';
 
 /**
@@ -62,6 +63,10 @@ export interface LocationTrackerDeps {
   /** Prévenu à chaque changement d'état (hors ligne, immobile, en mouvement, en course) : règle
    * l'abonnement GPS continu (`watcher.ts`) sur la cadence de l'état, l'arrête hors ligne. */
   onStateChange?: (state: DriverActivityState) => void;
+  /** La localisation du téléphone vient d'être allumée (11 décembre, `locationSwitch.ts`). */
+  onLocationEnabled?: (listener: () => void) => () => void;
+  /** Relance l'abonnement GPS tombé pendant la coupure (`watcher.ts::wake`). */
+  wakeGps?: () => void;
 }
 
 
@@ -142,6 +147,10 @@ export class LocationTracker {
   private unsubscribeMessages: (() => void) | null = null;
   private readonly fixListeners = new Set<(fix: LocalFix) => void>();
   private readonly onlineListeners = new Set<(online: boolean) => void>();
+  private readonly stateListeners = new Set<(state: DriverActivityState) => void>();
+  /** Un relevé est en cours (permission, attente du GPS) : la localisation rallumée réveille alors
+   * le GPS au lieu d'en lancer un second. */
+  private captureInFlight = false;
 
   private readonly metrics: LocationMetricsSnapshot = {
     positionsCaptured: 0,
@@ -185,6 +194,15 @@ export class LocationTracker {
     return () => this.onlineListeners.delete(listener);
   }
 
+  /**
+   * Abonnement aux changements d'état (11 décembre) : la carte de l'accueil sait si la position
+   * part au serveur (en ligne, en course) ou non (hors ligne -- moto grise, relevés d'affichage).
+   */
+  subscribeState(listener: (state: DriverActivityState) => void): () => void {
+    this.stateListeners.add(listener);
+    return () => this.stateListeners.delete(listener);
+  }
+
   /** Point d'accroche unique (même discipline que `bootstrap.ts`) -- démarre l'écoute des
    * messages qui font évoluer l'état de course. Idempotent. */
   start(): void {
@@ -221,6 +239,17 @@ export class LocationTracker {
       this.setOnline(false);
       this.recomputeState();
     });
+    // Localisation rallumée (11 décembre) : la position repart sur-le-champ, au lieu d'attendre le
+    // relevé suivant de la cadence (jusqu'à 15 s immobile).
+    this.deps.onLocationEnabled?.(() => this.resumeAfterLocationEnabled());
+  }
+
+  private resumeAfterLocationEnabled(): void {
+    // L'abonnement GPS tombé pendant la coupure repart : celui de la capture, ou celui de
+    // l'affichage seul hors ligne (`watcher.ts`). Hors ligne, rien de plus -- rien ne part.
+    this.deps.wakeGps?.();
+    if (this.state === 'offline' || this.captureInFlight) return;
+    this.scheduleNextCapture(0);
   }
 
   /** Appelé explicitement par `AvailabilityToggle.tsx`, juste après l'autorisation d'Odoo --
@@ -273,8 +302,10 @@ export class LocationTracker {
           : 'online_idle';
 
     const wasOffline = this.state === 'offline';
+    const changed = this.state !== next;
     this.state = next;
     this.deps.onStateChange?.(next);
+    if (changed) this.stateListeners.forEach((listener) => listener(next));
 
     if (next === 'offline') {
       this.stopTimer();
@@ -356,6 +387,15 @@ export class LocationTracker {
   }
 
   private async captureOnce(): Promise<void> {
+    this.captureInFlight = true;
+    try {
+      await this.capture();
+    } finally {
+      this.captureInFlight = false;
+    }
+  }
+
+  private async capture(): Promise<void> {
     // Toujours reprogrammer, y compris permission refusée : un chauffeur qui accorde la
     // permission plus tard (réglages du téléphone) doit voir la capture reprendre sans relancer
     // l'app.
@@ -415,6 +455,7 @@ export class LocationTracker {
         if (next !== this.state) {
           this.state = next;
           this.deps.onStateChange?.(next);
+          this.stateListeners.forEach((listener) => listener(next));
         }
       }
 
@@ -479,14 +520,15 @@ export class LocationTracker {
   }
 }
 
-function defaultDeps(config: AdaptiveCaptureConfig): LocationTrackerDeps {
-  const watcher = new PositionWatcher(Geolocation, () => Date.now());
+function defaultDeps(config: AdaptiveCaptureConfig, watcher: PositionWatcher): LocationTrackerDeps {
   return {
     getPosition: (options) => watcher.next(options),
     onStateChange: (state) => {
       const intervalMs = captureIntervalFor(state, config);
       watcher.configure(intervalMs === null ? null : { intervalMs });
     },
+    onLocationEnabled,
+    wakeGps: () => watcher.wake(),
     ensureForegroundPermission,
     ensureBackgroundPermission,
     send: (payload) => realtimeClient.send('position.update', payload),
@@ -500,4 +542,17 @@ function defaultDeps(config: AdaptiveCaptureConfig): LocationTrackerDeps {
 }
 
 const captureConfig = adaptiveConfigFromEnv();
-export const locationTracker = new LocationTracker(defaultDeps(captureConfig), captureConfig);
+// Le seul abonnement GPS continu de l'app : la capture et, depuis le 11 décembre, l'affichage (hors
+// ligne, à la cadence immobile).
+const positionWatcher = new PositionWatcher(Geolocation, () => Date.now(), { intervalMs: captureConfig.idleIntervalMs });
+export const locationTracker = new LocationTracker(defaultDeps(captureConfig, positionWatcher), captureConfig);
+
+/**
+ * Chaque position que le téléphone lit, pour l'affichage seul (11 décembre) : la carte de l'accueil
+ * suit le chauffeur en continu, en ligne comme hors ligne, sur le même abonnement GPS que la
+ * capture. N'envoie rien -- ce qui part au serveur reste la capture, à sa cadence, en ligne ou en
+ * course seulement.
+ */
+export function watchPhonePosition(listener: (fix: LocalFix) => void): () => void {
+  return positionWatcher.subscribe((fix) => listener({ latitude: fix.latitude, longitude: fix.longitude }));
+}

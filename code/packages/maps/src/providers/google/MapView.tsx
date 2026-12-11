@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import RNMapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import type { Details, Region } from 'react-native-maps';
 import type { LatLng, MapMarker, MapMarkerKind, MapViewProps } from '../../types';
-import { MAP_MARKER_COLORS } from '../../markerColors';
+import { markerColorFor } from '../../markerColors';
 import { RECENTER_EPSILON, createHeadingTracker } from '../../heading';
 import { glideDurationMs, useGlidingPosition } from '../../glide';
 import { GOOGLE_DARK_STYLE } from '../../googleDarkStyle';
@@ -40,8 +40,8 @@ function sameCenter(a: LatLng, b: LatLng): boolean {
   return Math.abs(a.latitude - b.latitude) <= RECENTER_EPSILON && Math.abs(a.longitude - b.longitude) <= RECENTER_EPSILON;
 }
 
-function MarkerBody({ kind }: { kind: MapMarkerKind }) {
-  const color = MAP_MARKER_COLORS[kind];
+function MarkerBody({ kind, inactive }: { kind: MapMarkerKind; inactive?: boolean }) {
+  const color = markerColorFor({ kind, inactive });
   if (kind === 'pickup' || kind === 'dropoff' || kind === 'stop') {
     return (
       <View style={styles.pin}>
@@ -82,7 +82,10 @@ function BabanaMarker({ marker, rotation }: { marker: MapMarker; rotation: numbe
   // premier cap quel que soit le sens de la route (constaté le 4 décembre). Un repère neuf par cap,
   // au degré près -- le cap accroché à la route ne change qu'aux virages.
   const degrees = Math.round(rotation);
-  return <NativeMarker key={isDriver ? degrees : 0} marker={marker} coordinate={coordinate} rotation={isDriver ? degrees : 0} />;
+  // Même raison pour la couleur (11 décembre) : le repère natif ne redessine plus son contenu une
+  // fois posé (`tracksViewChanges`) -- un chauffeur qui passe en ligne a besoin d'un repère neuf.
+  const key = `${isDriver ? degrees : 0}:${marker.inactive ? 'inactive' : 'active'}`;
+  return <NativeMarker key={key} marker={marker} coordinate={coordinate} rotation={isDriver ? degrees : 0} />;
 }
 
 function NativeMarker({ marker, coordinate, rotation }: { marker: MapMarker; coordinate: LatLng; rotation: number }) {
@@ -107,7 +110,7 @@ function NativeMarker({ marker, coordinate, rotation }: { marker: MapMarker; coo
       zIndex={isDriver ? DRIVER_Z_INDEX : 1}
       tracksViewChanges={tracksViewChanges}
     >
-      <MarkerBody kind={marker.kind} />
+      <MarkerBody kind={marker.kind} inactive={marker.inactive} />
     </Marker>
   );
 }

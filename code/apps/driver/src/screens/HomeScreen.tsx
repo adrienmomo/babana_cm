@@ -30,7 +30,8 @@ import {
   SECURITY_BUTTON_SIZE,
   SecurityCenter,
 } from '../components/SecurityCenter';
-import { getCurrentPosition, locationTracker } from '../location';
+import { getCurrentPosition } from '../location';
+import { useDriverPosition } from '../location/useDriverPosition';
 import {
   ARRIVAL_RADIUS_METERS,
   ROUTE_DEVIATION_METERS,
@@ -184,10 +185,6 @@ export function HomeScreen({ navigation, route }: Props) {
   // déjà envoyé automatiquement à chaque connexion établie, initiale ou après coupure
   // (@babana/api-client/realtime/connection.ts), donc une réponse arrive sans action de cet écran.
   const [inCourse, setInCourse] = useState(false);
-  // Dernière position connue : une lecture ponctuelle à l'ouverture, puis les relevés de la capture
-  // continue (`tracker.ts`, qui tourne déjà pour le service temps réel -- aucun second GPS). `null` :
-  // refusée ou indisponible, la carte reste sur le centre par défaut.
-  const [position, setPosition] = useState<LatLng | null>(null);
   const [flow, setFlow] = useState<Flow>(IDLE);
   // Lu de façon synchrone par les gestionnaires de messages (l'effet d'abonnement ne s'exécute
   // qu'une fois) : deux propositions ne s'affichent jamais ensemble (L6-12, critère 5).
@@ -228,25 +225,17 @@ export function HomeScreen({ navigation, route }: Props) {
     };
   }, [navigation]);
 
+  // Dernière position connue (`useDriverPosition`) : une lecture ponctuelle à l'ouverture, puis les
+  // positions du téléphone, en ligne comme hors ligne (11 décembre) ; à la réouverture, la
+  // dernière gardée sur le téléphone. `null` : rien de connu, la carte reste sur le centre par
+  // défaut. La moto est grise tant que la position ne part pas au serveur (`live`) ou n'est pas
+  // encore fraîche (`fresh`).
+  const { position, live, fresh } = useDriverPosition(focused);
+
   const changeFlow = useCallback((next: Flow) => {
     flowRef.current = next;
     setFlow(next);
     if (next.kind !== 'ride') setRideMap(null);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    getCurrentPosition().then(fix => {
-      if (!cancelled && fix) setPosition(fix);
-    });
-    const unsubscribeFix = locationTracker.subscribeFix(fix => {
-      if (!cancelled)
-        setPosition({ latitude: fix.latitude, longitude: fix.longitude });
-    });
-    return () => {
-      cancelled = true;
-      unsubscribeFix();
-    };
   }, []);
 
   useEffect(() => {
@@ -462,7 +451,8 @@ export function HomeScreen({ navigation, route }: Props) {
 
   const ride = flow.kind === 'ride' ? flow.ride : null;
   const markers: MapMarker[] = [];
-  if (position) markers.push({ id: 'me', kind: 'driver', position });
+  // Hors ligne, ou position pas encore fraîche, la moto reste sur la carte, en gris (11 décembre).
+  if (position) markers.push({ id: 'me', kind: 'driver', position, inactive: !live || !fresh });
   if (ride && rideMap) {
     markers.push(
       rideMap.stage === 'transit'

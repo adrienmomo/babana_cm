@@ -1,4 +1,5 @@
 import type { MapMarkerKind } from '../../types';
+import { MAP_MARKER_INACTIVE_COLOR } from '../../markerColors';
 
 /**
  * Même couleur par catégorie que `providers/google/MapView.tsx` -- extrait ici (au lieu de
@@ -27,8 +28,9 @@ export function colorFor(kind: MapMarkerKind): string {
  * dépendance à `google.maps.SymbolPath` (dont le rendu diffère trop de la couleur pleine du
  * fournisseur natif pour rester une "même interface" convaincante).
  */
-export function markerIconUrl(kind: MapMarkerKind): string {
-  const color = colorFor(kind);
+export function markerIconUrl(kind: MapMarkerKind, inactive = false): string {
+  // Repère à l'arrêt (chauffeur hors ligne, 11 décembre) : le gris partagé par les fournisseurs.
+  const color = inactive ? MAP_MARKER_INACTIVE_COLOR : colorFor(kind);
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22">` +
     `<circle cx="11" cy="11" r="8" fill="${color}" stroke="#ffffff" stroke-width="2"/>` +

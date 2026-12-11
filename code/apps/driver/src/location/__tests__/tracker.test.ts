@@ -124,6 +124,86 @@ describe('LocationTracker (L6-05)', () => {
     jest.useRealTimers();
   });
 
+  describe('11 décembre -- localisation rallumée, état suivi par la carte', () => {
+    function withLocationSwitch(overrides: Partial<FakeDeps> = {}) {
+      let turnedOn: (() => void) | null = null;
+      const wakeGps = jest.fn();
+      const deps = fakeDeps({
+        onLocationEnabled: (listener) => {
+          turnedOn = listener;
+          return () => {
+            turnedOn = null;
+          };
+        },
+        wakeGps,
+        ...overrides,
+      });
+      return { deps, wakeGps, turnOn: () => turnedOn?.() };
+    }
+
+    test('en ligne : relevé et envoi aussitôt, sans attendre la cadence', async () => {
+      const { deps, turnOn } = withLocationSwitch({ fixQueue: [null] });
+      const tracker = new LocationTracker(deps, CONFIG);
+      tracker.start();
+      tracker.setOnline(true);
+      await jest.advanceTimersByTimeAsync(10);
+      expect(deps.getPositionCalls).toBe(1); // localisation coupée : aucun relevé
+      expect(deps.sent).toHaveLength(0);
+
+      turnOn();
+      await jest.advanceTimersByTimeAsync(10); // bien avant la cadence immobile (90 s ici)
+      expect(deps.getPositionCalls).toBe(2);
+      expect(deps.sent).toHaveLength(1);
+    });
+
+    test('un relevé déjà en attente : le GPS est réveillé, aucun second relevé n’est lancé', async () => {
+      let release: ((fix: null) => void) | null = null;
+      const { deps, wakeGps, turnOn } = withLocationSwitch({
+        getPosition: () => {
+          deps.getPositionCalls += 1;
+          return new Promise((resolve) => {
+            release = resolve;
+          });
+        },
+      });
+      const tracker = new LocationTracker(deps, CONFIG);
+      tracker.start();
+      tracker.setOnline(true);
+      await jest.advanceTimersByTimeAsync(10);
+      expect(deps.getPositionCalls).toBe(1);
+
+      turnOn();
+      await jest.advanceTimersByTimeAsync(10);
+      expect(wakeGps).toHaveBeenCalledTimes(1);
+      expect(deps.getPositionCalls).toBe(1);
+      release!(null);
+    });
+
+    test('hors ligne : le GPS d’affichage est réveillé, mais aucun relevé et rien ne part', async () => {
+      const { deps, wakeGps, turnOn } = withLocationSwitch();
+      const tracker = new LocationTracker(deps, CONFIG);
+      tracker.start();
+      turnOn();
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(wakeGps).toHaveBeenCalledTimes(1);
+      expect(deps.getPositionCalls).toBe(0);
+      expect(deps.sent).toHaveLength(0);
+    });
+
+    test('les abonnés apprennent chaque changement d’état (la carte grise la moto hors ligne)', async () => {
+      const deps = fakeDeps();
+      const tracker = new LocationTracker(deps, CONFIG);
+      const states: string[] = [];
+      tracker.subscribeState((state) => states.push(state));
+      tracker.start();
+      tracker.setOnline(true);
+      await jest.advanceTimersByTimeAsync(10);
+      tracker.setOnline(false);
+      expect(states[0]).toMatch(/^online_/);
+      expect(states[states.length - 1]).toBe('offline');
+    });
+  });
+
   test('critère 1 -- aucune capture hors ligne : aucun relevé GPS tant que setOnline(true) n’a pas été appelé', async () => {
     const deps = fakeDeps();
     const tracker = new LocationTracker(deps, CONFIG);

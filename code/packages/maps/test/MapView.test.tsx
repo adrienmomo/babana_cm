@@ -13,7 +13,7 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import RNMapView, { Marker, Polyline, __camera, __markerMounts } from 'react-native-maps';
 import { GoogleMapView } from '../src/providers/google/MapView';
-import { MAP_MARKER_COLORS } from '../src/markerColors';
+import { MAP_MARKER_COLORS, MAP_MARKER_INACTIVE_COLOR } from '../src/markerColors';
 import type { MapViewProps } from '../src/types';
 
 const DOUALA = { latitude: 4.05, longitude: 9.7 };
@@ -225,6 +225,17 @@ describe('itinéraire', () => {
 });
 
 describe('repères dessinés par rôle (parité 3f9a235)', () => {
+  test('11 décembre : la moto d’un chauffeur hors ligne garde sa forme, en gris, et reprend sa couleur en ligne', async () => {
+    const offline = { id: 'me', kind: 'driver' as const, position: DOUALA, inactive: true };
+    const { renderer, rerender } = await render({ center: DOUALA, markers: [offline] });
+    const bodyStyle = () => JSON.stringify(renderer.root.findByProps({ testID: 'babana-marker-driver' }).props.style);
+    expect(bodyStyle()).toContain(MAP_MARKER_INACTIVE_COLOR);
+    expect(bodyStyle()).not.toContain(MAP_MARKER_COLORS.driver);
+
+    await rerender({ center: DOUALA, markers: [{ ...offline, inactive: false }] });
+    expect(bodyStyle()).toContain(MAP_MARKER_COLORS.driver);
+  });
+
   test('épingle au départ et à l\'arrivée, moto pour le chauffeur, point pour le client', async () => {
     const { renderer } = await render({
       center: DOUALA,

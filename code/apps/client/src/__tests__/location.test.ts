@@ -9,6 +9,8 @@ const mockRequestAuthorization = jest.fn();
 // Localisation en un geste (10 décembre) : le module natif `BabanaLocationSettings`, et les
 // réglages du téléphone en dernier recours.
 const mockNativeModules: { BabanaLocationSettings?: { requestEnable: jest.Mock; isLocationEnabled: jest.Mock } } = {};
+// 11 décembre : l'événement « fournisseurs de position changés » du même module natif.
+const mockEmitterListeners = new Map<string, () => void>();
 const mockOpenSettings = jest.fn().mockResolvedValue(undefined);
 const mockSendIntent = jest.fn().mockResolvedValue(undefined);
 
@@ -18,6 +20,12 @@ jest.mock('react-native', () => ({
   },
   get NativeModules() {
     return mockNativeModules;
+  },
+  NativeEventEmitter: class {
+    addListener(event: string, listener: () => void) {
+      mockEmitterListeners.set(event, listener);
+      return { remove: () => mockEmitterListeners.delete(event) };
+    }
   },
   Linking: {
     openSettings: (...args: unknown[]) => mockOpenSettings(...args),
@@ -35,12 +43,13 @@ jest.mock('@react-native-community/geolocation', () => ({
   requestAuthorization: (...args: unknown[]) => mockRequestAuthorization(...args),
 }));
 
-import { getCurrentPosition } from '../location';
+import { getCurrentPosition, onLocationEnabled } from '../location';
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlatformOS = 'ios';
   delete mockNativeModules.BabanaLocationSettings;
+  mockEmitterListeners.clear();
 });
 
 describe('getCurrentPosition (L6-06)', () => {
@@ -183,5 +192,69 @@ describe('localisation du téléphone allumée en un geste (10 décembre)', () =
     await expect(getCurrentPosition()).resolves.toEqual({ status: 'error', reason: 'position-unavailable' });
     expect(mockGetCurrentPosition).toHaveBeenCalledTimes(1);
     expect(mockNativeModules.BabanaLocationSettings?.requestEnable).not.toHaveBeenCalled();
+  });
+});
+
+describe('11 décembre : localisation allumée hors de l’app (réglages rapides)', () => {
+  let enabled = false;
+  function androidWithSwitch() {
+    mockPlatformOS = 'android';
+    mockPermissionRequest.mockResolvedValue('granted');
+    mockNativeModules.BabanaLocationSettings = {
+      requestEnable: jest.fn().mockResolvedValue('enabled'),
+      isLocationEnabled: jest.fn(async () => enabled),
+    };
+  }
+  const settle = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
+  async function providersChanged(nowEnabled: boolean) {
+    enabled = nowEnabled;
+    mockEmitterListeners.get('BabanaLocationProvidersChanged')?.();
+    await settle();
+  }
+
+  beforeEach(() => {
+    enabled = false;
+  });
+
+  it('coupée puis allumée : prévenu une fois, même si Android annonce plusieurs fournisseurs', async () => {
+    androidWithSwitch();
+    const listener = jest.fn();
+    onLocationEnabled(listener);
+    await settle();
+
+    await providersChanged(true);
+    await providersChanged(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await providersChanged(false);
+    await providersChanged(true);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('se désabonner arrête l’écoute ; sans module natif (web, iOS), rien', async () => {
+    androidWithSwitch();
+    const unsubscribe = onLocationEnabled(jest.fn());
+    expect(mockEmitterListeners.size).toBe(1);
+    unsubscribe();
+    expect(mockEmitterListeners.size).toBe(0);
+
+    delete mockNativeModules.BabanaLocationSettings;
+    expect(() => onLocationEnabled(jest.fn())()).not.toThrow();
+  });
+
+  it('« justEnabled » : la localisation déjà allumée, le premier relevé qui tarde est réessayé', async () => {
+    jest.useFakeTimers();
+    androidWithSwitch();
+    enabled = true;
+    mockGetCurrentPosition
+      .mockImplementationOnce((_success, error) => error({ code: 2 }))
+      .mockImplementation((success) => success({ coords: { latitude: 4.06, longitude: 9.71 } }));
+
+    const pending = getCurrentPosition({ justEnabled: true });
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    await expect(pending).resolves.toEqual({ status: 'success', position: { latitude: 4.06, longitude: 9.71 } });
+    expect(mockNativeModules.BabanaLocationSettings?.requestEnable).not.toHaveBeenCalled();
+    jest.useRealTimers();
   });
 });

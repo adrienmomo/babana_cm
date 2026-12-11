@@ -1,5 +1,5 @@
 export * from './types';
-export { MAP_MARKER_COLORS } from './markerColors';
+export { MAP_MARKER_COLORS, MAP_MARKER_INACTIVE_COLOR } from './markerColors';
 export { MapView } from './MapView';
 export { openNavigation } from './navigation';
 export { searchPlace, reverseGeocode } from './places';

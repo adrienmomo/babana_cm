@@ -1,4 +1,4 @@
-import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { Linking, NativeEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import { mapGeolocationErrorCode, type LocationRequestOptions, type LocationResult } from './location.types';
 import { APP_NAME } from './brand';
@@ -23,7 +23,13 @@ type EnableOutcome = 'enabled' | 'denied' | 'unavailable';
 interface LocationSettingsModule {
   requestEnable(): Promise<EnableOutcome>;
   isLocationEnabled(): Promise<boolean>;
+  // Événements (`NativeEventEmitter`) : l'écoute des fournisseurs de position.
+  addListener(eventName: string): void;
+  removeListeners(count: number): void;
 }
+
+/** Émis par `LocationSettingsModule.kt` quand un fournisseur de position s'allume ou se coupe. */
+const PROVIDERS_CHANGED_EVENT = 'BabanaLocationProvidersChanged';
 
 function locationSettings(): LocationSettingsModule | null {
   const native = (NativeModules as { BabanaLocationSettings?: LocationSettingsModule }).BabanaLocationSettings;
@@ -109,10 +115,12 @@ export async function getCurrentPosition(options: LocationRequestOptions = {}): 
   const state = await ensureLocationOn(userInitiated);
   if (state === 'off') return { status: 'error', reason: 'location-disabled' };
 
+  // Allumée par la fenêtre, ou juste avant hors de l'app (`justEnabled`, 11 décembre).
+  const justEnabled = state === 'just-enabled' || options.justEnabled === true;
   let result = await readPosition();
   for (
     let attempt = 1;
-    state === 'just-enabled' &&
+    justEnabled &&
     attempt < JUST_ENABLED_FIX_ATTEMPTS &&
     result.status === 'error' &&
     result.reason === 'position-unavailable';
@@ -122,4 +130,33 @@ export async function getCurrentPosition(options: LocationRequestOptions = {}): 
     result = await readPosition();
   }
   return result;
+}
+
+/**
+ * La localisation du téléphone vient d'être allumée hors de l'app (11 décembre) -- réglages
+ * rapides, réglages du système : prévenu sur-le-champ, au lieu d'afficher « coupée » jusqu'au
+ * prochain geste. Android annonce un changement par fournisseur (GPS, réseau…) : seul le passage
+ * de coupée à allumée appelle `listener`, une fois. Sans module natif : jamais.
+ */
+export function onLocationEnabled(listener: () => void): () => void {
+  const native = locationSettings();
+  if (!native) return () => undefined;
+  let wasEnabled: boolean | null = null;
+  native.isLocationEnabled().then(
+    (enabled) => {
+      if (wasEnabled === null) wasEnabled = enabled;
+    },
+    () => undefined
+  );
+  const subscription = new NativeEventEmitter(native).addListener(PROVIDERS_CHANGED_EVENT, () => {
+    native.isLocationEnabled().then(
+      (enabled) => {
+        const turnedOn = enabled && wasEnabled !== true;
+        wasEnabled = enabled;
+        if (turnedOn) listener();
+      },
+      () => undefined
+    );
+  });
+  return () => subscription.remove();
 }

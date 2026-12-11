@@ -1,16 +1,20 @@
 package cm.babana.client.location
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.IntentSender
 import android.location.LocationManager
+import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.google.android.gms.common.api.ResolvableApiException
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
@@ -27,6 +31,10 @@ import com.google.android.gms.location.Priority
  * - `"denied"`: the user refused the dialog;
  * - `"unavailable"`: no dialog can be shown (no Play Services, no activity, device policy) --
  *   the caller falls back to the system settings.
+ *
+ * Since 11 December it also tells JS when a location provider is switched on or off (event
+ * `BabanaLocationProvidersChanged`), so location turned on from the quick settings is noticed at
+ * once. Same receiver as the driver app's `OnlineServiceModule`.
  */
 class LocationSettingsModule(private val context: ReactApplicationContext) :
     ReactContextBaseJavaModule(context), ActivityEventListener {
@@ -99,10 +107,42 @@ class LocationSettingsModule(private val context: ReactApplicationContext) :
 
   override fun onNewIntent(intent: Intent) = Unit
 
+  // `PROVIDERS_CHANGED` -> JS event, registered only while JS listens: the home screen hears the
+  // switch flipped from the quick settings without polling.
+  private var providersReceiver: BroadcastReceiver? = null
+
+  @ReactMethod
+  fun addListener(eventName: String) {
+    if (providersReceiver != null) return
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(receiverContext: Context, intent: Intent) {
+        context
+            .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+            .emit(LOCATION_PROVIDERS_CHANGED, null)
+      }
+    }
+    ContextCompat.registerReceiver(
+        context, receiver, IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION), ContextCompat.RECEIVER_EXPORTED)
+    providersReceiver = receiver
+  }
+
+  @ReactMethod
+  fun removeListeners(count: Double) {
+    // The home screen keeps a single subscription and removes it on unmount; the receiver is
+    // released with the module (`invalidate`).
+  }
+
+  override fun invalidate() {
+    providersReceiver?.let { runCatching { context.unregisterReceiver(it) } }
+    providersReceiver = null
+    super.invalidate()
+  }
+
   private companion object {
     // Identifies this dialog's result among the activity results.
     const val REQUEST_CODE = 0x10C8
     // Only describes the accuracy asked of the dialog; no location request is ever started here.
     const val UPDATE_INTERVAL_MS = 10_000L
+    const val LOCATION_PROVIDERS_CHANGED = "BabanaLocationProvidersChanged"
   }
 }

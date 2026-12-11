@@ -1,5 +1,5 @@
 import type { LatLng, MapAppearance, MapMarker, MapRoute } from '../../types';
-import { MAP_MARKER_COLORS } from '../../markerColors';
+import { MAP_MARKER_COLORS, MAP_MARKER_INACTIVE_COLOR } from '../../markerColors';
 import { RECENTER_EPSILON } from '../../heading';
 import { GLIDE_JUMP_DEG, GLIDE_MAX_MS, GLIDE_MIN_MS } from '../../glide';
 import { DEFAULT_ZOOM } from '../../defaultZoom';
@@ -33,7 +33,8 @@ const LEAFLET_ROTATE_VERSION = '0.2.8';
 const LEAFLET_ROTATE_SRI = 'sha256-Ta4E5oRGbcJDRqmfp6qbzK7uDvaQyR0yDOGP6Bi1Ng8=';
 export { RECENTER_EPSILON };
 
-const MARKER_COLORS = MAP_MARKER_COLORS;
+// `inactive` : le gris d'un repère à l'arrêt (chauffeur hors ligne, 11 décembre).
+const MARKER_COLORS = { ...MAP_MARKER_COLORS, inactive: MAP_MARKER_INACTIVE_COLOR };
 
 export interface LeafletState {
   center: LatLng;
@@ -176,6 +177,11 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
     return L.divIcon({ className: cls, html: '<span class="babana-dot" style="color:' + color + '"></span>', iconSize: [18, 18], iconAnchor: [9, 9], tooltipAnchor: [0, -9] });
   };
 
+  // La couleur d'un repère : celle de son rôle, ou le gris d'un repère à l'arrêt (markerColors.ts).
+  var colorOf = function (m, colors) {
+    return (m.inactive ? colors.inactive : colors[m.kind]) || '#0A7D3D';
+  };
+
   var layer = L.layerGroup().addTo(map);
   // Les motos ne sont jamais redessinées : chacune garde son repère, qui glisse d'une position à
   // la suivante (14 novembre) au lieu de sauter. Durée du glissement = temps écoulé depuis la
@@ -257,7 +263,14 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
         // Cap posé par roadSnap.ts (parallèle à la route) ; sinon déduit des positions.
         var bearing = typeof m.bearing === 'number' ? m.bearing : headingFor(m);
         var entry = drivers[m.id];
+        var inactive = !!m.inactive;
         if (entry) {
+          // En ligne ou hors ligne (11 décembre) : le même repère, recoloré -- l'icône n'est
+          // redonnée qu'à ce changement-là, jamais à chaque position.
+          if (entry.inactive !== inactive) {
+            entry.marker.setIcon(iconFor(m.kind, colorOf(m, state.colors), motoAngle(bearing)));
+            entry.inactive = inactive;
+          }
           glideMs = Math.max(glideMs, glide(entry, at));
           // Rotation en place : redonner une icône recréerait l'élément et couperait la transition.
           var element = entry.marker.getElement && entry.marker.getElement();
@@ -272,7 +285,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
           return;
         }
         var driverMarker = L.marker(at, {
-          icon: iconFor(m.kind, state.colors[m.kind] || '#0A7D3D', motoAngle(bearing)),
+          icon: iconFor(m.kind, colorOf(m, state.colors), motoAngle(bearing)),
           keyboard: false, interactive: !!m.label,
           // Le chauffeur passe toujours au-dessus des épingles : arrivé, il est exactement sur la
           // prise en charge, et c'est lui que l'on cherche des yeux.
@@ -280,11 +293,11 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
         });
         if (m.label) driverMarker.bindTooltip(m.label, { direction: 'top' });
         driverMarker.addTo(driverLayer);
-        drivers[m.id] = { marker: driverMarker, lastAt: clock(), animation: 0, label: m.label || null, bearing: bearing };
+        drivers[m.id] = { marker: driverMarker, lastAt: clock(), animation: 0, label: m.label || null, bearing: bearing, inactive: inactive };
         return;
       }
       var marker = L.marker(at, {
-        icon: iconFor(m.kind, state.colors[m.kind] || '#0A7D3D', 0),
+        icon: iconFor(m.kind, colorOf(m, state.colors), 0),
         keyboard: false, interactive: !!m.label,
         zIndexOffset: 0
       });

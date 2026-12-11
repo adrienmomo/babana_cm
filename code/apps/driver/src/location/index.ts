@@ -4,6 +4,6 @@
  * fonctionner sans changement -- ce dossier remplace l'ancien fichier `location.ts`.
  */
 export { getCurrentPosition } from './oneShot';
-export { locationTracker } from './tracker';
+export { locationTracker, watchPhonePosition } from './tracker';
 export type { DriverActivityState } from './adaptive';
 export type { LocationMetricsSnapshot } from './tracker';

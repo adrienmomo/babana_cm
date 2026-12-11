@@ -5,7 +5,10 @@
  * son rythme (`interval`) ; `tracker.ts` prend la plus récente à sa propre cadence.
  *
  * Les réglages suivent l'état du chauffeur (`configure`) : arrêté hors ligne, à la cadence de
- * l'état sinon. Toujours en haute précision : la précision basse de
+ * l'état sinon. Depuis le 11 décembre, l'affichage a aussi ses abonnés (`subscribe`) : la carte de
+ * l'accueil lit chaque position du système, en ligne comme hors ligne -- hors ligne, l'abonnement
+ * reste alors ouvert pour elle seule, à la cadence d'affichage. Rien de ce qui part au serveur n'en
+ * dépend : la capture (`tracker.ts`) garde sa cadence et ses règles d'envoi. Toujours en haute précision : la précision basse de
  * `@react-native-community/geolocation` est la priorité « basse consommation » d'Android, de
  * l'ordre du quartier -- trop vague pour l'affectation au plus proche par la route (D78), et
  * refusée au-delà de 150 m par le service temps réel (L3-02).
@@ -44,25 +47,55 @@ export interface GeolocationLike {
 }
 
 export class PositionWatcher {
+  /** Réglages demandés par la capture ; `null` hors ligne. */
   private desired: WatchSettings | null = null;
   private active: { watchId: number; intervalMs: number } | null = null;
   private latest: { fix: RawFix; atMs: number } | null = null;
   private readonly waiters = new Set<(fix: RawFix) => void>();
+  private readonly displayListeners = new Set<(fix: RawFix) => void>();
 
   constructor(
     private readonly geo: GeolocationLike,
-    private readonly now: () => number
+    private readonly now: () => number,
+    /** Cadence de l'abonnement ouvert pour l'affichage seul (hors ligne). Absente : l'affichage ne
+     * reçoit que les positions de la capture. */
+    private readonly displaySettings: WatchSettings | null = null
   ) {}
 
-  /** `null` : arrêt (hors ligne) -- le dernier relevé est oublié avec. */
+  /** `null` : la capture s'arrête (hors ligne) -- son dernier relevé est oublié avec. L'abonnement
+   * ne reste ouvert que pour l'affichage, s'il a des abonnés. */
   configure(settings: WatchSettings | null): void {
     this.desired = settings;
-    if (!settings) {
+    if (!settings) this.latest = null;
+    this.apply();
+  }
+
+  /**
+   * Chaque position livrée par le système, pour l'affichage (11 décembre). Tant qu'il y a des
+   * abonnés, l'abonnement GPS reste ouvert, capture arrêtée ou non -- jamais un second abonnement.
+   */
+  subscribe(listener: (fix: RawFix) => void): () => void {
+    this.displayListeners.add(listener);
+    this.apply();
+    return () => {
+      this.displayListeners.delete(listener);
+      this.apply();
+    };
+  }
+
+  /** La capture d'abord (sa cadence) ; sinon l'affichage, s'il a des abonnés ; sinon rien. */
+  private wanted(): WatchSettings | null {
+    if (this.desired) return this.desired;
+    return this.displayListeners.size > 0 ? this.displaySettings : null;
+  }
+
+  private apply(): void {
+    const wanted = this.wanted();
+    if (!wanted) {
       this.stop();
-      this.latest = null;
       return;
     }
-    if (this.active && this.active.intervalMs === settings.intervalMs) return;
+    if (this.active && this.active.intervalMs === wanted.intervalMs) return;
     this.stop();
     this.start();
   }
@@ -74,7 +107,7 @@ export class PositionWatcher {
    */
   next(options: { timeout: number; maximumAge: number }): Promise<RawFix | null> {
     // La permission a pu être accordée depuis un démarrage refusé : on réessaie ici.
-    if (this.desired && !this.active) this.start();
+    if (this.wanted() && !this.active) this.start();
     if (this.latest && this.now() - this.latest.atMs <= options.maximumAge) {
       return Promise.resolve(this.latest.fix);
     }
@@ -91,14 +124,24 @@ export class PositionWatcher {
     });
   }
 
+  /**
+   * La localisation vient d'être rallumée (11 décembre) : l'abonnement tombé pendant la coupure
+   * repart tout de suite, et le relevé déjà en attente (`next`) reçoit la première position --
+   * sans attendre le relevé suivant ; l'affichage reçoit de nouveau les positions. Ni capture ni
+   * affichage : rien.
+   */
+  wake(): void {
+    if (this.wanted() && !this.active) this.start();
+  }
+
   private start(): void {
-    const settings = this.desired;
+    const settings = this.wanted();
     if (!settings) return;
     const watchId = this.geo.watchPosition(
       (position) => this.receive(position),
       () => {
         // Permission refusée, localisation coupée : l'abonnement est considéré inactif et sera
-        // relancé au prochain relevé demandé.
+        // relancé au prochain relevé demandé, ou quand la localisation se rallume (`wake`).
         if (this.active?.watchId === watchId) {
           this.geo.clearWatch(watchId);
           this.active = null;
@@ -134,5 +177,6 @@ export class PositionWatcher {
     const waiting = [...this.waiters];
     this.waiters.clear();
     waiting.forEach((waiter) => waiter(fix));
+    this.displayListeners.forEach((listener) => listener(fix));
   }
 }

@@ -106,3 +106,82 @@ test('hors ligne : le dernier relevé est oublié', async () => {
   jest.advanceTimersByTime(1_000);
   await expect(pending).resolves.toBeNull();
 });
+
+test('11 décembre -- localisation rallumée : wake() relance l’abonnement tombé, le relevé attendu arrive', async () => {
+  const geo = fakeGeo();
+  const watcher = new PositionWatcher(geo, () => Date.now());
+  watcher.configure({ intervalMs: 15_000 });
+  const pending = watcher.next({ timeout: 10_000, maximumAge: 15_000 });
+  geo.fail(); // localisation coupée : l'abonnement tombe, le relevé attend encore
+  expect(geo.watches.size).toBe(0);
+
+  watcher.wake();
+  expect(geo.watches.size).toBe(1);
+  geo.emit(4.06);
+  await expect(pending).resolves.toMatchObject({ latitude: 4.06 });
+});
+
+test('11 décembre -- hors ligne, wake() n’ouvre aucun abonnement', () => {
+  const geo = fakeGeo();
+  const watcher = new PositionWatcher(geo, () => Date.now());
+  watcher.configure(null);
+  watcher.wake();
+  expect(geo.watches.size).toBe(0);
+});
+
+describe('11 décembre -- la position lue en continu pour l’affichage, sur le même abonnement', () => {
+  const DISPLAY = { intervalMs: 15_000 };
+
+  test('hors ligne, un abonné d’affichage ouvre l’abonnement et reçoit chaque position', () => {
+    const geo = fakeGeo();
+    const watcher = new PositionWatcher(geo, () => Date.now(), DISPLAY);
+    watcher.configure(null);
+    const seen: number[] = [];
+    const unsubscribe = watcher.subscribe((fix) => seen.push(fix.latitude));
+    expect(geo.watches.size).toBe(1);
+    expect([...geo.watches.values()][0]!.options).toMatchObject({ enableHighAccuracy: true, interval: 15_000, distanceFilter: 0 });
+
+    geo.emit(4.05);
+    geo.emit(4.051);
+    expect(seen).toEqual([4.05, 4.051]);
+
+    unsubscribe();
+    expect(geo.watches.size).toBe(0);
+  });
+
+  test('en ligne, l’abonné reçoit chaque position du système, pas seulement celles que la capture retient', () => {
+    const geo = fakeGeo();
+    const watcher = new PositionWatcher(geo, () => Date.now(), DISPLAY);
+    watcher.configure({ intervalMs: 5_000 });
+    const seen: number[] = [];
+    watcher.subscribe((fix) => seen.push(fix.latitude));
+    expect(geo.watches.size).toBe(1); // aucun second GPS
+    geo.emit(4.05);
+    geo.emit(4.051);
+    geo.emit(4.052);
+    expect(seen).toEqual([4.05, 4.051, 4.052]);
+  });
+
+  test('passé hors ligne avec un abonné : l’abonnement reste ouvert pour l’affichage', () => {
+    const geo = fakeGeo();
+    const watcher = new PositionWatcher(geo, () => Date.now(), DISPLAY);
+    watcher.configure({ intervalMs: 5_000 });
+    watcher.subscribe(() => undefined);
+    watcher.configure(null);
+    expect(geo.watches.size).toBe(1);
+    expect([...geo.watches.values()][0]!.options.interval).toBe(15_000);
+  });
+
+  test('localisation coupée puis rallumée, hors ligne : wake() rouvre l’abonnement d’affichage', () => {
+    const geo = fakeGeo();
+    const watcher = new PositionWatcher(geo, () => Date.now(), DISPLAY);
+    const seen: number[] = [];
+    watcher.subscribe((fix) => seen.push(fix.latitude));
+    geo.fail();
+    expect(geo.watches.size).toBe(0);
+
+    watcher.wake();
+    geo.emit(4.06);
+    expect(seen).toEqual([4.06]);
+  });
+});

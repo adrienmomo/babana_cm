@@ -9,7 +9,8 @@ import type { http, realtime } from '@babana/contracts';
 import { StreamLivenessWatchdog } from '@babana/api-client';
 import { RecentDestinations } from '../components/RecentDestinations';
 import { ReferralPrompt } from '../components/ReferralPrompt';
-import { getCurrentPosition, type LocationFailureReason } from '../location';
+import { getCurrentPosition, onLocationEnabled, type LocationFailureReason } from '../location';
+import { loadLastPosition, rememberPosition } from '../lastPosition';
 import { LOCATION_ERROR_MESSAGES } from '../locationMessages';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import type { ClientParamList, RidePoint, TripRequest } from '../navigation/types';
@@ -52,6 +53,9 @@ export function HomeScreen({ navigation }: Props) {
   const [region, setRegion] = useState<LatLng>(DOUALA_DEFAULT_CENTER);
   // Le départ : la position du téléphone, avec son libellé. Absent tant qu'elle n'est pas connue.
   const [departure, setDeparture] = useState<RidePoint | null>(null);
+  // La dernière position gardée sur le téléphone (11 décembre) : la carte rouvre dessus, épingle
+  // grise, tant que le GPS n'a rien rendu de frais. Jamais un départ, jamais envoyée.
+  const [lastKnown, setLastKnown] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState(true);
   const [locationError, setLocationError] = useState<LocationFailureReason | null>(null);
   // Chaque nouvelle valeur ramène la carte sur `region` (bouton « ma position »).
@@ -72,13 +76,27 @@ export function HomeScreen({ navigation }: Props) {
   regionNow.current = region;
   const departureNow = useRef(departure);
   departureNow.current = departure;
+  // Une recherche de position en cours : la localisation allumée n'en lance pas une seconde.
+  const locateInFlight = useRef(false);
+  // Le GPS a rendu une position fraîche (posée avant même son repère) : la position gardée, lue
+  // plus tard, ne la remplace jamais.
+  const hasFreshFix = useRef(false);
 
   // --- Position du client : à l'ouverture, puis sur « Activer » et « ma position ». La fenêtre des
   // services Google allume la localisation en un geste (10 décembre, `location.ts`) ; un échec ne
   // bloque rien -- la carte reste sur Douala, le départ se saisit sur « Votre trajet ».
-  async function locate(userInitiated: boolean, isCancelled: () => boolean = () => false) {
+  async function locate(userInitiated: boolean, isCancelled: () => boolean = () => false, justEnabled = false) {
+    locateInFlight.current = true;
+    try {
+      await locateOnce(userInitiated, isCancelled, justEnabled);
+    } finally {
+      locateInFlight.current = false;
+    }
+  }
+
+  async function locateOnce(userInitiated: boolean, isCancelled: () => boolean, justEnabled: boolean) {
     setLocating(true);
-    const result = await getCurrentPosition({ userInitiated });
+    const result = await getCurrentPosition(justEnabled ? { userInitiated, justEnabled } : { userInitiated });
     if (isCancelled()) return;
     setLocating(false);
     if (result.status === 'error') {
@@ -86,8 +104,10 @@ export function HomeScreen({ navigation }: Props) {
       return;
     }
     setLocationError(null);
+    hasFreshFix.current = true;
     setRegion(result.position);
     setRecenterSignal(Date.now());
+    rememberPosition(result.position);
     const label = await labelFor(result.position);
     if (isCancelled()) return;
     setDeparture({ position: result.position, label });
@@ -95,10 +115,28 @@ export function HomeScreen({ navigation }: Props) {
 
   useEffect(() => {
     let cancelled = false;
+    // Avant la position fraîche : la carte sur la dernière connue. Le centre des motos proches,
+    // lui, a déjà été envoyé à l'ouverture (défaut de Douala) et n'est jamais refait sur elle.
+    loadLastPosition().then((saved) => {
+      if (cancelled || !saved || hasFreshFix.current) return;
+      setLastKnown(saved);
+      setRegion(saved);
+      setRecenterSignal(Date.now());
+    });
     locate(false, () => cancelled);
+    // La localisation allumée hors de l'app (réglages rapides, 11 décembre) : la position est
+    // cherchée aussitôt, si elle manque encore -- sans geste du client, donc jamais les réglages.
+    const offLocationEnabled = onLocationEnabled(() => {
+      if (departureNow.current || locateInFlight.current) return;
+      locate(false, () => cancelled, true);
+    });
     return () => {
       cancelled = true;
+      offLocationEnabled();
     };
+    // Une fois, à l'ouverture : `locate` lit l'état courant par les refs (`departureNow`,
+    // `locateInFlight`), jamais une valeur capturée au montage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // --- Chauffeurs proches, mis à jour en direct (critère 3) -- recentré sur le départ dès qu'il
@@ -211,7 +249,11 @@ export function HomeScreen({ navigation }: Props) {
 
   // Le départ a son épingle ; les motos proches sont anonymes -- un point par chauffeur disponible.
   const markers: MapMarker[] = [
-    ...(departure ? [{ id: 'pickup', kind: 'pickup' as const, position: departure.position, label: 'Départ' }] : []),
+    ...(departure
+      ? [{ id: 'pickup', kind: 'pickup' as const, position: departure.position, label: 'Départ' }]
+      : lastKnown
+        ? [{ id: 'pickup', kind: 'pickup' as const, position: lastKnown, label: 'Dernière position connue', inactive: true }]
+        : []),
     ...nearbyDrivers.map((driver, index) => ({
       id: `nearby-${index}`,
       kind: 'driver' as const,

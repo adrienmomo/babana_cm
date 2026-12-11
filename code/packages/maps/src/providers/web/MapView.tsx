@@ -156,15 +156,16 @@ function WebMarker({ map, marker }: { map: GoogleMap; marker: MapMarker }) {
       position: { lat: marker.position.latitude, lng: marker.position.longitude },
       map,
       title: marker.label,
-      icon: markerIconUrl(marker.kind),
+      icon: markerIconUrl(marker.kind, marker.inactive),
     });
     return () => {
       instance.current?.setMap(null);
       instance.current = null;
     };
-    // Recréé seulement si la carte ou le rôle changent ; position et libellé se mettent à jour en place.
+    // Recréé seulement si la carte, le rôle ou l'état (à l'arrêt) changent ; position et libellé se
+    // mettent à jour en place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, marker.kind]);
+  }, [map, marker.kind, marker.inactive]);
 
   useEffect(() => {
     instance.current?.setPosition({ lat: position.latitude, lng: position.longitude });

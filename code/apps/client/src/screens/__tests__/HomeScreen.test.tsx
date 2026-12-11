@@ -6,7 +6,7 @@ import type { http } from '@babana/contracts';
 import type { LocationResult } from '../../location.types';
 
 let capturedOnRegionChange: ((point: LatLng) => void) | null = null;
-let capturedMarkers: { id: string; kind: string; label?: string }[] = [];
+let capturedMarkers: { id: string; kind: string; label?: string; inactive?: boolean; position?: LatLng }[] = [];
 let capturedCenter: LatLng | null = null;
 let capturedReveal: { key: string; points: LatLng[] } | undefined;
 let capturedRecenterSignal: number | undefined;
@@ -37,13 +37,29 @@ jest.mock('@babana/maps', () => {
 });
 
 const mockFetchRecentDestinations = jest.fn();
+// 11 décembre : la dernière position gardée sur le téléphone (rouvrir au bon endroit).
+const mockLoadLastPosition = jest.fn<Promise<LatLng | null>, []>();
+const mockRememberPosition = jest.fn();
+jest.mock('../../lastPosition', () => ({
+  loadLastPosition: () => mockLoadLastPosition(),
+  rememberPosition: (position: LatLng) => mockRememberPosition(position),
+}));
+
 jest.mock('../../recentDestinations', () => ({
   fetchRecentDestinations: () => mockFetchRecentDestinations(),
 }));
 
-const mockGetCurrentPosition = jest.fn<Promise<LocationResult>, [{ userInitiated?: boolean }?]>();
+const mockGetCurrentPosition = jest.fn<Promise<LocationResult>, [{ userInitiated?: boolean; justEnabled?: boolean }?]>();
+// 11 décembre : la localisation allumée hors de l'app (réglages rapides).
+let mockLocationEnabled: (() => void) | null = null;
 jest.mock('../../location', () => ({
-  getCurrentPosition: (options?: { userInitiated?: boolean }) => mockGetCurrentPosition(options),
+  getCurrentPosition: (options?: { userInitiated?: boolean; justEnabled?: boolean }) => mockGetCurrentPosition(options),
+  onLocationEnabled: (listener: () => void) => {
+    mockLocationEnabled = listener;
+    return () => {
+      mockLocationEnabled = null;
+    };
+  },
 }));
 
 let realtimeListener: ((message: unknown) => void) | null = null;
@@ -139,6 +155,8 @@ beforeEach(() => {
   mockReverseGeocode.mockResolvedValue(null);
   mockSearchPlace.mockResolvedValue([]);
   mockFetchRecentDestinations.mockResolvedValue([]);
+  mockLocationEnabled = null;
+  mockLoadLastPosition.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -277,6 +295,82 @@ describe('HomeScreen (10 décembre, sur le modèle de Yango)', () => {
     expect(mockGetCurrentPosition).toHaveBeenLastCalledWith({ userInitiated: true });
     expect(root.root.findAllByProps({ testID: 'location-error' })).toHaveLength(0);
     expect(texts(root)).toContain('Départ : vers Bonamoussadi');
+  });
+
+  // 11 décembre : rouvrir sur la dernière position, n'envoyer que du frais.
+  it('réouverture : la carte sur la dernière position gardée, épingle grise -- jamais un départ ni un abonnement', async () => {
+    const SAVED = { latitude: 4.0402, longitude: 9.6911 };
+    mockLoadLastPosition.mockResolvedValue(SAVED);
+    mockGetCurrentPosition.mockReturnValue(new Promise(() => undefined)); // le GPS cherche encore
+    const root = await renderHome();
+    await settle();
+
+    expect(capturedCenter).toEqual(SAVED);
+    expect(capturedMarkers.find((marker) => marker.kind === 'pickup')).toMatchObject({ position: SAVED, inactive: true });
+    expect(texts(root)).toContain('Localisation…');
+    expect(texts(root)).not.toContain('Départ :');
+    const subscribed = mockSend.mock.calls.filter(([type]) => type === 'nearby.subscribe').map(([, payload]) => payload.position);
+    expect(subscribed).not.toContainEqual(SAVED);
+  });
+
+  it('une position fraîche remplace la position gardée, épingle normale, et est gardée à son tour', async () => {
+    mockLoadLastPosition.mockResolvedValue({ latitude: 4.0402, longitude: 9.6911 });
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    await renderHome();
+    await settle();
+
+    expect(capturedMarkers.find((marker) => marker.kind === 'pickup')).toMatchObject({ position: CLIENT_GPS });
+    expect(capturedMarkers.find((marker) => marker.kind === 'pickup')?.inactive).toBeFalsy();
+    expect(mockRememberPosition).toHaveBeenCalledWith(CLIENT_GPS);
+  });
+
+  it('la position gardée, lue après une position fraîche, ne ramène pas la carte en arrière', async () => {
+    let resolveSaved: ((position: LatLng | null) => void) | null = null;
+    mockLoadLastPosition.mockReturnValue(new Promise((resolve) => (resolveSaved = resolve)));
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockReturnValue(new Promise(() => undefined)); // le repère se cherche encore
+    await renderHome();
+    await settle();
+    expect(capturedCenter).toEqual(CLIENT_GPS);
+
+    await act(async () => {
+      resolveSaved?.({ latitude: 4.0402, longitude: 9.6911 });
+    });
+    expect(capturedCenter).toEqual(CLIENT_GPS);
+  });
+
+  // 11 décembre : la localisation allumée depuis les réglages rapides restait ignorée (« coupée »
+  // affiché 40 s après sur l'émulateur) -- personne ne redemandait la position.
+  it('localisation allumée hors de l’app : la position est cherchée aussitôt, et le départ s’affiche', async () => {
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'error', reason: 'location-disabled' });
+    const root = await renderHome();
+    await settle();
+    expect(root.root.findByProps({ testID: 'location-error' })).toBeTruthy();
+
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValueOnce('Bonamoussadi, Douala');
+    await act(async () => {
+      mockLocationEnabled?.();
+    });
+    await settle();
+
+    // Aucun geste du client : jamais les réglages ; la localisation vient de s'allumer.
+    expect(mockGetCurrentPosition).toHaveBeenLastCalledWith({ userInitiated: false, justEnabled: true });
+    expect(root.root.findAllByProps({ testID: 'location-error' })).toHaveLength(0);
+    expect(texts(root)).toContain('Départ : vers Bonamoussadi');
+  });
+
+  it('localisation allumée alors que le départ est connu : rien n’est redemandé', async () => {
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: CLIENT_GPS });
+    await renderHome();
+    await settle();
+    expect(mockGetCurrentPosition).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      mockLocationEnabled?.();
+    });
+    await settle();
+    expect(mockGetCurrentPosition).toHaveBeenCalledTimes(1);
   });
 
   it('« ma position » relance la localisation et ramène la carte sur le départ', async () => {

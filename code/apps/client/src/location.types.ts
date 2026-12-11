@@ -17,6 +17,9 @@ export type LocationFailureReason = 'permission-denied' | 'location-disabled' | 
  * cas où l'app peut l'envoyer dans les réglages du téléphone quand aucune fenêtre ne suffit. */
 export interface LocationRequestOptions {
   userInitiated?: boolean;
+  /** La localisation vient d'être allumée hors de l'app (réglages rapides, 11 décembre) : le
+   * premier relevé peut échouer une à deux secondes -- mêmes nouveaux essais qu'après la fenêtre. */
+  justEnabled?: boolean;
 }
 
 export type LocationResult =

@@ -144,6 +144,10 @@ export const LOCATION_CAPTURE_INTERVAL_MOVING_MS = Number(process.env.BABANA_LOC
  * position aussitôt, cette cadence est donc le retard du client sur la moto. */
 export const LOCATION_CAPTURE_INTERVAL_RIDE_MS = Number(process.env.BABANA_LOCATION_INTERVAL_RIDE_MS) || 1_000;
 
+/** La dernière position lue est gardée sur le téléphone au plus une fois par cet intervalle (11
+ * décembre, `location/lastPosition.ts`) -- l'accueil rouvre dessus ; jamais envoyée. */
+export const LAST_POSITION_SAVE_INTERVAL_MS = Number(process.env.BABANA_LAST_POSITION_SAVE_INTERVAL_MS) || 30_000;
+
 /** En dessous de cette vitesse instantanée (m/s), un chauffeur en ligne (hors course) est
  * considéré immobile -- ~1 m/s, la marche, pas la moto à l'arrêt moteur tournant. */
 export const LOCATION_IDLE_SPEED_THRESHOLD_MPS = Number(process.env.BABANA_LOCATION_IDLE_SPEED_THRESHOLD_MPS) || 1.0;

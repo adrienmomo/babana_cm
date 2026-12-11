@@ -27,3 +27,9 @@ export async function getCurrentPosition(_options: LocationRequestOptions = {}):
     );
   });
 }
+
+/** Même signature que le natif : aucune page n'est prévenue d'une localisation allumée -- jamais
+ * appelé. */
+export function onLocationEnabled(_listener: () => void): () => void {
+  return () => undefined;
+}

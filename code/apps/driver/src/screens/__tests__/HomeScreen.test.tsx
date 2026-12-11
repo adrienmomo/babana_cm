@@ -44,23 +44,41 @@ jest.mock('../../realtime', () => ({
 // L6-05 : AvailabilityToggle.tsx (montée par cet écran) importe le singleton réel sinon -- voir
 // components/__tests__/AvailabilityToggle.test.tsx pour le même raisonnement.
 const mockGetCurrentPosition = jest.fn();
-let fixListener: ((fix: { latitude: number; longitude: number }) => void) | null = null;
+// 11 décembre : chaque position du téléphone, pour l'affichage (`watchPhonePosition`).
+let phonePositionListener: ((fix: { latitude: number; longitude: number }) => void) | null = null;
+let trackerStateListener: ((state: string) => void) | null = null;
 jest.mock('../../location', () => ({
   locationTracker: {
     setOnline: jest.fn(),
     getState: () => 'offline',
     isOnline: () => false,
     subscribeOnline: () => () => {},
-    subscribeFix: (listener: (fix: { latitude: number; longitude: number }) => void) => {
-      fixListener = listener;
+    subscribeState: (listener: (state: string) => void) => {
+      trackerStateListener = listener;
       return () => {
-        fixListener = null;
+        trackerStateListener = null;
       };
     },
+    // L'accueil ne lit plus les relevés envoyés (11 décembre : `watchPhonePosition`).
+    subscribeFix: () => () => {},
     // Relevés en course pour la détection des arrêts (L6-21) -- non exercés ici.
     subscribeRideFix: () => () => {},
   },
   getCurrentPosition: (...args: unknown[]) => mockGetCurrentPosition(...args),
+  watchPhonePosition: (listener: (fix: { latitude: number; longitude: number }) => void) => {
+    phonePositionListener = listener;
+    return () => {
+      phonePositionListener = null;
+    };
+  },
+}));
+
+// 11 décembre : la dernière position gardée sur le téléphone (rouvrir au bon endroit).
+const mockLoadLastPosition = jest.fn();
+jest.mock('../../location/lastPosition', () => ({
+  loadLastPosition: () => mockLoadLastPosition(),
+  rememberPosition: jest.fn(),
+  flushLastPosition: jest.fn(),
 }));
 
 // Le panneau de proposition réveille l'appareil à l'affichage (testé dans ProposalPanel.test.tsx).
@@ -197,6 +215,7 @@ function emitProposal(rideId = 'r1') {
 beforeEach(() => {
   jest.clearAllMocks();
   mockGetCurrentPosition.mockResolvedValue(null);
+  mockLoadLastPosition.mockResolvedValue(null);
   mockFetchActivity.mockReset();
   mockFetchActivity.mockResolvedValue(activityWith(0));
   mockFetchWallet.mockReset();
@@ -205,7 +224,8 @@ beforeEach(() => {
   mockRefreshUser.mockResolvedValue({ user: null });
   realtimeListener = null;
   connectionStateListener = null;
-  fixListener = null;
+  phonePositionListener = null;
+  trackerStateListener = null;
   mockConnectionState = 'offline';
   resetProposalDedup();
   _resetOnlineReadinessForTests();
@@ -511,24 +531,27 @@ describe('HomeScreen (L6-11)', () => {
       mockGetCurrentPosition.mockResolvedValue({ latitude: 4.049, longitude: 9.695 });
       const { root } = await renderHome();
       await acceptedRide(root);
+      // Les positions du téléphone (11 décembre : chacune, plus seulement les relevés envoyés).
       await act(async () => {
-        fixListener?.({ latitude: 4.0475, longitude: 9.6975 });
+        phonePositionListener?.({ latitude: 4.0475, longitude: 9.6975 });
       });
       expect(mapCenter()).toEqual({ latitude: 4.0475, longitude: 9.6975 });
       await act(async () => {
-        fixListener?.({ latitude: 4.0482, longitude: 9.6986 });
+        phonePositionListener?.({ latitude: 4.0482, longitude: 9.6986 });
       });
       expect(mapCenter()).toEqual({ latitude: 4.0482, longitude: 9.6986 });
       // Et jamais de recadrage sur l'itinéraire, recalculé dès que le chauffeur s'en écarte.
       expect(root.root.findAll((node) => node.props.center && node.props.markers)[0]?.props.frameRoute).toBe(false);
     });
 
-    it('la position suit les relevés de la capture continue (aucun second GPS)', async () => {
+    // 11 décembre : la carte lit chaque position du téléphone, sur l'abonnement GPS de la capture
+    // (`watchPhonePosition`, aucun second GPS), et non plus les seuls relevés envoyés.
+    it('la position suit chaque position du téléphone (aucun second GPS)', async () => {
       const { root } = await renderHome();
       expect(host(root, 'mock-map-marker')).toHaveLength(0);
 
       await act(async () => {
-        fixListener?.({ latitude: 4.05, longitude: 9.7 });
+        phonePositionListener?.({ latitude: 4.05, longitude: 9.7 });
       });
 
       expect(host(root, 'mock-map-marker')).toHaveLength(1);
@@ -788,6 +811,41 @@ describe('HomeScreen (L6-11)', () => {
       mockGetCurrentPosition.mockResolvedValue({ latitude: 4.049, longitude: 9.695 });
       const { root } = await renderHome();
       expect(markers(root)).toHaveLength(1);
+    });
+
+    // 11 décembre : hors ligne, la moto reste sur la carte, en gris ; en ligne, sa couleur.
+    const me = (root: ReactTestRenderer) =>
+      (root.root.findAll((node) => node.props.center && node.props.markers)[0]!.props.markers as { id: string; inactive?: boolean }[]).find(
+        (marker) => marker.id === 'me',
+      );
+
+    it('11 décembre -- hors ligne : la moto du chauffeur est sur la carte, à l’arrêt (grise)', async () => {
+      mockGetCurrentPosition.mockResolvedValue({ latitude: 4.049, longitude: 9.695 });
+      const { root } = await renderHome();
+      expect(me(root)).toMatchObject({ kind: 'driver', inactive: true });
+    });
+
+    it('11 décembre -- réouverture : la dernière position gardée, moto grise même en ligne, jusqu’à une position fraîche', async () => {
+      mockLoadLastPosition.mockResolvedValue({ latitude: 4.04, longitude: 9.69 });
+      const { root } = await renderHome();
+      await act(async () => {
+        trackerStateListener?.('online_idle');
+      });
+      expect(me(root)).toMatchObject({ position: { latitude: 4.04, longitude: 9.69 }, inactive: true });
+
+      await act(async () => {
+        phonePositionListener?.({ latitude: 4.05, longitude: 9.7 });
+      });
+      expect(me(root)).toMatchObject({ position: { latitude: 4.05, longitude: 9.7 }, inactive: false });
+    });
+
+    it('11 décembre -- passé en ligne : la même moto reprend sa couleur', async () => {
+      mockGetCurrentPosition.mockResolvedValue({ latitude: 4.049, longitude: 9.695 });
+      const { root } = await renderHome();
+      await act(async () => {
+        trackerStateListener?.('online_idle');
+      });
+      expect(me(root)?.inactive).toBe(false);
     });
 
     it('un panneau collé en bas, pleine largeur, coins du haut arrondis', async () => {
