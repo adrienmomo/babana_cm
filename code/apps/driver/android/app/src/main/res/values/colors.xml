@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fond du lancement (logo Babana au centre) : celui du thème clair des apps ; la variante
-         sombre est dans values-night. Le splash animé de l'app (BrandSplash) part de la même
-         couleur, pour que le passage de l'un à l'autre ne se voie pas. -->
+    <!-- Fond du lancement (logo Babana au centre) : blanc, comme le thème par défaut des apps, quel
+         que soit le réglage du téléphone (11 décembre ; plus de variante values-night). Le splash
+         animé de l'app (BrandSplash) part de la même couleur, pour que le passage de l'un à
+         l'autre ne se voie pas. -->
     <color name="splash_background">#FFFFFF</color>
 </resources>

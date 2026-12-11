@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
+import { Appearance, Pressable, StyleSheet, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
 
 /**
  * Thèmes des deux apps (15 novembre) : clair, sombre, noir, ou celui du téléphone. Le choix est
@@ -12,6 +12,9 @@ import { Pressable, StyleSheet, Text, TextInput, View, useColorScheme, type Text
  *
  * « Noir » : fonds vraiment noirs, pour les écrans OLED (la batterie d'un chauffeur de nuit) ; les
  * textes et accents sont ceux du thème sombre.
+ *
+ * Par défaut, tant que rien n'est choisi : le thème clair, quel que soit le réglage du téléphone
+ * (11 décembre ; c'était « Téléphone » depuis le 29 novembre). « Téléphone » reste un choix.
  */
 
 export type ThemeMode = 'system' | 'light' | 'dark' | 'black';
@@ -155,9 +158,20 @@ export interface ThemeStorage {
   set(mode: ThemeMode): Promise<void>;
 }
 
+export const DEFAULT_THEME_MODE: ThemeMode = 'light';
+
 export function resolveScheme(mode: ThemeMode, system: string | null | undefined): ColorScheme {
   if (mode === 'system') return system === 'dark' ? 'dark' : 'light';
   return mode;
+}
+
+/**
+ * Ce que suivent les parties natives (fenêtres d'alerte Android, sélecteurs) : le choix de l'app,
+ * pas le réglage du téléphone -- sinon une alerte sombre s'ouvrirait sur une app claire.
+ */
+function nativeScheme(mode: ThemeMode): 'light' | 'dark' | 'unspecified' {
+  if (mode === 'system') return 'unspecified';
+  return mode === 'light' ? 'light' : 'dark';
 }
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -171,11 +185,11 @@ interface ThemeValue {
 }
 
 // Sans fournisseur (tests d'écran, composant isolé) : le thème clair, celui d'avant cette séance.
-const ThemeContext = createContext<ThemeValue>({ mode: 'system', colors: LIGHT, setMode: () => undefined });
+const ThemeContext = createContext<ThemeValue>({ mode: DEFAULT_THEME_MODE, colors: LIGHT, setMode: () => undefined });
 
 export function ThemeProvider({ storage, children }: { storage?: ThemeStorage; children: React.ReactNode }) {
   const system = useColorScheme();
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>(DEFAULT_THEME_MODE);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,6 +203,11 @@ export function ThemeProvider({ storage, children }: { storage?: ThemeStorage; c
       cancelled = true;
     };
   }, [storage]);
+
+  // Le web (react-native-web) n'a pas de réglage natif à suivre : rien à faire.
+  useEffect(() => {
+    if (typeof Appearance.setColorScheme === 'function') Appearance.setColorScheme(nativeScheme(mode));
+  }, [mode]);
 
   const setMode = useCallback(
     (next: ThemeMode) => {

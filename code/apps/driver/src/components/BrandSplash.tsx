@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -19,9 +19,10 @@ const logo = require('../assets/logo.png');
 export const SPLASH_LOGO_WIDTH = 170;
 const LOGO_RATIO = 54 / 170;
 
-/** Couleurs du lancement natif (values/colors.xml, values-night, SplashBackground côté iOS). Le
- * lancement suit le thème du téléphone, pas celui choisi dans l'app : celui-ci n'est pas encore lu. */
-const BACKGROUND = { light: '#FFFFFF', dark: '#121417' } as const;
+/** Couleur du lancement natif (values/colors.xml, SplashBackground côté iOS) : blanc, comme le thème
+ * par défaut de l'app, quel que soit le réglage du téléphone (11 décembre). Le thème choisi dans
+ * l'app n'est pas encore lu à ce moment-là. */
+const BACKGROUND = '#FFFFFF';
 
 /** En dessous de ce délai, l'app est prête avant qu'on ait vu le logo : on le laisse le temps d'un
  * regard, sans retenir le chauffeur. */
@@ -46,7 +47,6 @@ type Props = {
  * découvrir l'app. Posé au-dessus de la navigation, il ne retarde rien : l'app se monte dessous.
  */
 export function BrandSplash({ ready, onDone }: Props) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [mountedAt] = useState(() => Date.now());
   const done = useRef(false);
   const logoScale = useSharedValue(1);
@@ -118,7 +118,7 @@ export function BrandSplash({ ready, onDone }: Props) {
     <Animated.View
       testID="brand-splash"
       pointerEvents={ready ? 'none' : 'auto'}
-      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: BACKGROUND[scheme] }, backdropStyle]}
+      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: BACKGROUND }, backdropStyle]}
     >
       <Animated.Image
         source={logo}
