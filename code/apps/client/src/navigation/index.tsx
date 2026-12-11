@@ -11,6 +11,8 @@ import { bootstrap } from '../bootstrap';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { WebDemoBanner } from '../components/WebDemoBanner';
 import { SignInScreen } from '../screens/SignInScreen';
+import { NameScreen } from '../screens/NameScreen';
+import { loadNamePending, rememberNamePending } from '../namePending';
 import { HomeScreen } from '../screens/HomeScreen';
 import { QuoteScreen } from '../screens/QuoteScreen';
 import { TripScreen } from '../screens/TripScreen';
@@ -23,7 +25,7 @@ import { HistoryScreen } from '../screens/HistoryScreen';
 import { InvoiceScreen } from '../screens/InvoiceScreen';
 import { ReferralScreen } from '../screens/ReferralScreen';
 import { flushPendingResume, startRideResume, type ResumeNavigation } from '../rideResume';
-import type { AuthParamList, ClientParamList } from './types';
+import type { AuthParamList, ClientParamList, NameParamList } from './types';
 import { SCREEN_TITLES } from './titles';
 import { replaceWithRideFlow } from './transitions';
 import { useNavigationTheme } from '../appearance';
@@ -31,6 +33,7 @@ import { pushRegistrar } from '../push';
 
 const AuthStack = createNativeStackNavigator<AuthParamList>();
 const ClientStack = createNativeStackNavigator<ClientParamList>();
+const NameStackNavigator = createNativeStackNavigator<NameParamList>();
 
 /**
  * Réf partagée -- `./transitions.ts` (L6-08 et suivants) l'utilise pour `reset()` sans avoir à
@@ -82,6 +85,8 @@ function useSession() {
       }
       try {
         const fresh = await authClient.refreshUser(apiClient);
+        // 11 décembre : ce que le serveur dit du nom, gardé pour une réouverture hors connexion.
+        rememberNamePending(fresh.user.nameRequired === true);
         if (!cancelled) setSession({ status: 'authenticated', user: fresh.user });
       } catch (error) {
         if (cancelled) return;
@@ -92,8 +97,11 @@ function useSession() {
           // 'unauthenticated'.
           return;
         }
-        // Hors ligne : on continue avec l'état restauré plutôt que de bloquer le démarrage.
-        setSession({ status: 'authenticated', user: restored.user });
+        // Hors ligne : on continue avec l'état restauré plutôt que de bloquer le démarrage -- et
+        // un nom encore à donner, d'après la dernière réponse du serveur, l'est toujours.
+        const namePending = await loadNamePending();
+        if (cancelled) return;
+        setSession({ status: 'authenticated', user: namePending ? { ...restored.user, nameRequired: true } : restored.user });
       }
     })();
 
@@ -108,10 +116,25 @@ function useSession() {
   }, []);
 
   function handleSignedIn(authState: AuthState) {
+    rememberNamePending(authState.user.nameRequired === true);
     setSession({ status: 'authenticated', user: authState.user });
   }
 
-  return { session, handleSignedIn };
+  // 11 décembre : le nom donné -- l'accueil s'ouvre.
+  function handleNamed(user: AuthUser) {
+    rememberNamePending(false);
+    setSession({ status: 'authenticated', user });
+  }
+
+  return { session, handleSignedIn, handleNamed };
+}
+
+function NameStack({ onNamed }: { onNamed: (user: AuthUser) => void }) {
+  return (
+    <NameStackNavigator.Navigator screenOptions={{ headerShown: false }}>
+      <NameStackNavigator.Screen name="Name">{() => <NameScreen onNamed={onNamed} />}</NameStackNavigator.Screen>
+    </NameStackNavigator.Navigator>
+  );
 }
 
 function LoadingScreen() {
@@ -183,7 +206,7 @@ const resumeNavigation: ResumeNavigation = {
 
 export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => void } = {}) {
   const styles = useStyles();
-  const { session, handleSignedIn } = useSession();
+  const { session, handleSignedIn, handleNamed } = useSession();
   useEffect(() => startRideResume(resumeNavigation), []);
   const resolved = session.status !== 'loading';
 
@@ -204,7 +227,12 @@ export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => 
           session={session}
           renderLoading={() => <LoadingScreen />}
           renderSignedOut={() => <SignInStack onSignedIn={handleSignedIn} />}
-          renderSignedIn={() => (
+          renderSignedIn={(user) =>
+            // 11 décembre : tant que le serveur dit le nom manquant, cet écran seul -- aucun écran
+            // métier n'est monté, et la réouverture y revient.
+            user.nameRequired ? (
+              <NameStack onNamed={handleNamed} />
+            ) : (
             <View style={styles.signedInRoot}>
               {/* Permanent (L6-16, critère 1) : monté une fois pour toute la session authentifiée,
                   pas par écran -- un client qui change d'écran ne doit jamais perdre de vue son
@@ -212,7 +240,8 @@ export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => 
               <ConnectionBanner />
               <ClientNavigator />
             </View>
-          )}
+            )
+          }
         />
       </NavigationContainer>
     </View>

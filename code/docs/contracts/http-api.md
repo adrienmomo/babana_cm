@@ -105,9 +105,25 @@ cookie ou par identifiants explicites. Toutes les lectures mobiles passent déso
 contrôleurs `/api/v1` explicites, celle-ci comprise.
 
 - Requête : aucune
-- Réponse : `{ id, role, displayName, photoUrl, phoneVerified, driverStatus? }` — le même objet
-  que le champ `user` d'une session (`AuthenticatedUserSchema`, une seule définition)
+- Réponse : `{ id, role, displayName, photoUrl, phoneVerified, driverStatus?, nameRequired? }` —
+  le même objet que le champ `user` d'une session (`AuthenticatedUserSchema`, une seule
+  définition)
 - Erreurs : aucune au-delà des erreurs implicites (`UNAUTHORIZED`, `TOKEN_EXPIRED`)
+
+`nameRequired` (11 décembre) : le client n'a pas encore donné son nom — un compte créé par
+téléphone porte son numéro pour nom. L'app Client ne montre alors que l'écran « Votre nom », à
+chaque ouverture, jusqu'à `POST /me/name`. Toujours faux pour un chauffeur. Absent d'un serveur
+antérieur : faux.
+
+### `POST /me/name`
+
+Le client donne son nom (11 décembre).
+
+- Requête : `{ displayName }` — coupé de ses espaces de bord, 2 à 60 caractères, au moins une
+  lettre (un numéro de téléphone n'est pas un nom)
+- Réponse : le profil à jour (même objet que `GET /me`), `nameRequired` faux
+- Erreurs : `NAME_NOT_EDITABLE` (403) pour un chauffeur — son nom vient de son dossier ;
+  `VALIDATION_ERROR` pour un nom hors des règles
 
 ---
 

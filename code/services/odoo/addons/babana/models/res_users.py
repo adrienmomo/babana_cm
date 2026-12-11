@@ -175,3 +175,37 @@ class ResUsers(models.Model):
         """Fiche `babana.driver` rattachée à ce compte, vide si aucune (L1-03R)."""
         self.ensure_one()
         return self.env["babana.driver"].sudo().search([("user_id", "=", self.id)], limit=1)
+
+    # Nom donné par le client (11 décembre) : bornes de `SetMyNameRequestSchema`
+    # (packages/contracts/src/http/auth.ts), le même contrat des deux côtés.
+    _BABANA_NAME_MIN_LENGTH = 2
+    _BABANA_NAME_MAX_LENGTH = 60
+
+    def _babana_name_required(self) -> bool:
+        """Le client n'a pas encore donné son nom (11 décembre) : un compte créé par téléphone
+        porte son numéro pour nom (`_babana_find_or_create_from_phone`). Jamais pour un chauffeur,
+        dont le nom vient du dossier."""
+        self.ensure_one()
+        if self._babana_role() == "driver":
+            return False
+        name = (self.name or "").strip()
+        phone = (self.partner_id.sudo().babana_phone or "").strip()
+        return not name or (bool(phone) and name == phone)
+
+    @classmethod
+    def _babana_clean_name(cls, value):
+        """Le nom tel qu'il sera gardé, ou None s'il n'en est pas un : coupé de ses espaces de
+        bord, dans les bornes, au moins une lettre -- un numéro de téléphone n'est pas un nom."""
+        if not isinstance(value, str):
+            return None
+        name = value.strip()
+        if not cls._BABANA_NAME_MIN_LENGTH <= len(name) <= cls._BABANA_NAME_MAX_LENGTH:
+            return None
+        if not any(char.isalpha() for char in name):
+            return None
+        return name
+
+    def _babana_set_client_name(self, name):
+        """Le client donne son nom : une écriture, sur son geste (invariant 1)."""
+        self.ensure_one()
+        self.sudo().write({"name": name})

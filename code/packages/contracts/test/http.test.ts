@@ -180,3 +180,26 @@ describe('course directe (27 novembre) -- le chauffeur saisit un client pris dan
     assert.equal(example.approachDistanceMeters, 0);
   });
 });
+
+describe('11 décembre — le nom du client (POST /me/name)', () => {
+  const schema = HTTP_ENDPOINTS.setMyName.requestSchema;
+
+  test('le nom est coupé de ses espaces de bord', () => {
+    assert.deepEqual(schema.parse({ displayName: '  Amina Ndjock ' }), { displayName: 'Amina Ndjock' });
+  });
+
+  test('un numéro de téléphone, un nom vide ou trop court ne sont pas des noms', () => {
+    for (const displayName of ['+237691234567', '   ', 'A', '12', 'x'.repeat(61)]) {
+      assert.equal(schema.safeParse({ displayName }).success, false, displayName);
+    }
+  });
+
+  test('les lettres accentuées sont des lettres', () => {
+    assert.equal(schema.safeParse({ displayName: 'Éloïse' }).success, true);
+  });
+
+  test('un chauffeur ne change pas son nom : NAME_NOT_EDITABLE, 403', () => {
+    assert.ok(HTTP_ENDPOINTS.setMyName.errors.includes('NAME_NOT_EDITABLE'));
+    assert.equal(ERROR_HTTP_STATUS.NAME_NOT_EDITABLE, 403);
+  });
+});

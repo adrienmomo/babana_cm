@@ -123,3 +123,8 @@ export interface AssignedDriverInfo {
 export type AuthParamList = {
   SignIn: undefined;
 };
+
+/** « Votre nom » (11 décembre) : seul écran d'un compte dont le serveur dit le nom manquant. */
+export type NameParamList = {
+  Name: undefined;
+};

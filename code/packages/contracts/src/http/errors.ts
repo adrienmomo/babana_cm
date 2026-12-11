@@ -97,6 +97,9 @@ export const ErrorCode = z.enum([
   // Demandes de recharge et de retrait du solde (28 novembre)
   'WALLET_REQUEST_PENDING',
   'WALLET_INSUFFICIENT_FUNDS',
+
+  // Nom du compte (11 décembre)
+  'NAME_NOT_EDITABLE',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -165,6 +168,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
 
   WALLET_REQUEST_PENDING: 409,
   WALLET_INSUFFICIENT_FUNDS: 409,
+
+  NAME_NOT_EDITABLE: 403,
 };
 
 /** Description courte, pour la documentation générée et les messages par défaut. */
@@ -233,6 +238,8 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
 
   WALLET_REQUEST_PENDING: "Une demande du même type (recharge ou retrait) attend déjà d'être traitée à l'agence.",
   WALLET_INSUFFICIENT_FUNDS: 'Le montant demandé en retrait dépasse les fonds disponibles (availableForWithdrawal).',
+
+  NAME_NOT_EDITABLE: "Le nom d'un chauffeur vient de son dossier ; il ne se change pas depuis l'app.",
 };
 
 /** Enveloppe d'erreur commune à toutes les réponses non-2xx de l'API. */

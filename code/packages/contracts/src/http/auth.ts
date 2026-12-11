@@ -84,6 +84,13 @@ export const AuthenticatedUserSchema = z.object({
   driverRejectionReason: z.string().nullable().optional(),
   /** Priorité à l'affectation -- présente seulement quand role vaut 'driver' (19 novembre). */
   driverPriority: DriverPrioritySchema.optional(),
+  /**
+   * Le client n'a pas encore donné son nom (11 décembre) : un compte créé par téléphone porte son
+   * numéro pour nom. L'app ne montre alors que l'écran « Votre nom », à chaque ouverture, jusqu'à
+   * `POST /me/name`. Décidé par le serveur (invariant 3) ; jamais vrai pour un chauffeur, dont le
+   * nom vient du dossier. Absent (serveur antérieur) : faux.
+   */
+  nameRequired: z.boolean().optional(),
 });
 export type AuthenticatedUser = z.infer<typeof AuthenticatedUserSchema>;
 
@@ -185,3 +192,36 @@ export type MeResponse = z.infer<typeof MeResponseSchema>;
 export const MeErrors = [] as const;
 
 export const meResponseExample: MeResponse = googleAuthResponseExample.user;
+
+/**
+ * POST /me/name (11 décembre)
+ * Le client donne son nom -- demandé après la connexion par téléphone, tant que `nameRequired`.
+ * Réponse : le profil à jour (même objet que GET /me), `nameRequired` faux.
+ *
+ * Le nom est coupé de ses espaces de bord, de 2 à 60 caractères, avec au moins une lettre (un
+ * numéro de téléphone n'est pas un nom).
+ */
+export const SetMyNameRequestSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .regex(/\p{L}/u, 'au moins une lettre'),
+});
+export type SetMyNameRequest = z.infer<typeof SetMyNameRequestSchema>;
+
+export const SetMyNameResponseSchema = AuthenticatedUserSchema;
+export type SetMyNameResponse = z.infer<typeof SetMyNameResponseSchema>;
+
+// NAME_NOT_EDITABLE : un chauffeur -- son nom vient de son dossier, vérifié par l'agence.
+export const SetMyNameErrors = ['NAME_NOT_EDITABLE'] as const;
+
+export const setMyNameRequestExample: SetMyNameRequest = { displayName: 'Amina Ndjock' };
+
+export const setMyNameResponseExample: SetMyNameResponse = {
+  ...googleAuthResponseExample.user,
+  displayName: 'Amina Ndjock',
+  phoneVerified: true,
+  nameRequired: false,
+};

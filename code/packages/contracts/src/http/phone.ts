@@ -74,5 +74,7 @@ export const otpVerifyResponseExample: OtpVerifyResponse = {
     photoUrl: null,
     phoneVerified: true,
     rating: { average: null, count: 0 },
+    // Compte tout juste créé par téléphone : son nom est son numéro (11 décembre, POST /me/name).
+    nameRequired: true,
   },
 };

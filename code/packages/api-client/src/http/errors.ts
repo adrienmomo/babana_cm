@@ -88,6 +88,7 @@ export const USER_MESSAGES = {
   REFERRAL_ALREADY_LINKED: 'Votre compte a déjà un parrain.',
   REFERRAL_WINDOW_CLOSED: 'Le code de parrainage ne peut plus être ajouté à votre compte.',
   REFERRAL_NOT_ALLOWED: "Le parrainage est réservé aux comptes clients.",
+  NAME_NOT_EDITABLE: "Le nom d'un chauffeur se change à l'agence, pas dans l'app.",
 } satisfies Record<http.ErrorCode, string>;
 
 const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

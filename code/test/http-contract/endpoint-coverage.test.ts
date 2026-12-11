@@ -229,6 +229,15 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(me.id, session.user.id);
   },
 
+  setMyName: async () => {
+    const session = await freshSession('client', 'set-my-name');
+    const me = (await clientFor(session.accessToken).request('setMyName', {
+      body: { displayName: '  Amina Ndjock ' },
+    })) as http.SetMyNameResponse;
+    assert.equal(me.displayName, 'Amina Ndjock');
+    assert.equal(me.nameRequired, false);
+  },
+
   quote: async () => {
     const session = await freshSession('client', 'quote');
     const quote = (await clientFor(session.accessToken).request('quote', {

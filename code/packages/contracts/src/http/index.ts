@@ -112,6 +112,16 @@ export const HTTP_ENDPOINTS = {
     requestExample: null,
     responseExample: auth.meResponseExample,
   },
+  setMyName: {
+    method: 'POST',
+    path: '/api/v1/me/name',
+    requiresAuth: true,
+    requestSchema: auth.SetMyNameRequestSchema,
+    responseSchema: auth.SetMyNameResponseSchema,
+    errors: auth.SetMyNameErrors,
+    requestExample: auth.setMyNameRequestExample,
+    responseExample: auth.setMyNameResponseExample,
+  },
   authOtpRequest: {
     method: 'POST',
     path: '/api/v1/auth/otp/request',

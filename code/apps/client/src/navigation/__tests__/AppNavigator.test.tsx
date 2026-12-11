@@ -7,9 +7,9 @@ jest.mock('../../bootstrap', () => ({ bootstrap: jest.fn() }));
 let sessionLostListener: (() => void) | null = null;
 jest.mock('../../auth', () => ({
   authClient: { restore: jest.fn(), refreshUser: jest.fn(), getUser: jest.fn(() => null) },
-  // Jamais réellement exercé -- authClient.refreshUser est mocké au-dessus, l'objet n'a besoin
-  // que d'exister pour l'argument que `useSession` (index.tsx) lui passe (D35).
-  apiClient: {},
+  // `request` : l'écran « Votre nom » (11 décembre) ; le reste du temps, l'objet n'a besoin que
+  // d'exister pour l'argument que `useSession` (index.tsx) passe à refreshUser (D35).
+  apiClient: { request: jest.fn() },
   onSessionLost: (listener: () => void) => {
     sessionLostListener = listener;
     return () => {
@@ -27,24 +27,41 @@ jest.mock('../../screens/HomeScreen', () => {
   return { HomeScreen: () => <RNText>Accueil</RNText> };
 });
 
+// 11 décembre : « nom à donner » gardé sur le téléphone, en mémoire ici.
+let mockNamePending = false;
+jest.mock('../../namePending', () => ({
+  loadNamePending: async () => mockNamePending,
+  rememberNamePending: (pending: boolean) => {
+    mockNamePending = pending;
+  },
+}));
+
 jest.mock('../../screens/SignInScreen', () => {
-  const { Text: RNText, Pressable } = jest.requireActual('react-native');
+  const { Text: RNText, Pressable, View } = jest.requireActual('react-native');
+  const session = (user: Record<string, unknown>) => ({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000, user });
   return {
     SignInScreen: ({ onSignedIn }: { onSignedIn: (session: unknown) => void }) => (
-      <Pressable
-        accessibilityRole="button"
-        testID="fake-sign-in"
-        onPress={() =>
-          onSignedIn({
-            accessToken: 'a',
-            refreshToken: 'r',
-            expiresAt: Date.now() + 3600_000,
-            user: { id: 'u1', role: 'client', displayName: 'Amina', photoUrl: null, phoneVerified: true, rating: { average: null, count: 0 } },
-          })
-        }
-      >
-        <RNText>sign-in-screen</RNText>
-      </Pressable>
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          testID="fake-sign-in"
+          onPress={() =>
+            onSignedIn(session({ id: 'u1', role: 'client', displayName: 'Amina', photoUrl: null, phoneVerified: true, rating: { average: null, count: 0 } }))
+          }
+        >
+          <RNText>sign-in-screen</RNText>
+        </Pressable>
+        {/* Un compte tout juste créé par téléphone (11 décembre) : son nom est son numéro. */}
+        <Pressable
+          accessibilityRole="button"
+          testID="fake-new-account-sign-in"
+          onPress={() =>
+            onSignedIn(
+              session({ id: 'u2', role: 'client', displayName: '+237690000001', photoUrl: null, phoneVerified: true, rating: { average: null, count: 0 }, nameRequired: true })
+            )
+          }
+        />
+      </View>
     ),
   };
 });
@@ -157,5 +174,67 @@ describe('AppNavigator Client (L6-00)', () => {
       button.props.onPress();
     });
     expect(navigationRef.getCurrentRoute()?.name).toBe('Account');
+  });
+});
+
+// 11 décembre (maître d'ouvrage) : un nouveau compte donne son nom après le code ; l'app reste
+// sur cet écran, et y rouvre, tant que le nom n'est pas donné.
+describe('AppNavigator Client -- le nom d’un nouveau compte', () => {
+  const NAMELESS = { id: 'u2', role: 'client', displayName: '+237690000001', photoUrl: null, phoneVerified: true, rating: { average: null, count: 0 }, nameRequired: true };
+  const NAMED = { ...NAMELESS, displayName: 'Amina Ndjock', nameRequired: false };
+  const RESTORED = { accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000 };
+  const allTexts = (root: ReactTestRenderer) => root.root.findAllByType(Text).map((n) => JSON.stringify(n.props.children)).join(' ');
+  const mockApiRequest = (jest.requireMock('../../auth') as { apiClient: { request: jest.Mock } }).apiClient.request;
+
+  afterEach(() => {
+    jest.clearAllMocks();
+    mockNamePending = false;
+  });
+
+  it('après le code, un nouveau compte ne voit que « Votre nom » -- aucun écran métier', async () => {
+    mockRestore.mockResolvedValue(null);
+    const root = await renderApp();
+    await act(async () => {
+      root.root.findByProps({ testID: 'fake-new-account-sign-in' }).props.onPress();
+    });
+
+    expect(allTexts(root)).toContain('Comment vous appelez-vous ?');
+    expect(allTexts(root)).not.toContain('Accueil');
+    expect(mockNamePending).toBe(true);
+  });
+
+  it('rouvert sans nom donné : de nouveau « Votre nom »', async () => {
+    mockRestore.mockResolvedValue(RESTORED);
+    mockRefreshUser.mockResolvedValue({ user: NAMELESS });
+    const root = await renderApp();
+
+    expect(allTexts(root)).toContain('Comment vous appelez-vous ?');
+    expect(allTexts(root)).not.toContain('Accueil');
+  });
+
+  it('rouvert hors connexion, nom encore à donner (gardé sur le téléphone) : « Votre nom »', async () => {
+    mockNamePending = true;
+    mockRestore.mockResolvedValue({ ...RESTORED, user: { ...NAMED, displayName: '', nameRequired: undefined } });
+    mockRefreshUser.mockRejectedValue(new TypeError('Network request failed'));
+    const root = await renderApp();
+
+    expect(allTexts(root)).toContain('Comment vous appelez-vous ?');
+  });
+
+  it('le nom donné ouvre l’accueil, et n’est plus demandé', async () => {
+    mockRestore.mockResolvedValue(RESTORED);
+    mockRefreshUser.mockResolvedValueOnce({ user: NAMELESS }).mockResolvedValue({ user: NAMED });
+    mockApiRequest.mockResolvedValue(NAMED);
+    const root = await renderApp();
+
+    await act(async () => {
+      root.root.find((node) => node.props.testID === 'name-input' && typeof node.type !== 'string').props.onChangeText('Amina Ndjock');
+    });
+    await act(async () => {
+      root.root.find((node) => node.props.testID === 'name-submit' && typeof node.type !== 'string').props.onPress();
+    });
+
+    expect(allTexts(root)).toContain('Accueil');
+    expect(mockNamePending).toBe(false);
   });
 });

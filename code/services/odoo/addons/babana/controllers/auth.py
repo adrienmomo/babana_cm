@@ -167,6 +167,32 @@ class AuthController(http.Controller):
             _logger.exception("erreur interne dans GET /api/v1/me")
             return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
 
+    # POST /me/name (11 décembre) : le client donne son nom -- demandé après la connexion par
+    # téléphone, tant que `nameRequired`. Un chauffeur ne le change pas : son nom vient du dossier.
+    # `readonly=False` : une route `auth='none'` est en lecture seule par défaut depuis Odoo 18
+    # (docs/odoo-pitfalls.md), et celle-ci écrit.
+    @http.route("/api/v1/me/name", type="http", auth="none", methods=["POST"], csrf=False, readonly=False)
+    def set_my_name(self, **_kwargs):
+        try:
+            _env, user = _common.authenticated_user()
+            if user._babana_role() == "driver":
+                return _common.error_response(
+                    "NAME_NOT_EDITABLE", "le nom d'un chauffeur vient de son dossier", 403
+                )
+            body = _common.parse_json_body()
+            name = user._babana_clean_name(body.get("displayName") if isinstance(body, dict) else None)
+            if name is None:
+                return _common.error_response(
+                    "VALIDATION_ERROR", "un nom de 2 à 60 caractères, avec au moins une lettre", 400
+                )
+            user._babana_set_client_name(name)
+            return _common.json_response(_build_user_payload(user), 200)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except Exception:
+            _logger.exception("erreur interne dans POST /api/v1/me/name")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
 
 def _parse_json_body():
     try:
@@ -217,6 +243,8 @@ def _build_user_payload(user, *, picture=None) -> dict:
         "photoUrl": picture,
         # Une seule vérité pour les deux rôles : le partenaire du compte (L1-09).
         "phoneVerified": user.partner_id.babana_phone_verified,
+        # 11 décembre : l'app ne montre que « Votre nom » tant que c'est vrai (POST /me/name).
+        "nameRequired": user._babana_name_required(),
     }
     # Note reçue, dans les deux sens (2 novembre) : le chauffeur par ses clients (L4-09), le
     # client par ses chauffeurs -- « nouveau » (`average: None`) sous babana.rating_min_count.
