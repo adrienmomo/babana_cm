@@ -488,3 +488,31 @@ dossier avant. Moto `LT 9106 TB` créée et affectée ; ses trois pièces (une d
 présents, permis valable jusqu'au 27 avril 2027) vérifiées ; **approbation normale** par
 `action_approve`, fiche employé « Testeur 7767 » ; recharge de 5 000 FCFA, reçu `TEST`. Reste le
 selfie, pris dans l'app.
+
+## 11 décembre — bundles version 5 (création de course « comme Yango »)
+
+À la demande du maître d'ouvrage (« version 5 avec les derniers changements, OSM et Photon ») :
+`dist/android/babana-client-5.aab` et `babana-driver-5.aab`, `versionCode` 5, `1.4`, depuis
+`a6bd218`, recette OpenStreetMap seul de `docs/play-store.md` (tuiles OSM, recherche et repères
+Photon, itinéraire OSRM). Détail des changements : `RIDE-CREATION-2026-12-10.md`.
+- Ce qu'apporte la version : accueil carte + « Où allez-vous ? », écran « Votre trajet » (départ et
+  arrivée l'un sous l'autre, recherche, « Votre position », « Choisir sur la carte », destinations
+  récentes), estimation avec trajet sur la carte, une seule gamme, « Commander » sous le montant,
+  détail du prix dessous, plus de champ repère ; localisation allumée en un geste dans les deux
+  apps (fenêtre des services Google).
+- `make android-bundles` vert : bundle JS régénéré pour chaque app, hôte `api.babana.dev`,
+  signatures des clés d'envoi (SHA-1 `FD:2B:…:F7:A3` client, `8C:D1:…:11:B7` chauffeur).
+- Vérifié en plus dans les bundles : `photon.komoot.io`, `tile.openstreetmap.org`,
+  `router.project-osrm.org`, `wss://api.babana.dev/rt/ws`, `BabanaLocationSettings` ; aucune
+  adresse de recherche ou de géocodage Google ; côté Babana, les textes « Votre trajet », « Valider
+  ce point », « D’où partez-vous ? », « Détail du prix », et plus « Un repère pour le chauffeur ».
+  Manifeste de release : `versionCode` 5, `versionName` 1.4 pour les deux.
+- Serveur de dev : aucun déploiement nécessaire. Il est sur `61b58a0`, et rien n'a changé depuis
+  sous `services/` ni dans `@babana/contracts` ; la commande garde le même contrat (`pickupNote`
+  facultatif, simplement plus envoyé).
+- Suites : Client 282 et Chauffeur 518 tests verts avant le build. `make test` non relancé en
+  entier (reliquats Redis locaux des scénarios de concurrence, effacement en attente d'accord).
+- **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec
+  l'app de débogage, mêmes réglages OSM et Photon, contre la pile locale.
+- Reste au maître d'ouvrage : téléverser les deux `.aab`, release v5 sur la piste « Alpha », envoi
+  en examen.
