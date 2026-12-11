@@ -103,9 +103,23 @@ s'affichent sur une carte sans tuiles ; les libellés de départ sont des coordo
   (Leaflet vient de `unpkg.com`, servi du cache) et les mises à jour attendent sa fin de
   chargement. Non reproduit une fois la page chargée ; à revoir après un redémarrage à froid.
 
-## Non vérifié
+## Diffusion en arrière-plan, chauffeur en ligne (vérifié)
 
-- **Diffusion en arrière-plan, chauffeur en ligne** : le chauffeur local ne peut pas passer en
-  ligne (« Commandes indisponibles »). La conception l'assure déjà (service de premier plan et
-  tâche JS sans écran `BabanaDriverOnline`, qui garde les minuteurs de la capture actifs, D84) ;
-  la vérification sur l'émulateur suit.
+Le chauffeur local (711, Emmanuel Ndoumbè, émulateur 5556) était bloqué par un selfie « en
+attente » pris le jour même : approuvé dans la base de développement locale (`odoo shell`,
+`action_approve` puis `_babana_release_compliance_hold`, procédure des vérifications de dev). Le
+serveur le tenait déjà en ligne : l'app s'est alignée (`session.synced`), moto turquoise.
+
+- App en arrière-plan (lanceur au premier plan), GPS déplacé de (4.101, 9.748) à (4.103, 9.750) :
+  la position du chauffeur côté temps réel (`babana:driver:position:<id>`, Redis) est passée à la
+  nouvelle en **~5 s**, puis `capturedAtMs` a avancé toutes les 5 s pendant une minute (cadence
+  « en mouvement »). La diffusion continue donc en arrière-plan, comme D84 le prévoit (service de
+  premier plan et tâche JS `BabanaDriverOnline` qui garde les minuteurs actifs) — aucun changement
+  de code nécessaire pour ce point.
+- Retour au premier plan : la moto, turquoise, est déjà à la position courante (2 s après) — plus
+  de « remise à zéro » : en ligne, les relevés de la capture tiennent la position de l'accueil à
+  jour en arrière-plan ; et après un arrêt du processus, l'accueil rouvre sur la dernière position
+  gardée.
+- Le « reset » signalé par le maître d'ouvrage venait de la version installée : la position de
+  l'accueil n'était gardée nulle part, et un accueil remonté (processus arrêté par Android)
+  repartait du centre de Douala jusqu'au premier relevé.
