@@ -283,14 +283,16 @@ class BabanaRide(models.Model):
         définition, pour qu'une course reprise ne diffère jamais de la course acceptée.
 
         Le numéro du client n'est lu que pour une course où ce chauffeur est engagé : révélé à
-        l'affectation, il ne vit que jusqu'à la fin de course (D42)."""
+        l'affectation, il ne vit que jusqu'à la fin de course (D42). C'est son numéro VÉRIFIÉ
+        (`babana_phone`, posé par l'OTP -- 13 décembre), jamais le champ libre `phone`, vide pour un
+        compte créé par téléphone et que personne n'a vérifié."""
         self.ensure_one()
         return {
             "origin": {"latitude": self.pickup_latitude, "longitude": self.pickup_longitude},
             "destination": {"latitude": self.dropoff_latitude, "longitude": self.dropoff_longitude},
             "amount": self.estimated_amount,
             "distanceMeters": round((self.reference_distance_km or 0.0) * 1000),
-            "clientPhoneNumber": self.client_id.phone or None,
+            "clientPhoneNumber": self.client_id.babana_phone or None,
             "pickupNote": self.pickup_note or None,
             # Course directe (27 novembre) : le nom saisi par le chauffeur ; `None` pour une course
             # de l'app -- le chauffeur ne voit jamais le nom d'un client de l'app (D80).

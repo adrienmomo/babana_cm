@@ -11,6 +11,7 @@ import os
 import uuid
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.tests.common import HttpCase, tagged
 
 from ..controllers import _common
@@ -418,7 +419,10 @@ class TestInternalController(HttpCase):
         # l'accueil -- `session.synced` ne portait que l'état. L3-11 exige un état complet : le
         # panneau de course se rouvre avec ce que l'acceptation lui avait donné.
         client = self._make_client_user("sub-resume-client")
-        client.partner_id.sudo().phone = "+237699450102"
+        # Le numéro vérifié du compte (13 décembre : c'est lui que le chauffeur appelle).
+        client.partner_id.sudo().write(
+            {"babana_phone": "+237690001410", "babana_phone_verified": True, "babana_phone_verified_at": fields.Datetime.now()}
+        )
         driver_user, driver = self._make_driver_user("sub-resume-driver")
         vals = dict(self._base_vals(client.partner_id), pickup_note="Devant la pharmacie")
         ride = self.env["babana.ride"].sudo().action_request(vals)
@@ -441,7 +445,7 @@ class TestInternalController(HttpCase):
         self.assertEqual(body["ride"]["amount"], ride.estimated_amount)
         self.assertEqual(body["ride"]["distanceMeters"], round((ride.reference_distance_km or 0.0) * 1000))
         self.assertEqual(body["ride"]["pickupNote"], "Devant la pharmacie")
-        self.assertEqual(body["ride"]["clientPhoneNumber"], "+237699450102")
+        self.assertEqual(body["ride"]["clientPhoneNumber"], "+237690001410")
         self.assertIsNone(body["ride"]["arrivedAt"])
         self.assertGreater(body["ride"]["noShowGraceSeconds"], 0)
 

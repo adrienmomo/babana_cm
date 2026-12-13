@@ -42,6 +42,7 @@ from . import test_me_controller
 from . import test_me_name
 from . import test_me_photo
 from . import test_ride_client_photo
+from . import test_client_phone_for_driver
 from . import test_push
 from . import test_devices_controller
 from . import test_sql_constraints_in_db

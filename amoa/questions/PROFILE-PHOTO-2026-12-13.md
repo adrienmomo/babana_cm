@@ -104,15 +104,21 @@ y compris sous charge. Non reproduit, donc non corrigé — à surveiller.
 ## Points ouverts
 
 1. **Bouton « Appeler » absent côté chauffeur pour un client inscrit par téléphone** (trouvé ici,
-   préexistant) : `babana_ride.py:293` envoie `client_id.phone`, alors que la connexion par
-   téléphone renseigne `babana_phone`. Toutes les inscriptions passant désormais par le téléphone,
-   le chauffeur ne peut plus appeler ses nouveaux clients. Correctif proposé : `babana_phone or
-   phone`. Non fait, hors de cette demande.
-2. **Photon (komoot) indisponible** au moment de la vérification : connexion refusée sur le port 443,
-   depuis le Mac aussi — l'app dit « Recherche indisponible », la carte reste utilisable.
+   préexistant) — **corrigé le jour même à la demande du maître d'ouvrage**, voir
+   `CLIENT-PHONE-2026-12-13.md` : le chauffeur reçoit désormais le numéro vérifié du client.
+2. **Photon (komoot) refuse notre adresse.** Diagnostic : depuis le Mac (adresse publique
+   129.0.205.143, « PUBLIC_SUBNET_YAOUNDE_II »), `photon.komoot.io` refuse la connexion sur 443 et 80 ;
+   depuis le serveur de dev (Allemagne), il répond 200 en 0,13 s. Le refus arrive après ~1 s, plus
+   qu'un aller-retour vers l'Allemagne (0,23 s) : il vient du côté de Photon, pas d'un filtre local ;
+   les autres services (tuiles OSM, Nominatim, OSRM, hetzner.com) répondent. Ce n'est donc ni les
+   émulateurs ni leur DNS : l'instance publique de Photon refuse notre adresse (sa règle d'usage
+   prévoit le blocage des usages intensifs ; l'adresse est peut-être partagée par d'autres abonnés).
+   **Risque pour les vrais téléphones** : un client sur le même réseau serait refusé de la même façon.
+   Options : passer la recherche par notre serveur (relais sur le serveur de dev, puis production),
+   ou héberger notre propre Photon (Cameroun seulement : quelques Go). À décider.
 3. Les anciennes photos d'un client restent sur le stockage (plus rien ne les désigne), comme les
    pièces remplacées d'un chauffeur.
-4. Le chauffeur ne voit que la photo de son client, pas son nom : non demandé.
+4. Le chauffeur ne voit que la photo de son client, pas son nom — conformément à D80.
 
 ## Propositions
 
