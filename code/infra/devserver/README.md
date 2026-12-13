@@ -23,6 +23,13 @@ les pages publiques : back-office, connexion, gestionnaire de bases, RPC et API 
 (`nginx/10-babana-https.conf`, `test/config/devserver-nginx.test.sh`). Le site s'édite depuis
 `admin.babana.dev`, application Site Web. Accès SSH : port 44646 (`infra/production/bootstrap.sh`, deux passages).
 
+**Zone de service élargie au Cameroun** (13 décembre, pour les testeurs hors de Douala) : le service
+temps réel accepte les positions des chauffeurs dans tout le pays (`OPERATIONAL_BOUNDS_*` de
+`/etc/babana/babana.env`, posés par `gen-env.sh` ; ajoutés à la main au fichier existant, copie
+`babana.env.bak-20261213-bounds`). Hors de cette zone, une position est ignorée sans message, et le
+chauffeur, pourtant « en ligne », ne reçoit aucune course. La production garde Douala (valeurs par
+défaut de `services/realtime/src/config.ts`).
+
 ## Commandes, depuis `/var/www/babana_cm/code`
 
 ```sh

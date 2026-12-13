@@ -78,6 +78,13 @@ OTP_DEV_FIXED_CODE=000000
 # --- Realtime service ---
 REDIS_URL=redis://127.0.0.1:6379
 ODOO_INTERNAL_URL=http://127.0.0.1:8069
+# Driver positions accepted anywhere in Cameroon, not only in Douala (decided 2026-12-13, for
+# testers outside Douala -- a driver in Yaoundé was online but never bookable: his positions were
+# dropped as out of bounds). Production keeps the Douala defaults of services/realtime/src/config.ts.
+OPERATIONAL_BOUNDS_MIN_LAT=1.6
+OPERATIONAL_BOUNDS_MAX_LAT=13.1
+OPERATIONAL_BOUNDS_MIN_LNG=8.4
+OPERATIONAL_BOUNDS_MAX_LNG=16.2
 EOF
 chown root:babana "$ENV_FILE"
 chmod 640 "$ENV_FILE"
