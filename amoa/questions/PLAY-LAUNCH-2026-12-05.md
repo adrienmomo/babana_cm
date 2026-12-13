@@ -516,3 +516,62 @@ Photon, itinéraire OSRM). Détail des changements : `RIDE-CREATION-2026-12-10.m
   l'app de débogage, mêmes réglages OSM et Photon, contre la pile locale.
 - Reste au maître d'ouvrage : téléverser les deux `.aab`, release v5 sur la piste « Alpha », envoi
   en examen.
+
+## 13 décembre — bundles version 6 et mise à jour du serveur de dev
+
+À la demande du maître d'ouvrage (« Build the apps version 6 and update the dev server ») :
+`dist/android/babana-client-6.aab` et `babana-driver-6.aab`, `versionCode` 6, `1.5`, depuis
+`e15dc8d`, même recette OpenStreetMap seul que la version 5 (tuiles OSM, recherche Photon,
+itinéraire OSRM).
+
+**Ce qu'apporte la version** (depuis la version 5, `a6bd218`) : thème clair par défaut
+(`THEME-LIGHT-DEFAULT`) ; position du chauffeur lue en continu, moto grise hors ligne, localisation
+rallumée prise aussitôt, réouverture sur la dernière position (`DRIVER-POSITION`) ; nom demandé
+après le code à un nouveau compte client (`CLIENT-NAME`) ; photo de profil changée par le client
+(tout de suite) et par le chauffeur (validée par l'agence), montrée pendant la course, pas de course
+sans photo validée (`PROFILE-PHOTO`). L'app Client gagne un module natif (`react-native-image-picker`
+8.2.1). « Appeler le client » sur le numéro vérifié (`CLIENT-PHONE`) est côté serveur : en vigueur
+dès la mise à jour du serveur, quelle que soit la version de l'app.
+
+- `make android-bundles` vert : bundle JS refait pour chaque app, hôte `api.babana.dev`, clés
+  d'envoi (SHA-1 `FD:2B:…:F7:A3` client, `8C:D1:…:11:B7` chauffeur, les mêmes qu'en version 5).
+- Vérifié dans les bundles : `versionCode` 6 / `1.5` (manifestes de release) ; `photon.komoot.io`,
+  `tile.openstreetmap.org`, `router.project-osrm.org`, `wss://api.babana.dev/rt/ws` ; aucune adresse
+  Google de recherche ou de géocodage, ni `localhost` ni `10.0.2.2` ; `/api/v1/me/photo` et
+  `/api/v1/rides/{id}/client-photo` dans les deux ; Client : « Ajouter une photo », « Choisir dans la
+  galerie », « Comment vous appelez-vous » ; Chauffeur : « Ma photo de profil », « Appeler le client »,
+  la note de photo en attente (chaîne UTF-16 du bytecode Hermes) ; le sélecteur natif dans le code
+  des deux apps.
+- Suites avant le build : Client 323, Chauffeur 560, contrats 171, `@babana/api-client` 111, Odoo
+  1314 (dernier changement d'app : `2f21f36` ; `e15dc8d` ne touche que le serveur).
+- **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec les
+  apps de débogage, mêmes réglages OSM et Photon, contre la pile locale.
+
+**Serveur de dev, `61b58a0` → `e15dc8d`** (13 décembre, 08:09–08:26 heure du serveur) :
+- Sauvegarde avant mise à jour : `/var/lib/babana/backups/20261213-0809-before-update/` (base, 489
+  tables ; filestore, 942 fichiers ; relue).
+- Aucune course en cours (trois demandes `requested` de 1 à 4 jours, laissées telles quelles) ;
+  arbre du serveur propre avant `git pull`.
+- `-u babana` : **le premier passage a échoué** (`column res_partner.babana_photo_key does not
+  exist` — une lecture du partenaire 2 avant la création des colonnes de `babana` ; transaction
+  annulée, colonne absente, rien d'écrit) ; **le même passage relancé a réussi** (34 s, aucune
+  erreur). Cause non reproduite. Le service n'a été redémarré qu'une fois la colonne créée.
+- `babana-odoo` redémarré sans erreur ; `npm ci`, contrats et temps réel reconstruits,
+  `babana-realtime` rechargé (en ligne). Pages publiques `cgu`, `politique-de-confidentialite`,
+  `suppression-compte` identiques avant et après (le `-u` recharge les modules du site).
+- Vérifié : `POST /me/photo`, `POST /me/name`, `GET /rides/{id}/client-photo` existent (401 sans
+  jeton) ; connexion par code avec la cliente de démonstration : `GET /me` porte `nameRequired`
+  (faux) et `photoUrl` ; course inconnue → `RIDE_NOT_FOUND` ; déconnexion. (Un premier essai de ce
+  script a laissé une session ouverte sur ce compte de démonstration ; elle expirera.)
+
+**Effets sur les données du serveur de dev** (lus avant la mise à jour) :
+- **7 des 11 chauffeurs approuvés n'ont pas de photo validée** : ils ne peuvent plus passer en ligne
+  (`PROFILE_PHOTO_REQUIRED`), avec toute version de l'app, jusqu'à ce que l'agence en valide une —
+  un seul a une photo en attente. Aucun n'était en ligne.
+- 10 comptes clients portent encore leur numéro pour nom : la version 6 leur demandera leur nom.
+- Recherche de lieux : l'instance publique de Photon refuse notre adresse au Cameroun (diagnostic
+  dans `PROFILE-PHOTO-2026-12-13.md`) — les testeurs sur le même réseau verront « Recherche
+  indisponible ». Relais par notre serveur ou Photon hébergé : à décider.
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v6 sur la piste « Alpha », envoi en
+examen ; faire valider à l'agence les photos des chauffeurs de test.
