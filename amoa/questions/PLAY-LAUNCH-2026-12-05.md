@@ -575,3 +575,28 @@ dès la mise à jour du serveur, quelle que soit la version de l'app.
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v6 sur la piste « Alpha », envoi en
 examen ; faire valider à l'agence les photos des chauffeurs de test.
+
+## 13 décembre — bundles version 7 (position sans attendre les satellites)
+
+À la suite de `GPS-FUSED-2026-12-13.md` (le maître d'ouvrage : « Go on with the fix ») :
+`dist/android/babana-client-7.aab` et `babana-driver-7.aab`, `versionCode` 7, `1.6`, depuis
+`7a0125f`, même recette OpenStreetMap seul (tuiles OSM, recherche Photon, itinéraire OSRM).
+
+**Ce qu'apporte la version** (depuis la version 6) : les deux apps lisent la position combinée des
+services Google (Wi-Fi, antennes, GPS) au lieu du seul GPS — un nouveau module natif par app
+(`BabanaFusedLocation`) ; le client reprend une position de moins d'une minute ; l'accueil du
+chauffeur dit « Position imprécise · ± 800 m » sans rien bloquer.
+
+- `make android-bundles` vert : bundle JS refait pour chaque app, hôte `api.babana.dev`, clés
+  d'envoi (SHA-1 `FD:2B:…:F7:A3` client, `8C:D1:…:11:B7` chauffeur, les mêmes qu'en version 6).
+- Vérifié dans les bundles : `versionCode` 7 / `1.6` (manifestes de release) ; `photon.komoot.io`,
+  `tile.openstreetmap.org`, `router.project-osrm.org`, `wss://api.babana.dev/rt/ws` ; aucune adresse
+  Google de recherche ou de géocodage, ni `10.0.2.2` (un seul `localhost` : l'adresse de base de la
+  vue web de la carte OSM, `MapView.tsx`, déjà en version 6) ; `BabanaFusedLocation` dans le JS et
+  `FusedLocationModule` dans le code natif des deux apps ; Chauffeur : « Position imprécise »
+  (chaîne UTF-16 du bytecode Hermes).
+- Suites avant le build : temps réel 316, Client 329, Chauffeur 572.
+- **Ordre** : serveur de dev d'abord (le seuil de 150 m y refuse encore les positions imprécises
+  tant qu'il n'est pas à jour), puis les bundles sur la piste de test.
+- **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec les
+  apps de débogage, mêmes réglages OSM et Photon, contre la pile locale.
