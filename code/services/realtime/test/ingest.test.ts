@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import type Redis from 'ioredis';
 import type { realtime } from '@babana/contracts';
 import { checkPlausibility, type PlausibilityConfig } from '../src/tracking/validation';
-import { ingestPosition, ingestMetrics } from '../src/tracking/ingest';
+import { ingestPosition, ingestMetrics, plausibilityConfigFrom } from '../src/tracking/ingest';
+import { parseConfig } from '../src/config';
 import { getPosition, hasFreshPosition } from '../src/redis/positions';
 import type { ConnectionContext } from '../src/ws/auth';
 
@@ -314,5 +315,42 @@ describe('ingestPosition (L3-02)', () => {
     assert.equal(snapshot.accepted, 1);
     assert.equal(snapshot.rejected, 2);
     assert.equal(snapshot.rejectedByReason['accuracy_too_low'], 2);
+  });
+});
+
+// 13 décembre (maître d'ouvrage) : « the user will not wait the satellite position […] As soon as
+// the positions start recording we should be able create/receive rides ». Les apps lisent désormais
+// la position combinée de Google (Wi-Fi, antennes, GPS) : à l'intérieur, la première est souvent à
+// quelques centaines de mètres près. Elle doit compter -- le chauffeur est trouvable dès elle.
+describe('13 décembre -- une position imprécise compte (configuration par défaut)', () => {
+  const DEFAULTS = plausibilityConfigFrom(
+    parseConfig({
+      REDIS_URL: 'redis://redis:6379',
+      ODOO_INTERNAL_URL: 'http://odoo:8069',
+      REALTIME_SHARED_SECRET: 'shared-secret',
+      JWT_SECRET: 'jwt-secret',
+    })
+  );
+
+  test('± 800 m (antennes, avant le GPS) : acceptée et stockée', async () => {
+    const redis = fakeRedis();
+    const outcome = await ingestPosition(
+      redis,
+      driverContext('driver-imprecise'),
+      positionMessage({ accuracyMeters: 800 }),
+      DEFAULTS,
+      60,
+      NOW
+    );
+
+    assert.deepEqual(outcome, { accepted: true });
+    assert.equal((await getPosition(redis, 'driver-imprecise'))?.accuracyMeters, 800);
+  });
+
+  test('au-delà de 5 km, la position ne situe plus personne : toujours refusée', () => {
+    assert.deepEqual(checkPlausibility({ ...AKWA, accuracyMeters: 5_001, capturedAtMs: NOW }, null, DEFAULTS, NOW), {
+      ok: false,
+      reason: 'accuracy_too_low',
+    });
   });
 });

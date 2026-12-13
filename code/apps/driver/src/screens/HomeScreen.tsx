@@ -34,6 +34,7 @@ import { getCurrentPosition } from '../location';
 import { useDriverPosition } from '../location/useDriverPosition';
 import {
   ARRIVAL_RADIUS_METERS,
+  POSITION_IMPRECISE_METERS,
   ROUTE_DEVIATION_METERS,
   ROUTE_REFRESH_MS,
   ROUTE_RETRY_COOLDOWN_MS,
@@ -230,7 +231,9 @@ export function HomeScreen({ navigation, route }: Props) {
   // dernière gardée sur le téléphone. `null` : rien de connu, la carte reste sur le centre par
   // défaut. La moto est grise tant que la position ne part pas au serveur (`live`) ou n'est pas
   // encore fraîche (`fresh`).
-  const { position, live, fresh } = useDriverPosition(focused);
+  const { position, live, fresh, accuracyMeters } = useDriverPosition(focused);
+  // 13 décembre : la position des services Google avant le GPS. Dit, jamais bloquant.
+  const imprecise = fresh && accuracyMeters !== null && accuracyMeters > POSITION_IMPRECISE_METERS;
 
   const changeFlow = useCallback((next: Flow) => {
     flowRef.current = next;
@@ -557,6 +560,18 @@ export function HomeScreen({ navigation, route }: Props) {
             </Text>
           </Animated.View>
 
+          {/* 13 décembre : « Position imprécise », sous la pastille de connexion -- un simple
+              avertissement, la position compte et les commandes arrivent. */}
+          {imprecise && accuracyMeters !== null ? (
+            <Animated.View
+              style={[styles.imprecisionChip, blocked ? styles.belowBlockedBar : null]}
+              pointerEvents="none"
+              testID="home-position-imprecise"
+            >
+              <Text style={styles.imprecisionText}>{`Position imprécise · ± ${formatAccuracy(accuracyMeters)}`}</Text>
+            </Animated.View>
+          ) : null}
+
           {/* Panneau du bas, collé au bord de l'écran : la priorité (vers « Ma priorité ») et l'encaissé
               du jour (vers « Ma caisse ») sur une ligne, la bascule à glisser dessous -- au pouce, sur une moto, sans quitter la carte
               des yeux (D20). Pendant une proposition ou une course, le panneau du déroulé prend sa place. */}
@@ -737,6 +752,12 @@ export function HomeScreen({ navigation, route }: Props) {
 
 /** Pastille d'état de la connexion : teal fixe connecté, ambre qui bat en reconnexion, rouge
  * hors connexion -- l'état se lit du coin de l'œil, le libellé à côté le dit en toutes lettres. */
+/** « ± 800 m », « ± 1,2 km » : la précision d'une position, arrondie comme on la dit. */
+function formatAccuracy(meters: number): string {
+  if (meters < 1_000) return `${Math.round(meters / 10) * 10} m`;
+  return `${(meters / 1_000).toFixed(1).replace('.', ',')} km`;
+}
+
 function StatusDot({ state }: { state: ConnectionState }) {
   const colors = useColors();
   const beat = useSharedValue(1);
@@ -844,6 +865,22 @@ const useStyles = makeStyles(c => ({
   },
   connectionState: {
     color: c.inkSoft,
+    fontWeight: '600',
+  },
+  imprecisionChip: {
+    ...cardsOf(c).floating,
+    position: 'absolute',
+    top: 56,
+    alignSelf: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    backgroundColor: c.warningSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.warningBorder,
+  },
+  imprecisionText: {
+    color: c.warningText,
+    fontSize: 13,
     fontWeight: '600',
   },
   // Feuille du bas : pleine largeur, coins du haut arrondis seulement -- elle sort du bord de

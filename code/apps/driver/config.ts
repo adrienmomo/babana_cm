@@ -135,6 +135,14 @@ export const ROUTE_REFRESH_MS = Number(process.env.BABANA_ROUTE_REFRESH_MS) || 1
  * (`POSITION_TTL_SECONDS`, 60 s) : au-delà, un chauffeur immobile sortirait du vivier entre deux
  * relevés -- `test/config/position-freshness.test.ts` le vérifie pour l'immobilité.
  */
+/**
+ * Au-delà, l'accueil dit « Position imprécise » (13 décembre) : la position des services Google
+ * (Wi-Fi, antennes) avant que le GPS ne capte les satellites. Un simple avertissement -- la
+ * position compte, rien n'est bloqué (maître d'ouvrage). Le seuil de distance d'une course côté
+ * serveur (`ACCUMULATION_MAX_ACCURACY_METERS`). Paramétrable (invariant 5).
+ */
+export const POSITION_IMPRECISE_METERS = Number(process.env.BABANA_POSITION_IMPRECISE_METERS) || 150;
+
 /** En ligne, immobile -- la position sert l'affectation au plus proche et la carte d'accueil. */
 export const LOCATION_CAPTURE_INTERVAL_IDLE_MS = Number(process.env.BABANA_LOCATION_INTERVAL_IDLE_MS) || 15_000;
 /** En ligne, en mouvement -- ce que les clients voient sur la carte d'accueil (nearby.drivers). */

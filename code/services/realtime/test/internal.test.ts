@@ -295,6 +295,7 @@ describe('POST /internal/rides/started + /internal/rides/measurement (accumulati
       simplifyToleranceMeters: config.ACCUMULATION_SIMPLIFY_TOLERANCE_METERS,
       maxTrackPoints: config.ACCUMULATION_MAX_TRACK_POINTS,
       ttlSeconds: config.ACCUMULATION_TTL_SECONDS,
+      maxAccuracyMeters: config.ACCUMULATION_MAX_ACCURACY_METERS,
     };
     for (let i = 0; i <= 5; i += 1) {
       // eslint-disable-next-line no-await-in-loop

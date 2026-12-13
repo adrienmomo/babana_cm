@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 // 11 décembre : la position du chauffeur est lue et affichée en continu, en ligne comme hors ligne ;
 // seule la moto change (grise hors ligne). Ce qui part au serveur ne passe pas par ici.
 
-type Fix = { latitude: number; longitude: number };
+type Fix = { latitude: number; longitude: number; accuracyMeters?: number };
 let mockTrackerState = 'offline';
 let mockStateListener: ((state: string) => void) | null = null;
 let mockDisplayListener: ((fix: Fix) => void) | null = null;
@@ -202,5 +202,35 @@ describe('11 décembre : rouvrir sur la dernière position, n’envoyer que du f
       appStateListener?.('active');
     });
     expect(read(root).fresh).toBe(true);
+  });
+});
+
+// 13 décembre : la position combinée des services Google arrive à quelques centaines de mètres près
+// avant que le GPS ne capte les satellites. L'accueil le dit (« Position imprécise »), sans rien bloquer.
+describe('13 décembre : la précision de la dernière position du téléphone', () => {
+  function AccuracyProbe() {
+    const { accuracyMeters } = useDriverPosition(true);
+    return <Text testID="accuracy">{JSON.stringify(accuracyMeters)}</Text>;
+  }
+  const accuracy = (root: ReactTestRenderer) =>
+    JSON.parse(root.root.findByProps({ testID: 'accuracy' }).props.children as string);
+
+  test('celle de chaque position du téléphone, puis des relevés de la capture ; inconnue avant', async () => {
+    let root!: ReactTestRenderer;
+    await act(async () => {
+      root = create(<AccuracyProbe />);
+    });
+    rendered.push(root);
+    expect(accuracy(root)).toBeNull();
+
+    await act(async () => {
+      mockDisplayListener?.({ latitude: 4.09, longitude: 9.74, accuracyMeters: 800 });
+    });
+    expect(accuracy(root)).toBe(800);
+
+    await act(async () => {
+      mockCaptureListener?.({ latitude: 4.09, longitude: 9.74, accuracyMeters: 9 });
+    });
+    expect(accuracy(root)).toBe(9);
   });
 });

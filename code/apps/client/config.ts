@@ -116,3 +116,10 @@ export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 3
  * (invariant 5).
  */
 export const PROFILE_PHOTO_MAX_BYTES = Number(process.env.BABANA_PROFILE_PHOTO_MAX_BYTES) || 2 * 1024 * 1024;
+
+/**
+ * Âge maximal d'une position déjà connue du téléphone, reprise telle quelle au lieu d'en attendre
+ * une nouvelle (13 décembre) : une position d'il y a une minute situe encore le client, et le
+ * client n'attend pas. Paramétrable (invariant 5).
+ */
+export const LOCATION_MAX_AGE_MS = Number(process.env.BABANA_LOCATION_MAX_AGE_MS) || 60_000;

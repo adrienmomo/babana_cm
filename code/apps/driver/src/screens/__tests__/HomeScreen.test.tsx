@@ -45,7 +45,7 @@ jest.mock('../../realtime', () => ({
 // components/__tests__/AvailabilityToggle.test.tsx pour le même raisonnement.
 const mockGetCurrentPosition = jest.fn();
 // 11 décembre : chaque position du téléphone, pour l'affichage (`watchPhonePosition`).
-let phonePositionListener: ((fix: { latitude: number; longitude: number }) => void) | null = null;
+let phonePositionListener: ((fix: { latitude: number; longitude: number; accuracyMeters?: number }) => void) | null = null;
 let trackerStateListener: ((state: string) => void) | null = null;
 jest.mock('../../location', () => ({
   locationTracker: {
@@ -65,7 +65,7 @@ jest.mock('../../location', () => ({
     subscribeRideFix: () => () => {},
   },
   getCurrentPosition: (...args: unknown[]) => mockGetCurrentPosition(...args),
-  watchPhonePosition: (listener: (fix: { latitude: number; longitude: number }) => void) => {
+  watchPhonePosition: (listener: (fix: { latitude: number; longitude: number; accuracyMeters?: number }) => void) => {
     phonePositionListener = listener;
     return () => {
       phonePositionListener = null;
@@ -892,6 +892,49 @@ describe('HomeScreen (L6-11)', () => {
     it("l'état de connexion reste affiché, en puce flottante", async () => {
       const { root } = await renderHome();
       expect(root.root.findByProps({ testID: 'connection-state' })).toBeTruthy();
+    });
+  });
+
+  // 13 décembre (maître d'ouvrage) : « the user will not wait the satellite position so the
+  // "Position imprécise" should not block a ride, it's just a simple warning ».
+  describe('13 décembre : « Position imprécise », un simple avertissement', () => {
+    const imprecise = (root: ReactTestRenderer) =>
+      root.root.findAll((node) => node.props.testID === 'home-position-imprecise').length > 0;
+
+    it('à plus de 150 m près : l’avertissement, et la bascule reste disponible', async () => {
+      const { root } = await renderHome();
+
+      await act(async () => {
+        phonePositionListener?.({ latitude: 4.09, longitude: 9.74, accuracyMeters: 800 });
+      });
+
+      expect(imprecise(root)).toBe(true);
+      expect(texts(root)).toContain('Position imprécise · ± 800 m');
+      expect(root.root.findByProps({ testID: 'availability-toggle' }).props.disabled).toBe(false);
+      expect(root.root.findAll((node) => node.props.testID === 'home-blocked-bar')).toHaveLength(0);
+    });
+
+    it('au-delà du kilomètre, en kilomètres', async () => {
+      const { root } = await renderHome();
+
+      await act(async () => {
+        phonePositionListener?.({ latitude: 4.09, longitude: 9.74, accuracyMeters: 1_240 });
+      });
+
+      expect(texts(root)).toContain('Position imprécise · ± 1,2 km');
+    });
+
+    it('le GPS a capté les satellites : l’avertissement disparaît', async () => {
+      const { root } = await renderHome();
+      await act(async () => {
+        phonePositionListener?.({ latitude: 4.09, longitude: 9.74, accuracyMeters: 800 });
+      });
+
+      await act(async () => {
+        phonePositionListener?.({ latitude: 4.09, longitude: 9.74, accuracyMeters: 12 });
+      });
+
+      expect(imprecise(root)).toBe(false);
     });
   });
 

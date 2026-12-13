@@ -24,8 +24,16 @@ import { flushLastPosition, loadLastPosition, rememberPosition } from './lastPos
  * se demande à l'ouverture (`getCurrentPosition`), jamais ici : l'abonnement ne s'ouvre qu'après.
  * La localisation rallumée après coup le relance (`tracker.ts`, `watcher.ts::wake`).
  */
-export function useDriverPosition(onScreen: boolean): { position: LatLng | null; live: boolean; fresh: boolean } {
+export function useDriverPosition(onScreen: boolean): {
+  position: LatLng | null;
+  live: boolean;
+  fresh: boolean;
+  /** Précision de la dernière position du téléphone, en mètres (13 décembre) ; `null` tant
+   * qu'aucune ne l'a dite (position gardée, lecture ponctuelle). */
+  accuracyMeters: number | null;
+} {
   const [position, setPosition] = useState<LatLng | null>(null);
+  const [accuracyMeters, setAccuracyMeters] = useState<number | null>(null);
   const [fresh, setFresh] = useState(false);
   const [live, setLive] = useState(() => locationTracker.getState() !== 'offline');
   const [foreground, setForeground] = useState(() => AppState.currentState !== 'background');
@@ -37,11 +45,12 @@ export function useDriverPosition(onScreen: boolean): { position: LatLng | null;
   useEffect(() => {
     let cancelled = false;
     // Une position du GPS : affichée, fraîche, et gardée sur le téléphone pour la prochaine fois.
-    const take = (fix: LatLng) => {
+    const take = (fix: LatLng & { accuracyMeters?: number }) => {
       if (cancelled) return;
       freshNow.current = true;
       setFresh(true);
       setPosition({ latitude: fix.latitude, longitude: fix.longitude });
+      if (fix.accuracyMeters !== undefined) setAccuracyMeters(fix.accuracyMeters);
       rememberPosition({ latitude: fix.latitude, longitude: fix.longitude });
     };
     loadLastPosition().then((saved) => {
@@ -86,9 +95,10 @@ export function useDriverPosition(onScreen: boolean): { position: LatLng | null;
       freshNow.current = true;
       setFresh(true);
       setPosition({ latitude: fix.latitude, longitude: fix.longitude });
+      if (fix.accuracyMeters !== undefined) setAccuracyMeters(fix.accuracyMeters);
       rememberPosition({ latitude: fix.latitude, longitude: fix.longitude });
     });
   }, [opened, onScreen, foreground]);
 
-  return { position, live, fresh };
+  return { position, live, fresh, accuracyMeters };
 }

@@ -66,6 +66,7 @@ export function accumulationConfigFrom(config: Config): AccumulationConfig {
     simplifyToleranceMeters: config.ACCUMULATION_SIMPLIFY_TOLERANCE_METERS,
     maxTrackPoints: config.ACCUMULATION_MAX_TRACK_POINTS,
     ttlSeconds: config.ACCUMULATION_TTL_SECONDS,
+    maxAccuracyMeters: config.ACCUMULATION_MAX_ACCURACY_METERS,
   };
 }
 

@@ -1,5 +1,8 @@
 import Geolocation from '@react-native-community/geolocation';
+import { fusedLocationModule } from './fused';
 import { ensureForegroundPermission } from './permissions';
+
+const FIX_TIMEOUT_MS = 10_000;
 
 /**
  * Position ponctuelle du chauffeur, à la demande (L6-13). Anciennement `apps/driver/src/location.ts`
@@ -16,16 +19,28 @@ import { ensureForegroundPermission } from './permissions';
  *
  * Ne rejette jamais : `null` si la permission est refusée ou le GPS indisponible -- l'appelant
  * (EmergencyButton) affiche alors « Position indisponible », jamais une position inventée.
+ *
+ * Par les services Google quand le téléphone les a (13 décembre, `fused.ts`) : une position en une
+ * ou deux secondes, même à l'intérieur, au lieu d'attendre les satellites. Latitude et longitude
+ * seulement : ce relevé part tel quel dans l'alerte et l'estimation de la course directe.
  */
 export async function getCurrentPosition(): Promise<{ latitude: number; longitude: number } | null> {
   const allowed = await ensureForegroundPermission();
   if (allowed !== 'granted') return null;
 
+  const fused = fusedLocationModule();
+  if (fused) {
+    return fused.getCurrentPosition(0, FIX_TIMEOUT_MS).then(
+      (fix) => ({ latitude: fix.latitude, longitude: fix.longitude }),
+      () => null
+    );
+  }
+
   return new Promise((resolve) => {
     Geolocation.getCurrentPosition(
       (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: FIX_TIMEOUT_MS, maximumAge: 0 }
     );
   });
 }

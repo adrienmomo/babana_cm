@@ -44,8 +44,12 @@ const ConfigSchema = z.object({
 
   /** Durée de vie d'une position en Redis -- "de l'ordre de la minute" (L3-02). */
   POSITION_TTL_SECONDS: z.coerce.number().int().positive().default(60),
-  /** Précision au-delà de laquelle une position pollue le géo-index (L3-02). */
-  POSITION_MAX_ACCURACY_METERS: z.coerce.number().positive().default(150),
+  /** Précision au-delà de laquelle une position ne situe plus personne (L3-02). 150 m jusqu'au
+   * 13 décembre ; depuis, la position combinée (Wi-Fi, antennes, GPS) compte dès la première, à
+   * quelques centaines de mètres près : le chauffeur est trouvable sans attendre les satellites
+   * (maître d'ouvrage). La distance d'une course garde son propre seuil
+   * (`ACCUMULATION_MAX_ACCURACY_METERS`). */
+  POSITION_MAX_ACCURACY_METERS: z.coerce.number().positive().default(5_000),
   /** Tolérance d'horloge avant de rejeter une position "dans le futur" (L3-02). */
   POSITION_MAX_TIMESTAMP_FUTURE_MS: z.coerce.number().int().nonnegative().default(5_000),
   /** Au-delà, une position est "trop ancienne" (L3-02). */
@@ -158,6 +162,10 @@ const ConfigSchema = z.object({
   /** Plafond dur du nombre de sommets du tracé -- au-delà, la queue se grossit plutôt que
    * d'empiler des milliers de points (L3-10 : « éviter de stocker des milliers de points »). */
   ACCUMULATION_MAX_TRACK_POINTS: z.coerce.number().int().positive().default(500),
+  /** Au-delà, une position acceptée (le chauffeur reste trouvable) n'entre ni dans la distance ni
+   * dans le tracé d'une course (13 décembre) : la distance mesurée peut changer le prix final
+   * (L4-15), un point à 800 m près la gonflerait. Le seuil de positions d'avant le 13 décembre. */
+  ACCUMULATION_MAX_ACCURACY_METERS: z.coerce.number().positive().default(150),
   /** Filet de sécurité : une accumulation sans nouvelle position depuis ce délai expire -- une
    * course orpheline (notification de fin perdue, service tué avant `clear_engagement`) ne fuit
    * pas indéfiniment. Volontairement plus long que n'importe quelle course plausible. */

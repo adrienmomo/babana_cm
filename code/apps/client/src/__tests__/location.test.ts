@@ -8,7 +8,11 @@ const mockRequestAuthorization = jest.fn();
 
 // Localisation en un geste (10 décembre) : le module natif `BabanaLocationSettings`, et les
 // réglages du téléphone en dernier recours.
-const mockNativeModules: { BabanaLocationSettings?: { requestEnable: jest.Mock; isLocationEnabled: jest.Mock } } = {};
+const mockNativeModules: {
+  BabanaLocationSettings?: { requestEnable: jest.Mock; isLocationEnabled: jest.Mock };
+  // 13 décembre : la position combinée des services Google (Wi-Fi, antennes, GPS).
+  BabanaFusedLocation?: { isAvailable: jest.Mock; getCurrentPosition: jest.Mock };
+} = {};
 // 11 décembre : l'événement « fournisseurs de position changés » du même module natif.
 const mockEmitterListeners = new Map<string, () => void>();
 const mockOpenSettings = jest.fn().mockResolvedValue(undefined);
@@ -43,12 +47,15 @@ jest.mock('@react-native-community/geolocation', () => ({
   requestAuthorization: (...args: unknown[]) => mockRequestAuthorization(...args),
 }));
 
+jest.mock('../../config', () => ({ LOCATION_MAX_AGE_MS: 60_000 }));
+
 import { getCurrentPosition, onLocationEnabled } from '../location';
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlatformOS = 'ios';
   delete mockNativeModules.BabanaLocationSettings;
+  delete mockNativeModules.BabanaFusedLocation;
   mockEmitterListeners.clear();
 });
 
@@ -256,5 +263,66 @@ describe('11 décembre : localisation allumée hors de l’app (réglages rapide
     await expect(pending).resolves.toEqual({ status: 'success', position: { latitude: 4.06, longitude: 9.71 } });
     expect(mockNativeModules.BabanaLocationSettings?.requestEnable).not.toHaveBeenCalled();
     jest.useRealTimers();
+  });
+});
+
+// 13 décembre (vidéo d'un testeur à Logpom) : « La localisation prend du temps » côté client,
+// « Position introuvable » côté chauffeur, alors que le GPS du téléphone était allumé. Le relevé
+// n'écoutait que les satellites -- à l'intérieur, plusieurs minutes. Les services Google donnent
+// une position (Wi-Fi, antennes, puis GPS) en une ou deux secondes.
+describe('13 décembre : la position combinée des services Google', () => {
+  function androidWithGoogle(fused: { isAvailable: boolean; getCurrentPosition?: jest.Mock }) {
+    mockPlatformOS = 'android';
+    mockPermissionRequest.mockResolvedValue('granted');
+    mockNativeModules.BabanaLocationSettings = {
+      requestEnable: jest.fn().mockResolvedValue('enabled'),
+      isLocationEnabled: jest.fn().mockResolvedValue(true),
+    };
+    const native = {
+      isAvailable: jest.fn(() => fused.isAvailable),
+      getCurrentPosition:
+        fused.getCurrentPosition ?? jest.fn().mockResolvedValue({ latitude: 4.0912, longitude: 9.7438, accuracy: 600 }),
+    };
+    mockNativeModules.BabanaFusedLocation = native;
+    return native;
+  }
+
+  it('lue par les services Google, imprécise ou non, une position récente acceptée -- jamais les seuls satellites', async () => {
+    const native = androidWithGoogle({ isAvailable: true });
+
+    const result = await getCurrentPosition();
+
+    expect(result).toEqual({ status: 'success', position: { latitude: 4.0912, longitude: 9.7438 } });
+    expect(native.getCurrentPosition).toHaveBeenCalledWith(60_000, 10_000);
+    expect(mockGetCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['TIMEOUT', 'timeout'],
+    ['PERMISSION_DENIED', 'permission-denied'],
+    ['UNAVAILABLE', 'position-unavailable'],
+    [undefined, 'position-unavailable'],
+  ])('échec %s du module natif : « %s », jamais une exception', async (code, reason) => {
+    androidWithGoogle({
+      isAvailable: true,
+      getCurrentPosition: jest.fn().mockRejectedValue(Object.assign(new Error('échec'), { code })),
+    });
+
+    await expect(getCurrentPosition()).resolves.toEqual({ status: 'error', reason });
+  });
+
+  it('sans services Google (téléphone sans Play Services) : la bibliothèque, mais une position récente acceptée', async () => {
+    const native = androidWithGoogle({ isAvailable: false });
+    mockGetCurrentPosition.mockImplementation((success) => success({ coords: { latitude: 4.06, longitude: 9.71 } }));
+
+    const result = await getCurrentPosition();
+
+    expect(result).toEqual({ status: 'success', position: { latitude: 4.06, longitude: 9.71 } });
+    expect(native.getCurrentPosition).not.toHaveBeenCalled();
+    expect(mockGetCurrentPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      expect.objectContaining({ maximumAge: 60_000 })
+    );
   });
 });

@@ -40,6 +40,9 @@ export interface AccumulationConfig {
   maxTrackPoints: number;
   /** Filet de sécurité : une accumulation qui n'a pas reçu de position depuis ce délai expire. */
   ttlSeconds: number;
+  /** Au-delà, la position (acceptée par la plausibilité) n'est ni accumulée ni ajoutée au tracé :
+   * Wi-Fi ou antennes, pas encore le GPS (13 décembre). */
+  maxAccuracyMeters: number;
 }
 
 export interface RideMeasurement {
@@ -110,6 +113,10 @@ export async function accumulatePosition(
   // Filet de sécurité : chaque position repousse l'expiration. Une course active ne disparaît
   // jamais faute de TTL ; une course orpheline finit par le faire.
   await redis.expire(key, config.ttlSeconds);
+
+  // Imprécise : la course vit toujours (l'expiration est repoussée), mais le point ne mesure rien.
+  // Le segment suivant part du dernier point précis.
+  if (sample.accuracyMeters !== undefined && sample.accuracyMeters > config.maxAccuracyMeters) return;
 
   const track: Point[] = raw.track ? (JSON.parse(raw.track) as Point[]) : [];
   const current: Point =

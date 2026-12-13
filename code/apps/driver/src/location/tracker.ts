@@ -18,6 +18,7 @@ import { ensureBackgroundPermission, ensureForegroundPermission, type Permission
 import { updateTrackingNotification, hideTrackingNotification, formatLastSentMessage } from './background';
 import { onRealtimeMessage, realtimeClient } from '../realtime';
 import { PositionWatcher, type RawFix } from './watcher';
+import { createFusedGeolocation, fusedLocationModule } from './fused';
 import { onSessionLost } from '../auth';
 import { onLocationEnabled } from './locationSwitch';
 import type { RideFix } from './rideTrace';
@@ -123,10 +124,12 @@ export function adaptiveConfigFromEnv(): AdaptiveCaptureConfig {
   };
 }
 
-/** Ce que les abonnés locaux reçoivent d'un relevé : la position seule. */
+/** Ce que les abonnés locaux reçoivent d'un relevé : la position, et sa précision (13 décembre :
+ * l'accueil dit « Position imprécise » tant que les services Google n'ont pas le GPS). */
 export interface LocalFix {
   latitude: number;
   longitude: number;
+  accuracyMeters?: number;
 }
 
 export class LocationTracker {
@@ -432,7 +435,9 @@ export class LocationTracker {
       this.metrics.positionsCaptured += 1;
       const capturedAtIso = new Date((this.deps.serverNow ?? this.deps.now)()).toISOString();
       this.movement.record(fix, this.deps.now());
-      this.fixListeners.forEach((listener) => listener({ latitude: fix.latitude, longitude: fix.longitude }));
+      this.fixListeners.forEach((listener) =>
+        listener({ latitude: fix.latitude, longitude: fix.longitude, accuracyMeters: fix.accuracyMeters })
+      );
       this.buffer.push({ ...fix, capturedAtIso });
       if (this.state === 'in_ride') {
         const rideFix: RideFix = {
@@ -543,8 +548,12 @@ function defaultDeps(config: AdaptiveCaptureConfig, watcher: PositionWatcher): L
 
 const captureConfig = adaptiveConfigFromEnv();
 // Le seul abonnement GPS continu de l'app : la capture et, depuis le 11 décembre, l'affichage (hors
-// ligne, à la cadence immobile).
-const positionWatcher = new PositionWatcher(Geolocation, () => Date.now(), { intervalMs: captureConfig.idleIntervalMs });
+// ligne, à la cadence immobile). Par les services Google depuis le 13 décembre (`fused.ts`) ; la
+// bibliothèque, qui n'écoute que les satellites, sur un téléphone qui ne les a pas.
+const fused = fusedLocationModule();
+const positionWatcher = new PositionWatcher(fused ? createFusedGeolocation(fused) : Geolocation, () => Date.now(), {
+  intervalMs: captureConfig.idleIntervalMs,
+});
 export const locationTracker = new LocationTracker(defaultDeps(captureConfig, positionWatcher), captureConfig);
 
 /**
@@ -554,5 +563,7 @@ export const locationTracker = new LocationTracker(defaultDeps(captureConfig, po
  * course seulement.
  */
 export function watchPhonePosition(listener: (fix: LocalFix) => void): () => void {
-  return positionWatcher.subscribe((fix) => listener({ latitude: fix.latitude, longitude: fix.longitude }));
+  return positionWatcher.subscribe((fix) =>
+    listener({ latitude: fix.latitude, longitude: fix.longitude, accuracyMeters: fix.accuracyMeters })
+  );
 }

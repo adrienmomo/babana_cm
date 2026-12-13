@@ -14,7 +14,8 @@ import {
   encodePolyline,
   type AccumulationConfig,
 } from '../src/tracking/accumulator';
-import { ingestPosition } from '../src/tracking/ingest';
+import { accumulationConfigFrom, ingestPosition } from '../src/tracking/ingest';
+import { parseConfig } from '../src/config';
 import type { PlausibilityConfig } from '../src/tracking/validation';
 import type { ConnectionContext } from '../src/ws/auth';
 
@@ -30,6 +31,7 @@ const CONFIG: AccumulationConfig = {
   simplifyToleranceMeters: 8,
   maxTrackPoints: 500,
   ttlSeconds: 3600,
+  maxAccuracyMeters: 150,
 };
 
 const PLAUSIBILITY: PlausibilityConfig = {
@@ -280,6 +282,52 @@ describe('accumulateur de course (L3-10)', () => {
 
     const afterAccept = await getAccumulation(redis, driverId, now + 15_000);
     assert.ok((afterAccept?.distanceMeters ?? 0) > 90 && (afterAccept?.distanceMeters ?? 0) < 110);
+  });
+
+  // 13 décembre : une position imprécise est acceptée (le chauffeur reste trouvable), mais la
+  // distance mesurée peut changer le prix final (L4-15) -- elle n'en accumule jamais.
+  test('13 décembre -- une position imprécise acceptée n’entre ni dans la distance ni dans le tracé', async () => {
+    const ctx = driverContext(driverId);
+    const now = Date.now();
+    const lenient: PlausibilityConfig = { ...PLAUSIBILITY, maxAccuracyMeters: 5_000 };
+    await startAccumulation(redis, driverId, CONFIG.ttlSeconds, now);
+
+    await ingestPosition(redis, ctx, positionUpdate(ORIGIN.latitude, ORIGIN.longitude, 20, now), lenient, 60, now, CONFIG);
+    const vague = offset(ORIGIN.latitude, ORIGIN.longitude, 0, 300);
+    const accepted = await ingestPosition(
+      redis,
+      ctx,
+      positionUpdate(vague.latitude, vague.longitude, 800, now + 15_000),
+      lenient,
+      60,
+      now + 15_000,
+      CONFIG
+    );
+    assert.equal(accepted.accepted, true);
+    const afterVague = await getAccumulation(redis, driverId, now + 15_000);
+    assert.equal(afterVague?.distanceMeters, 0);
+    assert.equal(afterVague?.pointCount, 1);
+
+    // Le GPS revient : 100 m depuis le dernier point PRÉCIS, pas depuis le point imprécis.
+    const p2 = offset(ORIGIN.latitude, ORIGIN.longitude, 0, 100);
+    await ingestPosition(redis, ctx, positionUpdate(p2.latitude, p2.longitude, 20, now + 30_000), lenient, 60, now + 30_000, CONFIG);
+    const afterGps = await getAccumulation(redis, driverId, now + 30_000);
+    assert.ok(
+      (afterGps?.distanceMeters ?? 0) > 90 && (afterGps?.distanceMeters ?? 0) < 110,
+      `~100 m attendus, obtenu ${afterGps?.distanceMeters}`
+    );
+  });
+
+  test('13 décembre -- par défaut, la distance d’une course ne retient que les positions à 150 m près', () => {
+    const config = accumulationConfigFrom(
+      parseConfig({
+        REDIS_URL: 'redis://redis:6379',
+        ODOO_INTERNAL_URL: 'http://odoo:8069',
+        REALTIME_SHARED_SECRET: 'shared-secret',
+        JWT_SECRET: 'jwt-secret',
+      })
+    );
+    assert.equal(config.maxAccuracyMeters, 150);
   });
 
   test('encodePolyline / decodePolyline : aller-retour sur un exemple', () => {

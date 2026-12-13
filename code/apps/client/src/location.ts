@@ -2,6 +2,7 @@ import { Linking, NativeEventEmitter, NativeModules, PermissionsAndroid, Platfor
 import Geolocation from '@react-native-community/geolocation';
 import { mapGeolocationErrorCode, type LocationRequestOptions, type LocationResult } from './location.types';
 import { APP_NAME } from './brand';
+import { LOCATION_MAX_AGE_MS } from '../config';
 
 export type { LocationResult, LocationFailureReason, LocationRequestOptions } from './location.types';
 
@@ -34,6 +35,33 @@ const PROVIDERS_CHANGED_EVENT = 'BabanaLocationProvidersChanged';
 function locationSettings(): LocationSettingsModule | null {
   const native = (NativeModules as { BabanaLocationSettings?: LocationSettingsModule }).BabanaLocationSettings;
   return native && typeof native.requestEnable === 'function' ? native : null;
+}
+
+/**
+ * La position combinée des services Google (FusedLocationModule.kt, 13 décembre) : Wi-Fi, antennes
+ * et GPS, en une ou deux secondes, même à l'intérieur. Ne rejette qu'avec un `code` :
+ * `PERMISSION_DENIED`, `TIMEOUT` (rien dans le délai), `UNAVAILABLE`.
+ */
+interface FusedLocationModule {
+  isAvailable(): boolean;
+  getCurrentPosition(maxAgeMs: number, timeoutMs: number): Promise<{ latitude: number; longitude: number; accuracy: number }>;
+}
+
+/** Sans services Google (certains téléphones) ni module natif (iOS) : `null`, la bibliothèque. */
+function fusedLocation(): FusedLocationModule | null {
+  const native = (NativeModules as { BabanaFusedLocation?: FusedLocationModule }).BabanaFusedLocation;
+  if (!native || typeof native.getCurrentPosition !== 'function') return null;
+  try {
+    return native.isAvailable() ? native : null;
+  } catch {
+    return null;
+  }
+}
+
+function fusedFailureReason(code: unknown): LocationResult & { status: 'error' } {
+  if (code === 'PERMISSION_DENIED') return { status: 'error', reason: 'permission-denied' };
+  if (code === 'TIMEOUT') return { status: 'error', reason: 'timeout' };
+  return { status: 'error', reason: 'position-unavailable' };
 }
 
 async function ensurePermission(userInitiated: boolean): Promise<boolean> {
@@ -91,7 +119,21 @@ async function ensureLocationOn(userInitiated: boolean): Promise<LocationState> 
   return enabled ? 'on' : 'off';
 }
 
+/**
+ * Le relevé. Jusqu'au 13 décembre, la bibliothèque n'écoutait que les satellites (haute précision
+ * = le seul GPS d'Android) : à l'intérieur, plusieurs minutes, et le client voyait « La
+ * localisation prend du temps ». Désormais les services Google quand le téléphone les a ; la
+ * bibliothèque sinon. Dans les deux cas, une position connue depuis moins de `LOCATION_MAX_AGE_MS`
+ * est reprise sans attendre.
+ */
 function readPosition(): Promise<LocationResult> {
+  const fused = fusedLocation();
+  if (fused) {
+    return fused.getCurrentPosition(LOCATION_MAX_AGE_MS, FIX_TIMEOUT_MS).then(
+      (fix): LocationResult => ({ status: 'success', position: { latitude: fix.latitude, longitude: fix.longitude } }),
+      (error: { code?: unknown } | undefined) => fusedFailureReason(error?.code)
+    );
+  }
   return new Promise((resolve) => {
     Geolocation.getCurrentPosition(
       (position) =>
@@ -100,7 +142,7 @@ function readPosition(): Promise<LocationResult> {
           position: { latitude: position.coords.latitude, longitude: position.coords.longitude },
         }),
       (error) => resolve({ status: 'error', reason: mapGeolocationErrorCode(error?.code) }),
-      { enableHighAccuracy: true, timeout: FIX_TIMEOUT_MS, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: FIX_TIMEOUT_MS, maximumAge: LOCATION_MAX_AGE_MS }
     );
   });
 }
