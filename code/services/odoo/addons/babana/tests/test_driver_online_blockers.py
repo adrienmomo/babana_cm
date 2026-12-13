@@ -15,7 +15,7 @@ from ..controllers.auth import _issue_access_token
 
 @tagged("post_install", "-at_install")
 class TestDriverOnlineBlockers(HttpCase):
-    def _approved_driver(self, *, balance=5000, selfie=True):
+    def _approved_driver(self, *, balance=5000, selfie=True, photo="verified"):
         sub = f"sub-blockers-{uuid.uuid4().hex[:8]}"
         user = self.env["res.users"].sudo()._babana_find_or_create_from_google(
             sub=sub, email=f"{sub}@example.invalid", name="Chauffeur Motifs", role="driver"
@@ -30,6 +30,13 @@ class TestDriverOnlineBlockers(HttpCase):
         moto.write({"driver_id": driver.id})
         driver.invalidate_recordset()
         driver.sudo().action_approve(new_employee_name="Chauffeur Motifs")
+        if photo != "verified":
+            # Approuvé avant que la photo ne soit requise (15 novembre) : aucune photo validée.
+            driver.sudo().document_ids.filtered(lambda d: d.document_type == "profile_photo").unlink()
+        if photo == "pending":
+            self.env["babana.driver.document"].sudo().create(
+                {"driver_id": driver.id, "document_type": "profile_photo", "storage_key": "test/nouvelle.jpg", "mime_type": "image/jpeg"}
+            )
         if balance:
             self.env["babana.driver.wallet.movement"].sudo().create({"driver_id": driver.id, "movement_type": "topup", "amount": balance, "reference": "TEST"})
         if selfie:
@@ -83,6 +90,53 @@ class TestDriverOnlineBlockers(HttpCase):
         self.assertEqual(self._get(token).json()["blockers"], [])
         self.assertEqual(self._go_online(token).status_code, 200)
         self.assertTrue(self._get(token).json()["online"])
+
+    # 13 décembre (maître d'ouvrage) : « Drivers must have a profile photo to access rides » -- le
+    # client voit la photo de son chauffeur pendant la course, et seule une photo validée lui est
+    # montrée.
+    def test_a_driver_without_a_profile_photo_cannot_go_online(self):
+        _driver, token = self._approved_driver(photo=None)
+
+        blockers = self._get(token).json()["blockers"]
+
+        self.assertEqual([b["code"] for b in blockers], ["PROFILE_PHOTO_REQUIRED"])
+        self.assertIn("photo", blockers[0]["message"])
+        response = self._go_online(token)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "PROFILE_PHOTO_REQUIRED")
+
+    def test_a_photo_waiting_for_validation_does_not_open_the_rides_yet(self):
+        _driver, token = self._approved_driver(photo="pending")
+
+        blockers = self._get(token).json()["blockers"]
+
+        self.assertEqual([b["code"] for b in blockers], ["PROFILE_PHOTO_REQUIRED"])
+        self.assertIn("validation", blockers[0]["message"])
+        self.assertEqual(self._go_online(token).status_code, 403)
+
+    def test_a_new_photo_waiting_for_validation_keeps_the_validated_one(self):
+        driver, token = self._approved_driver()
+        self.env["babana.driver.document"].sudo().create(
+            {"driver_id": driver.id, "document_type": "profile_photo", "storage_key": "test/nouvelle.jpg", "mime_type": "image/jpeg"}
+        )
+
+        self.assertEqual(self._get(token).json()["blockers"], [])
+        self.assertEqual(self._go_online(token).status_code, 200)
+
+    def test_the_photo_is_listed_with_the_other_documents_before_the_balance(self):
+        driver, token = self._approved_driver(balance=0, selfie=False, photo=None)
+
+        codes = [b["code"] for b in self._get(token).json()["blockers"]]
+
+        self.assertEqual(codes, ["PROFILE_PHOTO_REQUIRED", "INSUFFICIENT_BALANCE", "SELFIE_REQUIRED"])
+
+    def test_an_online_driver_without_a_photo_is_taken_offline_by_the_compliance_task(self):
+        driver, _token = self._approved_driver(photo=None)
+        driver.write({"is_online": True})
+
+        driver.env["babana.driver"]._cron_enforce_compliance()
+
+        self.assertFalse(driver.is_online)
 
     def test_requires_authentication(self):
         response = self.url_open("/api/v1/drivers/me/availability")

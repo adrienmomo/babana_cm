@@ -175,6 +175,29 @@ describe('AppNavigator Client (L6-00)', () => {
     });
     expect(navigationRef.getCurrentRoute()?.name).toBe('Account');
   });
+
+  it('13 décembre : une photo changée sur le profil est celle de l’avatar au retour sur l’accueil', async () => {
+    const AMINA = { id: 'u1', role: 'client', displayName: 'Amina Ngo', photoUrl: null, phoneVerified: true, rating: { average: null, count: 0 } };
+    const PHOTO = 'https://storage.test/clients/1/profile_photo/moi.jpg';
+    mockRestore.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000 });
+    mockRefreshUser.mockResolvedValue({ user: AMINA });
+    (authClient.getUser as jest.Mock).mockReturnValue(AMINA);
+    const root = await renderApp();
+    const avatarUrl = () => root.root.findByProps({ testID: 'open-profile-avatar' }).props.photoUrl;
+    expect(avatarUrl()).toBeNull();
+
+    await act(async () => {
+      root.root.findByProps({ testID: 'open-profile' }).props.onPress();
+    });
+    // Ce que l'écran du profil a fait de la session : la nouvelle photo.
+    (authClient.getUser as jest.Mock).mockReturnValue({ ...AMINA, photoUrl: PHOTO });
+    await act(async () => {
+      navigationRef.goBack();
+    });
+
+    expect(navigationRef.getCurrentRoute()?.name).toBe('Home');
+    expect(avatarUrl()).toBe(PHOTO);
+  });
 });
 
 // 11 décembre (maître d'ouvrage) : un nouveau compte donne son nom après le code ; l'app reste

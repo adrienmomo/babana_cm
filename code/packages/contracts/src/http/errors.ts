@@ -100,6 +100,10 @@ export const ErrorCode = z.enum([
 
   // Nom du compte (11 décembre)
   'NAME_NOT_EDITABLE',
+
+  // Photo de profil (13 décembre)
+  'PHOTO_NOT_EDITABLE',
+  'PROFILE_PHOTO_REQUIRED',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -170,6 +174,9 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   WALLET_INSUFFICIENT_FUNDS: 409,
 
   NAME_NOT_EDITABLE: 403,
+
+  PHOTO_NOT_EDITABLE: 403,
+  PROFILE_PHOTO_REQUIRED: 403,
 };
 
 /** Description courte, pour la documentation générée et les messages par défaut. */
@@ -240,6 +247,11 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   WALLET_INSUFFICIENT_FUNDS: 'Le montant demandé en retrait dépasse les fonds disponibles (availableForWithdrawal).',
 
   NAME_NOT_EDITABLE: "Le nom d'un chauffeur vient de son dossier ; il ne se change pas depuis l'app.",
+
+  PHOTO_NOT_EDITABLE:
+    "La photo d'un chauffeur se dépose comme une pièce (POST /driver/documents, profile_photo) : l'agence la valide avant que ses clients ne la voient.",
+  PROFILE_PHOTO_REQUIRED:
+    "Pas de course sans photo de profil validée : le client voit celle de son chauffeur pendant la course (13 décembre). Le message dit si elle manque ou attend sa validation.",
 };
 
 /** Enveloppe d'erreur commune à toutes les réponses non-2xx de l'API. */

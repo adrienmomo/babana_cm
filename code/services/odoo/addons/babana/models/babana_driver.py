@@ -15,8 +15,15 @@ import pytz
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..services import priority, realtime_client
+from ..services import priority, realtime_client, storage
 from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
+
+# Durée de vie de l'URL signée de la photo de profil (15 novembre). Le service temps réel relit les
+# profils toutes les 30 s (DRIVER_PROFILE_CACHE_TTL_SECONDS) ; une heure laisse au client le temps
+# de charger l'image même après une coupure, sans en faire une adresse durable. Même durée pour la
+# photo que le chauffeur voit sur son propre profil (13 décembre).
+PHOTO_URL_TTL_SECONDS_PARAM = "babana.driver_photo_url_ttl_seconds"
+PHOTO_URL_TTL_SECONDS_DEFAULT = 3600
 
 # Nombre de barres de chaque vue de l'activité (GET /drivers/me/activity) : 7 jours, 7 semaines,
 # 7 mois -- une constante d'affichage (« les sept derniers jours »), pas un réglage métier.
@@ -641,6 +648,21 @@ class BabanaDriver(models.Model):
         expires_on = self._current_license_expires_on()
         if expires_on and expires_on < fields.Date.today():
             blockers.append(("LICENSE_EXPIRED", "Le permis a expiré."))
+        # 13 décembre (maître d'ouvrage) : pas de course sans photo de profil -- le client voit celle
+        # de son chauffeur pendant la course, et seule une photo validée lui est montrée. Une
+        # nouvelle photo en attente ne retire pas la précédente, déjà validée.
+        if not self._babana_verified_profile_photo():
+            pending = self.env["babana.driver.document"].sudo().search_count(
+                [("driver_id", "=", self.id), ("document_type", "=", "profile_photo"), ("verification_status", "=", "pending")]
+            )
+            blockers.append(
+                (
+                    "PROFILE_PHOTO_REQUIRED",
+                    "Votre photo de profil attend sa validation par l'agence."
+                    if pending
+                    else "Ajoutez votre photo de profil : le client la voit pendant la course.",
+                )
+            )
         # 15 novembre : solde prépayé épuisé (recharge en espèces à l'agence).
         if self.wallet_balance <= self.env["babana.driver.wallet.movement"]._min_balance():
             blockers.append(("INSUFFICIENT_BALANCE", "Votre solde est épuisé : rechargez-le à l'agence."))
@@ -805,6 +827,34 @@ class BabanaDriver(models.Model):
 
     # Photo de profil requise depuis le 15 novembre : le client voit son chauffeur avant de monter.
     _REQUIRED_DOCUMENT_TYPES = ("license", "id_card", "profile_photo")
+
+    def _babana_verified_profile_photo(self):
+        """La dernière photo de profil VALIDÉE au back-office, vide si aucune : celle que voient
+        les clients (fiche du chauffeur affecté), le chauffeur lui-même (son profil) et l'agence
+        (comparaison des selfies). Une photo en attente ou refusée ne la remplace jamais."""
+        self.ensure_one()
+        return self.env["babana.driver.document"].sudo().search(
+            [
+                ("driver_id", "=", self.id),
+                ("document_type", "=", "profile_photo"),
+                ("verification_status", "=", "verified"),
+            ],
+            order="create_date desc, id desc",
+            limit=1,
+        )
+
+    def _babana_photo_url(self):
+        """URL signée à durée limitée de la photo validée, `None` sans photo validée -- ou si le
+        stockage ne répond pas : une photo absente dégrade l'affichage, jamais l'affectation (D30)."""
+        self.ensure_one()
+        photo = self._babana_verified_profile_photo()
+        if not photo:
+            return None
+        ttl = int(self.env["ir.config_parameter"].sudo().get_param(PHOTO_URL_TTL_SECONDS_PARAM, PHOTO_URL_TTL_SECONDS_DEFAULT))
+        try:
+            return storage.generate_signed_url(photo.storage_key, ttl_seconds=ttl)
+        except Exception:  # noqa: BLE001 -- voir la docstring
+            return None
 
     def _required_documents_are_verified(self) -> bool:
         self.ensure_one()

@@ -1,4 +1,5 @@
-import { createDriverAudioUploader, createDriverDocumentUploader } from '../../src/documents';
+import { http } from '@babana/contracts';
+import { createDriverAudioUploader, createDriverDocumentUploader, createProfilePhotoUploader } from '../../src/documents';
 import { ApiError } from '../../src/http/errors';
 
 /** `FormData` minimal -- Node en fournit un global, mais on veut inspecter ce qui a été
@@ -176,5 +177,68 @@ describe('createDriverAudioUploader (28 novembre)', () => {
       .mockResolvedValueOnce(okResponse({ id: 3, clientId: 'rec-1', recordedAt: '2026-11-28T10:00:00+00:00' }));
     await expect(uploader(expiredThenOk, refresh).upload(INPUT)).resolves.toMatchObject({ id: 3 });
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createProfilePhotoUploader (13 décembre)', () => {
+  const PHOTO = { uri: 'file:///tmp/moi.jpg', name: 'moi.jpg', mimeType: 'image/jpeg' };
+
+  function uploaderWith(fetchImpl: jest.Mock, refreshAccessToken?: () => Promise<unknown>) {
+    return createProfilePhotoUploader({
+      baseUrl: 'https://api.test/',
+      getAccessToken: () => 'tok',
+      refreshAccessToken,
+      fetchImpl,
+      formDataImpl: FakeFormData as unknown as { new (): FormData },
+    });
+  }
+
+  it('poste la photo et son type déclaré vers /me/photo, et rend le profil à jour', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(okResponse(http.setMyPhotoResponseExample));
+
+    const user = await uploaderWith(fetchImpl).upload(PHOTO);
+
+    expect(user.photoUrl).toBe(http.setMyPhotoResponseExample.photoUrl);
+    const [calledUrl, init] = fetchImpl.mock.calls[0];
+    expect(calledUrl).toBe('https://api.test/api/v1/me/photo');
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer tok');
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect((init.body as unknown as FakeFormData).entries).toEqual([
+      ['contentType', 'image/jpeg'],
+      ['file', { uri: 'file:///tmp/moi.jpg', name: 'moi.jpg', type: 'image/jpeg' }],
+    ]);
+  });
+
+  it('dans un navigateur, envoie le fichier choisi lui-même', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(okResponse(http.setMyPhotoResponseExample));
+    const blob = new Blob(['x'], { type: 'image/png' });
+
+    await uploaderWith(fetchImpl).upload({ uri: 'blob:moi', name: 'moi.png', mimeType: 'image/png', blob });
+
+    const form = fetchImpl.mock.calls[0][1].body as unknown as FakeFormData;
+    expect(form.entries).toEqual([
+      ['contentType', 'image/png'],
+      ['file', blob],
+    ]);
+  });
+
+  it('traduit PHOTO_NOT_EDITABLE en ApiError', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(errorResponse(403, 'PHOTO_NOT_EDITABLE'));
+
+    await expect(uploaderWith(fetchImpl).upload(PHOTO)).rejects.toMatchObject({ code: 'PHOTO_NOT_EDITABLE', status: 403 });
+  });
+
+  it('renouvelle le jeton une fois puis rejoue sur TOKEN_EXPIRED', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401, 'TOKEN_EXPIRED'))
+      .mockResolvedValueOnce(okResponse(http.setMyPhotoResponseExample));
+    const refresh = jest.fn().mockResolvedValue(undefined);
+
+    await uploaderWith(fetchImpl, refresh).upload(PHOTO);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });

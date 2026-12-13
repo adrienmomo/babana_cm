@@ -23,7 +23,7 @@ from odoo.http import request
 from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from . import _common
-from ..models.babana_ride import PICKUP_NOTE_MAX_LENGTH, PLACE_LABEL_MAX_LENGTH
+from ..models.babana_ride import PICKUP_NOTE_MAX_LENGTH, PLACE_LABEL_MAX_LENGTH, TOGETHER_STATES
 from ..models.babana_rating import RatingAlreadySubmitted, RatingNotAllowed
 from ..models.babana_ride_state import NO_SHOW_REASON, ClientHasOngoingRide, RideInvalidTransition, RideNoShowTooEarly
 from ..models.babana_ride_stop import StopNotFound, StopQuoteExpired, TooManyStops
@@ -534,6 +534,28 @@ class RideController(http.Controller):
         payload["pickupDeparted"] = bool(ride.sudo().pickup_departed_at)
         payload["detection"] = stops_service.detection_config(env)
         return payload, 200
+
+    @http.route("/api/v1/rides/<string:ride_id>/client-photo", type="http", auth="none", methods=["GET"], csrf=False, readonly=True)
+    def ride_client_photo(self, ride_id, **_kwargs):
+        try:
+            payload, status = self._ride_client_photo(ride_id)
+            return _common.json_response(payload, status)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except Exception:
+            _logger.exception("erreur interne dans GET /rides/{id}/client-photo")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
+    def _ride_client_photo(self, ride_id):
+        """La photo du client pour le chauffeur affecté (13 décembre) : de l'acceptation à la fin du
+        trajet, comme le numéro du client (D42) -- `null` avant l'acceptation, après la course, ou
+        sans photo. Une URL signée à durée limitée, relue par l'app à chaque ouverture de la course."""
+        env, user = _common.authenticated_user()
+        ride, _driver, error = self._find_ride_and_assigned_driver(env, user, ride_id)
+        if error:
+            return error
+        photo_url = ride.client_id._babana_photo_url() if ride.state in TOGETHER_STATES else None
+        return {"photoUrl": photo_url}, 200
 
     @http.route("/api/v1/rides/<string:ride_id>/stops/quote", **_ROUTE)
     def quote_added_stop(self, ride_id, **_kwargs):

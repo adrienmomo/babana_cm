@@ -342,6 +342,11 @@ def ensure_client():
         }
     )
     verify_phone(user.partner_id, CLIENT_PHONE)
+    # Photo de profil (13 décembre) : le chauffeur de sa course la voit sur son panneau, elle
+    # s'affiche sur son profil -- une image réelle, par le même chemin que l'app (D63).
+    if not user.partner_id.sudo().babana_photo_key:
+        user.partner_id._babana_set_photo(build_demo_profile_photo(CLIENT_NAME), "image/jpeg", "profile_photo.jpg")
+        info("+ photo de profil : %s", CLIENT_NAME)
     return user
 
 

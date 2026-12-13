@@ -56,6 +56,7 @@ export const SetAvailabilityErrors = [
   'DRIVER_HAS_ACTIVE_RIDE',
   'SELFIE_REQUIRED',
   'INSUFFICIENT_BALANCE',
+  'PROFILE_PHOTO_REQUIRED',
 ] as const;
 
 export const setAvailabilityRequestExample: SetAvailabilityRequest = {
@@ -79,6 +80,7 @@ export const OnlineBlockerCodes = [
   'MOTORCYCLE_NOT_ASSIGNED',
   'INSURANCE_EXPIRED',
   'LICENSE_EXPIRED',
+  'PROFILE_PHOTO_REQUIRED',
   'INSUFFICIENT_BALANCE',
   'SELFIE_REQUIRED',
 ] as const;

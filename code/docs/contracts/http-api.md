@@ -125,6 +125,24 @@ Le client donne son nom (11 décembre).
 - Erreurs : `NAME_NOT_EDITABLE` (403) pour un chauffeur — son nom vient de son dossier ;
   `VALIDATION_ERROR` pour un nom hors des règles
 
+`photoUrl` (13 décembre) : URL signée à durée limitée. Pour un chauffeur, la dernière photo de
+profil **validée** par l'agence — celle que voient ses clients (`babana.driver_photo_url_ttl_seconds`,
+3600 s) ; une nouvelle photo en attente ne la remplace pas. Pour un client, celle qu'il a donnée
+(`POST /me/photo`, `babana.client_photo_url_ttl_seconds`, 3600 s). À défaut, la photo du compte
+Google, à la seule connexion Google ; sinon `null`.
+
+### `POST /me/photo`
+
+Le client change sa photo de profil (13 décembre). Elle vaut tout de suite : seuls lui et le
+chauffeur de sa course la voient (`GET /rides/{id}/client-photo`).
+
+- Requête (multipart, comme `POST /driver/documents`) : `file` (JPEG ou PNG) et `contentType`
+- Réponse : le profil à jour (même objet que `GET /me`)
+- Erreurs : `PHOTO_NOT_EDITABLE` (403) pour un chauffeur — sa photo se dépose comme une pièce
+  (`POST /driver/documents`, `profile_photo`), validée par l'agence ; `DOCUMENT_TYPE_MISMATCH`
+  (type réel différent du type déclaré) ; `VALIDATION_ERROR` (fichier manquant, trop volumineux —
+  `babana.document_max_upload_bytes` —, ni JPEG ni PNG)
+
 ---
 
 ## Connexion par téléphone (OTP) — `phone.ts`
@@ -198,6 +216,7 @@ doute, le code (`packages/contracts/src/http/`) a raison, pas cette colonne.
 | `POST /rides/{id}/arrived` | aucune (`assigned`, écrit `arrived_at` une fois) | `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL` | Oui |
 | `POST /rides/{id}/complete` | `in_progress → completed` | `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL` | Oui |
 | `GET /rides/{id}/stops` | aucune (client ou chauffeur de la course ; arrêts atteints/quittés sans heure, départ de la prise en charge, seuils de détection de Paramètres > Babana — L6-21) | `RIDE_NOT_FOUND` | Oui (L6-21) |
+| `GET /rides/{id}/client-photo` | aucune (chauffeur affecté ; `{ photoUrl }`, URL signée de la photo du client de `assigned` à la fin du trajet, comme son numéro — D42 ; `null` avant l'acceptation, après la course, ou sans photo — 13 décembre) | `RIDE_NOT_FOUND`, `DRIVER_NOT_IN_PROPOSAL` | Oui (13 décembre) |
 | `POST /rides/{id}/stops/quote` | aucune (client, `in_progress` ; crée une cotation liée à la course, n'écrit rien sur elle) | `RIDE_NOT_FOUND`, `RIDE_NOT_OWNED`, `RIDE_INVALID_TRANSITION`, `TOO_MANY_STOPS`, `ROUTE_UNAVAILABLE` | Oui (L4-14) |
 | `POST /rides/{id}/stops` | aucune (client confirme la cotation : prix et distance prévus, un arrêt ; `ride.stop.added` au chauffeur) | `RIDE_NOT_FOUND`, `RIDE_NOT_OWNED`, `RIDE_INVALID_TRANSITION`, `QUOTE_NOT_FOUND`, `QUOTE_EXPIRED`, `TOO_MANY_STOPS` | Oui (L4-14) |
 | `POST /rides/{id}/stops/arrived` | aucune (chauffeur, `in_progress` ; `arrived_at` de l'arrêt une fois) | `RIDE_NOT_FOUND`, `RIDE_INVALID_TRANSITION`, `DRIVER_NOT_IN_PROPOSAL`, `STOP_NOT_FOUND` | Oui (L4-14) |
@@ -307,7 +326,15 @@ rien d'autre sur le chauffeur.
 
 - Requête : `{ online: boolean }`
 - Réponse : `{ online: boolean }`
-- Erreurs : `DRIVER_NOT_APPROVED`
+- Erreurs : `DRIVER_NOT_APPROVED`, `MOTORCYCLE_NOT_ASSIGNED`, `INSURANCE_EXPIRED`,
+  `LICENSE_EXPIRED`, `PROFILE_PHOTO_REQUIRED`, `INSUFFICIENT_BALANCE`, `SELFIE_REQUIRED` — le
+  premier motif de `GET /drivers/me/availability`
+
+`PROFILE_PHOTO_REQUIRED` (13 décembre) : pas de course sans photo de profil validée — le client
+voit celle de son chauffeur pendant la course. Le message dit si elle manque ou attend sa
+validation ; une nouvelle photo en attente ne bloque pas un chauffeur dont une photo est déjà
+validée. Vaut aussi pour la course directe, et la tâche planifiée de conformité met hors ligne
+(après sa course) un chauffeur en ligne qui n'en a pas.
 
 ### Course directe — `direct.ts` (27 novembre)
 
@@ -331,7 +358,7 @@ Le chauffeur enregistre lui-même un client rencontré dans la rue, qui n'a pas 
   `arrivedAt` (« Sur place », posé à la création) et `noShowGraceSeconds`
 - Erreurs : `QUOTE_EXPIRED`, `QUOTE_NOT_FOUND`, `DRIVER_HAS_ACTIVE_RIDE` (une proposition vient de
   lui être réservée, ou il est en course), les refus du passage en ligne (`INSUFFICIENT_BALANCE`,
-  `SELFIE_REQUIRED`, …). Un chauffeur hors ligne passe en ligne.
+  `SELFIE_REQUIRED`, `PROFILE_PHOTO_REQUIRED`, …). Un chauffeur hors ligne passe en ligne.
 
 ---
 

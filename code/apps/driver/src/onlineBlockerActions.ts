@@ -42,6 +42,9 @@ const DEVICE_LINES: Record<DeviceBlockerCode, Omit<BlockerLine, 'key' | 'action'
 
 const SERVER_LINES: Record<string, { glyph: string; title: string; action: BlockerAction }> = {
   SELFIE_REQUIRED: { glyph: '◉', title: 'Prendre mon selfie', action: { kind: 'selfie' } },
+  // 13 décembre : la photo se prend sous l'avatar du profil ; le message du serveur dit si elle
+  // manque ou attend sa validation.
+  PROFILE_PHOTO_REQUIRED: { glyph: '◉', title: 'Ma photo de profil', action: { kind: 'navigate', route: 'Account' } },
   INSUFFICIENT_BALANCE: { glyph: '₣', title: 'Recharger mon solde', action: { kind: 'navigate', route: 'Wallet' } },
   LICENSE_EXPIRED: { glyph: '▤', title: 'Renouveler mon permis', action: { kind: 'navigate', route: 'Account' } },
   INSURANCE_EXPIRED: { glyph: '▤', title: "Renouveler l'assurance de la moto", action: { kind: 'navigate', route: 'Account' } },

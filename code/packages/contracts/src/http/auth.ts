@@ -59,6 +59,11 @@ export const AuthenticatedUserSchema = z.object({
   id: UserIdSchema,
   role: z.enum(['client', 'driver']),
   displayName: z.string(),
+  /**
+   * Photo du profil (13 décembre), en URL signée à durée limitée : pour un chauffeur, la dernière
+   * validée par l'agence (celle que voient ses clients) ; pour un client, celle qu'il a donnée
+   * (POST /me/photo) ; à défaut, celle du compte Google, à la seule connexion Google.
+   */
   photoUrl: z.string().url().nullable(),
   phoneVerified: z.boolean(),
   /** Note reçue, affichée sur l'écran de profil (2 novembre). */
@@ -224,4 +229,22 @@ export const setMyNameResponseExample: SetMyNameResponse = {
   displayName: 'Amina Ndjock',
   phoneVerified: true,
   nameRequired: false,
+};
+
+/**
+ * POST /me/photo (13 décembre)
+ * Le client change sa photo de profil -- elle vaut tout de suite ; seuls lui et le chauffeur de
+ * sa course la voient. Corps `multipart/form-data` : `file` (JPEG ou PNG) et `contentType`, le
+ * type déclaré, revérifié par signature comme pour les pièces (L1-05). Réponse : le profil à
+ * jour (même objet que GET /me).
+ */
+export const SetMyPhotoResponseSchema = AuthenticatedUserSchema;
+export type SetMyPhotoResponse = z.infer<typeof SetMyPhotoResponseSchema>;
+
+// PHOTO_NOT_EDITABLE : un chauffeur -- sa photo se dépose comme une pièce, validée par l'agence.
+export const SetMyPhotoErrors = ['PHOTO_NOT_EDITABLE', 'DOCUMENT_TYPE_MISMATCH'] as const;
+
+export const setMyPhotoResponseExample: SetMyPhotoResponse = {
+  ...setMyNameResponseExample,
+  photoUrl: 'https://storage.babana.cm/babana-documents/clients/42/profile_photo/3f2a.jpg?X-Amz-Expires=3600',
 };

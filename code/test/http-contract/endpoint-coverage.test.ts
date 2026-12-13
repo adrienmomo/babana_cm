@@ -238,6 +238,13 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(me.nameRequired, false);
   },
 
+  // 13 décembre : la photo du client, multipart comme les pièces, elle vaut tout de suite.
+  setMyPhoto: async () => {
+    const session = await freshSession('client', 'set-my-photo');
+    const me = await uploadClientPhoto(session.accessToken);
+    assert.ok(me.photoUrl?.includes('/clients/'), me.photoUrl ?? 'pas de photo');
+  },
+
   quote: async () => {
     const session = await freshSession('client', 'quote');
     const quote = (await clientFor(session.accessToken).request('quote', {
@@ -313,6 +320,16 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     })) as http.RideStopsResponse;
     assert.equal(stops.stops.length, 1);
     assert.ok(stops.detection.arrivalRadiusMeters > 0);
+  },
+
+  // 13 décembre : le chauffeur affecté lit la photo de son client pendant la course.
+  rideClientPhoto: async () => {
+    const rig = await setupAssignedRide('ride-client-photo');
+    await uploadClientPhoto(rig.clientSession.accessToken);
+    const photo = (await clientFor(rig.driverSession.accessToken).request('rideClientPhoto', {
+      pathParams: { id: rig.ride.id },
+    })) as http.RideClientPhotoResponse;
+    assert.ok(photo.photoUrl?.includes('/clients/'), photo.photoUrl ?? 'pas de photo');
   },
 
   quoteAddedStop: async () => {
@@ -755,6 +772,19 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
 /** JPEG minimal (en-tête magique seul, `services/storage.py::sniff_mime_type` ne lit que ça) --
  * un fichier réel, pas un texte déguisé : le contrôleur vérifie le type MIME réel, pas seulement
  * l'extension (critère 4 de L1-05). */
+async function uploadClientPhoto(accessToken: string): Promise<http.SetMyPhotoResponse> {
+  const form = uploadableDocumentForm();
+  form.delete('documentType');
+  const response = await fetch(`${ODOO_API_ROOT}/me/photo`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: form,
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  return http.SetMyPhotoResponseSchema.parse(body);
+}
+
 function uploadableDocumentForm(): FormData {
   const jpegMagicBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
   const form = new FormData();

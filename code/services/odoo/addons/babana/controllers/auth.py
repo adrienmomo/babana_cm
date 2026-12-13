@@ -16,8 +16,9 @@ from odoo.http import request
 
 from . import _common
 from ..models.babana_driver import DriverCandidacyRateLimited
+from ..models.babana_driver_document import PROFILE_PHOTO_MIME_TYPES
 from ..models.babana_token import TokenExpired, TokenNotFound, TokenReused
-from ..services import priority
+from ..services import priority, storage
 from ..services.google_identity import InvalidGoogleToken, verify_google_id_token
 
 _logger = logging.getLogger(__name__)
@@ -193,6 +194,38 @@ class AuthController(http.Controller):
             _logger.exception("erreur interne dans POST /api/v1/me/name")
             return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
 
+    # POST /me/photo (13 décembre) : le client change sa photo de profil -- elle vaut tout de suite.
+    # Un chauffeur la dépose comme une pièce (POST /driver/documents) : le client la voit pendant
+    # la course, l'agence la valide d'abord. Mêmes contrôles du fichier que les pièces (L1-05).
+    @http.route("/api/v1/me/photo", type="http", auth="none", methods=["POST"], csrf=False, readonly=False)
+    def set_my_photo(self, **_kwargs):
+        try:
+            env, user = _common.authenticated_user()
+            if user._babana_role() == "driver":
+                return _common.error_response(
+                    "PHOTO_NOT_EDITABLE", "la photo d'un chauffeur se dépose comme une pièce, validée par l'agence", 403
+                )
+            uploaded = request.httprequest.files.get("file")
+            if uploaded is None or not uploaded.filename:
+                return _common.error_response("VALIDATION_ERROR", "file manquant", 400)
+            data = uploaded.read()
+            if len(data) > storage.default_max_upload_bytes(env):
+                return _common.error_response("VALIDATION_ERROR", "fichier trop volumineux", 400)
+            real_mime_type = storage.sniff_mime_type(data)
+            if real_mime_type is None or real_mime_type != request.httprequest.form.get("contentType"):
+                return _common.error_response(
+                    "DOCUMENT_TYPE_MISMATCH", "le type MIME réel du fichier ne correspond pas au type déclaré", 400
+                )
+            if real_mime_type not in PROFILE_PHOTO_MIME_TYPES:
+                return _common.error_response("VALIDATION_ERROR", "la photo doit être une image JPEG ou PNG", 400)
+            user.partner_id._babana_set_photo(data, real_mime_type, uploaded.filename)
+            return _common.json_response(_build_user_payload(user), 200)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except Exception:
+            _logger.exception("erreur interne dans POST /api/v1/me/photo")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
 
 def _parse_json_body():
     try:
@@ -240,7 +273,9 @@ def _build_user_payload(user, *, picture=None) -> dict:
         "id": user.babana_public_id,
         "role": role,
         "displayName": user.name,
-        "photoUrl": picture,
+        # 13 décembre : la photo du compte (validée pour un chauffeur, donnée pour un client) ; à
+        # défaut, celle du compte Google, connue à la seule connexion Google.
+        "photoUrl": user._babana_photo_url() or picture,
         # Une seule vérité pour les deux rôles : le partenaire du compte (L1-09).
         "phoneVerified": user.partner_id.babana_phone_verified,
         # 11 décembre : l'app ne montre que « Votre nom » tant que c'est vrai (POST /me/name).

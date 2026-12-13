@@ -12,13 +12,9 @@ from odoo import SUPERUSER_ID, http
 from odoo.http import request
 
 from . import _common
-from ..services import storage
 
-# Durée de vie de l'URL signée de la photo de profil (15 novembre). Le service temps réel relit les
-# profils toutes les 30 s (DRIVER_PROFILE_CACHE_TTL_SECONDS) ; une heure laisse au client le temps
-# de charger l'image même après une coupure, sans en faire une adresse durable.
-PHOTO_URL_TTL_SECONDS_PARAM = "babana.driver_photo_url_ttl_seconds"
-PHOTO_URL_TTL_SECONDS_DEFAULT = 3600
+# Durée de vie de l'URL signée de la photo : babana.driver_photo_url_ttl_seconds, lue par
+# `babana.driver._babana_photo_url` (models/babana_driver.py).
 
 # readonly implicite (pas de readonly=False) : cette route ne lit que.
 _ROUTE = {"type": "http", "auth": "none", "methods": ["POST"], "csrf": False}
@@ -53,28 +49,6 @@ class InternalDriverProfilesController(http.Controller):
         # service temps réel (nearby/projection.ts) qui traduit une absence en champs à `null`
         # (D30), pas ce contrôleur.
         return {"profiles": {driver.public_id: self._project(driver) for driver in drivers}}, 200
-
-    @staticmethod
-    def _photo_url(driver):
-        env = driver.env
-        photo = env["babana.driver.document"].sudo().search(
-            [
-                ("driver_id", "=", driver.id),
-                ("document_type", "=", "profile_photo"),
-                ("verification_status", "=", "verified"),
-            ],
-            order="create_date desc, id desc",
-            limit=1,
-        )
-        if not photo:
-            return None
-        ttl = int(
-            env["ir.config_parameter"].sudo().get_param(PHOTO_URL_TTL_SECONDS_PARAM, PHOTO_URL_TTL_SECONDS_DEFAULT)
-        )
-        try:
-            return storage.generate_signed_url(photo.storage_key, ttl_seconds=ttl)
-        except Exception:  # noqa: BLE001 -- un stockage indisponible dégrade l'affichage, jamais l'affectation (D30)
-            return None
 
     @staticmethod
     def _project(driver) -> dict:
@@ -121,7 +95,7 @@ class InternalDriverProfilesController(http.Controller):
             # La dernière photo de profil VALIDÉE au back-office (15 novembre), en URL signée à
             # durée limitée -- jamais une adresse durable. Aucune photo validée : `None`, l'app
             # affiche l'avatar générique.
-            "photoUrl": InternalDriverProfilesController._photo_url(driver),
+            "photoUrl": driver._babana_photo_url(),
             "rating": rating,
             "motorcycleClass": motorcycle_class,
             "licensePlate": license_plate,

@@ -93,6 +93,12 @@ def build_storage_key(driver_id: int, document_type: str, filename: str) -> str:
     return f"drivers/{driver_id}/{document_type}/{uuid.uuid4().hex}.{extension}"
 
 
+def build_client_photo_key(partner_id: int, filename: str) -> str:
+    """Photo de profil d'un client (13 décembre) : même règle que les pièces, sous `clients/`."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    return f"clients/{partner_id}/profile_photo/{uuid.uuid4().hex}.{extension}"
+
+
 def upload(key: str, data: bytes, content_type: str) -> None:
     _client().put_object(Bucket=_bucket(), Key=key, Body=data, ContentType=content_type)
 

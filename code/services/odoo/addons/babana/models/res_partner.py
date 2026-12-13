@@ -6,11 +6,20 @@ from __future__ import annotations
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from ..services import storage
+
 # États d'une course où client et chauffeur sont réellement réunis -- doit rester aligné sur
 # babana_ride.py::TOGETHER_STATES (le chauffeur joint son passager pendant la course, plus
 # après). Recopié plutôt qu'importé : ce module est chargé avant babana_ride, et la règle
 # d'enregistrement L8-01 qui s'appuie sur ce champ doit pouvoir être relue seule.
 _RIDE_TOGETHER_STATES = ("assigned", "in_progress")
+
+# Durée de vie de l'URL signée de la photo du client (13 décembre) : son profil, et le chauffeur de
+# sa course. Même durée par défaut que celle de la photo du chauffeur
+# (babana.driver_photo_url_ttl_seconds) -- une course tient dans l'heure, l'app relit l'adresse
+# après une coupure.
+CLIENT_PHOTO_URL_TTL_SECONDS_PARAM = "babana.client_photo_url_ttl_seconds"
+CLIENT_PHOTO_URL_TTL_SECONDS_DEFAULT = 3600
 
 
 class ResPartner(models.Model):
@@ -37,6 +46,15 @@ class ResPartner(models.Model):
         copy=False,
         help="Miroir de res.users.google_sub côté partenaire, pour retrouver le client sans "
         "passer par le compte de connexion (facturation, back-office).",
+    )
+    babana_photo_key = fields.Char(
+        string="Photo de profil (clé de stockage)",
+        readonly=True,
+        copy=False,
+        help="Photo de profil donnée par le client depuis l'app (13 décembre, POST /me/photo) : "
+        "clé de l'objet dans le compartiment privé, jamais exposée telle quelle -- l'app et le "
+        "chauffeur de sa course n'en reçoivent qu'une URL signée à durée limitée "
+        "(babana.client_photo_url_ttl_seconds).",
     )
     babana_phone = fields.Char(
         string="Numéro vérifié (E.164)",
@@ -165,3 +183,28 @@ class ResPartner(models.Model):
             ]
         )
         return rides.client_id.ids
+
+    def _babana_photo_url(self):
+        """URL signée à durée limitée de la photo du client, `None` s'il n'en a pas donné -- ou si
+        le stockage ne répond pas : une photo absente dégrade l'affichage, jamais la course."""
+        self.ensure_one()
+        key = self.sudo().babana_photo_key
+        if not key:
+            return None
+        ttl = int(
+            self.env["ir.config_parameter"].sudo().get_param(CLIENT_PHOTO_URL_TTL_SECONDS_PARAM, CLIENT_PHOTO_URL_TTL_SECONDS_DEFAULT)
+        )
+        try:
+            return storage.generate_signed_url(key, ttl_seconds=ttl)
+        except Exception:  # noqa: BLE001 -- voir la docstring
+            return None
+
+    def _babana_set_photo(self, data: bytes, mime_type: str, filename: str):
+        """Le client change sa photo (13 décembre) : le fichier sur le stockage privé, puis une
+        écriture, sur son geste (invariant 1). Elle vaut tout de suite -- la photo d'un client n'est
+        montrée qu'à lui et au chauffeur de sa course. L'ancien objet reste sur le stockage, comme
+        les pièces remplacées d'un chauffeur ; plus rien ne le désigne."""
+        self.ensure_one()
+        key = storage.build_client_photo_key(self.id, filename)
+        storage.upload(key, data, mime_type)
+        self.sudo().write({"babana_photo_key": key})

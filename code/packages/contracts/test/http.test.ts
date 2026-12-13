@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { HTTP_ENDPOINTS, IMPLICIT_ERRORS, IMPLICIT_AUTHENTICATED_ERRORS } from '../src/http/index';
 import { ErrorCode, ERROR_HTTP_STATUS, ERROR_DESCRIPTION } from '../src/http/errors';
-import { NearbyDriverSchema } from '../src/http/driver';
+import { NearbyDriverSchema, OnlineBlockerCodes } from '../src/http/driver';
 
 describe('critère 3 — chaque endpoint a un exemple de requête et de réponse valides contre son schéma', () => {
   for (const [name, endpoint] of Object.entries(HTTP_ENDPOINTS)) {
@@ -201,5 +201,39 @@ describe('11 décembre — le nom du client (POST /me/name)', () => {
   test('un chauffeur ne change pas son nom : NAME_NOT_EDITABLE, 403', () => {
     assert.ok(HTTP_ENDPOINTS.setMyName.errors.includes('NAME_NOT_EDITABLE'));
     assert.equal(ERROR_HTTP_STATUS.NAME_NOT_EDITABLE, 403);
+  });
+});
+
+describe('13 décembre — la photo de profil', () => {
+  test('le client change sa photo : POST /me/photo, multipart, répond le profil à jour', () => {
+    const endpoint = HTTP_ENDPOINTS.setMyPhoto;
+    assert.equal(endpoint.method, 'POST');
+    assert.equal(endpoint.path, '/api/v1/me/photo');
+    assert.equal(endpoint.requestSchema, null);
+    assert.equal(endpoint.responseSchema, HTTP_ENDPOINTS.me.responseSchema);
+  });
+
+  test("un chauffeur la dépose comme une pièce : PHOTO_NOT_EDITABLE, 403 ; le type réel d'abord", () => {
+    assert.ok(HTTP_ENDPOINTS.setMyPhoto.errors.includes('PHOTO_NOT_EDITABLE'));
+    assert.ok(HTTP_ENDPOINTS.setMyPhoto.errors.includes('DOCUMENT_TYPE_MISMATCH'));
+    assert.equal(ERROR_HTTP_STATUS.PHOTO_NOT_EDITABLE, 403);
+  });
+
+  test('le chauffeur affecté lit la photo de son client pendant la course, `null` hors de la course', () => {
+    const endpoint = HTTP_ENDPOINTS.rideClientPhoto;
+    assert.equal(endpoint.method, 'GET');
+    assert.equal(endpoint.path, '/api/v1/rides/{id}/client-photo');
+    assert.equal(endpoint.responseSchema.parse({ photoUrl: null }).photoUrl, null);
+    assert.equal(endpoint.responseSchema.safeParse({ photoUrl: 'pas une adresse' }).success, false);
+    assert.equal(endpoint.responseSchema.safeParse({ photoUrl: null, name: 'Amina' }).success, false);
+    assert.ok(endpoint.errors.includes('RIDE_NOT_FOUND'));
+    assert.ok(endpoint.errors.includes('DRIVER_NOT_IN_PROPOSAL'));
+  });
+
+  test('pas de course sans photo de profil : PROFILE_PHOTO_REQUIRED, 403, passage en ligne et course directe', () => {
+    assert.ok((OnlineBlockerCodes as readonly string[]).includes('PROFILE_PHOTO_REQUIRED'));
+    assert.ok(HTTP_ENDPOINTS.setAvailability.errors.includes('PROFILE_PHOTO_REQUIRED'));
+    assert.ok(HTTP_ENDPOINTS.createDirectRide.errors.includes('PROFILE_PHOTO_REQUIRED'));
+    assert.equal(ERROR_HTTP_STATUS.PROFILE_PHOTO_REQUIRED, 403);
   });
 });

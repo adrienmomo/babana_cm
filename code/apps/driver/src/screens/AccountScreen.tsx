@@ -77,7 +77,9 @@ export function AccountScreen({ navigation }: Props) {
 
   // 15 novembre : un chauffeur approuvé avant que la photo de profil ne soit requise la dépose
   // ici ; tout chauffeur la change ici. Appareil photo avant ; la nouvelle photo attend sa
-  // validation au back-office, l'ancienne reste celle que voient les clients jusque-là.
+  // validation au back-office, l'ancienne reste celle que voient les clients jusque-là. Depuis le
+  // 13 décembre, sans photo validée, pas de course (`PROFILE_PHOTO_REQUIRED`) : le bouton est sous
+  // l'avatar, qui montre la photo validée.
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const takeProfilePhoto = useCallback(async () => {
@@ -102,14 +104,36 @@ export function AccountScreen({ navigation }: Props) {
     }
   }, [loadDocuments]);
 
+  const photoSlot = documents.status === 'loaded' ? documents.slots.find((slot) => slot.type === 'profile_photo') : undefined;
+  const hasPhoto = Boolean(user?.photoUrl) || (photoSlot !== undefined && photoSlot.status !== 'missing');
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
           les pièces en cartes avec leur pastille d'état, l'apparence en dernier. */}
-      <Card tone="brand" style={styles.identity}>
+      <Card tone="brand" style={styles.identity} testID="account-identity">
         <View style={styles.avatarRing}>
           <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
         </View>
+        <Pressable
+          testID="account-profile-photo"
+          accessibilityRole="button"
+          disabled={photoBusy}
+          onPress={takeProfilePhoto}
+          style={styles.photoButton}
+        >
+          {photoBusy ? <ActivityIndicator /> : <Text style={styles.photoButtonLabel}>{hasPhoto ? 'Changer ma photo' : 'Ajouter ma photo'}</Text>}
+        </Pressable>
+        {photoError ? (
+          <Text testID="account-profile-photo-error" style={styles.rejected}>
+            {photoError}
+          </Text>
+        ) : null}
+        {photoSlot?.status === 'pending' ? (
+          <Text testID="account-profile-photo-pending" style={styles.photoNote}>
+            {"Nouvelle photo envoyée : vos clients la verront quand l'agence l'aura validée."}
+          </Text>
+        ) : null}
         <Text style={styles.name}>{user?.displayName ?? ''}</Text>
         {user ? (
           <Text testID="account-rating" style={styles.rating}>
@@ -157,26 +181,6 @@ export function AccountScreen({ navigation }: Props) {
                   : DOCUMENT_STATUS_LABELS[slot.status]}
               </Text>
               {slot.rejectionReason ? <Text style={styles.rejected}>{slot.rejectionReason}</Text> : null}
-              {slot.type === 'profile_photo' ? (
-                <Pressable
-                  testID="account-profile-photo"
-                  accessibilityRole="button"
-                  disabled={photoBusy}
-                  onPress={takeProfilePhoto}
-                  style={styles.photoButton}
-                >
-                  {photoBusy ? (
-                    <ActivityIndicator />
-                  ) : (
-                    <Text style={styles.photoButtonLabel}>{slot.status === 'missing' ? 'Ajouter ma photo' : 'Changer ma photo'}</Text>
-                  )}
-                </Pressable>
-              ) : null}
-              {slot.type === 'profile_photo' && photoError ? (
-                <Text testID="account-profile-photo-error" style={styles.rejected}>
-                  {photoError}
-                </Text>
-              ) : null}
             </Card>
           ))
         : null}
@@ -250,8 +254,7 @@ const useStyles = makeStyles((c) => ({
   chevron: { color: c.subtle, fontSize: 22 },
   rowValue: { color: c.ink, fontSize: 16, fontWeight: '800' },
   photoButton: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: 999,
@@ -264,6 +267,7 @@ const useStyles = makeStyles((c) => ({
     color: c.brandText,
     fontWeight: '600',
   },
+  photoNote: { color: c.inkSoft, fontSize: 14, textAlign: 'center' },
   documentRow: { gap: 6 },
   documentHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   documentStatus: { color: c.inkSoft, fontSize: 15 },

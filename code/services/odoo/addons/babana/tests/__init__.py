@@ -40,6 +40,8 @@ from . import test_incident
 from . import test_ride_share
 from . import test_me_controller
 from . import test_me_name
+from . import test_me_photo
+from . import test_ride_client_photo
 from . import test_push
 from . import test_devices_controller
 from . import test_sql_constraints_in_db

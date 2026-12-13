@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
 import { ApiError, QUICK_MESSAGE_LABELS, quickMessagesFor, translateApiError } from '@babana/api-client';
-import { CancelRideSheet, MessageBubble, QuickMessageChips } from '@babana/ui';
+import { Avatar, CancelRideSheet, MessageBubble, QuickMessageChips } from '@babana/ui';
 import {
   DRIVER_CANCEL_REASONS_BEFORE_START,
   DRIVER_CANCEL_REASONS_DIRECT_BEFORE_START,
@@ -282,12 +282,31 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
     [rideId]
   );
 
+  // 13 décembre : la photo du client, pour le reconnaître au point de prise en charge -- lue au
+  // début de la course (le serveur ne la donne qu'au chauffeur affecté, jusqu'à la fin du trajet),
+  // relue au retour du réseau si elle n'a pas pu l'être. Une course directe n'a pas de compte client.
+  const [clientPhotoUrl, setClientPhotoUrl] = useState<string | null>(null);
+  const clientPhotoReadRef = useRef(false);
+  const loadClientPhoto = useCallback(() => {
+    if (directClientName || clientPhotoReadRef.current) return;
+    apiClient.request('rideClientPhoto', { pathParams: { id: rideId } }).then(
+      (raw) => {
+        clientPhotoReadRef.current = true;
+        setClientPhotoUrl((raw as Partial<http.RideClientPhotoResponse> | undefined)?.photoUrl ?? null);
+      },
+      () => undefined
+    );
+  }, [rideId, directClientName]);
+  useEffect(loadClientPhoto, [loadClientPhoto]);
+
   useEffect(
     () =>
       onRealtimeConnectionStateChange((state) => {
-        if (state === 'connected' && routeRef.current) shareRoute(routeRef.current);
+        if (state !== 'connected') return;
+        if (routeRef.current) shareRoute(routeRef.current);
+        loadClientPhoto();
       }),
-    [shareRoute]
+    [shareRoute, loadClientPhoto]
   );
 
   // Itinéraire de la phase courante : vers le client pendant l'approche (depuis la position du
@@ -559,9 +578,12 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
     <View style={styles.overlay} pointerEvents="box-none" testID="active-ride-screen">
       <View style={styles.topStack} pointerEvents="box-none">
       <Animated.View style={styles.card}>
-        <Animated.Text key={stage} style={styles.phaseTitle} testID="active-ride-phase">
-          {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? (directClientName ? 'Course directe' : 'Sur place') : 'Course en cours'}
-        </Animated.Text>
+        <View style={styles.phaseRow}>
+          {clientPhotoUrl ? <Avatar name="" photoUrl={clientPhotoUrl} size={44} testID="active-ride-client-photo" /> : null}
+          <Animated.Text key={stage} style={[styles.phaseTitle, styles.phaseTitleInRow]} testID="active-ride-phase">
+            {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? (directClientName ? 'Course directe' : 'Sur place') : 'Course en cours'}
+          </Animated.Text>
+        </View>
         {directClientName ? (
           <Text style={styles.summary} testID="active-ride-direct-client">
             Client : {directClientName}
@@ -848,6 +870,14 @@ const useStyles = makeStyles((c) => ({
     right: 16,
     bottom: 220,
     padding: 10,
+  },
+  phaseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  phaseTitleInRow: {
+    flexShrink: 1,
   },
   phaseTitle: {
     fontSize: 18,

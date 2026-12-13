@@ -14,6 +14,22 @@ jest.mock('../../auth', () => ({
   signOut: () => mockSignOut(),
 }));
 
+// 13 décembre : la photo de profil -- le sélecteur et l'envoi, remplacés ici.
+const mockUploadPhoto = jest.fn();
+jest.mock('../../profilePhoto', () => ({
+  profilePhotoUploader: { upload: (...args: unknown[]) => mockUploadPhoto(...args) },
+}));
+const mockPick = jest.fn();
+let mockSources: string[] = ['camera', 'gallery'];
+jest.mock('../../photoPicker', () => ({
+  photoPicker: {
+    get sources() {
+      return mockSources;
+    },
+    pick: (...args: unknown[]) => mockPick(...args),
+  },
+}));
+
 import { AccountScreen } from '../AccountScreen';
 
 const AMINA: AuthUser = {
@@ -44,6 +60,9 @@ afterEach(async () => {
   mockSignOut.mockReset();
   mockUser = null;
   mockRefreshUser.mockReset();
+  mockUploadPhoto.mockReset();
+  mockPick.mockReset();
+  mockSources = ['camera', 'gallery'];
 });
 
 async function renderAccount(user: AuthUser | null = AMINA, fresh: AuthUser | null = user) {
@@ -199,5 +218,97 @@ describe('AccountScreen -- profil du client', () => {
       const { root } = await renderAccount({ ...AMINA, rating: { average: 4.2, count: 5 } }, null);
       expect(root.root.findByProps({ testID: 'account-rating' }).props.children).toBe('★ 4,2 · 5 avis');
     });
+  });
+});
+
+// 13 décembre (maître d'ouvrage) : « Drivers and client should be able to edit their profile
+// photo ». La photo du client vaut tout de suite ; seuls lui et le chauffeur de sa course la voient.
+describe('AccountScreen -- la photo de profil du client', () => {
+  const PICKED = { uri: 'file:///moi.jpg', name: 'moi.jpg', mimeType: 'image/jpeg', sizeBytes: 150_000 };
+  const WITH_PHOTO = { ...AMINA, photoUrl: 'https://storage.test/clients/1/profile_photo/moi.jpg' };
+  const press = (root: ReactTestRenderer, testID: string) =>
+    act(async () => {
+      root.root.findByProps({ testID }).props.onPress();
+    });
+  const avatarUrl = (root: ReactTestRenderer) => root.root.findByProps({ testID: 'account-avatar' }).props.photoUrl;
+
+  it("appareil photo ou galerie, puis la photo est la sienne tout de suite", async () => {
+    mockPick.mockResolvedValue(PICKED);
+    mockUploadPhoto.mockResolvedValue(WITH_PHOTO);
+    const { root } = await renderAccount();
+    expect(root.root.findByProps({ testID: 'account-photo' }).findAllByType(Text).map((n) => n.props.children)).toContain('Ajouter une photo');
+
+    await press(root, 'account-photo');
+    expect(root.root.findAllByProps({ testID: 'account-photo-camera' }).length).toBeGreaterThan(0);
+    mockRefreshUser.mockResolvedValue({ user: WITH_PHOTO });
+    await press(root, 'account-photo-gallery');
+
+    expect(mockPick).toHaveBeenCalledWith({ source: 'gallery', maxBytes: expect.any(Number) });
+    expect(mockUploadPhoto).toHaveBeenCalledWith(PICKED);
+    expect(avatarUrl(root)).toBe(WITH_PHOTO.photoUrl);
+    // La session aussi : l'avatar de l'accueil la relit.
+    expect(mockRefreshUser).toHaveBeenCalledTimes(2);
+    expect(root.root.findAllByProps({ testID: 'account-photo-camera' })).toHaveLength(0);
+    expect(root.root.findByProps({ testID: 'account-photo' }).findAllByType(Text).map((n) => n.props.children)).toContain('Changer ma photo');
+  });
+
+  it('une seule source (navigateur) : le bouton l’ouvre directement', async () => {
+    mockSources = ['gallery'];
+    mockPick.mockResolvedValue(PICKED);
+    mockUploadPhoto.mockResolvedValue(WITH_PHOTO);
+    const { root } = await renderAccount();
+    mockRefreshUser.mockResolvedValue({ user: WITH_PHOTO });
+
+    await press(root, 'account-photo');
+
+    expect(mockPick).toHaveBeenCalledWith({ source: 'gallery', maxBytes: expect.any(Number) });
+    expect(avatarUrl(root)).toBe(WITH_PHOTO.photoUrl);
+  });
+
+  it('annulé : rien n’est envoyé, la photo reste', async () => {
+    mockPick.mockResolvedValue(null);
+    const { root } = await renderAccount(WITH_PHOTO);
+
+    await press(root, 'account-photo');
+    await press(root, 'account-photo-camera');
+
+    expect(mockPick).toHaveBeenCalledWith({ source: 'camera', maxBytes: expect.any(Number) });
+    expect(mockUploadPhoto).not.toHaveBeenCalled();
+    expect(avatarUrl(root)).toBe(WITH_PHOTO.photoUrl);
+  });
+
+  it('un envoi raté le dit, et la photo précédente reste', async () => {
+    mockPick.mockResolvedValue(PICKED);
+    mockUploadPhoto.mockRejectedValue(new TypeError('Network request failed'));
+    const { root } = await renderAccount(WITH_PHOTO);
+
+    await press(root, 'account-photo');
+    await press(root, 'account-photo-gallery');
+
+    expect(root.root.findByProps({ testID: 'account-photo-error' }).props.children).toBe("La photo n'a pas pu être envoyée. Réessayez.");
+    expect(avatarUrl(root)).toBe(WITH_PHOTO.photoUrl);
+  });
+
+  it('une image refusée par le serveur le dit', async () => {
+    const { ApiError } = jest.requireActual('@babana/api-client');
+    mockPick.mockResolvedValue(PICKED);
+    mockUploadPhoto.mockRejectedValue(new ApiError('DOCUMENT_TYPE_MISMATCH', 'x', 400));
+    const { root } = await renderAccount();
+
+    await press(root, 'account-photo');
+    await press(root, 'account-photo-gallery');
+
+    expect(root.root.findByProps({ testID: 'account-photo-error' }).props.children).toBe('Cette image ne peut pas servir de photo : choisissez une photo JPEG ou PNG.');
+  });
+
+  it('trop lourde : le dit, sans rien envoyer', async () => {
+    mockPick.mockResolvedValue({ ...PICKED, sizeBytes: 50 * 1024 * 1024 });
+    const { root } = await renderAccount();
+
+    await press(root, 'account-photo');
+    await press(root, 'account-photo-gallery');
+
+    expect(mockUploadPhoto).not.toHaveBeenCalled();
+    expect(root.root.findByProps({ testID: 'account-photo-error' }).props.children).toBe('La photo est trop lourde. Choisissez-en une autre.');
   });
 });

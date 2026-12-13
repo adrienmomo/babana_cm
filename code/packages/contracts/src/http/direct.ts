@@ -83,6 +83,7 @@ export const CreateDirectRideErrors = [
   'LICENSE_EXPIRED',
   'INSUFFICIENT_BALANCE',
   'SELFIE_REQUIRED',
+  'PROFILE_PHOTO_REQUIRED',
 ] as const;
 
 export const createDirectRideRequestExample: CreateDirectRideRequest = {

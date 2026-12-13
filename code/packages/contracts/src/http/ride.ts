@@ -143,6 +143,25 @@ const rideAcceptedExample: RideSummary = {
 };
 
 /**
+ * GET /rides/{id}/client-photo (13 décembre)
+ * La photo du client pour le chauffeur affecté, de l'acceptation à la fin du trajet -- comme le
+ * numéro du client (D42). URL signée à durée limitée (babana.client_photo_url_ttl_seconds),
+ * `null` avant l'acceptation, après la course, ou si le client n'en a pas donné.
+ */
+export const RideClientPhotoResponseSchema = z
+  .object({
+    photoUrl: z.string().url().nullable(),
+  })
+  .strict();
+export type RideClientPhotoResponse = z.infer<typeof RideClientPhotoResponseSchema>;
+
+export const RideClientPhotoErrors = ['RIDE_NOT_FOUND', 'DRIVER_NOT_IN_PROPOSAL'] as const;
+
+export const rideClientPhotoResponseExample: RideClientPhotoResponse = {
+  photoUrl: 'https://storage.babana.cm/babana-documents/clients/42/profile_photo/3f2a.jpg?X-Amz-Expires=3600',
+};
+
+/**
  * POST /rides/{id}/start
  * Transition assigned -> in_progress. Appelé par le chauffeur.
  */

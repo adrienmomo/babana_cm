@@ -209,3 +209,12 @@ class ResUsers(models.Model):
         """Le client donne son nom : une écriture, sur son geste (invariant 1)."""
         self.ensure_one()
         self.sudo().write({"name": name})
+
+    def _babana_photo_url(self):
+        """La photo du profil (13 décembre) : pour un chauffeur, la dernière validée par l'agence
+        (celle que voient ses clients) ; pour un client, celle qu'il a donnée. `None` sinon."""
+        self.ensure_one()
+        if self._babana_role() == "driver":
+            driver = self._babana_driver()
+            return driver._babana_photo_url() if driver else None
+        return self.partner_id._babana_photo_url()

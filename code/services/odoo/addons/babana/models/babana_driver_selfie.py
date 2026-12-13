@@ -121,10 +121,9 @@ class BabanaDriverSelfie(models.Model):
     def action_preview_profile_photo(self):
         """La photo de profil validée du chauffeur, pour la comparaison."""
         self.ensure_one()
-        photo = self.env["babana.driver.document"].search(
-            [("driver_id", "=", self.driver_id.id), ("document_type", "=", "profile_photo"), ("verification_status", "=", "verified")],
-            limit=1,
-        )
+        # Rendue à l'environnement de l'appelant : `action_preview` vérifie l'accès du gestionnaire
+        # par un `search` à son nom (D54), qu'un enregistrement en `sudo` contournerait.
+        photo = self.driver_id._babana_verified_profile_photo().with_env(self.env)
         if not photo:
             raise ValidationError("Ce chauffeur n'a pas encore de photo de profil validée.")
         return photo.action_preview()

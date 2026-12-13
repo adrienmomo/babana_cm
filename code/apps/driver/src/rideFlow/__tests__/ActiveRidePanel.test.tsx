@@ -202,6 +202,52 @@ function emit(message: Record<string, unknown>) {
   realtimeListener?.({ id: 'm', emittedAt: new Date().toISOString(), ...message });
 }
 
+describe('13 décembre — la photo du client pendant la course', () => {
+  const PHOTO = 'https://storage.test/clients/42/profile_photo/client.jpg';
+  const photoNode = (root: ReactTestRenderer) => root.root.findAllByProps({ testID: 'active-ride-client-photo' })[0];
+
+  it("lue au début de la course, elle est en tête du panneau, jusqu'à la fin du trajet", async () => {
+    mockRequest.mockImplementation(async (name: string) => (name === 'rideClientPhoto' ? { photoUrl: PHOTO } : {}));
+    const { root } = await renderActiveRide();
+
+    expect(mockRequest).toHaveBeenCalledWith('rideClientPhoto', { pathParams: { id: RIDE_ID } });
+    expect(photoNode(root).props.photoUrl).toBe(PHOTO);
+    await reachTransit(root);
+    expect(photoNode(root).props.photoUrl).toBe(PHOTO);
+  });
+
+  it("un client sans photo : rien à sa place", async () => {
+    mockRequest.mockImplementation(async (name: string) => (name === 'rideClientPhoto' ? { photoUrl: null } : {}));
+    const { root } = await renderActiveRide();
+
+    expect(photoNode(root)).toBeUndefined();
+  });
+
+  it('hors connexion au début de la course, elle est relue au retour du réseau', async () => {
+    let online = false;
+    mockRequest.mockImplementation(async (name: string) => {
+      if (name !== 'rideClientPhoto') return {};
+      if (!online) throw new TypeError('Network request failed');
+      return { photoUrl: PHOTO };
+    });
+    const { root } = await renderActiveRide();
+    expect(photoNode(root)).toBeUndefined();
+
+    online = true;
+    await act(async () => {
+      connectionListener?.('connected');
+    });
+
+    expect(photoNode(root).props.photoUrl).toBe(PHOTO);
+  });
+
+  it("une course directe : le client n'a pas de compte, rien n'est demandé", async () => {
+    await renderActiveRide({ params: { ...PARAMS, clientPhoneNumber: null as never, pickupNote: null, directClientName: 'Mama Rose' } as typeof PARAMS });
+
+    expect(mockRequest.mock.calls.filter(([name]) => name === 'rideClientPhoto')).toEqual([]);
+  });
+});
+
 describe('ActiveRidePanel (L6-13)', () => {
   it("il n'y a plus de bouton Google Maps : l'itinéraire est sur la carte de l'app", async () => {
     const { root } = await renderActiveRide();
@@ -212,8 +258,9 @@ describe('ActiveRidePanel (L6-13)', () => {
   it('invariant 1 -- le passage en course est une décision (bouton), jamais déduit : au montage on reste en approche', async () => {
     const { root } = await renderActiveRide();
     expect(texts(root)).toContain('En route vers le client');
-    // Aucune écriture : la seule requête au montage est la LECTURE des arrêts (L6-21).
-    expect(mockRequest.mock.calls.filter(([name]) => name !== 'rideStops')).toEqual([]);
+    // Aucune écriture : les seules requêtes au montage sont des LECTURES -- les arrêts (L6-21) et
+    // la photo du client (13 décembre).
+    expect(mockRequest.mock.calls.filter(([name]) => name !== 'rideStops' && name !== 'rideClientPhoto')).toEqual([]);
     // Même à proximité du client, « Commencer » n'apparaît qu'après « Sur place ».
     expect(has(root, 'active-ride-start')).toBe(false);
   });

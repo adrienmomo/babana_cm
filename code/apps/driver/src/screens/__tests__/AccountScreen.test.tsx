@@ -211,6 +211,36 @@ describe('AccountScreen -- profil du chauffeur', () => {
     expect(mockRequest).toHaveBeenCalledTimes(2);
   });
 
+  it('13 décembre : la photo du profil est celle que voient ses clients, et elle se change sous la photo', async () => {
+    mockRequest.mockResolvedValue({ documents: [doc({ documentType: 'profile_photo', expiresOn: null })] });
+    const { root } = await renderAccount({ ...EMMANUEL, photoUrl: 'https://storage.test/validee.jpg' });
+
+    const identity = root.root.findByProps({ testID: 'account-identity' });
+    expect(identity.findByProps({ testID: 'account-avatar' }).props.photoUrl).toBe('https://storage.test/validee.jpg');
+    const button = identity.findByProps({ testID: 'account-profile-photo' });
+    expect(button.findAllByType(Text).map((n) => n.props.children)).toContain('Changer ma photo');
+    expect(root.root.findByProps({ testID: 'account-document-profile_photo' }).findAllByProps({ testID: 'account-profile-photo' })).toHaveLength(0);
+  });
+
+  it('une nouvelle photo attend sa validation : la précédente reste, et le profil le dit', async () => {
+    mockRequest.mockResolvedValue({ documents: [doc({ documentType: 'profile_photo', verificationStatus: 'pending', expiresOn: null })] });
+    const { root } = await renderAccount({ ...EMMANUEL, photoUrl: 'https://storage.test/validee.jpg' });
+
+    expect(root.root.findByProps({ testID: 'account-avatar' }).props.photoUrl).toBe('https://storage.test/validee.jpg');
+    expect(root.root.findByProps({ testID: 'account-profile-photo-pending' }).props.children).toBe(
+      "Nouvelle photo envoyée : vos clients la verront quand l'agence l'aura validée."
+    );
+  });
+
+  it('sa seule photo attend sa validation : le profil le dit aussi', async () => {
+    mockRequest.mockResolvedValue({ documents: [doc({ documentType: 'profile_photo', verificationStatus: 'pending', expiresOn: null })] });
+    const { root } = await renderAccount();
+
+    expect(root.root.findByProps({ testID: 'account-profile-photo-pending' }).props.children).toBe(
+      "Nouvelle photo envoyée : vos clients la verront quand l'agence l'aura validée."
+    );
+  });
+
   it('un envoi de photo raté le dit, sans rien perdre de la liste', async () => {
     mockRequest.mockResolvedValue({ documents: [doc({ documentType: 'profile_photo', expiresOn: null })] });
     mockPick.mockResolvedValue({ uri: 'file:///moi.jpg', name: 'moi.jpg', mimeType: 'image/jpeg', sizeBytes: 120_000 });

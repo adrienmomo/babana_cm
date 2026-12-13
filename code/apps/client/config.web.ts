@@ -53,3 +53,11 @@ export const ROUTING_URL = process.env.BABANA_ROUTING_URL || undefined;
  * en ville, en deçà de la profondeur d'une cour : une moto garée loin de la rue n'y est pas tirée.
  */
 export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 30;
+
+/**
+ * Taille maximale de la photo de profil envoyée (13 décembre), après réduction à la prise sur le
+ * téléphone. Bien en dessous du plafond serveur (`babana.document_max_upload_bytes`, 10 Mio) : sur
+ * un réseau mobile camerounais, plus la photo est légère, plus l'envoi aboutit. Paramétrable
+ * (invariant 5).
+ */
+export const PROFILE_PHOTO_MAX_BYTES = Number(process.env.BABANA_PROFILE_PHOTO_MAX_BYTES) || 2 * 1024 * 1024;

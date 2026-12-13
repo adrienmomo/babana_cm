@@ -122,6 +122,17 @@ export const HTTP_ENDPOINTS = {
     requestExample: auth.setMyNameRequestExample,
     responseExample: auth.setMyNameResponseExample,
   },
+  setMyPhoto: {
+    method: 'POST',
+    path: '/api/v1/me/photo',
+    requiresAuth: true,
+    // multipart/form-data (fichier + contentType), comme uploadDriverSelfie.
+    requestSchema: null,
+    responseSchema: auth.SetMyPhotoResponseSchema,
+    errors: auth.SetMyPhotoErrors,
+    requestExample: null,
+    responseExample: auth.setMyPhotoResponseExample,
+  },
   authOtpRequest: {
     method: 'POST',
     path: '/api/v1/auth/otp/request',
@@ -311,6 +322,16 @@ export const HTTP_ENDPOINTS = {
     errors: ride.RateClientErrors,
     requestExample: ride.rateClientRequestExample,
     responseExample: ride.rateClientResponseExample,
+  },
+  rideClientPhoto: {
+    method: 'GET',
+    path: '/api/v1/rides/{id}/client-photo',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: ride.RideClientPhotoResponseSchema,
+    errors: ride.RideClientPhotoErrors,
+    requestExample: null,
+    responseExample: ride.rideClientPhotoResponseExample,
   },
   directQuote: {
     method: 'POST',
