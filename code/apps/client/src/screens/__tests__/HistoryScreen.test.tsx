@@ -8,6 +8,9 @@ jest.mock('../../auth', () => ({
   apiClient: { request: (...args: unknown[]) => mockRequest(...args) },
 }));
 
+jest.mock('../../components/RideChat', () => ({ RideChat: () => null }));
+
+import { RideChat } from '../../components/RideChat';
 import { HistoryScreen } from '../HistoryScreen';
 
 const ENTRY = http.rideHistoryResponseExample.rides[0]!;
@@ -46,6 +49,19 @@ function texts(root: ReactTestRenderer): string {
 }
 
 describe('HistoryScreen (L6-10)', () => {
+  it('ouvre la conversation de la course en lecture seule', async () => {
+    mockRequest.mockResolvedValue({ rides: [entry({ chatAvailable: true })], nextCursor: null });
+    const { root } = await renderHistory();
+
+    await act(async () => {
+      root.root.findByProps({ label: 'Conversation' }).props.onPress();
+    });
+
+    const chat = root.root.findByType(RideChat);
+    expect(chat.props.rideId).toBe(ENTRY.id);
+    expect(chat.props.readOnly).toBe(true);
+  });
+
   it('liste les courses avec date, trajet, montant et statut', async () => {
     mockRequest.mockResolvedValue({
       rides: [entry({}), entry({ id: '22222222-2222-4333-8444-555555555555', status: 'cancelled', invoiceAvailable: false })],

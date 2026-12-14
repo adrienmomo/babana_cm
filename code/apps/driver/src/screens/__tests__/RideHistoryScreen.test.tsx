@@ -19,6 +19,9 @@ jest.mock('../../offline', () => ({
   }),
 }));
 
+jest.mock('../../components/RideChat', () => ({ RideChat: () => null }));
+
+import { RideChat } from '../../components/RideChat';
 import { RideHistoryScreen } from '../RideHistoryScreen';
 import { formatMoney } from '../../format';
 
@@ -67,6 +70,19 @@ function starColor(root: ReactTestRenderer, rideId: string, value: number): stri
 }
 
 describe('RideHistoryScreen -- « Mes courses » du chauffeur', () => {
+  it('ouvre la conversation de la course en lecture seule', async () => {
+    mockRequest.mockResolvedValue({ rides: [{ ...CANCELLED, chatAvailable: true }], nextCursor: null });
+    const root = await renderHistory();
+
+    await act(async () => {
+      root.root.findByProps({ label: 'Conversation' }).props.onPress();
+    });
+
+    const chat = root.root.findByType(RideChat);
+    expect(chat.props.rideId).toBe(CANCELLED.id);
+    expect(chat.props.readOnly).toBe(true);
+  });
+
   it('liste ses courses : date, trajet, montant, statut, et la note donnée au client', async () => {
     mockRequest.mockResolvedValue({ rides: [RATED, UNRATED, CANCELLED], nextCursor: null });
     const root = await renderHistory();
