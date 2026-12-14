@@ -48,10 +48,9 @@ _OAUTH_TOKEN_TTL_MARGIN_SECONDS = 60
 
 @dataclasses.dataclass(frozen=True)
 class PushMessage:
-    """Contenu MINIMAL et données de routage. Le texte visible ne porte jamais de donnée
-    sensible (nom complet, adresse précise, montant) -- l'écran verrouillé est lisible par un
-    tiers (L7-02). `data` ouvre l'app sur le bon écran ; ses valeurs sont des chaînes (contrainte
-    FCM)."""
+    """Contenu minimal et données de routage. Le chat affiche un aperçu court selon les
+    réglages de notification du téléphone. Les autres alertes évitent le contenu privé
+    (L7-02). Les valeurs de `data` sont des chaînes (contrainte FCM)."""
 
     title: str
     body: str
@@ -85,14 +84,21 @@ _sent_log: "collections.deque" = collections.deque(maxlen=_SENT_LOG_MAX)
 _sent_log_lock = threading.Lock()
 
 
+def _log_content(message: PushMessage) -> tuple[str, str]:
+    if message.data.get("type") == "ride-chat":
+        return "Nouveau message Babana", "[aperçu privé]"
+    return message.title, message.body
+
+
 def _record_sent(tokens, message: PushMessage) -> None:
+    title, body = _log_content(message)
     with _sent_log_lock:
         _sent_log.append(
             {
                 "at": time.time(),
                 "tokens": [_redact(t) for t in tokens],
-                "title": message.title,
-                "body": message.body,
+                "title": title,
+                "body": body,
                 "data": dict(message.data),
                 "highPriority": message.high_priority,
                 "collapseKey": message.collapse_key,
@@ -129,12 +135,13 @@ class ConsolePushProvider(PushProvider):
     name = "console"
 
     def send(self, tokens, message: PushMessage) -> PushResult:
+        title, body = _log_content(message)
         for token in tokens:
             _logger.info(
                 "[push:console] -> %s | %s / %s | prio=%s | data=%s",
                 _redact(token),
-                message.title,
-                message.body,
+                title,
+                body,
                 "high" if message.high_priority else "normal",
                 json.dumps(message.data, ensure_ascii=False),
             )

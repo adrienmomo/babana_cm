@@ -58,6 +58,18 @@ def _post(path: str, payload: dict) -> dict:
         raise RealtimeUnavailable(f"appel au service temps réel {path} en échec") from exc
 
 
+def notify_chat_message(env, *, ride_id, client_id, driver_id, message):
+    payload = {"rideId": ride_id, "clientId": client_id, "driverId": driver_id, "message": message}
+
+    def notify():
+        try:
+            _post("/internal/rides/chat", payload)
+        except RealtimeUnavailable:
+            _logger.warning("Diffusion du message de course différée : %s", ride_id)
+
+    env.cr.postcommit.add(notify)
+
+
 def reserve_nearest_and_propose(
     *,
     ride,

@@ -12,6 +12,7 @@ from . import internal_profiles
 from . import otp
 from . import quote
 from . import ride
+from . import ride_chat
 from . import share
 from . import selfie
 from . import priority

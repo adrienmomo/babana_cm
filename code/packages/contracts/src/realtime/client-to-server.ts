@@ -163,6 +163,9 @@ export const ChatSendPayloadSchema = z.object({
 export const ChatSendMessageSchema = envelopeSchema('chat.send', ChatSendPayloadSchema);
 export type ChatSendMessage = z.infer<typeof ChatSendMessageSchema>;
 
+export const ChatTypingPayloadSchema = z.object({ rideId: RideIdSchema, active: z.boolean() });
+export const ChatTypingMessageSchema = envelopeSchema('chat.typing', ChatTypingPayloadSchema);
+
 // --- Client (passager) vers serveur -------------------------------------------------------
 
 /**
@@ -221,6 +224,7 @@ export const ClientToServerMessageSchema = z.discriminatedUnion('type', [
   ProposalSeenMessageSchema,
   RouteShareMessageSchema,
   ChatSendMessageSchema,
+  ChatTypingMessageSchema,
   NearbySubscribeMessageSchema,
   NearbyUnsubscribeMessageSchema,
   RideTrackMessageSchema,

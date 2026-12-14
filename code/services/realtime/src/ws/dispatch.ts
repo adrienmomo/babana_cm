@@ -121,6 +121,9 @@ export function createMessageDispatcher(
         if (context.role !== 'driver' || !context.driverId) return;
         await routes?.share(context, message.payload);
         return;
+      case 'chat.typing':
+        await routes?.chatTyping(context, message.payload);
+        return;
       case 'chat.send':
         // Émetteur : chauffeur OU client (C-02) -- le relais vérifie la participation à la course
         // et la correspondance code/rôle ; pas de garde de rôle ici.

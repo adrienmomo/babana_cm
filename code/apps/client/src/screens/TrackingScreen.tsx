@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import Animated from 'react-native-reanimated';
-import { ApiError, QUICK_MESSAGE_LABELS, StreamLivenessWatchdog, quickMessagesFor, translateApiError, type ConnectionState } from '@babana/api-client';
-import { Button, CancelRideSheet, MessageBubble, QuickMessageChips, makeStyles, useTheme, Avatar } from '@babana/ui';
+import { ApiError, QUICK_MESSAGE_LABELS, StreamLivenessWatchdog, translateApiError, type ConnectionState } from '@babana/api-client';
+import { Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
+import { RideChat, useRideChatUnread } from '../components/RideChat';
 import type { http, realtime } from '@babana/contracts';
 import { classLabel, driverDisplayName } from '../components/driverFormatting';
 import { CallButton } from '../components/CallButton';
@@ -61,7 +62,7 @@ function isChatMessage(message: realtime.ServerToClientMessage): message is real
 }
 
 // Messages rapides du client, avec le libellé que le chauffeur lira aussi (`@babana/api-client`).
-const CLIENT_QUICK_MESSAGES = quickMessagesFor('client').map((code) => ({ code, label: QUICK_MESSAGE_LABELS[code] }));
+
 
 function isRideStartedMessage(message: realtime.ServerToClientMessage): message is realtime.RideStartedMessage {
   return message.type === 'ride.started';
@@ -95,6 +96,8 @@ export function TrackingScreen({ route, navigation }: Props) {
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
   const { rideId, origin, destination, driver } = route.params;
+  const [chatOpen, setChatOpen] = useState(false);
+  const unreadChat = useRideChatUnread(rideId);
 
   const [phase, setPhase] = useState<Phase>('approach');
   const [driverPosition, setDriverPosition] = useState<LatLng | null>(null);
@@ -470,19 +473,20 @@ export function TrackingScreen({ route, navigation }: Props) {
         />
       ) : null}
 
-      {/* Messages rapides : utiles pour se retrouver, donc pendant l'approche seulement. Jamais mis
-          en file hors connexion -- désactivés tant que la connexion n'est pas là. */}
-      {phase === 'approach' ? (
-        <QuickMessageChips
-          testID="tracking-quick-messages"
-          options={CLIENT_QUICK_MESSAGES}
-          disabled={disconnected}
-          onSend={(code) => realtimeClient.send('chat.send', { rideId, code })}
-        />
-      ) : null}
+      {chatOpen ? <RideChat rideId={rideId} onClose={() => setChatOpen(false)} /> : null}
 
       <View style={styles.actionsRow} testID="tracking-actions">
         <CallButton phoneNumber={driver.phoneNumber} />
+        <Pressable
+          testID="tracking-chat"
+          accessibilityRole="button"
+          accessibilityLabel={unreadChat ? `Messages, ${unreadChat} non lus` : 'Messages'}
+          onPress={() => setChatOpen(true)}
+          style={({ pressed }) => [styles.chatAction, pressed && styles.chatActionPressed]}
+        >
+          <MessageGlyph />
+          <UnreadMessageBadge count={unreadChat} />
+        </Pressable>
         <ShareTripButton rideId={rideId} />
         <EmergencyButton rideId={rideId} />
       </View>
@@ -641,9 +645,22 @@ const useStyles = makeStyles((c) => ({
   },
   actionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 24,
+    alignItems: 'center',
+    gap: 8,
   },
+  chatAction: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surfaceMuted,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chatActionPressed: { opacity: 0.75 },
   mapWrap: {
     flex: 1,
     minHeight: 200,

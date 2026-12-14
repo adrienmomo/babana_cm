@@ -178,6 +178,71 @@ async function setupAssignedRide(
 const NOT_YET_IMPLEMENTED: Partial<Record<EndpointName, string>> = {};
 
 const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
+  rideChat: async () => {
+    const rig = await setupAssignedRide('chat-history');
+    const pathParams = { rideId: rig.ride.id };
+    const driver = clientFor(rig.driverSession.accessToken);
+    const other = clientFor((await freshSession('client', 'chat-outsider')).accessToken);
+    const page = http.RideChatSchema.parse(await driver.request('rideChat', { pathParams }));
+    assert.equal(page.writable, true);
+    assert.deepEqual(page.messages, []);
+    await assert.rejects(other.request('rideChat', { pathParams }), { code: 'RIDE_NOT_FOUND' });
+    await assert.rejects(other.request('sendRideChat', { pathParams, body: { text: 'intrus' } }), { code: 'RIDE_NOT_FOUND' });
+  },
+  markRideChatRead: async () => {
+    const rig = await setupAssignedRide('chat-read');
+    const driver = clientFor(rig.driverSession.accessToken);
+    const outsider = clientFor((await freshSession('client', 'chat-read-outsider')).accessToken);
+    const pathParams = { rideId: rig.ride.id };
+    const unread = async (participant: HttpClient) => http.RideChatUnreadSchema.parse(
+      await participant.request('rideChat', { pathParams, query: { unreadOnly: 1 } }),
+    ).unread;
+    const first = http.RideChatMessageSchema.parse(await rig.client.request('sendRideChat', {
+      pathParams, body: { text: 'Premier message.' },
+    }));
+    await rig.client.request('sendRideChat', { pathParams, body: { code: 'client_at_pickup' } });
+    assert.equal(await unread(driver), 2);
+    assert.equal(await unread(rig.client), 0);
+
+    const body = { through: first.id };
+    await assert.rejects(outsider.request('markRideChatRead', { pathParams, body }), { code: 'RIDE_NOT_FOUND' });
+    assert.deepEqual(await driver.request('markRideChatRead', { pathParams, body }), { unread: 1 });
+    assert.deepEqual(await driver.request('markRideChatRead', { pathParams, body }), { unread: 1 });
+    assert.equal(await unread(clientFor(rig.driverSession.accessToken)), 1);
+
+    const reply = http.RideChatMessageSchema.parse(await driver.request('sendRideChat', {
+      pathParams, body: { code: 'driver_on_my_way' },
+    }));
+    assert.equal(await unread(driver), 1);
+    assert.equal(await unread(rig.client), 1);
+    assert.deepEqual(await rig.client.request('markRideChatRead', {
+      pathParams, body: { through: reply.id },
+    }), { unread: 0 });
+    await rig.client.request('cancelRide', { pathParams: { id: rig.ride.id }, body: {} });
+    assert.deepEqual(await driver.request('markRideChatRead', {
+      pathParams, body: { through: reply.id },
+    }), { unread: 0 });
+  },
+  sendRideChat: async () => {
+    const rig = await setupAssignedRide('chat-send');
+    const driver = clientFor(rig.driverSession.accessToken);
+    const pathParams = { rideId: rig.ride.id };
+    const request = { pathParams, body: { text: 'Je vous attends.' }, idempotencyKey: randomUUID() };
+    const sent = http.RideChatMessageSchema.parse(await rig.client.request('sendRideChat', request));
+    assert.equal(sent.from, 'client');
+    assert.deepEqual(await rig.client.request('sendRideChat', request), sent);
+    const reply = http.RideChatMessageSchema.parse(
+      await driver.request('sendRideChat', { pathParams, body: { code: 'driver_on_my_way' } }),
+    );
+    await assert.rejects(driver.request('sendRideChat', { pathParams, body: { code: 'client_at_pickup' } }), { code: 'VALIDATION_ERROR' });
+    await rig.client.request('cancelRide', { pathParams: { id: rig.ride.id }, body: {} });
+    for (const participant of [rig.client, driver]) {
+      const page = http.RideChatSchema.parse(await participant.request('rideChat', { pathParams }));
+      assert.equal(page.writable, false);
+      assert.deepEqual(page.messages, [sent, reply]);
+      await assert.rejects(participant.request('sendRideChat', { pathParams, body: { text: 'Fermé' } }), { code: 'RIDE_INVALID_TRANSITION' });
+    }
+  },
   authGoogle: async () => {
     const session = await freshSession('client', 'auth-google');
     assert.equal(session.user.role, 'client');

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type Redis from 'ioredis';
 import { z } from 'zod';
@@ -512,6 +513,28 @@ export function createInternalHandler(deps: InternalRouterDeps) {
     }
 
     switch (pathname) {
+      case '/internal/rides/chat': {
+        const parsed = z.object({
+          rideId: z.string().uuid(),
+          clientId: z.string().nullable(),
+          driverId: z.string().min(1),
+          message: z.object({ from: z.enum(['driver', 'client']), id: z.number().int() }),
+        }).safeParse(body);
+        if (!parsed.success) {
+          sendJson(res, 400, { error: 'VALIDATION_ERROR' });
+          return;
+        }
+        const { rideId, clientId, driverId, message } = parsed.data;
+        const event = JSON.stringify({
+          type: 'chat.updated', id: randomUUID(), emittedAt: new Date().toISOString(),
+          payload: { rideId, from: message.from },
+        });
+        const sockets = new Set([...deps.registry.getByDriverId(driverId),
+          ...(clientId ? deps.registry.getByUserId(clientId) : [])]);
+        for (const socket of sockets) if (socket.readyState === socket.OPEN) socket.send(event);
+        sendJson(res, 200, { notified: true });
+        return;
+      }
       case '/internal/reservations/nearest':
         await handleNearestReservation(deps, body, res);
         return;

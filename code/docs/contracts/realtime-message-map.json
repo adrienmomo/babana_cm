@@ -211,8 +211,29 @@
       "name": "chat.send",
       "direction": "client-to-server",
       "status": "wired",
-      "emitter": "apps/driver/src/rideFlow/ActiveRidePanel.tsx (bouton « Message », approche) et apps/client/src/screens/TrackingScreen.tsx (pastilles, approche) -- codes prédéfinis seulement (QuickMessageCodeSchema), libellés dans @babana/api-client/realtime/quickMessages.ts.",
+      "emitter": "Anciennes versions de Babana Client et Pro. Les applications actuelles enregistrent les messages rapides via POST /api/v1/rides/{rideId}/chat.",
       "consumer": "réel et testé : services/realtime/src/ws/dispatch.ts (case 'chat.send') -> tracking/route.ts::RideRouteRelay.chat (participation à la course + code conforme au rôle), services/realtime/test/ride-route.test.ts."
+    },
+    {
+      "name": "chat.typing",
+      "direction": "client-to-server",
+      "status": "wired",
+      "emitter": "RideChat des deux applications.",
+      "consumer": "ws/dispatch.ts et tracking/route.ts."
+    },
+    {
+      "name": "chat.peer.typing",
+      "direction": "server-to-client",
+      "status": "wired",
+      "emitter": "tracking/route.ts, vers l’autre participant.",
+      "consumer": "RideChat puis RideConversation."
+    },
+    {
+      "name": "chat.updated",
+      "direction": "server-to-client",
+      "status": "wired",
+      "emitter": "http/internal.ts, appelé par Odoo après la validation de la transaction.",
+      "consumer": "RideChat recharge l’historique et RideChatNotice ouvre la conversation depuis le bandeau."
     },
     {
       "name": "chat.message",

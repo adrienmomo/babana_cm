@@ -36,6 +36,29 @@ const firebaseBinding: PushBinding = {
   },
 };
 
+const chatListeners = new Set<(rideId: string) => void>();
+let pendingChat: string | null = null;
+
+export function onRideChatNotification(open: (rideId: string) => void): () => void {
+  chatListeners.add(open);
+  if (pendingChat) {
+    const rideId = pendingChat;
+    pendingChat = null;
+    open(rideId);
+  }
+  return () => { chatListeners.delete(open); };
+}
+
+function routeNotification(data?: Record<string, unknown>) {
+  if (isProposal(data)) {
+    handleProposalPushMessage(data);
+  } else if (data?.type === 'ride-chat' && typeof data.rideId === 'string') {
+    if (!chatListeners.size) pendingChat = data.rideId;
+    const rideId = data.rideId;
+    chatListeners.forEach((listener) => listener(rideId));
+  }
+}
+
 export const pushRegistrar = createPushRegistrar({ apiClient, binding: firebaseBinding, platform: 'android' });
 
 function isProposal(data: { [key: string]: unknown } | undefined): data is { [key: string]: unknown } & ProposalPushData {
@@ -61,13 +84,9 @@ export function installBackgroundPushHandlers(): void {
 export function routeOpenedNotifications(): void {
   try {
     const messaging = getMessaging();
-    onNotificationOpenedApp(messaging, (message) => {
-      if (isProposal(message.data)) handleProposalPushMessage(message.data);
-    });
+    onNotificationOpenedApp(messaging, (message) => routeNotification(message.data));
     getInitialNotification(messaging)
-      .then((message) => {
-        if (message && isProposal(message.data)) handleProposalPushMessage(message.data);
-      })
+      .then((message) => routeNotification(message?.data))
       .catch(() => undefined);
   } catch {
     // Firebase non configuré.

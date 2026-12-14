@@ -308,6 +308,12 @@ export const ChatMessagePayloadSchema = z.object({
 });
 export const ChatMessageMessageSchema = envelopeSchema('chat.message', ChatMessagePayloadSchema);
 export type ChatMessageMessage = z.infer<typeof ChatMessageMessageSchema>;
+export const ChatUpdatedMessageSchema = envelopeSchema('chat.updated', z.object({
+  rideId: RideIdSchema, from: z.enum(['driver', 'client']),
+}));
+export const ChatPeerTypingMessageSchema = envelopeSchema('chat.peer.typing', z.object({
+  rideId: RideIdSchema, active: z.boolean(),
+}));
 
 /** Destinataire : client. Transition -> in_progress. */
 export const RideStartedPayloadSchema = z.object({
@@ -491,6 +497,8 @@ export const ServerToClientMessageSchema = z.discriminatedUnion('type', [
   RideRouteMessageSchema,
   DriverArrivedMessageSchema,
   ChatMessageMessageSchema,
+  ChatUpdatedMessageSchema,
+  ChatPeerTypingMessageSchema,
   RideStartedMessageSchema,
   RideStopAddedMessageSchema,
   RideCompletedMessageSchema,

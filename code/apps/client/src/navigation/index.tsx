@@ -9,6 +9,7 @@ import { apiClient, authClient, onSessionLost } from '../auth';
 import { APP_NAME } from '../brand';
 import { bootstrap } from '../bootstrap';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { RideChatNotice } from '../components/RideChat';
 import { WebDemoBanner } from '../components/WebDemoBanner';
 import { SignInScreen } from '../screens/SignInScreen';
 import { NameScreen } from '../screens/NameScreen';
@@ -238,6 +239,7 @@ export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => 
                   pas par écran -- un client qui change d'écran ne doit jamais perdre de vue son
                   état de connexion. */}
               <ConnectionBanner />
+              <RideChatNotice />
               <ClientNavigator />
             </View>
             )

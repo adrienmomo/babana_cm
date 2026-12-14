@@ -19,9 +19,10 @@ export interface QuickMessageChipsProps<Code extends string> {
   onSend: (code: Code) => void;
   disabled?: boolean;
   testID?: string;
+  appearance?: 'default' | 'conversation';
 }
 
-export function QuickMessageChips<Code extends string>({ options, onSend, disabled = false, testID }: QuickMessageChipsProps<Code>) {
+export function QuickMessageChips<Code extends string>({ options, onSend, disabled = false, testID, appearance = 'default' }: QuickMessageChipsProps<Code>) {
   const styles = useStyles();
   return (
     // flexGrow: 0 -- dans une colonne, une ScrollView horizontale prend toute la hauteur libre et
@@ -42,9 +43,9 @@ export function QuickMessageChips<Code extends string>({ options, onSend, disabl
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={() => onSend(option.code)}
-          style={({ pressed }) => [styles.chip, disabled ? styles.disabled : null, pressed ? styles.pressed : null]}
+          style={({ pressed }) => [styles.chip, appearance === 'conversation' && styles.conversationChip, disabled ? styles.disabled : null, pressed ? styles.pressed : null]}
         >
-          <Text style={styles.chipLabel}>{option.label}</Text>
+          <Text style={[styles.chipLabel, appearance === 'conversation' && styles.conversationLabel]}>{option.label}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -102,6 +103,8 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  conversationChip: { backgroundColor: c.brandSoft, borderColor: c.brandBorder, minHeight: 36, paddingHorizontal: 12 },
+  conversationLabel: { color: c.brandText, fontSize: 13 },
   chipLabel: {
     color: c.ink,
     fontSize: 14,

@@ -134,6 +134,7 @@ class RideHistoryController(http.Controller):
                     "amount": _amount(ride),
                     "status": ride.state,
                     "invoiceAvailable": ride.state == "settled" and bool(ride.sudo().invoice_id),
+                    "chatAvailable": ride.origin == "app" and bool(ride.assigned_at),
                 }
                 for ride in page
             ],
@@ -173,6 +174,7 @@ class RideHistoryController(http.Controller):
                     "clientRating": rating_by_ride.get(ride.id),
                     # Course directe (27 novembre) : client sans compte, il ne se note pas.
                     "clientRatingAllowed": ride.state in CLIENT_RATING_STATES and ride.origin != "direct",
+                    "chatAvailable": ride.origin == "app" and bool(ride.assigned_at),
                 }
                 for ride in page
             ],

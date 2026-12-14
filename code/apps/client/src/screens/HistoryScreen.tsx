@@ -7,6 +7,7 @@ import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
+import { RideChat } from '../components/RideChat';
 import { formatMoney, formatRideDate } from '../format';
 import type { ClientParamList } from '../navigation/types';
 
@@ -30,6 +31,7 @@ type LoadState = { status: 'loading' } | { status: 'error'; message: string } | 
 
 export function HistoryScreen({ navigation }: Props) {
   const styles = useStyles();
+  const [chatRide, setChatRide] = useState<string | null>(null);
   const [rides, setRides] = useState<http.RideHistoryEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -90,6 +92,8 @@ export function HistoryScreen({ navigation }: Props) {
   }
 
   return (
+    <View style={styles.container}>
+    {chatRide ? <RideChat rideId={asRideId(chatRide)} onClose={() => setChatRide(null)} readOnly /> : null}
     <FlatList
       testID="history-list"
       style={styles.container}
@@ -139,9 +143,11 @@ export function HistoryScreen({ navigation }: Props) {
             </View>
             {item.invoiceAvailable ? <Text style={styles.invoiceLink}>Voir la facture ›</Text> : null}
           </Pressable>
+          {item.chatAvailable ? <Button label="Conversation" variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
         </Animated.View>
       )}
     />
+    </View>
   );
 }
 

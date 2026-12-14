@@ -1,7 +1,14 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { asDriverId, asRideId } from '@babana/navigation';
+
+let mockUnreadChat = 0;
+jest.mock('../../components/RideChat', () => ({
+  useRideChatUnread: () => mockUnreadChat,
+  RideChat: (props: { rideId: string; onClose: () => void }) =>
+    require('react').createElement(require('react-native').View, { testID: 'ride-chat', ...props }),
+}));
 
 // Capture les props de la carte : c'est ce qu'elle reçoit (tracé, repères) que ces tests vérifient.
 const mockMapProps = jest.fn();
@@ -681,27 +688,32 @@ describe('itinéraire du chauffeur et « Sur place » (déroulé sur la carte du
 describe('messages rapides avec le chauffeur', () => {
   const has = (root: ReactTestRenderer, testID: string) => root.root.findAllByProps({ testID }).length > 0;
 
-  it('le client voit ses propres messages, et en toucher un l’envoie', async () => {
-    const { root } = await renderTracking();
-    expect(has(root, 'quick-message-client_coming')).toBe(true);
-    expect(has(root, 'quick-message-driver_outside')).toBe(false);
-
-    await act(async () => {
-      root.root.findByProps({ testID: 'quick-message-client_coming' }).props.onPress();
-    });
-    expect(mockSend).toHaveBeenCalledWith('chat.send', { rideId: RIDE_ID, code: 'client_coming' });
+  it('affiche le badge Messages entre Appeler et Partager', async () => {
+    mockUnreadChat = 2;
+    try {
+      const { root } = await renderTracking();
+      const row = root.root.findAllByProps({ testID: 'tracking-actions' })[0]!;
+      const buttons = row.findAll((node) =>
+        ['call-button', 'tracking-chat', 'share-trip-button', 'emergency-button'].includes(node.props.testID)
+        && (typeof node.props.onPress === 'function' || typeof node.props.onLongPress === 'function'));
+      const order = [...new Set(buttons.map((node) => node.props.testID))];
+      expect(order).toEqual(['call-button', 'tracking-chat', 'share-trip-button', 'emergency-button']);
+      expect(row.findAllByProps({ testID: 'chat-unread-badge' })).not.toHaveLength(0);
+      expect(texts(root)).toContain('2');
+    } finally {
+      mockUnreadChat = 0;
+    }
   });
 
-  it("les pastilles de messages gardent leur hauteur naturelle (une ScrollView horizontale s'étirait en ovales géants)", async () => {
+  it('ouvre et ferme la conversation de la course suivie', async () => {
     const { root } = await renderTracking();
-    const [row] = root.root.findAll((node) => node.props.testID === 'tracking-quick-messages' && node.props.horizontal === true);
-    expect(StyleSheet.flatten(row.props.style)).toEqual(expect.objectContaining({ flexGrow: 0 }));
-  });
-
-  it('hors connexion, les messages sont désactivés (jamais mis en file)', async () => {
-    mockConnectionState = 'offline';
-    const { root } = await renderTracking();
-    expect(root.root.findByProps({ testID: 'quick-message-client_coming' }).props.disabled).toBe(true);
+    const row = root.root.findAllByProps({ testID: 'tracking-actions' })[0]!;
+    const icon = row.findAllByProps({ testID: 'tracking-chat' }).find((node) => node.props.onPress)!;
+    expect(icon.props.accessibilityLabel).toBe('Messages');
+    await act(async () => { icon.props.onPress(); });
+    expect(root.root.findByProps({ testID: 'ride-chat' }).props.rideId).toBe(RIDE_ID);
+    await act(async () => { root.root.findByProps({ testID: 'ride-chat' }).props.onClose(); });
+    expect(has(root, 'ride-chat')).toBe(false);
   });
 
   it('un message du chauffeur s’affiche en bulle, jusqu’à ce que le client la ferme', async () => {
@@ -727,12 +739,12 @@ describe('messages rapides avec le chauffeur', () => {
     expect(has(root, 'tracking-incoming-message')).toBe(false);
   });
 
-  it('les messages disparaissent une fois la course commencée (ils servent à se retrouver)', async () => {
+  it('la conversation reste accessible une fois la course commencée', async () => {
     const { root } = await renderTracking();
     await act(async () => {
       realtimeListener?.({ type: 'ride.started', id: 'm9', emittedAt: new Date().toISOString(), payload: { rideId: RIDE_ID } });
     });
-    expect(has(root, 'quick-message-client_coming')).toBe(false);
+    expect(has(root, 'tracking-chat')).toBe(true);
   });
 });
 

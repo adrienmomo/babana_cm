@@ -42,6 +42,8 @@ import * as track from './track';
 import * as direct from './direct';
 import * as referral from './referral';
 import * as audio from './audio';
+import * as chat from './chat';
+export * from './chat';
 
 /**
  * Codes implicitement possibles sur tout endpoint, sans être répétés dans la liste
@@ -72,6 +74,27 @@ export interface HttpEndpointDescriptor {
  * code, pas un document qu'on oublie de mettre à jour).
  */
 export const HTTP_ENDPOINTS = {
+  rideChat: {
+    method: 'GET', path: '/api/v1/rides/{rideId}/chat', requiresAuth: true,
+    requestSchema: null, responseSchema: chat.RideChatSchema,
+    errors: ['RIDE_NOT_FOUND'],
+    requestExample: null,
+    responseExample: { messages: [], nextBefore: null, writable: true, interlocutor: 'Emmanuel' },
+  },
+  markRideChatRead: {
+    method: 'POST', path: '/api/v1/rides/{rideId}/chat/read', requiresAuth: true,
+    requestSchema: chat.MarkRideChatReadSchema, responseSchema: chat.RideChatUnreadSchema,
+    errors: ['RIDE_NOT_FOUND'],
+    requestExample: { through: 1 },
+    responseExample: { unread: 0 },
+  },
+  sendRideChat: {
+    method: 'POST', path: '/api/v1/rides/{rideId}/chat', requiresAuth: true,
+    requestSchema: chat.SendRideChatSchema, responseSchema: chat.RideChatMessageSchema,
+    errors: ['RIDE_NOT_FOUND', 'RIDE_INVALID_TRANSITION'],
+    requestExample: { text: 'Je vous attends.' },
+    responseExample: { id: 1, from: 'client', text: 'Je vous attends.', code: null, sentAt: '2026-12-14T14:30:00Z' },
+  },
   authGoogle: {
     method: 'POST',
     path: '/api/v1/auth/google',

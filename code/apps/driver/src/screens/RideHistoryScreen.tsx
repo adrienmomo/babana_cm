@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StarRating } from '@babana/ui';
+import { Button, StarRating } from '@babana/ui';
+import { asRideId } from '@babana/navigation';
+import { RideChat } from '../components/RideChat';
 import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
@@ -35,6 +37,7 @@ type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'loaded
 
 export function RideHistoryScreen(_props: Props) {
   const styles = useStyles();
+  const [chatRide, setChatRide] = useState<string | null>(null);
   const [rides, setRides] = useState<http.DriverRideHistoryEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -115,6 +118,8 @@ export function RideHistoryScreen(_props: Props) {
   }
 
   return (
+    <View style={styles.container}>
+    {chatRide ? <RideChat rideId={asRideId(chatRide)} onClose={() => setChatRide(null)} readOnly /> : null}
     <FlatList
       testID="driver-history-list"
       style={styles.container}
@@ -152,6 +157,7 @@ export function RideHistoryScreen(_props: Props) {
               {item.status === 'cancelled' ? '—' : formatMoney(item.amount)}
             </Text>
           </View>
+          {item.chatAvailable ? <Button label="Conversation" variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
           {item.clientRatingAllowed ? (
             <View style={styles.rating}>
               <Text style={styles.ratingLabel}>{item.clientRating === null ? 'Notez votre client' : 'Votre note du client'}</Text>
@@ -166,6 +172,7 @@ export function RideHistoryScreen(_props: Props) {
         </Animated.View>
       )}
     />
+    </View>
   );
 }
 

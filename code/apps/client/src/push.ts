@@ -1,5 +1,5 @@
 import { PermissionsAndroid, Platform } from 'react-native';
-import { getMessaging, getToken, onTokenRefresh } from '@react-native-firebase/messaging';
+import { getInitialNotification, getMessaging, getToken, onNotificationOpenedApp, onTokenRefresh } from '@react-native-firebase/messaging';
 import { createPushRegistrar, type PushBinding } from '@babana/api-client';
 import { apiClient } from './auth';
 
@@ -35,5 +35,20 @@ const firebaseBinding: PushBinding = {
     }
   },
 };
+
+export function onRideChatNotification(open: (rideId: string) => void): () => void {
+  try {
+    const messaging = getMessaging();
+    let disposed = false;
+    const handle = (data?: Record<string, unknown>) => {
+      if (!disposed && data?.type === 'ride-chat' && typeof data.rideId === 'string') open(data.rideId);
+    };
+    const unsubscribe = onNotificationOpenedApp(messaging, (event) => handle(event.data));
+    getInitialNotification(messaging).then((event) => handle(event?.data)).catch(() => undefined);
+    return () => { disposed = true; unsubscribe(); };
+  } catch {
+    return () => undefined;
+  }
+}
 
 export const pushRegistrar = createPushRegistrar({ apiClient, binding: firebaseBinding, platform: 'android' });

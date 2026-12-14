@@ -75,6 +75,20 @@ export class RideRouteRelay {
     }
   }
 
+  async chatTyping(context: ConnectionContext, payload: { rideId: string; active: boolean }): Promise<void> {
+    const session = await getRideSession(this.redis, payload.rideId);
+    if (!session) return;
+    const recipients = context.role === 'driver' && session.driverId === context.driverId
+      ? this.registry.getByUserId(session.clientUserId)
+      : context.role === 'client' && session.clientUserId === context.userId
+        ? this.registry.getByDriverId(session.driverId)
+        : [];
+    const event = JSON.stringify({
+      type: 'chat.peer.typing', id: randomUUID(), emittedAt: new Date().toISOString(), payload,
+    });
+    for (const socket of recipients) if (socket.readyState === socket.OPEN) socket.send(event);
+  }
+
   /** Rejoue au client qui vient de s'abonner (`ride.track`) ce qu'il a pu manquer. L'appelant a
    * déjà vérifié que la course est la sienne. */
   async replay(socket: WebSocket, rideId: string): Promise<void> {

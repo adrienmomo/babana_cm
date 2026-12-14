@@ -8,6 +8,7 @@ import { apiClient, authClient, onSessionLost } from '../auth';
 import { APP_NAME } from '../brand';
 import { bootstrap } from '../bootstrap';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { RideChatNotice } from '../components/RideChat';
 import { SignInScreen } from '../screens/SignInScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { SettlementScreen } from '../screens/SettlementScreen';
@@ -263,6 +264,7 @@ export function AppNavigator({ onSessionResolved }: { onSessionResolved?: () => 
                 y compris pendant l'inscription/le suivi de dossier -- un chauffeur qui change
                 d'écran ne doit jamais perdre de vue son état de connexion. */}
             <ConnectionBanner />
+            {user.driverStatus === 'approved' ? <RideChatNotice /> : null}
             <DriverAppSwitch user={user} />
           </View>
         )}

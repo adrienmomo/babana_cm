@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
-import { ApiError, QUICK_MESSAGE_LABELS, quickMessagesFor, translateApiError } from '@babana/api-client';
-import { Avatar, CancelRideSheet, MessageBubble, QuickMessageChips } from '@babana/ui';
+import { ApiError, QUICK_MESSAGE_LABELS, translateApiError } from '@babana/api-client';
+import { Avatar, CancelRideSheet, MessageBubble, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
+import { RideChat, useRideChatUnread } from '../components/RideChat';
 import {
   DRIVER_CANCEL_REASONS_BEFORE_START,
   DRIVER_CANCEL_REASONS_DIRECT_BEFORE_START,
@@ -130,7 +131,7 @@ function isChatMessage(m: realtime.ServerToClientMessage): m is realtime.ChatMes
 
 // Les messages rapides que le chauffeur peut envoyer, avec leur libellé (même liste que le client
 // lit chez lui -- `@babana/api-client`).
-const DRIVER_QUICK_MESSAGES = quickMessagesFor('driver').map((code) => ({ code, label: QUICK_MESSAGE_LABELS[code] }));
+
 
 function isDriverArrivedMessage(m: realtime.ServerToClientMessage): m is realtime.DriverArrivedMessage {
   return m.type === 'driver.arrived';
@@ -185,6 +186,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   // Messages rapides : la rangée de messages ouverte ou non, et le dernier message du client
   // (affiché jusqu'à ce que le chauffeur le ferme -- pas de minuteur à deviner).
   const [messagesOpen, setMessagesOpen] = useState(false);
+  const unreadChat = useRideChatUnread(rideId, !directClientName);
   // « Sur place » tel qu'Odoo l'a enregistré : l'heure d'arrivée (qui fait foi pour l'attente, des
   // deux côtés) et le délai de grâce avant « client absent » -- jamais une valeur de l'app.
   const [arrival, setArrival] = useState<{ arrivedAtMs: number; graceSeconds: number } | null>(
@@ -431,18 +433,6 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   }, [stage]);
 
   const getEmergencyPosition = useCallback(() => getCurrentPosition(), []);
-
-  function handleSendQuickMessage(code: realtime.QuickMessageCode) {
-    setMessagesOpen(false);
-    // Jamais mis en file (un « J'arrive » lu dix minutes plus tard serait faux) : hors connexion,
-    // on le dit tout de suite.
-    if (realtimeClient.getState() !== 'connected') {
-      setErrorMessage('Hors connexion — message non envoyé. Réessayez ou appelez le client.');
-      return;
-    }
-    setErrorMessage(null);
-    realtimeClient.send('chat.send', { rideId, code });
-  }
 
   async function handleArrived() {
     if (stage !== 'approach' || busy) return;
@@ -731,16 +721,20 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
             principal, jamais confondue avec lui (L6-13). `getPosition` rappelle le GPS à l'instant. */}
         {onRecenter ? <RecenterButton onPress={onRecenter} /> : null}
         <SecurityCenter rideId={rideId} getPosition={getEmergencyPosition} />
-        {stage !== 'transit' && !directClientName ? (
+        {!directClientName ? (
           <Pressable
             testID="active-ride-messages-toggle"
             accessibilityRole="button"
-            accessibilityLabel="Envoyer un message rapide au client"
+            accessibilityLabel={unreadChat ? `Messages, ${unreadChat} non lus` : 'Ouvrir la conversation avec le client'}
             accessibilityState={{ expanded: messagesOpen }}
             onPress={() => setMessagesOpen((open) => !open)}
             style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
           >
-            <Text style={[buttonLabels.base, buttonLabels.secondary]}>Message</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <MessageGlyph />
+              <Text style={[buttonLabels.base, buttonLabels.secondary]}>Message</Text>
+            </View>
+            <UnreadMessageBadge count={unreadChat} />
           </Pressable>
         ) : null}
         <CallButton clientPhoneNumber={clientPhoneNumber} />
@@ -776,10 +770,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         onDismiss={() => setCancelSheetOpen(false)}
       />
 
-      {messagesOpen && stage !== 'transit' ? (
-        <Animated.View style={styles.messagesTray}>
-          <QuickMessageChips options={DRIVER_QUICK_MESSAGES} onSend={handleSendQuickMessage} testID="active-ride-quick-messages" />
-        </Animated.View>
+      {messagesOpen ? (
+        <RideChat rideId={rideId} onClose={() => setMessagesOpen(false)} />
       ) : null}
 
       {/* Les trois décisions de la course se confirment d'un glissement, jamais d'un simple appui :
@@ -862,14 +854,6 @@ const useStyles = makeStyles((c) => ({
     ...cardsOf(c).floating,
     gap: 3,
     padding: 16,
-  },
-  messagesTray: {
-    ...cardsOf(c).floating,
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 220,
-    padding: 10,
   },
   phaseRow: {
     flexDirection: 'row',

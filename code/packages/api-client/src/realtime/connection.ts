@@ -89,6 +89,7 @@ const NEVER_QUEUED_MESSAGE_TYPES: ReadonlySet<realtime.ClientToServerMessage['ty
   'route.share',
   // « J'arrive » lu dix minutes plus tard dirait le contraire de la vérité.
   'chat.send',
+  'chat.typing',
 ]);
 
 function buildEnvelope<Type extends realtime.ClientToServerMessage['type']>(

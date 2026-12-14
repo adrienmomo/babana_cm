@@ -29,6 +29,7 @@ export const RideHistoryEntrySchema = z.object({
   status: RideHistoryStatusSchema,
   /** Vrai seulement pour une course encaissée : seule elle a une facture. */
   invoiceAvailable: z.boolean(),
+  chatAvailable: z.boolean().optional(),
 });
 export type RideHistoryEntry = z.infer<typeof RideHistoryEntrySchema>;
 
@@ -58,6 +59,7 @@ export const DriverRideHistoryEntrySchema = z.object({
   clientRating: z.number().int().min(1).max(5).nullable(),
   /** Vrai pour une course menée à son terme (terminée ou encaissée) ; faux pour une annulée. */
   clientRatingAllowed: z.boolean(),
+  chatAvailable: z.boolean().optional(),
 });
 export type DriverRideHistoryEntry = z.infer<typeof DriverRideHistoryEntrySchema>;
 

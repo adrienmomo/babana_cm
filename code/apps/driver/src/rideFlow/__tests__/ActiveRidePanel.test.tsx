@@ -4,6 +4,13 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { asRideId } from '@babana/navigation';
 import { ApiError } from '@babana/api-client';
 
+let mockUnreadChat = 0;
+jest.mock('../../components/RideChat', () => ({
+  useRideChatUnread: () => mockUnreadChat,
+  RideChat: (props: { rideId: string }) =>
+    require('react').createElement(require('react-native').View, { testID: 'ride-chat', ...props }),
+}));
+
 const mockReverseGeocode = jest.fn<Promise<string | null>, [unknown]>();
 const mockFetchRoute = jest.fn();
 jest.mock('@babana/maps', () => ({
@@ -795,33 +802,28 @@ describe('itinéraire recalculé quand le chauffeur avance', () => {
 });
 
 describe('messages rapides avec le client', () => {
-  it('« Message » ouvre les messages du chauffeur ; en toucher un l’envoie et referme', async () => {
-    const { root } = await renderActiveRide();
-    expect(has(root, 'quick-message-driver_outside')).toBe(false);
-
-    await press(root, 'active-ride-messages-toggle');
-    expect(has(root, 'quick-message-driver_outside')).toBe(true);
-    // Jamais les messages du client.
-    expect(has(root, 'quick-message-client_coming')).toBe(false);
-
-    await press(root, 'quick-message-driver_outside');
-    expect(mockSend).toHaveBeenCalledWith('chat.send', { rideId: RIDE_ID, code: 'driver_outside' });
-    expect(has(root, 'quick-message-driver_outside')).toBe(false);
+  it('affiche le badge rouge sur le bouton Message quand des messages sont non lus', async () => {
+    mockUnreadChat = 3;
+    try {
+      const { root } = await renderActiveRide();
+      expect(has(root, 'chat-unread-badge')).toBe(true);
+      expect(texts(root)).toContain('3');
+    } finally {
+      mockUnreadChat = 0;
+    }
   });
 
-  it('une fois la course commencée, plus de messages (ils servent à se retrouver)', async () => {
+  it('ouvre la conversation de la bonne course', async () => {
+    const { root } = await renderActiveRide();
+    expect(has(root, 'ride-chat')).toBe(false);
+    await press(root, 'active-ride-messages-toggle');
+    expect(root.root.findByProps({ testID: 'ride-chat' }).props.rideId).toBe(RIDE_ID);
+  });
+
+  it('la conversation reste accessible en transit', async () => {
     const { root } = await renderActiveRide();
     await reachTransit(root);
-    expect(has(root, 'active-ride-messages-toggle')).toBe(false);
-  });
-
-  it('hors connexion : rien n’est envoyé, le chauffeur le voit', async () => {
-    mockConnectionState = 'offline';
-    const { root } = await renderActiveRide();
-    await press(root, 'active-ride-messages-toggle');
-    await press(root, 'quick-message-driver_on_my_way');
-    expect(mockSend).not.toHaveBeenCalledWith('chat.send', expect.anything());
-    expect(texts(root)).toContain('Hors connexion');
+    expect(has(root, 'active-ride-messages-toggle')).toBe(true);
   });
 
   it('un message du client s’affiche en bulle, jusqu’à ce que le chauffeur la ferme', async () => {
