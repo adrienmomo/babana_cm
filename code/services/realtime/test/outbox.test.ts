@@ -446,7 +446,7 @@ describe('scheduleOutboxWrite (élargissement différé de la recherche, 31 octo
     await scheduleOutboxWrite(config, redis, 'dispatch-widen', path, { ring: 2 }, { id: entryId, delayMs: 60_000 });
     await scheduleOutboxWrite(config, redis, 'dispatch-widen', path, { ring: 2 }, { id: entryId, delayMs: 60_000 });
 
-    const members = await redis.zrange('babana:outbox:queue', 0, -1);
+    const members = await redis.zrange('babana:outbox:queue', '0', '-1');
     assert.equal(members.filter((member) => member === entryId).length, 1);
     await redis.del(`babana:outbox:entry:${entryId}`);
     await redis.zrem('babana:outbox:queue', entryId);

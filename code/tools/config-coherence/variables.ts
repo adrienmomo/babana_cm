@@ -69,6 +69,13 @@ export const SELF_SUFFICIENT_DEFAULTS: ReadonlySet<string> = new Set([
   // numérique réel ; le serveur filtre et plafonne de son côté.
   'BABANA_RIDE_TRACE_MAX_POINTS',
   'BABANA_RIDE_TRACE_PERSIST_EVERY',
+  // Position des apps (DRIVER-POSITION, GPS-FUSED) et photo de profil (PROFILE-PHOTO), décembre :
+  // âge maximal d'une position reprise, seuil d'imprécision affiché, cadence de sauvegarde
+  // locale, plafond d'une photo -- réglages, repli numérique réel.
+  'BABANA_LOCATION_MAX_AGE_MS',
+  'BABANA_POSITION_IMPRECISE_METERS',
+  'BABANA_LAST_POSITION_SAVE_INTERVAL_MS',
+  'BABANA_PROFILE_PHOTO_MAX_BYTES',
 ]);
 
 // Consommées par l'IMAGE tierce elle-même (postgres:16 -- POSTGRES_PASSWORD configure le mot de

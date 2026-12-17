@@ -886,7 +886,7 @@ describe('POST /internal/rides/widen-search (élargissement différé de la rech
     assert.equal((await post('/internal/rides/widen-search', body)).status, 200); // rejeu d'Odoo
 
     const entryId = `widen:${rideId}:chain-1:1`;
-    const members = await redis.zrange('babana:outbox:queue', 0, -1);
+    const members = await redis.zrange('babana:outbox:queue', '0', '-1');
     assert.equal(members.filter((member) => member === entryId).length, 1);
     const entry = JSON.parse((await redis.get(`babana:outbox:entry:${entryId}`))!);
     assert.equal(entry.type, 'dispatch-widen');
