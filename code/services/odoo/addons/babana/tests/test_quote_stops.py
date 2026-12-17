@@ -129,14 +129,31 @@ class TestQuoteStops(HttpCase):
         # L4-15 : le pas d'arrondi est gelé avec les valeurs de la grille.
         rounding_step = frozen.pop("rounding_step")
         self.assertEqual(rounding_step, quote.fare_rule_id._default_rounding_step())
+        # 17 décembre : la règle du prix final aussi -- par défaut, le client paie le prix validé.
+        final_fare_mode = frozen.pop("final_fare_mode")
+        self.assertEqual(final_fare_mode, "quoted")
         self.assertEqual(frozen, quote.fare_rule_id._stop_wait_snapshot())
         frozen["rounding_step"] = rounding_step
+        frozen["final_fare_mode"] = final_fare_mode
 
         # La grille change ensuite -- le devis, lui, garde ce qu'il a gelé.
         quote.fare_rule_id.new_version(
             {"wait_rate_per_minute": frozen["wait_rate_per_minute"] + 10}
         )
         self.assertEqual(json.loads(quote.stop_wait_snapshot), frozen)
+
+    def test_quote_freezes_the_final_fare_rule_of_the_moment(self):
+        token = self._sign_in_client("sub-stops-final-rule")
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param("babana.final_fare_mode", "measured")
+
+        body = self._quote(token).json()
+
+        quote = self.env["babana.quote"].sudo().search([("public_id", "=", body["quoteId"])])
+        self.assertEqual(json.loads(quote.stop_wait_snapshot)["final_fare_mode"], "measured")
+        # Changé ensuite, le réglage ne touche pas un devis déjà fait.
+        params.set_param("babana.final_fare_mode", "quoted")
+        self.assertEqual(json.loads(quote.stop_wait_snapshot)["final_fare_mode"], "measured")
 
     # --- L4-14 : la course créée depuis ce devis porte ses arrêts et ses valeurs gelées ---------
 

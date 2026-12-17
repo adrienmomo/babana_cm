@@ -206,10 +206,9 @@ def build_quote(env, partner, body, *, direct=False):
             ),
             "stop_count": len(stops),
             # Le pas d'arrondi est gelé avec le reste (L4-15) : sans lui, changer
-            # babana.fare_rounding_step changerait le rejeu d'une course passée.
-            "stop_wait_snapshot": json.dumps(
-                {**rule._stop_wait_snapshot(), "rounding_step": rounding_step}
-            ),
+            # babana.fare_rounding_step changerait le rejeu d'une course passée. La règle du
+            # prix final aussi (17 décembre).
+            "stop_wait_snapshot": json.dumps(rule._quote_pricing_snapshot(rounding_step)),
             "distance_meters": route.distance_meters,
             "duration_seconds": route.duration_seconds,
             "approach_distance_meters": approach_estimate.distance_meters,

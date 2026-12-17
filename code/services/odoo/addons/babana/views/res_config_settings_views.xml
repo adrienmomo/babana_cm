@@ -24,6 +24,10 @@
                                 <span>secondes</span>
                             </div>
                         </setting>
+                        <setting id="babana_final_fare_mode" string="Prix final"
+                                 help="Prix validé : le client paie le prix vu à la commande, ou celui qu'il a accepté en ajoutant un arrêt. Recalculé : distance parcourue et attente, selon la grille. Vaut pour les courses commandées après le changement.">
+                            <field name="babana_final_fare_mode" widget="radio"/>
+                        </setting>
                     </block>
                     <block title="Arrêts" name="babana_stop_settings">
                         <setting id="babana_max_stops" string="Arrêts par course"

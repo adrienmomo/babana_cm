@@ -173,6 +173,49 @@ class TestComputeFinalFare(BaseCase):
         inputs = _inputs(actual_distance_m=2000.0, wait_points=(WaitPoint("pickup", "pickup", 600),))
         self.assertEqual(compute_final_fare(inputs), compute_final_fare(inputs))
 
+    # --- Prix validé par le client (17 décembre, maître d'ouvrage) -----------------------------
+    # « Le client paie ce qu'il a vu en commandant », ou le dernier prix qu'il a validé en
+    # modifiant la course commencée : ni bande de distance, ni attente.
+
+    def _validated(self):
+        return compute_fare(_RULE, 5000.0, rounding_step=25.0, stop_count=1)
+
+    def test_the_recomputation_stays_the_default(self):
+        # Une course gelée avant ce mode (ou une course passée, au rejeu) garde son calcul.
+        self.assertEqual(_inputs().mode, pricing.FINAL_FARE_MEASURED)
+
+    def test_quoted_mode_bills_the_validated_price_whatever_the_distance(self):
+        validated = self._validated()
+        for actual in (1000.0, 3000.0, 5000.0, 8000.0, None):
+            final = compute_final_fare(
+                _inputs(actual_distance_m=actual, stop_count=1, mode=pricing.FINAL_FARE_QUOTED, validated=validated)
+            )
+            self.assertEqual(final.breakdown, validated)
+            self.assertEqual(final.distance_source, pricing.DISTANCE_QUOTED)
+            self.assertEqual(final.billed_distance_m, 5000.0)
+
+    def test_quoted_mode_never_bills_waiting(self):
+        validated = self._validated()
+        waits = (WaitPoint("pickup", "pickup", 40 * 60), WaitPoint("s1", "stop", 20 * 60))
+        final = compute_final_fare(
+            _inputs(wait_points=waits, stop_count=1, mode=pricing.FINAL_FARE_QUOTED, validated=validated)
+        )
+        self.assertEqual(final.breakdown.wait_fare, 0.0)
+        self.assertEqual(final.breakdown.total, validated.total)
+        self.assertEqual(final.wait_minutes, ())
+
+    def test_quoted_mode_still_reports_the_distance_ratio(self):
+        # Pour le back-office : le parcours réel reste lisible, il ne change pas le prix.
+        validated = self._validated()
+        longer = compute_final_fare(_inputs(actual_distance_m=8000.0, mode=pricing.FINAL_FARE_QUOTED, validated=validated))
+        self.assertAlmostEqual(longer.band_ratio, 1.6)
+        unmeasured = compute_final_fare(_inputs(actual_distance_m=None, mode=pricing.FINAL_FARE_QUOTED, validated=validated))
+        self.assertIsNone(unmeasured.band_ratio)
+
+    def test_quoted_mode_without_a_validated_price_is_refused(self):
+        with self.assertRaises(ValueError):
+            compute_final_fare(_inputs(mode=pricing.FINAL_FARE_QUOTED, validated=None))
+
 
 @tagged("post_install", "-at_install")
 class TestFinalFareAtCompletion(TransactionCase):
@@ -208,7 +251,7 @@ class TestFinalFareAtCompletion(TransactionCase):
             }
         )
 
-    def _ride(self, *, planned_km=5.0, stops=()):
+    def _ride(self, *, planned_km=5.0, stops=(), mode=None):
         client = self.env["res.partner"].create({"name": "Client prix final"})
         self.env["res.users"].sudo().create(
             {"name": "Client prix final", "login": f"final-{client.id}@example.invalid", "partner_id": client.id}
@@ -227,7 +270,11 @@ class TestFinalFareAtCompletion(TransactionCase):
                 "estimated_amount": planned.total,
                 "reference_distance_km": planned_km,
                 "fare_rule_snapshot": json.dumps(planned.__dict__),
-                "stop_wait_snapshot": json.dumps({**self.rule._stop_wait_snapshot(), "rounding_step": 25.0}),
+                "stop_wait_snapshot": json.dumps({
+                    **self.rule._stop_wait_snapshot(),
+                    "rounding_step": 25.0,
+                    **({"final_fare_mode": mode} if mode else {}),
+                }),
                 "stop_ids": [
                     (0, 0, {"sequence": i, "latitude": 4.051, "longitude": 9.71 + i / 100, "kind": "planned"})
                     for i in range(1, len(stops) + 1)
@@ -418,3 +465,99 @@ class TestFinalFareAtCompletion(TransactionCase):
             {k: round(v) for k, v in stored["breakdown"].items() if isinstance(v, float)},
         )
         self.assertEqual([list(item) for item in replayed.wait_minutes], stored["wait_minutes"])
+
+    # --- Prix validé par le client (17 décembre, maître d'ouvrage) -----------------------------
+    # La règle est gelée au devis : une course commandée sous cette règle paie le dernier prix
+    # que son client a validé -- le devis, ou la cotation confirmée en ajoutant un arrêt.
+
+    def test_a_ride_frozen_without_the_rule_keeps_the_recomputation(self):
+        ride, _client, driver = self._ride(planned_km=5.0)
+        ride.action_start(by_driver=driver)
+        ride.action_complete(by_driver=driver, measurement=self._measurement(8.0))
+        self.assertEqual(ride.fare_distance_source, pricing.DISTANCE_MEASURED)
+        self.assertNotEqual(ride.final_amount, ride.estimated_amount)
+
+    def test_quoted_ride_pays_the_estimate_despite_a_longer_trip_waits_and_a_client_stop(self):
+        ride, _client, driver = self._ride(stops=[1], mode=pricing.FINAL_FARE_QUOTED)
+        ride.action_mark_arrived(by_driver=driver)
+        ride.action_start(by_driver=driver)
+        stop = ride.stop_ids
+        ride.action_stop_arrived(by_driver=driver, stop_public_id=stop.public_id)
+        ride.action_stop_departed(by_driver=driver, stop_public_id=stop.public_id)
+        unplanned = ride.action_stop_unplanned(by_driver=driver, latitude=4.055, longitude=9.73)
+        now = fields.Datetime.now()
+        self._set_times(ride, arrived_at=now - timedelta(minutes=50), started_at=now - timedelta(minutes=35))
+        stop.write({"arrived_at": now - timedelta(minutes=30), "departed_at": now - timedelta(minutes=20)})
+        unplanned.write({"arrived_at": now - timedelta(minutes=12)})
+
+        ride.action_complete(by_driver=driver, measurement=self._measurement(9.0))  # hors bande
+
+        self.assertEqual(ride.estimated_amount, 800.0)
+        self.assertEqual(ride.final_amount, 800.0)
+        self.assertEqual(ride.wait_fare_amount, 0.0)
+        self.assertEqual(ride.fare_distance_source, pricing.DISTANCE_QUOTED)
+        self.assertFalse(ride.fare_needs_review)
+        self.assertEqual(ride._babana_billed_breakdown().__dict__, json.loads(ride.fare_rule_snapshot))
+        self.assertEqual(self.notify_ride_completed.call_args.kwargs["amount"], 800)
+        self.assertEqual(self.notify_ride_completed.call_args.kwargs["breakdown"]["waitFare"], 0)
+        # Le parcours réel reste lu et rangé, sans effet sur le prix.
+        self.assertAlmostEqual(ride.actual_distance_km, 9.0)
+        self.assertAlmostEqual(json.loads(ride.final_fare_snapshot)["band_ratio"], 1.8)
+
+    def test_quoted_ride_pays_the_estimate_on_a_shorter_trip(self):
+        ride, _client, driver = self._ride(planned_km=5.0, mode=pricing.FINAL_FARE_QUOTED)
+        ride.action_start(by_driver=driver)
+        ride.action_complete(by_driver=driver, measurement=self._measurement(1.0))
+        self.assertEqual(ride.final_amount, ride.estimated_amount)
+
+    def test_quoted_unmeasured_trip_pays_the_estimate_and_is_not_flagged(self):
+        # Le prix prévu n'est plus facturé « faute de mieux » : c'est la règle.
+        ride, _client, driver = self._ride(mode=pricing.FINAL_FARE_QUOTED)
+        ride.action_start(by_driver=driver)
+        ride.action_complete(by_driver=driver, measurement=None)
+        self.assertEqual(ride.final_amount, ride.estimated_amount)
+        self.assertFalse(ride.fare_needs_review)
+
+    def test_quoted_ride_pays_the_price_validated_when_adding_a_stop(self):
+        ride, client, driver = self._ride(mode=pricing.FINAL_FARE_QUOTED)
+        ride.action_start(by_driver=driver)
+        ordered_at = ride.estimated_amount
+        quote = ride.action_quote_added_stop(by_partner=client, latitude=4.055, longitude=9.73)
+        ride.action_confirm_added_stop(by_partner=client, quote=quote)
+        self.assertNotEqual(quote.amount, ordered_at)
+        added = ride.stop_ids
+        now = fields.Datetime.now()
+        added.write({"arrived_at": now - timedelta(minutes=25), "departed_at": now - timedelta(minutes=5)})
+
+        ride.action_complete(by_driver=driver, measurement=self._measurement(0.5))
+
+        self.assertEqual(ride.final_amount, quote.amount)
+        self.assertEqual(ride._babana_billed_breakdown().__dict__, json.loads(quote.fare_rule_snapshot))
+
+    def test_quoted_ride_settles_at_the_price_the_client_saw(self):
+        ride, _client, driver = self._ride(mode=pricing.FINAL_FARE_QUOTED)
+        ride.action_mark_arrived(by_driver=driver)
+        ride.action_start(by_driver=driver)
+        now = fields.Datetime.now()
+        self._set_times(ride, arrived_at=now - timedelta(minutes=20), started_at=now - timedelta(minutes=10))
+        ride.action_complete(by_driver=driver, measurement=self._measurement(7.0))
+        ride.action_settle(by_driver=driver, amount_collected=ride.estimated_amount)
+        self.assertEqual(ride.state, "settled")
+
+    def test_quoted_replay_gives_the_validated_price_line_by_line(self):
+        ride, client, driver = self._ride(stops=[1], mode=pricing.FINAL_FARE_QUOTED)
+        ride.action_start(by_driver=driver)
+        quote = ride.action_quote_added_stop(by_partner=client, latitude=4.055, longitude=9.73)
+        ride.action_confirm_added_stop(by_partner=client, quote=quote)
+        ride.action_complete(by_driver=driver, measurement=self._measurement(12.0))
+        stored = json.loads(ride.final_fare_snapshot)
+
+        self.rule.new_version({"price_per_km": 1000.0, "stop_flat_fee": 999.0, "wait_rate_per_minute": 999.0})
+        self.env["ir.config_parameter"].sudo().set_param("babana.fare_rounding_step", "500")
+        self.env["ir.config_parameter"].sudo().set_param("babana.final_fare_mode", pricing.FINAL_FARE_MEASURED)
+        with patch.object(routing, "get_reference_route_through", side_effect=AssertionError("pas de routage au rejeu")):
+            replayed = ride._babana_replay_final_fare()
+
+        self.assertEqual(replayed.breakdown.total, ride.final_amount)
+        self.assertEqual(replayed.breakdown.__dict__, stored["breakdown"])
+        self.assertEqual(stored["distance_source"], pricing.DISTANCE_QUOTED)

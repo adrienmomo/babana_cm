@@ -155,6 +155,12 @@ class TestBabanaSettings(TransactionCase):
         self.env["ir.config_parameter"].sudo().set_param("babana.no_show_grace_seconds", "360")
         self.assertEqual(self.env["res.config.settings"].create({}).babana_no_show_grace_seconds, 360)
 
+    def test_the_final_fare_rule_is_a_setting(self):
+        # 17 décembre : prix validé par défaut ; l'ancien recalcul reste à un réglage près.
+        self.assertEqual(self.env["res.config.settings"].create({}).babana_final_fare_mode, "quoted")
+        self._settings(babana_final_fare_mode="measured").execute()
+        self.assertEqual(self.env["ir.config_parameter"].sudo().get_param("babana.final_fare_mode"), "measured")
+
     def test_a_delay_must_be_positive(self):
         with self.assertRaises(ValidationError):
             self._settings(babana_no_show_grace_seconds=0).execute()

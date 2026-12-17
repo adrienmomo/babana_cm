@@ -201,6 +201,15 @@ def _round_up_to_step(amount: float, step: float) -> float:
 DISTANCE_PLANNED = "planned"
 DISTANCE_MEASURED = "measured"
 DISTANCE_UNMEASURED = "planned_unmeasured"
+DISTANCE_QUOTED = "quoted"
+
+# Règle du prix final, gelée avec chaque estimation (17 décembre, maître d'ouvrage) :
+# - `quoted` : le client paie le dernier prix qu'il a validé -- le devis à la commande, ou la
+#   cotation qu'il a confirmée en ajoutant un arrêt une fois la course commencée ;
+# - `measured` : le recalcul de L4-15 (bande de distance, attente). Règle d'une course gelée
+#   sans cette clé (antérieure au 17 décembre), donc aussi celle du rejeu des courses passées.
+FINAL_FARE_QUOTED = "quoted"
+FINAL_FARE_MEASURED = "measured"
 
 
 @dataclass(frozen=True)
@@ -233,6 +242,10 @@ class FinalFareInputs:
     band_min_ratio: float
     band_max_ratio: float
     rounding_step: float
+    mode: str = FINAL_FARE_MEASURED
+    # Le détail du dernier prix validé par le client (`fare_rule_snapshot` de la course) --
+    # obligatoire en mode `quoted`.
+    validated: FareBreakdown | None = None
 
 
 @dataclass(frozen=True)
@@ -265,9 +278,22 @@ def compute_final_fare(inputs: FinalFareInputs) -> FinalFare:
        précède), jamais soumise au plancher.
     4. Arrondi au pas, une seule fois, sur le total.
 
-    Sans attente et dans la bande, le total est donc celui du devis au franc près."""
+    Sans attente et dans la bande, le total est donc celui du devis au franc près.
+
+    En mode `quoted`, rien de tout cela : le prix final est le dernier prix validé, tel quel.
+    Le rapport distance parcourue / prévue reste calculé, pour le back-office seulement."""
     planned = inputs.planned_distance_m
     actual = inputs.actual_distance_m
+    if inputs.mode == FINAL_FARE_QUOTED:
+        if inputs.validated is None:
+            raise ValueError("Règle du prix validé sans prix validé : rien à facturer.")
+        return FinalFare(
+            breakdown=inputs.validated,
+            distance_source=DISTANCE_QUOTED,
+            billed_distance_m=planned,
+            band_ratio=(actual / planned) if actual is not None and planned > 0 else None,
+            wait_minutes=(),
+        )
     if actual is None:
         source, billed, ratio = DISTANCE_UNMEASURED, planned, None
     elif planned <= 0:

@@ -3,7 +3,9 @@ from odoo.exceptions import ValidationError
 
 from .babana_ride_state import NO_SHOW_GRACE_DEFAULT, NO_SHOW_GRACE_PARAM
 from .babana_phone_verification import OTP_TTL_SECONDS_FALLBACK, OTP_TTL_SECONDS_PARAM
+from .babana_fare_rule import FINAL_FARE_MODE_DEFAULT, FINAL_FARE_MODE_PARAM
 from .babana_quote import QUOTE_VALIDITY_DEFAULT, QUOTE_VALIDITY_PARAM
+from ..services.pricing import FINAL_FARE_MEASURED, FINAL_FARE_QUOTED
 from .babana_rating import RATING_MIN_COUNT_DEFAULT, RATING_MIN_COUNT_PARAM
 from ..services.approach import (
     APPROACH_SAMPLE_SIZE_DEFAULT,
@@ -51,6 +53,18 @@ class ResConfigSettings(models.TransientModel):
         config_parameter=QUOTE_VALIDITY_PARAM,
         default=QUOTE_VALIDITY_DEFAULT,
         help="Au-delà, le client doit redemander un prix avant de commander.",
+    )
+    babana_final_fare_mode = fields.Selection(
+        [
+            (FINAL_FARE_QUOTED, "Prix validé par le client"),
+            (FINAL_FARE_MEASURED, "Recalculé à la fin (distance parcourue, attente)"),
+        ],
+        string="Prix final",
+        config_parameter=FINAL_FARE_MODE_PARAM,
+        default=FINAL_FARE_MODE_DEFAULT,
+        help="Prix validé : le client paie le prix vu à la commande, ou celui qu'il a accepté en "
+        "ajoutant un arrêt. Recalculé : bande de distance et attente de la grille. Gelé à "
+        "l'estimation : un changement ne vaut que pour les courses commandées ensuite.",
     )
     babana_otp_ttl_seconds = fields.Integer(
         string="Validité d'un code SMS (secondes)",

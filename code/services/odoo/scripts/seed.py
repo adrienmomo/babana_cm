@@ -755,9 +755,7 @@ def make_ride_with_stops(client_user, drivers, zones_by_name):
         "vehicle_class": "standard",
         "stops_json": json.dumps([{"latitude": stop_lat, "longitude": stop_lng}]),
         "stop_count": 1,
-        "stop_wait_snapshot": json.dumps(
-            {**rule._stop_wait_snapshot(), "rounding_step": rule._default_rounding_step()}
-        ),
+        "stop_wait_snapshot": json.dumps(rule._quote_pricing_snapshot(rule._default_rounding_step())),
         "distance_meters": dist_m,
         "duration_seconds": first_leg[1] + second_leg[1],
         "eta_seconds": first_leg[1] + second_leg[1],
@@ -943,9 +941,7 @@ def make_direct_ride(drivers, zones_by_name):
         "dropoff_latitude": d_lat, "dropoff_longitude": d_lng,
         "pickup_zone_id": pickup_zone.id, "dropoff_zone_id": dropoff_zone.id,
         "vehicle_class": "standard",
-        "stop_wait_snapshot": json.dumps(
-            {**rule._stop_wait_snapshot(), "rounding_step": rule._default_rounding_step()}
-        ),
+        "stop_wait_snapshot": json.dumps(rule._quote_pricing_snapshot(rule._default_rounding_step())),
         "distance_meters": dist_m, "duration_seconds": duration_s, "eta_seconds": duration_s,
         "approach_distance_meters": 0, "approach_driver_count": 0,
         "fare_rule_id": rule.id, "fare_rule_snapshot": snapshot,

@@ -9,7 +9,7 @@ import pytz
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..services.pricing import FareRuleInput
+from ..services.pricing import FINAL_FARE_MEASURED, FINAL_FARE_QUOTED, FareRuleInput
 from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
 
 # D21 : valeur par défaut plausible, explicitement provisoire (L2-03). Le vrai pas vient du
@@ -17,6 +17,12 @@ from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
 # c'est pourquoi services/pricing.py l'exige en paramètre plutôt que de le lire ici.
 FARE_ROUNDING_STEP_PARAM = "babana.fare_rounding_step"
 FARE_ROUNDING_STEP_FALLBACK = 25.0
+
+# Règle du prix final (17 décembre, maître d'ouvrage : « le client paie ce qu'il a vu en
+# commandant »). Gelée avec chaque estimation comme le pas d'arrondi : la changer ne touche que
+# les courses commandées ensuite. Paramètres > Babana > Prix final.
+FINAL_FARE_MODE_PARAM = "babana.final_fare_mode"
+FINAL_FARE_MODE_DEFAULT = FINAL_FARE_QUOTED
 
 # Champs qui affectent le montant calculé -- une fois qu'une règle a servi à au moins une course,
 # ils ne se modifient plus en place (critère d'acceptation 4) : toute évolution tarifaire passe
@@ -244,6 +250,23 @@ class BabanaFareRule(models.Model):
             .sudo()
             .get_param(FARE_ROUNDING_STEP_PARAM, FARE_ROUNDING_STEP_FALLBACK)
         )
+
+    @api.model
+    def _final_fare_mode(self) -> str:
+        """Seul `measured` rend le recalcul ; toute autre valeur, faute de frappe comprise,
+        retombe sur le prix validé, la règle par défaut."""
+        value = self.env["ir.config_parameter"].sudo().get_param(FINAL_FARE_MODE_PARAM, FINAL_FARE_MODE_DEFAULT)
+        return FINAL_FARE_MEASURED if value == FINAL_FARE_MEASURED else FINAL_FARE_QUOTED
+
+    def _quote_pricing_snapshot(self, rounding_step) -> dict:
+        """Ce qu'une estimation gèle pour le prix final : valeurs d'arrêt et d'attente de la
+        grille, pas d'arrondi, règle du prix final. La course le recopie (`stop_wait_snapshot`)."""
+        self.ensure_one()
+        return {
+            **self._stop_wait_snapshot(),
+            "rounding_step": rounding_step,
+            "final_fare_mode": self._final_fare_mode(),
+        }
 
     @api.depends(
         "zone_id", "vehicle_class", "time_start", "time_end", "weekday_mask", "active_from",

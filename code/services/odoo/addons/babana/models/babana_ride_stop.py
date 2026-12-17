@@ -150,6 +150,7 @@ class BabanaRide(models.Model):
             (pricing.DISTANCE_PLANNED, "Distance prévue (dans la bande)"),
             (pricing.DISTANCE_MEASURED, "Distance parcourue (hors bande)"),
             (pricing.DISTANCE_UNMEASURED, "Distance prévue (parcours non mesuré)"),
+            (pricing.DISTANCE_QUOTED, "Prix validé par le client"),
         ],
         string="Distance facturée",
         readonly=True,
@@ -497,6 +498,11 @@ class BabanaRide(models.Model):
             band_min_ratio=frozen["distance_band_min_ratio"],
             band_max_ratio=frozen["distance_band_max_ratio"],
             rounding_step=float(rounding_step),
+            # Gelée au devis ; absente d'une course commandée avant le 17 décembre, qui garde le
+            # recalcul -- au rejeu aussi.
+            mode=frozen.get("final_fare_mode", pricing.FINAL_FARE_MEASURED),
+            # Le dernier prix validé : le devis, remplacé par la cotation d'un arrêt confirmé.
+            validated=FareBreakdown(**json.loads(self.fare_rule_snapshot)) if self.fare_rule_snapshot else None,
         )
 
     def _babana_final_fare_vals(self, *, measured_distance_m, completed_at):
@@ -521,6 +527,7 @@ class BabanaRide(models.Model):
                     "band_ratio": final.band_ratio,
                     "wait_minutes": [list(item) for item in final.wait_minutes],
                     "rounding_step": inputs.rounding_step,
+                    "final_fare_mode": inputs.mode,
                 }
             ),
         }
