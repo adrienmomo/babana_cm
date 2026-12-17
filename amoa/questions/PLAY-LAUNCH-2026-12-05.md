@@ -600,3 +600,60 @@ chauffeur dit « Position imprécise · ± 800 m » sans rien bloquer.
   tant qu'il n'est pas à jour), puis les bundles sur la piste de test.
 - **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec les
   apps de débogage, mêmes réglages OSM et Photon, contre la pile locale.
+
+## 17 décembre — serveur de dev et bundles version 8 (messagerie de course)
+
+À la demande du maître d'ouvrage (« deploy server and build the apps »), après
+`RIDE-CHAT-2026-12-17.md` (messagerie de course, essai sur émulateurs, compléments D54 / L8-02).
+
+**Serveur de dev, `efbedc6` → `2c43090`** (17 décembre, 10:41–10:44 heure du serveur) :
+- Sauvegarde avant mise à jour : `/var/lib/babana/backups/20261217-1041-before-update/` (base,
+  489 tables ; filestore, 496 fichiers, l'archive identique au disque ; relue).
+- Aucune course en cours : une course `assigned` immobile depuis le 15 décembre, cinq demandes
+  `requested` ; laissées telles quelles. Arbre du serveur propre avant `git pull`.
+- `-u babana` réussi du premier coup (46 s) : table `babana_ride_message`, règle
+  `babana_ride_message_rule_mobile`, droits portail et administrateur présents en base. Seul
+  avertissement : `babana.website.submission.limit` sans droit d'accès, dans
+  `babana_website_intake` (module du serveur, hors dépôt).
+- `babana-odoo` redémarré sans erreur ; contrats et temps réel reconstruits (pas de changement
+  du fichier de verrouillage, donc pas de `npm ci`), `babana-realtime` rechargé avec
+  `--env-file=/etc/babana/babana.env`, route `/internal/rides/chat` présente.
+- Pages publiques `cgu`, `politique-de-confidentialite`, `suppression-compte` identiques avant et
+  après le `-u` (même taille ; seule différence, le jeton CSRF propre à chaque requête).
+- Vérifié de l'extérieur : `/rt/health` 200 ; `GET`/`POST /api/v1/rides/{id}/chat` et
+  `POST …/chat/read` existent (401 sans jeton) ; connexion par code avec la cliente de
+  démonstration, conversation d'une course inconnue → 404 `RIDE_NOT_FOUND` (lecture au nom de
+  l'appelant), déconnexion (`revoked`).
+
+**Bundles version 8** : `dist/android/babana-client-8.aab` et `babana-driver-8.aab`, `versionCode` 8,
+`1.7`, depuis `2c43090`, même recette OpenStreetMap seul (tuiles OSM, recherche Photon, itinéraire
+OSRM).
+
+**Ce qu'apporte la version** (depuis la version 7) : la messagerie de course dans les deux apps —
+conversation conservée, messages rapides, indicateur de saisie, badge de messages non lus,
+bandeau « Nouveau message · Ouvrir », lecture seule dans l'historique ; le chauffeur n'écrit qu'à
+l'arrêt.
+
+- `make android-bundles` vert : bundle JS refait pour chaque app, hôte `api.babana.dev`, clés
+  d'envoi (SHA-1 `FD:2B:…:F7:A3` client, `8C:D1:…:11:B7` chauffeur, les mêmes qu'en version 7).
+- Vérifié dans les bundles : `versionCode` 8 / `1.7` (manifestes de release) ; `photon.komoot.io`,
+  `tile.openstreetmap.org`, `router.project-osrm.org`, `wss://api.babana.dev/rt/ws` ; aucune adresse
+  Google de recherche ou de géocodage, ni `10.0.2.2` (un seul `localhost` : `https://localhost/`,
+  l'adresse de base de la vue web de la carte OSM, comme en version 7) ; `/chat/read`,
+  `chat.updated`, `chat.typing`, `unreadOnly` dans les deux ; « Arrêtez-vous pour écrire. »,
+  « Nouveau message · Ouvrir » (UTF-16 du bytecode Hermes), « Conversation en lecture seule »,
+  « Aucun message pour le moment ».
+- Suites avant le build (17 décembre) : Odoo 1 329, Client 329, Chauffeur 580, temps réel 316,
+  contrats 180, `@babana/api-client` 111, `@babana/maps` 163 ; intégration 115 sur 117 (les deux
+  tests du nom sur l'écran de lancement iOS, écart de `RIDE-CHAT-2026-12-17.md`, sans effet sur
+  Android).
+- **Les deux apps doivent être à jour** : une version 7 parle encore l'ancien `chat.send`, dont les
+  messages n'entrent pas dans la conversation conservée (`docs/ride-chat.md`).
+- **Pas de notification système en arrière-plan sur le serveur de dev** : `PUSH_PROVIDER=console`,
+  aucun projet FCM configuré. Les testeurs voient le badge et le bandeau, app ouverte ; la
+  notification Android d'un message attend FCM.
+- **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec les
+  apps de débogage, mêmes réglages qu'en local (Google), contre la pile locale.
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v8 sur la piste de test, envoi en
+examen.
