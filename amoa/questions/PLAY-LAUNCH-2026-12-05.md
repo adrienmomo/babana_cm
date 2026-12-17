@@ -657,3 +657,44 @@ l'arrêt.
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v8 sur la piste de test, envoi en
 examen.
+
+## 17 décembre, après-midi — prix validé sur le serveur de dev, bundles version 8 refaits
+
+À la demande du maître d'ouvrage (« Rebuild the apps and update the server »), après
+`FIXED-PRICE-2026-12-17.md` (le client paie le prix qu'il a validé).
+
+**Serveur de dev, `2c43090` → `f146fb8`** (17 décembre, 13:36–13:38 heure du serveur) :
+- Sauvegarde : `/var/lib/babana/backups/20261217-1336-before-update/` (base, 490 tables ;
+  filestore, 496 fichiers, l'archive identique au disque ; relue). Aucune course en cours (les
+  mêmes `assigned` du 15 et cinq `requested`). Arbre propre avant `git pull`.
+- `-u babana` : **le premier passage a échoué** — une tâche planifiée de `babana` tournait à ce
+  moment, `data/cron.xml` n'a pas pu la réécrire (« This cron task is currently being executed »,
+  `SerializationFailure`), transaction annulée ; **le même passage relancé a réussi** (37 s).
+  `babana-odoo` redémarré ensuite seulement, sans erreur. Temps réel, contrats, verrouillage :
+  inchangés depuis `2c43090`, rien reconstruit.
+- Réglage « Prix final » non posé en base : la valeur par défaut, « Prix validé par le client »,
+  s'applique. La grille du serveur facture encore l'attente à 30 FCFA/min : sans effet sur les
+  courses commandées désormais (prix validé), à mettre à zéro comme prévu par le maître
+  d'ouvrage si le recalcul revient un jour.
+- Vérifié de l'extérieur : connexion par code avec la cliente de démonstration, estimation de
+  575 FCFA ; en base, l'estimation porte la règle gelée `quoted` ; déconnexion (`revoked`). Pages
+  publiques `cgu`, `politique-de-confidentialite`, `suppression-compte` identiques (seul le jeton
+  CSRF diffère). Les courses commandées avant 13:38 finissent sous le recalcul.
+
+**Bundles version 8, refaits depuis `f146fb8`** (le maître d'ouvrage : « Build it as version 8,
+since v8 was not published ») : `dist/android/babana-client-8.aab` et `babana-driver-8.aab`,
+`versionCode` 8, `1.7`, même recette OpenStreetMap seul. Un build version 9 lancé d'abord a été
+arrêté ; le `.aab` client 9 qu'il avait déjà produit a été supprimé, rien n'a été envoyé.
+- Les `.aab` version 8 du matin n'étaient plus dans `dist/android` avant ce build (rien dans le
+  dépôt ne les supprime) ; remplacés par ceux-ci.
+- `make android-bundles` vert : bundle JS refait pour chaque app, hôte `api.babana.dev`, clés
+  d'envoi (SHA-1 `FD:2B:…:F7:A3` client, `8C:D1:…:11:B7` chauffeur).
+- Vérifié : `versionCode` 8 / `1.7` ; mêmes adresses qu'au matin (OSM, Photon, OSRM,
+  `wss://api.babana.dev/rt/ws`), aucune adresse Google de recherche ou de géocodage, ni
+  `10.0.2.2` ; messagerie présente. **Le JS des deux apps est identique, octet pour octet, à celui
+  des bundles du matin** : aucun changement d'app depuis `2c43090`, le prix validé est côté
+  serveur et vaut quelle que soit la version de l'app.
+- Suites : Odoo 1 343 sans échec, intégration 115 sur 117 (l'écart de l'écran de lancement iOS).
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v8 sur la piste de test, envoi en
+examen.
