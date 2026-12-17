@@ -68,6 +68,25 @@
         </field>
     </record>
 
+    <!-- babana.ride.message : la conversation d'une course n'est lisible que de ses deux
+         participants, par la course : même domaine que babana_ride_rule_mobile. Aucune
+         écriture par l'ORM : l'envoi et l'accusé de lecture passent par le contrôleur. -->
+    <record id="babana_ride_message_rule_mobile" model="ir.rule">
+        <field name="name">babana.ride.message : mobile ne voit que les messages de ses courses</field>
+        <field name="model_id" ref="model_babana_ride_message"/>
+        <field name="groups" eval="[Command.link(ref('base.group_portal'))]"/>
+        <field name="global" eval="False"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="domain_force">
+            ['|',
+                ('ride_id.client_id', '=', user.partner_id.id),
+                ('ride_id.driver_id.user_id', '=', user.id)]
+        </field>
+    </record>
+
     <!-- babana.driver : le chauffeur, sa seule fiche. Le client n'y accede jamais par l'ORM :
          l'identite du chauffeur affecte lui est servie par le controleur (sudo), la liste des
          chauffeurs proches par le service temps reel (sudo). -->

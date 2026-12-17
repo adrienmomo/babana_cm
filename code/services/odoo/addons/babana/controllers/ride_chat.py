@@ -34,12 +34,10 @@ def _wire(message):
 class RideChatController(http.Controller):
     @http.route(BASE_ROUTE, type="http", auth="none", methods=["GET", "POST"], csrf=False, readonly=False)
     def ride_chat(self, ride_id, **params):
-        ride, role, error = self._participant(ride_id)
+        ride, role, messages, error = self._participant(ride_id)
         if error is not None:
             return error
-        env = ride.env
 
-        messages = env["babana.ride.message"].sudo()
         if http.request.httprequest.method == "GET":
             try:
                 before = int(params["before"]) if "before" in params else None
@@ -87,32 +85,38 @@ class RideChatController(http.Controller):
 
     @staticmethod
     def _participant(ride_id):
+        """(course, rôle, messages au nom de l'appelant, erreur). D54 : la course et ses messages
+        se lisent au nom de l'appelant -- les règles d'enregistrement sont la garde, et la course
+        d'un autre ne se distingue pas d'une course inexistante."""
         try:
             env, user = _common.authenticated_user()
         except _common.AuthenticationFailed as exc:
-            return None, None, _common.error_response(exc.code, "authentification requise", exc.status)
-        ride = env["babana.ride"].sudo().search([("public_id", "=", ride_id)], limit=1)
+            return None, None, None, _common.error_response(exc.code, "authentification requise", exc.status)
+        ride = env["babana.ride"].with_user(user).search([("public_id", "=", ride_id)], limit=1)
         if ride and ride.assigned_at and ride.origin == "app":
+            # sudo() ciblé : l'appartenance vient d'être établie au nom de l'appelant.
+            ride = ride.sudo()
+            messages = env["babana.ride.message"].with_user(user)
             if ride.client_id == user.partner_id:
-                return ride, "client", None
+                return ride, "client", messages, None
             if ride.driver_id.user_id.id == user.id:
-                return ride, "driver", None
-        return None, None, _common.error_response("RIDE_NOT_FOUND", "conversation inconnue", 404)
+                return ride, "driver", messages, None
+        return None, None, None, _common.error_response("RIDE_NOT_FOUND", "conversation inconnue", 404)
 
     @http.route(BASE_ROUTE + "/read", type="http", auth="none", methods=["POST"], csrf=False, readonly=False)
     def mark_chat_read(self, ride_id, **_params):
-        ride, role, error = self._participant(ride_id)
+        ride, role, messages, error = self._participant(ride_id)
         if error is not None:
             return error
         body = _common.parse_json_body()
         through = body.get("through") if isinstance(body, dict) else None
         if type(through) is not int or not 0 < through <= 2147483647:
             return _common.error_response("VALIDATION_ERROR", "message de lecture invalide", 400)
-        messages = ride.env["babana.ride.message"].sudo()
         if not messages.search_count([("id", "=", through), ("ride_id", "=", ride.id)], limit=1):
             return _common.error_response("VALIDATION_ERROR", "message de lecture inconnu", 400)
         domain = self._unread_domain(ride, role)
-        messages.search([*domain, ("id", "<=", through)]).write({"read_at": fields.Datetime.now()})
+        # Écriture : sudo, sur les seuls messages que l'appelant vient de lire à son nom.
+        messages.search([*domain, ("id", "<=", through)]).sudo().write({"read_at": fields.Datetime.now()})
         return _common.json_response({"unread": messages.search_count(domain)}, 200)
 
     @staticmethod
@@ -127,7 +131,7 @@ class RideChatController(http.Controller):
             return _wire(previous), 200
         if ride.state not in WRITABLE_STATES:
             return _common.error_payload("RIDE_INVALID_TRANSITION", "conversation en lecture seule"), 409
-        message = messages.create({
+        message = messages.sudo().create({
             "ride_id": ride.id, "sender": role, "request_id": request_id,
             "text": value or False, "code": code or False,
         })

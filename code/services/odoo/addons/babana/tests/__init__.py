@@ -68,3 +68,4 @@ from . import test_referral
 from . import test_driver_wallet_request
 from . import test_driver_audio_recording
 from . import test_driver_activity_rides
+from . import test_ride_chat

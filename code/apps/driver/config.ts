@@ -166,6 +166,15 @@ export const LOCATION_IDLE_DISPLACEMENT_THRESHOLD_METERS = Number(process.env.BA
 /** Fenêtre glissante sur laquelle le déplacement cumulé ci-dessus est évalué. */
 export const LOCATION_IDLE_DETECTION_WINDOW_MS = Number(process.env.BABANA_LOCATION_IDLE_DETECTION_WINDOW_MS) || 120_000;
 
+/** Messagerie de course (`components/RideChat.tsx`, `docs/ride-chat.md`) : le chauffeur n'écrit
+ * qu'à l'arrêt. Un relevé l'autorise si sa vitesse (m/s) est sous ce seuil -- un relevé sans
+ * vitesse ne l'autorise jamais. */
+export const CHAT_STOP_MAX_SPEED_MPS = Number(process.env.BABANA_CHAT_STOP_MAX_SPEED_MPS) || 0.5;
+/** ... et si sa précision (m) ne dépasse pas celle-ci. */
+export const CHAT_STOP_MAX_ACCURACY_METERS = Number(process.env.BABANA_CHAT_STOP_MAX_ACCURACY_METERS) || 50;
+/** Sans nouveau relevé depuis ce délai, la saisie se reverrouille. */
+export const CHAT_STOP_FIX_MAX_AGE_MS = Number(process.env.BABANA_CHAT_STOP_FIX_MAX_AGE_MS) || 12_000;
+
 /** Agrégation avant envoi (spécification L6-05, critère 3) : le tampon est vidé dès qu'il atteint
  * cette taille... 1 depuis le 14 novembre : chaque relevé part seul, aussitôt capté -- « une
  * position à chaque relevé », pas cinq d'un coup. Une valeur plus grande

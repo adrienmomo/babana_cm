@@ -72,6 +72,16 @@ class TestAccessRights(TransactionCase):
         cls.ride_a = cls._make_ride(cls.client_a, cls.driver_a, "in_progress")
         cls.ride_b = cls._make_ride(cls.client_b, cls.driver_b, "in_progress")
 
+        # Un message par course : « mien » se lit par la course, côté client comme côté chauffeur.
+        cls.message_a = cls.env["babana.ride.message"].create(
+            {"ride_id": cls.ride_a.id, "sender": "client", "request_id": str(uuid.uuid4()),
+             "text": "message a"}
+        )
+        cls.message_b = cls.env["babana.ride.message"].create(
+            {"ride_id": cls.ride_b.id, "sender": "client", "request_id": str(uuid.uuid4()),
+             "text": "message b"}
+        )
+
         # id_card plutôt que license : ce dernier exige une date d'expiration (L1-05), sans
         # rapport avec l'habilitation qu'on teste ici.
         cls.doc_a = cls.env["babana.driver.document"].create(
@@ -98,6 +108,7 @@ class TestAccessRights(TransactionCase):
         # (modèle) -> (enregistrement « mien » pour A, enregistrement « d'un autre »)
         cls.records = {
             "babana.ride": (cls.ride_a, cls.ride_b),
+            "babana.ride.message": (cls.message_a, cls.message_b),
             "babana.driver": (cls.driver_a, cls.driver_b),
             "babana.driver.document": (cls.doc_a, cls.doc_b),
             "babana.motorcycle": (cls.moto_a, cls.moto_b),
@@ -209,6 +220,7 @@ class TestAccessRights(TransactionCase):
     def _writable_vals(self, model, for_create=False):
         samples = {
             "babana.ride": {"pickup_label": "x"},
+            "babana.ride.message": {"text": "x"},
             "babana.driver": {"is_online": True},
             "babana.driver.document": {"rejection_reason": "x"},
             "babana.motorcycle": {"brand": "x"},

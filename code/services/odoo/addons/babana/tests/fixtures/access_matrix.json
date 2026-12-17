@@ -26,6 +26,7 @@
   "roles": ["client", "driver"],
   "models": {
     "babana.ride":                { "client": ["own", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
+    "babana.ride.message":        { "client": ["own", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
     "babana.quote":               { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.driver":              { "client": ["none", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
     "babana.driver.document":     { "client": ["none", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },

@@ -9,6 +9,7 @@ import { RideConversation, useConversationUnread, type ConversationEvent } from 
 import { http, type realtime } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
+import { CHAT_STOP_FIX_MAX_AGE_MS, CHAT_STOP_MAX_ACCURACY_METERS, CHAT_STOP_MAX_SPEED_MPS } from '../../config';
 
 const role = 'driver' as const;
 const options = quickMessagesFor(role).map((code) => ({ code, label: QUICK_MESSAGE_LABELS[code] }));
@@ -76,9 +77,10 @@ export function RideChat({ rideId, onClose, readOnly, stopRequired }: {
     let stale: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = locationTracker.subscribeRideFix((fix) => {
       const speed = fix.speedMetersPerSecond;
-      setStationary(speed !== null && speed >= 0 && speed < 0.5 && fix.accuracyMeters <= 50);
+      setStationary(speed !== null && speed >= 0 && speed < CHAT_STOP_MAX_SPEED_MPS
+        && fix.accuracyMeters <= CHAT_STOP_MAX_ACCURACY_METERS);
       clearTimeout(stale);
-      stale = setTimeout(() => setStationary(false), 12000);
+      stale = setTimeout(() => setStationary(false), CHAT_STOP_FIX_MAX_AGE_MS);
     });
     return () => { unsubscribe(); clearTimeout(stale); };
   }, [rideId, readOnly]);

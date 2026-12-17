@@ -12,6 +12,7 @@ access_babana_driver_document_admin,babana.driver.document admin,model_babana_dr
 access_babana_ride_supervisor,babana.ride supervisor,model_babana_ride,group_babana_supervisor,1,0,0,0
 access_babana_ride_manager,babana.ride manager,model_babana_ride,group_babana_manager,1,1,1,0
 access_babana_ride_admin,babana.ride admin,model_babana_ride,group_babana_admin,1,1,1,1
+access_babana_ride_message_admin,babana.ride.message admin read-only,model_babana_ride_message,group_babana_admin,1,0,0,0
 access_babana_ride_rejection_supervisor,babana.ride.rejection supervisor,model_babana_ride_rejection,group_babana_supervisor,1,0,0,0
 access_babana_ride_rejection_manager,babana.ride.rejection manager,model_babana_ride_rejection,group_babana_manager,1,1,1,0
 access_babana_ride_rejection_admin,babana.ride.rejection admin,model_babana_ride_rejection,group_babana_admin,1,1,1,1
@@ -42,6 +43,7 @@ access_babana_ride_share_admin,babana.ride.share admin,model_babana_ride_share,g
 access_babana_device_token_supervisor,babana.device.token supervisor,model_babana_device_token,group_babana_supervisor,1,0,0,0
 access_babana_device_token_admin,babana.device.token admin,model_babana_device_token,group_babana_admin,1,1,1,1
 access_babana_ride_portal,babana.ride portal read-only (ir.rule filtered),model_babana_ride,base.group_portal,1,0,0,0
+access_babana_ride_message_portal,babana.ride.message portal read-only (ir.rule filtered),model_babana_ride_message,base.group_portal,1,0,0,0
 access_babana_driver_portal,babana.driver portal read-only own record,model_babana_driver,base.group_portal,1,0,0,0
 access_babana_driver_document_portal,babana.driver.document portal read-only own docs,model_babana_driver_document,base.group_portal,1,0,0,0
 access_babana_motorcycle_portal,babana.motorcycle portal read-only assigned,model_babana_motorcycle,base.group_portal,1,0,0,0
