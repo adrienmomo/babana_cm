@@ -90,6 +90,18 @@ export const ROUTING_URL = process.env.BABANA_ROUTING_URL || undefined;
 export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 30;
 
 /**
+ * Garde des cartes (18 décembre, `@babana/maps`) -- un confort d'affichage et de forfait, jamais une
+ * règle métier. Tuiles OpenStreetMap gardées par la carte : 30 jours (la politique d'usage des
+ * tuiles OpenStreetMap demande au moins 7), 1 500 tuiles au plus (environ 35 Mo, un quartier et ses
+ * trajets habituels sur un téléphone d'entrée de gamme). Réponses de recherche de lieu et de
+ * géocodage inverse gardées en mémoire : 24 h, 200 au plus.
+ */
+export const MAP_TILE_CACHE_DAYS = Number(process.env.BABANA_MAP_TILE_CACHE_DAYS) || 30;
+export const MAP_TILE_CACHE_MAX_TILES = Number(process.env.BABANA_MAP_TILE_CACHE_MAX_TILES) || 1500;
+export const PLACES_CACHE_TTL_MINUTES = Number(process.env.BABANA_PLACES_CACHE_TTL_MINUTES) || 1440;
+export const PLACES_CACHE_MAX_ENTRIES = Number(process.env.BABANA_PLACES_CACHE_MAX_ENTRIES) || 200;
+
+/**
  * Rayon (mètres) sous lequel le bouton « Sur place » apparaît. Un confort d'affichage, pas une règle
  * métier : le serveur ne conditionne rien à cette proximité. Assez large pour absorber l'imprécision
  * d'un GPS de terminal d'entrée de gamme (quelques dizaines de mètres), assez étroit pour ne pas

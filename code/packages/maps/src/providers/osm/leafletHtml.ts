@@ -3,6 +3,7 @@ import { MAP_MARKER_COLORS, MAP_MARKER_INACTIVE_COLOR } from '../../markerColors
 import { RECENTER_EPSILON } from '../../heading';
 import { GLIDE_JUMP_DEG, GLIDE_MAX_MS, GLIDE_MIN_MS } from '../../glide';
 import { DEFAULT_ZOOM } from '../../defaultZoom';
+import { tileCacheScript } from './tileCache';
 
 /**
  * Page Leaflet servie à la WebView. Tout ce qui varie (centre, repères, tracé, adresse des tuiles)
@@ -64,8 +65,19 @@ export function updateScript(state: LeafletState): string {
   return `window.babana && window.babana.update(${safeJson({ ...state, colors: MARKER_COLORS })}); true;`;
 }
 
-export function buildLeafletHtml(input: LeafletState & { tileUrlTemplate: string; tileAttribution: string }): string {
-  const { tileUrlTemplate, tileAttribution, ...state } = input;
+/** Garde des tuiles dans la page (`tileCache.ts`) : durée et plafond, réglés par l'app. */
+export interface TileCacheSettings {
+  maxAgeDays: number;
+  maxTiles: number;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function buildLeafletHtml(
+  input: LeafletState & { tileUrlTemplate: string; tileAttribution: string; tileCache?: TileCacheSettings }
+): string {
+  const { tileUrlTemplate, tileAttribution, tileCache, ...state } = input;
+  const cached = tileCache && tileCache.maxTiles > 0 && tileCache.maxAgeDays > 0 ? tileCache : undefined;
   return `<!doctype html>
 <html>
 <head>
@@ -95,6 +107,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.js" integrity="${LEAFLET_JS_SRI}" crossorigin=""></script>
 <script src="https://unpkg.com/leaflet-rotate@${LEAFLET_ROTATE_VERSION}/dist/leaflet-rotate.js" integrity="${LEAFLET_ROTATE_SRI}" crossorigin=""></script>
+<script>${cached ? tileCacheScript() : ''}</script>
 <script>
 (function () {
   var post = function (message) {
@@ -105,10 +118,36 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
   var map = L.map('map', { zoomControl: false, attributionControl: true, rotate: true, rotateControl: false, touchRotate: false, compassBearing: false, shiftKeyRotate: false })
     .setView([initial.center.latitude, initial.center.longitude], ${DEFAULT_ZOOM});
   map.attributionControl.setPrefix(false);
-  L.tileLayer(${safeJson(tileUrlTemplate)}, {
+  // tileLayer, pas layer : la page déclare plus bas layer pour les repères (un même var).
+  var tileLayer = L.tileLayer(${safeJson(tileUrlTemplate)}, {
     maxZoom: ${MAX_ZOOM},
     attribution: ${safeJson(tileAttribution)}
-  }).addTo(map);
+  });${cached ? `
+  // Tuiles gardées dans la page (tileCache.ts) : une ouverture de l'app ne retélécharge pas la
+  // carte. En cas d'échec du cache et du réseau, la tuile part par son adresse, comme avant.
+  if (window.indexedDB && window.fetch && window.URL && URL.createObjectURL) {
+    var loadTile = babanaTileLoader(babanaIdbStore(window.indexedDB), window.fetch.bind(window), Date.now, ${cached.maxAgeDays * DAY_MS}, ${Math.round(cached.maxTiles)});
+    tileLayer.createTile = function (coords, done) {
+      var tile = document.createElement('img');
+      tile.alt = '';
+      tile.setAttribute('role', 'presentation');
+      var url = tileLayer.getTileUrl(coords);
+      var show = function (src, objectUrl) {
+        tile.onload = function () {
+          if (objectUrl) URL.revokeObjectURL(src);
+          done(null, tile);
+        };
+        tile.onerror = function (error) {
+          if (objectUrl) URL.revokeObjectURL(src);
+          done(error, tile);
+        };
+        tile.src = src;
+      };
+      loadTile(url).then(function (blob) { show(URL.createObjectURL(blob), true); }, function () { show(url, false); });
+      return tile;
+    };
+  }` : ''}
+  tileLayer.addTo(map);
 
   // Épingle (départ, arrivée) : pointe sur le lieu exact par son extrémité basse.
   var pinSvg = function (color) {

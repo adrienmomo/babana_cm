@@ -17,7 +17,7 @@ import * as osmPlaces from './providers/osm/places';
 function ConfiguredMapView(props: MapViewProps) {
   const tiles = getMapTiles();
   return tiles
-    ? React.createElement(OsmMapView, { ...props, tileUrlTemplate: tiles.url, tileAttribution: tiles.attribution })
+    ? React.createElement(OsmMapView, { ...props, tileUrlTemplate: tiles.url, tileAttribution: tiles.attribution, tileCache: tiles.cache })
     : React.createElement(googleMapProvider.MapView, props);
 }
 

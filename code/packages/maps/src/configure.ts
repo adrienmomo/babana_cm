@@ -3,6 +3,7 @@ import { configureGoogleMapsProvider } from './providers/google/config';
 import { setMapTiles, setOsmPlacesUrl } from './providers/osm/config';
 import { setRoutingUrl } from './routingConfig';
 import { setRoadSnapMeters } from './roadSnap';
+import { setPlacesCache } from './placesCache';
 
 export interface MapsConfig {
   /** Clé Google pour la recherche de lieu et le géocodage inverse (appels REST). */
@@ -25,6 +26,14 @@ export interface MapsConfig {
   /** Distance (m) sous laquelle une moto est posée sur la route la plus proche et tournée dans
    * son sens (`roadSnap.ts`) ; au-delà, sa position brute. Absente : aucune accroche. */
   roadSnapMeters?: number;
+  /** Tuiles OpenStreetMap gardées par la carte (18 décembre) : durée en jours et nombre maximal.
+   * Absents ou nuls : rien n'est gardé au-delà du cache HTTP de la WebView. */
+  tileCacheMaxAgeDays?: number;
+  tileCacheMaxTiles?: number;
+  /** Réponses de recherche de lieu et de géocodage inverse gardées en mémoire (18 décembre) :
+   * durée en minutes et nombre maximal. Absents ou nuls : rien n'est gardé. */
+  placesCacheTtlMinutes?: number;
+  placesCacheMaxEntries?: number;
 }
 
 /**
@@ -33,8 +42,19 @@ export interface MapsConfig {
  */
 export function configureMapsProvider(config: MapsConfig): void {
   configureGoogleMapsProvider({ apiKey: config.apiKey, searchUrl: config.searchUrl, geocodeUrl: config.geocodeUrl });
-  setMapTiles(config.tileUrl, config.tileAttribution);
+  setMapTiles(
+    config.tileUrl,
+    config.tileAttribution,
+    config.tileCacheMaxAgeDays && config.tileCacheMaxTiles
+      ? { maxAgeDays: config.tileCacheMaxAgeDays, maxTiles: config.tileCacheMaxTiles }
+      : undefined
+  );
   setOsmPlacesUrl(config.placesUrl, config.placesBias);
   setRoutingUrl(config.routingUrl);
   setRoadSnapMeters(config.roadSnapMeters);
+  setPlacesCache(
+    config.placesCacheTtlMinutes && config.placesCacheMaxEntries
+      ? { ttlMinutes: config.placesCacheTtlMinutes, maxEntries: config.placesCacheMaxEntries }
+      : undefined
+  );
 }

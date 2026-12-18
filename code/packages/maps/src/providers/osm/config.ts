@@ -16,11 +16,17 @@
 export interface MapTiles {
   url: string;
   attribution: string;
+  /** Tuiles gardées par la page (18 décembre, `tileCache.ts`). Absent : rien n'est gardé. */
+  cache?: { maxAgeDays: number; maxTiles: number };
 }
 
 let tiles: MapTiles | undefined;
 
-export function setMapTiles(url: string | undefined, attribution: string | undefined): void {
+export function setMapTiles(
+  url: string | undefined,
+  attribution: string | undefined,
+  cache?: { maxAgeDays: number; maxTiles: number }
+): void {
   if (!url) {
     tiles = undefined;
     return;
@@ -31,7 +37,7 @@ export function setMapTiles(url: string | undefined, attribution: string | undef
         'exigé par le fournisseur de tuiles n\'a pas de valeur par défaut (D43).'
     );
   }
-  tiles = { url, attribution };
+  tiles = { url, attribution, cache };
 }
 
 export function getMapTiles(): MapTiles | undefined {

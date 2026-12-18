@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import type { MapViewProps } from '../../types';
-import { buildLeafletHtml, updateScript } from './leafletHtml';
+import { buildLeafletHtml, updateScript, type TileCacheSettings } from './leafletHtml';
 import { zoomToReveal } from '../../reveal';
 
 /**
@@ -20,15 +20,17 @@ import { zoomToReveal } from '../../reveal';
 export interface OsmMapViewProps extends MapViewProps {
   tileUrlTemplate: string;
   tileAttribution: string;
+  /** Tuiles gardées par la page (`tileCache.ts`). Absent : chargées par Leaflet, sans garde. */
+  tileCache?: TileCacheSettings;
 }
 
-export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, reveal, style, tileUrlTemplate, tileAttribution }: OsmMapViewProps) {
+export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, reveal, style, tileUrlTemplate, tileAttribution, tileCache }: OsmMapViewProps) {
   const webViewRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
   const loaded = useRef(false);
 
   // Figé au premier rendu, volontairement.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => buildLeafletHtml({ tileUrlTemplate, tileAttribution, center, markers, route, frameRoute, appearance, followHeading }), []);
+  const html = useMemo(() => buildLeafletHtml({ tileUrlTemplate, tileAttribution, tileCache, center, markers, route, frameRoute, appearance, followHeading }), []);
 
   // Motos proches révélées (7 décembre) : le zoom est calculé ici, à la taille réelle de la carte
   // (`zoomToReveal`, commun aux trois fournisseurs) ; la page ne fait que l'appliquer, une fois par

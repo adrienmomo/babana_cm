@@ -110,6 +110,18 @@ export const ROUTING_URL = process.env.BABANA_ROUTING_URL || undefined;
 export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 30;
 
 /**
+ * Garde des cartes (18 décembre, `@babana/maps`) -- un confort d'affichage et de forfait, jamais une
+ * règle métier. Tuiles OpenStreetMap gardées par la carte : 30 jours (la politique d'usage des
+ * tuiles OpenStreetMap demande au moins 7), 1 500 tuiles au plus (environ 35 Mo, un quartier et ses
+ * trajets habituels sur un téléphone d'entrée de gamme). Réponses de recherche de lieu et de
+ * géocodage inverse gardées en mémoire : 24 h, 200 au plus.
+ */
+export const MAP_TILE_CACHE_DAYS = Number(process.env.BABANA_MAP_TILE_CACHE_DAYS) || 30;
+export const MAP_TILE_CACHE_MAX_TILES = Number(process.env.BABANA_MAP_TILE_CACHE_MAX_TILES) || 1500;
+export const PLACES_CACHE_TTL_MINUTES = Number(process.env.BABANA_PLACES_CACHE_TTL_MINUTES) || 1440;
+export const PLACES_CACHE_MAX_ENTRIES = Number(process.env.BABANA_PLACES_CACHE_MAX_ENTRIES) || 200;
+
+/**
  * Taille maximale de la photo de profil envoyée (13 décembre), après réduction à la prise sur le
  * téléphone. Bien en dessous du plafond serveur (`babana.document_max_upload_bytes`, 10 Mio) : sur
  * un réseau mobile camerounais, plus la photo est légère, plus l'envoi aboutit. Paramétrable
