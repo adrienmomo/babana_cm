@@ -56,7 +56,7 @@ export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>;
 
 // OTP_INVALID : mauvais code, on peut réessayer. OTP_EXPIRED : code expiré, annulé (trop d'essais
 // ou remplacé par une nouvelle demande) ou inconnu -- l'app doit en redemander un.
-export const OtpVerifyErrors = ['OTP_INVALID', 'OTP_EXPIRED', 'RATE_LIMITED'] as const;
+export const OtpVerifyErrors = ['OTP_INVALID', 'OTP_EXPIRED', 'RATE_LIMITED', 'ACCOUNT_IS_CLIENT'] as const;
 
 export const otpVerifyRequestExample: OtpVerifyRequest = {
   verificationId: 'a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d',

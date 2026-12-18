@@ -82,7 +82,9 @@ rupture ; le rendre obligatoire l'est.
 - Réponse : `{ accessToken, refreshToken, expiresIn, user: { id, role, displayName, photoUrl, phoneVerified } }`
 - Erreurs : `INVALID_GOOGLE_TOKEN` (jamais `DRIVER_NOT_APPROVED` — un chauffeur non approuvé
   reçoit tout de même un jeton, avec un statut `pending` explicite ; ce sont les endpoints
-  métier qui refusent ses actions, pas l'authentification, L1-01 critère 8)
+  métier qui refusent ses actions, pas l'authentification, L1-01 critère 8) ; `ACCOUNT_IS_CLIENT`
+  (409, 18 décembre) pour `role: 'driver'` sur un compte client existant, comme
+  `/auth/otp/verify`
 
 ### `POST /auth/refresh`
 
@@ -155,7 +157,8 @@ mais plus aucune app ne l'appelle.
 ### `POST /auth/otp/request`
 
 - Requête : `{ phoneNumber, role }` — `phoneNumber` E.164 camerounais (`+237[6-9]XXXXXXXX`),
-  `role` `client` ou `driver` (n'a d'effet qu'à la création du compte)
+  `role` `client` ou `driver` (fixe le rôle d'un compte créé ; pour un compte existant, voir
+  `ACCOUNT_IS_CLIENT` à la vérification)
 - Réponse : `{ verificationId, expiresIn }` — identique que le numéro ait déjà un compte ou non
 - Erreurs : `RATE_LIMITED` (par numéro et par adresse, par heure), `SMS_UNAVAILABLE`
 
@@ -166,7 +169,9 @@ mais plus aucune app ne l'appelle.
   passage, numéro marqué vérifié
 - Erreurs : `OTP_INVALID` (mauvais code, on peut réessayer), `OTP_EXPIRED` (expiré, annulé après
   trop d'essais, remplacé par une nouvelle demande, ou inconnu — redemander un code),
-  `RATE_LIMITED` (candidatures chauffeur)
+  `RATE_LIMITED` (candidatures chauffeur), `ACCOUNT_IS_CLIENT` (409, 18 décembre : `role`
+  `driver` pour le numéro d'un compte client — un compte garde son rôle d'origine ; ni session ni
+  candidature, l'app chauffeur affiche le refus)
 
 Le code n'est jamais renvoyé par l'API ni stocké en clair. Limites et durées : paramètres
 `babana.otp_*` (`ir.config_parameter`).
@@ -547,6 +552,7 @@ Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici 
 | `SESSION_REPLACED` | 401 | Compte chauffeur connecté sur un autre téléphone : la session de ce téléphone est fermée (15 novembre, un appareil par chauffeur). L'app oublie sa session sans passer hors ligne |
 | `UNAUTHORIZED` | 401 | En-tête Authorization manquant ou malformé |
 | `DRIVER_NOT_APPROVED` | 403 | Compte chauffeur non validé |
+| `ACCOUNT_IS_CLIENT` | 409 | Connexion chauffeur (`role=driver`, OTP ou Google) d'un compte client : refusée, sans session ni candidature (18 décembre) |
 | `PHONE_ALREADY_VERIFIED` | 409 | Numéro déjà rattaché et vérifié |
 | `PHONE_NOT_VERIFIED` | 403 | Action nécessitant un numéro vérifié |
 | `OTP_INVALID` | 400 | Code OTP incorrect |

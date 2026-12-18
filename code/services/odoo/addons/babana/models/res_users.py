@@ -4,6 +4,7 @@ from __future__ import annotations
 import uuid
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 # D45 (amoa/questions/REPONSES-2026-08-29.md §1) : sans ceci, tout compte hérite du fuseau par
 # défaut d'Odoo (Europe/Brussels, donnée de démo) -- pour la base de données, chaque chauffeur de
@@ -12,6 +13,11 @@ from odoo import api, fields, models
 # le jour où le service dépasse le Cameroun, cette valeur doit changer sans toucher au code.
 DEFAULT_ACCOUNT_TZ_PARAM = "babana.default_account_tz"
 DEFAULT_ACCOUNT_TZ_FALLBACK = "Africa/Douala"
+
+
+class AccountIsClient(UserError):
+    """Connexion chauffeur (`role=driver`) d'un compte client (18 décembre) -- à traduire en
+    ACCOUNT_IS_CLIENT (catalogue C-01, 409) par le contrôleur."""
 
 
 class ResUsers(models.Model):
@@ -51,17 +57,17 @@ class ResUsers(models.Model):
 
         Le rôle n'est plus stocké (L1-03R, `amoa/questions/L1-03R.md`) : il se lit désormais par
         l'existence d'un `babana.driver` rattaché (`_babana_role`), pas par une copie sur
-        l'utilisateur. Un compte déjà existant conserve donc son rôle d'origine quel que soit le
-        `role` transmis à ce rappel, sans qu'il faille rien figer explicitement à la création —
-        un compte ne change pas de nature après coup, à l'image de l'irréversibilité des
-        transitions de `babana.ride`.
+        l'utilisateur. Un compte déjà existant conserve donc son rôle d'origine, sans qu'il faille
+        rien figer explicitement à la création — un compte ne change pas de nature après coup, à
+        l'image de l'irréversibilité des transitions de `babana.ride`. Un compte client appelé
+        avec `role=driver` est refusé (`_babana_check_sign_in_role`, 18 décembre).
 
         `ip_address` (L1-01, critère 10) n'est utilisée que pour la limitation de débit sur la
         création d'une candidature chauffeur -- ignorée pour un compte existant ou un rôle client.
         """
         existing = self.sudo().search([("google_sub", "=", sub)], limit=1)
         if existing:
-            return existing
+            return existing._babana_check_sign_in_role(role)
 
         if role == "driver":
             # Avant toute écriture : un abus déjà commis (compte créé) n'a plus besoin d'être
@@ -83,12 +89,13 @@ class ResUsers(models.Model):
         """Retrouve le compte dont `phone` est le numéro vérifié, ou en crée un. Appelé
         uniquement après une confirmation OTP réussie : le numéro est donc déjà vérifié, et il est
         posé sur le partenaire dès la création (clients comme chauffeurs -- `res.users` crée
-        toujours son partenaire). Un compte existant garde son rôle d'origine."""
+        toujours son partenaire). Un compte existant garde son rôle d'origine ; un compte client
+        est refusé à la connexion chauffeur (`_babana_check_sign_in_role`)."""
         partner = self.env["res.partner"].sudo().search([("babana_phone", "=", phone)], limit=1)
         if partner:
             user = partner.user_ids[:1]
             if user:
-                return user
+                return user._babana_check_sign_in_role(role)
         if role == "driver":
             self.env["babana.driver"]._check_candidacy_rate_limit(ip_address)
         user = self._babana_create_account(
@@ -159,6 +166,18 @@ class ResUsers(models.Model):
             )
 
         return user
+
+    def _babana_check_sign_in_role(self, role):
+        """Un compte existant garde son rôle d'origine (L1-03R) : un compte client qui se connecte
+        avec `role=driver` (l'app Babana Pro) est refusé (18 décembre) plutôt que de recevoir une
+        session client dans l'app chauffeur, où chaque dépôt de pièce lui répondait « ce compte
+        n'est pas un compte chauffeur » sans qu'il puisse le comprendre. Pas de candidature
+        rattachée au compte client : un même compte client et chauffeur n'est pas prévu
+        (`_babana_role`). Un compte chauffeur, lui, se connecte depuis les deux apps comme avant."""
+        self.ensure_one()
+        if role == "driver" and self._babana_role() == "client":
+            raise AccountIsClient("compte client : connexion chauffeur refusée")
+        return self
 
     def _babana_role(self):
         """Rôle babana de ce compte -- dérivé, jamais stocké (L1-03R).

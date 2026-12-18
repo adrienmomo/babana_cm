@@ -147,6 +147,20 @@ class TestGoogleAuth(HttpCase):
         self.assertEqual(body["user"]["role"], "driver")
         self.assertEqual(body["user"]["driverStatus"], "pending")
 
+    def test_client_account_is_refused_as_driver(self):
+        # 18 décembre, même règle que la connexion par téléphone (test_otp_login.py) : un compte
+        # client ne reçoit jamais de session chauffeur sans candidature.
+        sub = "sub-client-then-driver"
+        self._post_auth(_mint_google_token(sub=sub, email="c@example.invalid"), role="client")
+
+        response = self._post_auth(_mint_google_token(sub=sub, email="c@example.invalid"), role="driver")
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "ACCOUNT_IS_CLIENT")
+        self.assertFalse(
+            self.env["babana.driver"].sudo().search([("user_id.google_sub", "=", sub)])
+        )
+
     # --- Critère 9 : aucun hr.employee n'est créé par l'authentification (L1-03R2) ------------
 
     def test_driver_signup_creates_no_hr_employee(self):

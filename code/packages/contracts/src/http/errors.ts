@@ -18,6 +18,9 @@ export const ErrorCode = z.enum([
   'SESSION_REPLACED',
   'UNAUTHORIZED',
   'DRIVER_NOT_APPROVED',
+  // 18 décembre : connexion depuis l'app chauffeur avec le numéro (ou le compte Google) d'un
+  // compte client -- refusée plutôt qu'une session client sans candidature dans Babana Pro.
+  'ACCOUNT_IS_CLIENT',
 
   // Bascule en ligne / hors ligne (L3-04) -- chaque condition de refus a son propre code
   // (spécification, critère 1) : DRIVER_NOT_APPROVED (ci-dessus) complète cette liste. Le
@@ -120,6 +123,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   SESSION_REPLACED: 401,
   UNAUTHORIZED: 401,
   DRIVER_NOT_APPROVED: 403,
+  ACCOUNT_IS_CLIENT: 409,
 
   MOTORCYCLE_NOT_ASSIGNED: 403,
   INSURANCE_EXPIRED: 403,
@@ -192,6 +196,8 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
     "Le compte chauffeur s'est connecté sur un autre téléphone : cette session-ci est fermée (un appareil par chauffeur, 15 novembre).",
   UNAUTHORIZED: "En-tête Authorization manquant ou malformé.",
   DRIVER_NOT_APPROVED: "Le compte chauffeur n'est pas encore validé par le back-office.",
+  ACCOUNT_IS_CLIENT:
+    "Connexion chauffeur (role=driver) d'un compte client existant : aucune session, aucune candidature. Un compte garde son rôle d'origine (18 décembre).",
 
   MOTORCYCLE_NOT_ASSIGNED: "Aucune moto n'est affectée à ce chauffeur.",
   INSURANCE_EXPIRED: "L'assurance de la moto affectée a expiré.",

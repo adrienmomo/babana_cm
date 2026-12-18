@@ -4,7 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthGate, PlaceholderScreen, type SessionState } from '@babana/navigation';
 import { ApiError, type AuthState, type AuthUser } from '@babana/api-client';
-import { apiClient, authClient, onSessionLost } from '../auth';
+import { apiClient, authClient, dismissClientAccount, onSessionLost } from '../auth';
 import { APP_NAME } from '../brand';
 import { bootstrap } from '../bootstrap';
 import { ConnectionBanner } from '../components/ConnectionBanner';
@@ -86,7 +86,15 @@ function useSession() {
       }
       try {
         const fresh = await authClient.refreshUser(apiClient);
-        if (!cancelled) setSession({ status: 'authenticated', user: fresh.user });
+        if (cancelled) return;
+        // 18 décembre : un compte client n'a rien à faire ici (ACCOUNT_IS_CLIENT) -- session
+        // ouverte avant que le serveur ne refuse ces connexions. Le rôle vient de `GET /me`,
+        // jamais de la session restaurée (hors ligne, son utilisateur est vide).
+        if (fresh.user.role === 'client') {
+          await dismissClientAccount();
+          return;
+        }
+        setSession({ status: 'authenticated', user: fresh.user });
       } catch (error) {
         if (cancelled) return;
         if (error instanceof ApiError) {

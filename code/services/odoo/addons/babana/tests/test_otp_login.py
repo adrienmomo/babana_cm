@@ -78,12 +78,40 @@ class TestOtpLogin(HttpCase):
         self.assertEqual(data["user"]["driverStatus"], "pending")
         self.assertTrue(data["user"]["phoneVerified"])
 
-    def test_existing_account_keeps_its_original_role(self):
+    def test_client_number_is_refused_in_the_driver_app(self):
+        # 18 décembre : un client qui s'inscrivait comme chauffeur avec son numéro recevait une
+        # session client dans Babana Pro, puis un 401 sur chaque document -- bloqué sans le
+        # savoir. Refusé dès la connexion, sans candidature ni session.
         _, body = self._request(role="client")
-        self._verify(body["verificationId"], self._last_code())
+        client_id = self._verify(body["verificationId"], self._last_code()).json()["user"]["id"]
+        user = self.env["res.users"].sudo().search([("babana_public_id", "=", client_id)])
+        tokens_before = self.env["babana.token"].sudo().search_count([("user_id", "=", user.id)])
+
         _, again = self._request(role="driver")
+        refused = self._verify(again["verificationId"], self._last_code())
+
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json()["error"]["code"], "ACCOUNT_IS_CLIENT")
+        self.assertFalse(self.env["babana.driver"].sudo().search([("user_id", "=", user.id)]))
+        self.assertEqual(
+            self.env["babana.token"].sudo().search_count([("user_id", "=", user.id)]), tokens_before
+        )
+
+        # Le compte client reste utilisable dans l'app client.
+        _, client_again = self._request(role="client")
+        session = self._verify(client_again["verificationId"], self._last_code())
+        self.assertEqual(session.status_code, 200)
+        self.assertEqual(session.json()["user"]["role"], "client")
+
+    def test_existing_driver_keeps_its_role(self):
+        _, body = self._request(role="driver")
+        self._verify(body["verificationId"], self._last_code())
+        _, again = self._request(role="client")
         data = self._verify(again["verificationId"], self._last_code()).json()
-        self.assertEqual(data["user"]["role"], "client")
+        self.assertEqual(data["user"]["role"], "driver")
+        _, driver_again = self._request(role="driver")
+        data = self._verify(driver_again["verificationId"], self._last_code()).json()
+        self.assertEqual(data["user"]["role"], "driver")
 
     # --- Validation -------------------------------------------------------------------------
 

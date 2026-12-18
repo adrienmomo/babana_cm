@@ -25,6 +25,7 @@ from .auth import (
 )
 from ..models.babana_driver import DriverCandidacyRateLimited
 from ..models.babana_phone_verification import OTP_CODE_LENGTH, OtpRateLimited
+from ..models.res_users import AccountIsClient
 from ..services import sms
 
 _logger = logging.getLogger(__name__)
@@ -120,6 +121,8 @@ class OtpController(Controller):
             )
         except DriverCandidacyRateLimited as exc:
             return _error_response("RATE_LIMITED", str(exc), 429)
+        except AccountIsClient as exc:
+            return _error_response("ACCOUNT_IS_CLIENT", str(exc), 409)
 
         refresh_token = env["babana.token"]._issue_family(user)
         return _json_response(_build_session(user, refresh_token), 200)

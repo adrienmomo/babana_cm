@@ -7,6 +7,7 @@ jest.mock('../../bootstrap', () => ({ bootstrap: jest.fn() }));
 let sessionLostListener: (() => void) | null = null;
 jest.mock('../../auth', () => ({
   authClient: { restore: jest.fn(), refreshUser: jest.fn() },
+  dismissClientAccount: jest.fn(),
   // Jamais réellement exercé -- authClient.refreshUser est mocké au-dessus, l'objet n'a besoin
   // que d'exister pour l'argument que `useSession` (index.tsx) lui passe (D35).
   apiClient: {},
@@ -48,7 +49,7 @@ jest.mock('../../screens/SignInScreen', () => {
   };
 });
 
-import { authClient } from '../../auth';
+import { authClient, dismissClientAccount } from '../../auth';
 import { AppNavigator, navigationRef } from '../index';
 
 const mockRestore = authClient.restore as jest.Mock;
@@ -169,6 +170,36 @@ describe('AppNavigator Chauffeur (L6-00)', () => {
     await renderApp();
 
     expect((navigationRef.getCurrentOptions() as { headerShown?: boolean } | undefined)?.headerShown).toBe(false);
+  });
+
+  it("un compte client (session ouverte avant le refus ACCOUNT_IS_CLIENT, 18 décembre) est déconnecté : retour à la connexion, pas au dépôt des pièces", async () => {
+    mockRestore.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000 });
+    mockRefreshUser.mockResolvedValue({ user: { ...driverUser(undefined), role: 'client' } });
+    // Le vrai efface la session puis prévient les abonnés -- reproduit ici.
+    (dismissClientAccount as jest.Mock).mockImplementation(async () => {
+      sessionLostListener?.();
+    });
+    const root = await renderApp();
+
+    expect(dismissClientAccount).toHaveBeenCalledTimes(1);
+    const texts = root.root.findAllByType(Text).map((n) => JSON.stringify(n.props.children));
+    expect(texts.join(' ')).toContain('sign-in-screen');
+    expect(texts.join(' ')).not.toContain('Votre inscription');
+  });
+
+  it("hors ligne, la session restaurée n'est pas prise pour un compte client (rôle inconnu tant que le serveur n'a pas répondu)", async () => {
+    mockRestore.mockResolvedValue({
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAt: Date.now() + 3600_000,
+      user: { id: '', role: 'client', displayName: '', photoUrl: null, phoneVerified: false },
+    });
+    mockRefreshUser.mockRejectedValue(new TypeError('Network request failed'));
+    const root = await renderApp();
+
+    expect(dismissClientAccount).not.toHaveBeenCalled();
+    const texts = root.root.findAllByType(Text).map((n) => JSON.stringify(n.props.children));
+    expect(texts.join(' ')).toContain('Votre inscription');
   });
 
   it("la perte de session en cours d'usage ramène à la connexion depuis les écrans de course (critère 4)", async () => {

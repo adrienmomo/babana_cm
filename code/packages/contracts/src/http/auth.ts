@@ -114,7 +114,7 @@ export type GoogleAuthResponse = z.infer<typeof GoogleAuthResponseSchema>;
 // tout de même un jeton, avec un statut `pending` explicite (L1-01, critère d'acceptation 8) —
 // ce sont les endpoints métier qui refusent ses actions, pas l'authentification. Retirée du
 // catalogue de cet endpoint (contrat corrigé pendant l'implémentation de L1-01).
-export const GoogleAuthErrors = ['INVALID_GOOGLE_TOKEN'] as const;
+export const GoogleAuthErrors = ['INVALID_GOOGLE_TOKEN', 'ACCOUNT_IS_CLIENT'] as const;
 
 export const googleAuthRequestExample: GoogleAuthRequest = {
   idToken: 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImFiYzEyMyJ9.mock-signed-by-mock-google-identity',

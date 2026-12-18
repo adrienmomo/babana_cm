@@ -37,6 +37,8 @@ export const USER_MESSAGES = {
   SESSION_REPLACED: 'Votre compte a été connecté sur un autre téléphone.',
   UNAUTHORIZED: 'Vous devez être connecté pour continuer.',
   DRIVER_NOT_APPROVED: 'Votre dossier chauffeur est en cours de validation.',
+  ACCOUNT_IS_CLIENT:
+    "Ce numéro est celui d'un compte client Babana. Pour devenir chauffeur, inscrivez-vous avec un autre numéro.",
 
   MOTORCYCLE_NOT_ASSIGNED: "Aucune moto ne vous a encore été attribuée. Contactez l'assistance.",
   INSURANCE_EXPIRED: "L'assurance de votre moto a expiré. Contactez l'assistance.",

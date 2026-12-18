@@ -18,6 +18,7 @@ from . import _common
 from ..models.babana_driver import DriverCandidacyRateLimited
 from ..models.babana_driver_document import PROFILE_PHOTO_MIME_TYPES
 from ..models.babana_token import TokenExpired, TokenNotFound, TokenReused
+from ..models.res_users import AccountIsClient
 from ..services import priority, storage
 from ..services.google_identity import InvalidGoogleToken, verify_google_id_token
 
@@ -98,6 +99,8 @@ class AuthController(http.Controller):
             )
         except DriverCandidacyRateLimited as exc:
             return _error_response("RATE_LIMITED", str(exc), 429)
+        except AccountIsClient as exc:
+            return _error_response("ACCOUNT_IS_CLIENT", str(exc), 409)
 
         refresh_token = env["babana.token"]._issue_family(user)
         session = _build_session(user, refresh_token, picture=claims.get("picture"))

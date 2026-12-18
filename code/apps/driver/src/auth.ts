@@ -1,4 +1,11 @@
-import { AuthClient, createHttpClient, secureTokenStorage, withTransparentRefresh, type SessionLossReason } from '@babana/api-client';
+import {
+  AuthClient,
+  createHttpClient,
+  secureTokenStorage,
+  USER_MESSAGES,
+  withTransparentRefresh,
+  type SessionLossReason,
+} from '@babana/api-client';
 import { API_BASE_URL } from '../config';
 
 /**
@@ -9,8 +16,9 @@ import { API_BASE_URL } from '../config';
  */
 const sessionLostListeners = new Set<() => void>();
 
-/** Pourquoi la dernière session s'est fermée, lu une fois par l'écran de connexion (15 novembre). */
-let lastSessionLossReason: SessionLossReason | null = null;
+/** Pourquoi la dernière session s'est fermée, lu une fois par l'écran de connexion (15 novembre).
+ * `client_account` (18 décembre) : `dismissClientAccount` ci-dessous. */
+let lastSessionLossReason: SessionLossReason | 'client_account' | null = null;
 
 export const SESSION_REPLACED_NOTICE = 'Votre compte a été connecté sur un autre téléphone.';
 
@@ -18,7 +26,9 @@ export const SESSION_REPLACED_NOTICE = 'Votre compte a été connecté sur un au
 export function takeSessionLossNotice(): string | null {
   const reason = lastSessionLossReason;
   lastSessionLossReason = null;
-  return reason === 'replaced' ? SESSION_REPLACED_NOTICE : null;
+  if (reason === 'replaced') return SESSION_REPLACED_NOTICE;
+  if (reason === 'client_account') return USER_MESSAGES.ACCOUNT_IS_CLIENT;
+  return null;
 }
 
 /** `onSessionLost` (L6-02) diffusé aux abonnés -- la garde d'authentification (L6-00,
@@ -51,6 +61,18 @@ export const apiClient = withTransparentRefresh(baseHttpClient, authClient);
  * (`logout()`), puis les mêmes abonnés que pour une session perdue -- la garde d'authentification
  * remonte la connexion, le temps réel se ferme. */
 export async function signOut(): Promise<void> {
+  await authClient.logout();
+  sessionLostListeners.forEach((listener) => listener());
+}
+
+/**
+ * 18 décembre : session d'un compte client ouverte dans Babana Pro avant que le serveur ne refuse
+ * ces connexions (`ACCOUNT_IS_CLIENT`). Elle menait au dépôt des pièces, où chaque envoi était
+ * refusé. Fermée comme une déconnexion volontaire ; l'écran de connexion dit pourquoi, avec la
+ * phrase du refus.
+ */
+export async function dismissClientAccount(): Promise<void> {
+  lastSessionLossReason = 'client_account';
   await authClient.logout();
   sessionLostListeners.forEach((listener) => listener());
 }
