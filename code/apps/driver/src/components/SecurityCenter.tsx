@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { POLICE_PHONE_NUMBER } from '../../config';
 import { makeStyles, radius, shadow } from '../theme';
 import { EmergencyButton } from './EmergencyButton';
@@ -111,7 +112,9 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable testID="security-backdrop" style={styles.backdrop} onPress={() => setOpen(false)}>
-          {/* Un appui dans la feuille ne la referme pas. */}
+          {/* Un appui dans la feuille ne la referme pas. Edge-to-edge (18 décembre) : elle s'arrête
+              au-dessus de la barre de navigation. */}
+          <SafeAreaView edges={['bottom']} style={styles.sheetArea}>
           <Pressable style={styles.sheet} testID="security-sheet" onPress={() => undefined}>
             <View style={styles.header}>
               <Text style={styles.title}>Centre de sécurité</Text>
@@ -174,6 +177,7 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
               </View>
             ) : null}
           </Pressable>
+          </SafeAreaView>
         </Pressable>
       </Modal>
     </>
@@ -199,6 +203,7 @@ const useStyles = makeStyles((c) => ({
   recordingText: { color: c.dangerText },
   buttonLabel: { color: c.dangerText, fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
+  sheetArea: { backgroundColor: c.surface },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: radius.card,

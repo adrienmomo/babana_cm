@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { asRideId } from '@babana/navigation';
+import { asRideId, StatusBarTint } from '@babana/navigation';
 import { Avatar } from '@babana/ui';
 import { MapView, type LatLng, type MapMarker } from '@babana/maps';
 import type { ConnectionState } from '@babana/api-client';
@@ -494,12 +494,12 @@ export function HomeScreen({ navigation, route }: Props) {
       {flow.kind === 'idle' && blocked ? (
         <>
           {/* La barre continue sous l'heure et la batterie : la barre d'état prend sa couleur, le
-              temps que l'accueil est à l'écran. */}
+              temps que l'accueil est à l'écran (StatusBarTint : edge-to-edge, 18 décembre). */}
           {focused ? (
-            <StatusBar
-              backgroundColor={colors.danger}
-              barStyle="light-content"
-            />
+            <>
+              <StatusBar barStyle="light-content" />
+              <StatusBarTint color={colors.danger} />
+            </>
           ) : null}
           <Animated.View style={styles.blockedBar}>
             <Pressable

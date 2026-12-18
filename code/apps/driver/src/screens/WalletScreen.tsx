@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { ApiError, translateApiError } from '@babana/api-client';
@@ -192,7 +193,11 @@ export function WalletScreen(_props: Props) {
       </ScrollView>
 
       <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        {/* Le montant se tape au clavier : en edge-to-edge, la fenêtre ne rétrécit plus sous lui. */}
+        <KeyboardAvoidingView style={styles.keyboard} behavior="padding">
         <Pressable style={styles.backdrop} onPress={() => (busy ? undefined : setSheet(null))} testID="wallet-sheet-backdrop">
+          {/* Edge-to-edge (18 décembre) : la feuille s'arrête au-dessus de la barre de navigation. */}
+          <SafeAreaView edges={['bottom']} style={styles.sheetArea}>
           <Pressable style={styles.sheet} onPress={() => undefined} testID="wallet-sheet">
             {sheet === 'more' ? (
               <>
@@ -234,7 +239,9 @@ export function WalletScreen(_props: Props) {
               </>
             )}
           </Pressable>
+          </SafeAreaView>
         </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
@@ -310,7 +317,9 @@ const useStyles = makeStyles((c) => ({
   credit: { color: c.brandText },
   pending: { color: c.warningText },
   danger: { color: c.dangerText },
+  keyboard: { flex: 1 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
+  sheetArea: { backgroundColor: c.surface },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: radius.card,

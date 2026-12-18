@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { QuickMessageChips, type QuickMessageOption } from './QuickMessages';
 import { makeStyles } from './theme';
 import { Avatar } from './Avatar';
@@ -191,7 +192,11 @@ export function RideConversation<Code extends string>({
   const sendingDisabled = busy || !draft.trim();
   return (
     <Modal visible animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Edge-to-edge (18 décembre) : la fenêtre du Modal couvre les barres système ; la
+          conversation reste entre elles. */}
+      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
+      {/* `padding` sur Android aussi : en edge-to-edge, la fenêtre ne rétrécit plus sous le clavier. */}
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={close} style={styles.back}>
             <Text style={styles.backLabel}>‹</Text>
@@ -248,11 +253,13 @@ export function RideConversation<Code extends string>({
           </View>
         ) : page ? <Text style={styles.hint}>{page.writable && stopRequired ? 'Arrêtez-vous pour écrire.' : 'Conversation en lecture seule'}</Text> : null}
       </KeyboardAvoidingView>
+      </SafeAreaView>
     </Modal>
   );
 }
 
 const useStyles = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.surface },
   screen: { flex: 1, backgroundColor: c.canvas },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingHorizontal: 12,

@@ -987,14 +987,19 @@ describe('HomeScreen (L6-11)', () => {
       serverSays([SELFIE]);
       const { root, navigation } = await renderHome();
       const { StatusBar } = jest.requireActual('react-native');
+      const { StatusBarTint } = jest.requireActual('@babana/navigation');
       const { colors } = jest.requireActual('../../theme');
 
-      expect(root.root.findByType(StatusBar).props.backgroundColor).toBe(colors.danger);
+      // 18 décembre (edge-to-edge) : `StatusBar backgroundColor` n'a plus d'effet ; la zone de la
+      // barre d'état est peinte par SystemBarsFrame, teintée ici par StatusBarTint. Icônes claires.
+      expect(root.root.findByType(StatusBarTint).props.color).toBe(colors.danger);
+      expect(root.root.findByType(StatusBar).props.barStyle).toBe('light-content');
 
       const blur = navigation.addListener.mock.calls.find(([event]) => event === 'blur')?.[1] as () => void;
       await act(async () => {
         blur();
       });
+      expect(root.root.findAllByType(StatusBarTint)).toHaveLength(0);
       expect(root.root.findAllByType(StatusBar)).toHaveLength(0);
     });
 

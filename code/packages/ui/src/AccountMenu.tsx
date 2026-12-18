@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { makeStyles, useTheme } from './theme';
 
 /**
@@ -56,6 +57,9 @@ export function AccountMenu({ appName, onSignOut }: AccountMenuProps) {
 
       <Modal visible={menu.open} transparent animationType="fade" onRequestClose={close}>
         <Pressable testID="account-menu-backdrop" style={styles.backdrop} onPress={close}>
+          {/* Edge-to-edge (18 décembre) : la fenêtre du Modal commence sous la barre d'état ; le menu
+              se place sous elle, sous l'en-tête. */}
+          <SafeAreaView edges={['top', 'left', 'right']} style={styles.anchor} pointerEvents="box-none">
           {menu.open ? (
             // Un appui dans la carte ne doit pas refermer le menu.
             <Pressable style={styles.card} onPress={() => undefined}>
@@ -104,6 +108,7 @@ export function AccountMenu({ appName, onSignOut }: AccountMenuProps) {
               )}
             </Pressable>
           ) : null}
+          </SafeAreaView>
         </Pressable>
       </Modal>
     </>
@@ -130,6 +135,9 @@ const useStyles = makeStyles((c) => ({
   backdrop: {
     flex: 1,
     backgroundColor: c.overlay,
+  },
+  anchor: {
+    flex: 1,
     alignItems: 'flex-end',
     paddingTop: 56,
     paddingHorizontal: 12,

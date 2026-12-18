@@ -3,6 +3,7 @@ import { StatusBar } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
 import { useTheme, type ThemeMode, type ThemeStorage } from '@babana/ui';
+import { SystemBarsFrame } from '@babana/navigation';
 
 /**
  * Apparence choisie (15 novembre) : gardée sur ce téléphone, jamais sur le serveur. La navigation
@@ -32,7 +33,15 @@ export function useNavigationTheme(): Theme {
   };
 }
 
+/** Couleur des icônes de la barre d'état. Son fond est peint par `AppFrame` (edge-to-edge,
+ * 18 décembre) : `backgroundColor` n'a plus d'effet. */
 export function ThemedStatusBar() {
   const { colors } = useTheme();
-  return <StatusBar barStyle={colors.isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.canvas} />;
+  return <StatusBar barStyle={colors.isDark ? 'light-content' : 'dark-content'} />;
+}
+
+/** L'app hors des barres système (18 décembre, `SystemBarsFrame`), sur le fond du thème. */
+export function AppFrame({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return <SystemBarsFrame color={colors.canvas}>{children}</SystemBarsFrame>;
 }

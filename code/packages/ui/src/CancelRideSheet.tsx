@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { makeStyles, TextField } from './theme';
 
 /**
@@ -64,7 +65,13 @@ export function CancelRideSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
+      {/* Le motif « Autre » se tape au clavier : en edge-to-edge, la fenêtre ne rétrécit plus
+          sous lui, la feuille remonte d'elle-même. */}
+      <KeyboardAvoidingView style={styles.keyboard} behavior="padding">
       <View style={styles.backdrop}>
+        {/* Edge-to-edge (18 décembre) : la fenêtre du Modal passe sous la barre de navigation ; la
+            feuille s'arrête au-dessus, sa couleur descend dessous. */}
+        <SafeAreaView edges={['bottom']} style={styles.sheetArea}>
         <View style={styles.sheet} testID={testID}>
           <Text style={styles.title}>{title}</Text>
           {askReason ? (
@@ -125,13 +132,17 @@ export function CancelRideSheet({
             <Text style={styles.dismissLabel}>Ne pas annuler</Text>
           </Pressable>
         </View>
+        </SafeAreaView>
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const useStyles = makeStyles((c) => ({
+  keyboard: { flex: 1 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
+  sheetArea: { backgroundColor: c.surface },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: 20,
