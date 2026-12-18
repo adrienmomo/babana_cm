@@ -698,3 +698,13 @@ arrêté ; le `.aab` client 9 qu'il avait déjà produit a été supprimé, rien
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v8 sur la piste de test, envoi en
 examen.
+
+## 18 décembre — validation du chauffeur testeur 12 (serveur de dev)
+
+Demande : « validate all pending driver accounts ». Un seul dossier en attente sur le serveur de
+dev : le chauffeur 12 (+237697610670), inscrit le 18 décembre à 7 h 09 UTC, personne n'ayant
+touché au dossier avant. Moto `LT 9107 TB` créée et affectée ; ses trois pièces (une de chaque,
+fichiers présents, permis valable jusqu'au 12 décembre 2028) vérifiées sans être regardées ;
+**approbation normale** par `action_approve`, fiche employé « Testeur 0670 ». Pas de recharge
+(non demandée) : il reste bloqué par le solde et par le selfie, pris dans l'app. Plus aucun
+dossier en attente (12 approuvés).
