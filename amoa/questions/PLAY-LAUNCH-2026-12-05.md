@@ -708,3 +708,49 @@ fichiers présents, permis valable jusqu'au 12 décembre 2028) vérifiées sans 
 **approbation normale** par `action_approve`, fiche employé « Testeur 0670 ». Puis, à la demande,
 recharge de 5 000 FCFA, reçu `TEST`. Reste le selfie, pris dans l'app. Plus aucun dossier en
 attente (12 approuvés).
+
+## 19 décembre — serveur de dev et bundles version 9
+
+À la demande du maître d'ouvrage (« build v 9 and update the backend »), après
+`DRIVER-SIGNUP-2026-12-18.md`, `EDGE-TO-EDGE-2026-12-18.md` et `MAP-CACHE-2026-12-18.md`.
+
+**Serveur de dev, `f146fb8` → `e14efc6`** (19 décembre, 07:55–07:56 heure du serveur) :
+- Sauvegarde : `/var/lib/babana/backups/20261219-0755-before-update/` (base, 490 tables ;
+  filestore, 502 fichiers, l'archive identique au disque ; relue). Aucune course en cours (la même
+  `assigned` du 15 et trois `requested` du 15). Arbre propre avant `git pull`.
+- **Sans `-u babana`** : le code Odoo de la période (refus `ACCOUNT_IS_CLIENT` dans `res_users.py`,
+  `controllers/otp.py`, `controllers/auth.py`) n'ajoute ni champ, ni donnée, ni vue ; redémarrage
+  de `babana-odoo` seul, sans erreur. Temps réel non touché (il n'utilise pas le catalogue
+  d'erreurs ; le verrouillage ne change que pour `@babana/ui`).
+- Vérifié de l'extérieur : code demandé puis vérifié en `role: driver` avec le numéro d'un des
+  trois testeurs bloqués (…6312, compte client) → **409 `ACCOUNT_IS_CLIENT`**, aucun chauffeur
+  créé. Connexion d'un vrai chauffeur non essayée (elle fermerait la session du testeur sur son
+  téléphone) ; couverte par les tests.
+
+**Bundles version 9** : `dist/android/babana-client-9.aab` et `babana-driver-9.aab`, `versionCode` 9,
+`1.8`, depuis `e14efc6`, même recette OpenStreetMap seul (tuiles OSM, recherche Photon, itinéraire
+OSRM).
+
+**Ce qu'apporte la version** (depuis la version 8) : numéro d'un compte client refusé dans Babana
+Pro avec une phrase claire, session client déjà ouverte fermée au démarrage (`DRIVER-SIGNUP`) ;
+apps entre la barre d'état et la barre de navigation sur Android 15 et plus, clavier qui ne cache
+plus les champs (`EDGE-TO-EDGE`) ; tuiles de la carte gardées sur le téléphone, recherche de lieu
+gardée en mémoire (`MAP-CACHE`).
+
+- `make android-bundles` vert : bundle JS refait pour chaque app, hôte `api.babana.dev`, clés
+  d'envoi (SHA-1 `FD:2B:…:F7:A3` client, `8C:D1:…:11:B7` chauffeur, les mêmes qu'en version 8).
+  Babana Pro a mis 1 h 05 (client : 3 min 32 s) ; cause non relevée, le journal ne porte pas
+  d'heure ; build réussi et vérifié.
+- Vérifié dans les bundles : `versionCode` 9 / `1.8` (manifestes de release) ; `photon.komoot.io`,
+  `tile.openstreetmap.org`, `router.project-osrm.org`, `wss://api.babana.dev/rt/ws` ; ni
+  `10.0.2.2` ni `maps.googleapis.com` ; `ACCOUNT_IS_CLIENT` et sa phrase, le cache de tuiles
+  (`babana-tiles`, `babanaTileLoader`) dans les deux ; `IS_EDGE_TO_EDGE_ENABLED = true` dans les
+  deux builds de release.
+- Suites (18 décembre, sur le code des apps de ce build) : Odoo 1 345 / 0, JS verts, temps réel
+  316 / 316, intégration 115 sur 117 (écart connu de l'écran de lancement iOS) ; lint et typecheck
+  verts.
+- **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec les
+  apps de débogage, contre la pile locale ; ni vrai téléphone Android 15, ni thème sombre.
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v9 sur la piste de test, envoi en
+examen.
