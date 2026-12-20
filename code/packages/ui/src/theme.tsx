@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, Pressable, StyleSheet, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
-import { tl, useT } from '@babana/i18n';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Thèmes des deux apps (15 novembre) : clair, sombre, noir, ou celui du téléphone. Le choix est
@@ -249,7 +249,7 @@ export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (colors
 export function ThemePicker({ testID = 'theme-picker' }: { testID?: string }) {
   const { mode, setMode } = useTheme();
   const styles = usePickerStyles();
-  const t = useT();
+  useLocale();
   return (
     <View testID={testID}>
       <Text style={styles.title}>{t('Apparence')}</Text>

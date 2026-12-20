@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { tl, useT } from '@babana/i18n';
+import { t, tl, useLocale } from '@babana/i18n';
 import { makeStyles, TextField } from './theme';
 
 /**
@@ -54,7 +54,7 @@ export function CancelRideSheet({
   testID = 'cancel-sheet',
 }: CancelRideSheetProps) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const [selected, setSelected] = useState<string | null>(null);
   const [otherText, setOtherText] = useState('');
 

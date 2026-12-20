@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { makeStyles } from './theme';
-import { useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Messages rapides pendant une course (chauffeur <-> client) : une rangée de pastilles à toucher,
@@ -25,7 +25,7 @@ export interface QuickMessageChipsProps<Code extends string> {
 
 export function QuickMessageChips<Code extends string>({ options, onSend, disabled = false, testID, appearance = 'default' }: QuickMessageChipsProps<Code>) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   return (
     // flexGrow: 0 -- dans une colonne, une ScrollView horizontale prend toute la hauteur libre et
     // étire chaque pastille en ovale géant (vu sur l'écran de suivi du client, 30 octobre).
@@ -64,7 +64,7 @@ export interface MessageBubbleProps {
 
 export function MessageBubble({ author, text, onDismiss, testID }: MessageBubbleProps) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   return (
     <View style={styles.bubble} testID={testID} accessibilityLiveRegion="polite">
       <View style={styles.bubbleBody}>

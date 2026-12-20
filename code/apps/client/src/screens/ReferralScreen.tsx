@@ -7,6 +7,7 @@ import { ApiError, translateApiError } from '@babana/api-client';
 import { applyReferralCode, fetchClientReferral } from '../referral';
 import { clearPendingReferralCode, pendingReferralCode } from '../referralLink';
 import type { ClientParamList } from '../navigation/types';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Code de parrainage (28 novembre) : le client indique le chauffeur qui lui a fait découvrir
@@ -21,7 +22,7 @@ type State =
   | { status: 'error' }
   | { status: 'loaded'; referral: http.ClientReferralResponse };
 
-const NETWORK_ERROR = 'Connexion impossible. Vérifiez votre réseau et réessayez.';
+const NETWORK_ERROR = tl('Connexion impossible. Vérifiez votre réseau et réessayez.');
 
 function formatDeadline(iso: string): string {
   const date = new Date(iso);
@@ -31,6 +32,7 @@ function formatDeadline(iso: string): string {
 
 export function ReferralScreen({ route }: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [code, setCode] = useState(() => route.params?.code ?? pendingReferralCode() ?? '');
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,7 @@ export function ReferralScreen({ route }: Props) {
       clearPendingReferralCode();
       setState({ status: 'loaded', referral });
     } catch (cause) {
-      setError(cause instanceof ApiError ? translateApiError(cause) : NETWORK_ERROR);
+      setError(cause instanceof ApiError ? translateApiError(cause) : t(NETWORK_ERROR));
     } finally {
       setBusy(false);
     }
@@ -73,7 +75,7 @@ export function ReferralScreen({ route }: Props) {
   if (state.status === 'error') {
     return (
       <Pressable testID="referral-error" accessibilityRole="button" onPress={load} style={styles.centered}>
-        <Text style={styles.muted}>Parrainage indisponible pour le moment. Toucher pour réessayer.</Text>
+        <Text style={styles.muted}>{t('Parrainage indisponible pour le moment. Toucher pour réessayer.')}</Text>
       </Pressable>
     );
   }
@@ -85,21 +87,21 @@ export function ReferralScreen({ route }: Props) {
         <View testID="referral-linked" style={styles.card}>
           <IconTile glyph="✓" tone="brand" size={56} />
           <Text style={styles.title}>
-            {referral.sponsor.firstName ? `Parrainé par ${referral.sponsor.firstName}` : 'Votre parrain est enregistré'}
+            {referral.sponsor.firstName ? t('Parrainé par {name}', { name: referral.sponsor.firstName }) : t('Votre parrain est enregistré')}
           </Text>
-          <Text style={[styles.body, styles.centeredText]}>Merci d'avoir rejoint Babana grâce à votre chauffeur.</Text>
+          <Text style={[styles.body, styles.centeredText]}>{t("Merci d'avoir rejoint Babana grâce à votre chauffeur.")}</Text>
         </View>
       ) : referral.canEnterCode ? (
         <View testID="referral-form" style={[styles.form, styles.formCard]}>
-          <Text style={styles.title}>Un chauffeur vous a fait découvrir Babana ?</Text>
+          <Text style={styles.title}>{t('Un chauffeur vous a fait découvrir Babana ?')}</Text>
           <Text style={styles.body}>
-            Saisissez son code de parrainage. Il le retrouve dans son application, sous son QR code.
+            {t('Saisissez son code de parrainage. Il le retrouve dans son application, sous son QR code.')}
           </Text>
           <TextField
             testID="referral-code-input"
             value={code}
             onChangeText={(text) => setCode(text.toUpperCase())}
-            placeholder="Ex. K7M2QX"
+            placeholder={t('Ex. K7M2QX')}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={12}
@@ -113,17 +115,18 @@ export function ReferralScreen({ route }: Props) {
           {busy ? (
             <ActivityIndicator />
           ) : (
-            <Button testID="referral-submit" label="Valider le code" onPress={submit} disabled={!code.trim()} />
+            <Button testID="referral-submit" label={t('Valider le code')} onPress={submit} disabled={!code.trim()} />
           )}
           {referral.enterCodeUntil ? (
-            <Text style={styles.muted}>Possible jusqu'au {formatDeadline(referral.enterCodeUntil)}.</Text>
+            <Text style={styles.muted}>{t("Possible jusqu'au {date}.", { date: formatDeadline(referral.enterCodeUntil) })}</Text>
           ) : null}
         </View>
       ) : (
         <View testID="referral-closed" style={styles.card}>
           <Text style={styles.body}>
-            Le code de parrainage ne peut être ajouté que dans les jours qui suivent l'inscription, avant la
-            première course.
+            {t(
+              "Le code de parrainage ne peut être ajouté que dans les jours qui suivent l'inscription, avant la première course."
+            )}
           </Text>
         </View>
       )}

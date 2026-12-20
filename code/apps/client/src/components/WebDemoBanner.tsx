@@ -1,6 +1,7 @@
 import React from 'react';
 import { Platform, Text, View } from 'react-native';
 import { makeStyles } from '@babana/ui';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Dégradations signalées, jamais masquées (L6-18, spécification -- "un bandeau discret précisant
@@ -23,13 +24,15 @@ import { makeStyles } from '@babana/ui';
  */
 export function WebDemoBanner() {
   const styles = useStyles();
+  useLocale();
   if (Platform.OS !== 'web') return null;
 
   return (
     <View testID="web-demo-banner" style={styles.container}>
       <Text style={styles.text} testID="web-demo-banner-label">
-        Version de démonstration web — notifications, suivi en arrière-plan et navigation externe
-        limités ; fermer cet onglet déconnecte.
+        {t(
+          'Version de démonstration web — notifications, suivi en arrière-plan et navigation externe limités ; fermer cet onglet déconnecte.'
+        )}
       </Text>
     </View>
   );

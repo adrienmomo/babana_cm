@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { makeStyles } from './theme';
-import { useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Aide et assistance (HELP, 20 décembre), commune aux deux apps : joindre l'agence (appel,
@@ -35,7 +35,7 @@ function open(url: string): void {
 
 export function SupportContactCard({ contact }: { contact: SupportContact }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   if (!contact.phone && !contact.whatsapp) {
     return (
       <View style={styles.card} testID="support-contact-none">
@@ -67,7 +67,7 @@ export function SupportContactCard({ contact }: { contact: SupportContact }) {
 
 export function FaqList({ items }: { items: readonly FaqItem[] }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const [openId, setOpenId] = useState<number | null>(null);
   if (items.length === 0) return null;
   return (

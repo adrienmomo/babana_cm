@@ -581,9 +581,8 @@ describe('TrackingScreen (L6-09)', () => {
         payload: { rideId: RIDE_ID, position: { latitude: 4.051, longitude: 9.701 }, etaSeconds: 300 },
       });
     });
-    expect(root.root.findByProps({ testID: 'tracking-freshness' }).props.children).toEqual(
-      expect.arrayContaining([0])
-    );
+    // I18N-EN : le texte est désormais une seule chaîne traduite -- l'âge attendu reste 0 s.
+    expect(root.root.findByProps({ testID: 'tracking-freshness' }).props.children).toBe('Position mise à jour il y a 0 s');
 
     // Téléphone en retard : messages datés 16 h « dans le futur » -- le silence se compte quand même.
     await act(async () => {

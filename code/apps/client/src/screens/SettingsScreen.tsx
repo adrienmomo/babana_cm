@@ -5,6 +5,7 @@ import { AppVersion, SettingsRow, SettingsSection, ThemePicker, makeStyles } fro
 import { clearMapCache } from '@babana/maps';
 import { APP_VERSION_CODE, APP_VERSION_NAME, PRIVACY_URL, TERMS_URL } from '../../config';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Paramètres du client (SETTINGS, 20 décembre), ouverts depuis le profil : apparence (déplacée du
@@ -22,23 +23,24 @@ function openPage(url: string): void {
 
 export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [cacheCleared, setCacheCleared] = useState(false);
   const privacyUrl = PRIVACY_URL;
   const termsUrl = TERMS_URL;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="settings">
-      <SettingsSection title="Général">
+      <SettingsSection title={t('Général')}>
         <View style={styles.padded}>
           <ThemePicker />
         </View>
       </SettingsSection>
 
-      <SettingsSection title="Autre">
+      <SettingsSection title={t('Autre')}>
         <SettingsRow
           testID="settings-clear-map-cache"
-          label="Vider le cache de la carte"
-          detail={cacheCleared ? 'Cache vidé' : 'Libère de la place ; la carte se retélécharge au besoin'}
+          label={t('Vider le cache de la carte')}
+          detail={cacheCleared ? t('Cache vidé') : t('Libère de la place ; la carte se retélécharge au besoin')}
           onPress={() => {
             clearMapCache();
             setCacheCleared(true);
@@ -46,15 +48,15 @@ export function SettingsScreen({ navigation }: Props) {
         />
       </SettingsSection>
 
-      <SettingsSection title="Informations">
-        {privacyUrl ? <SettingsRow testID="settings-privacy" label="Politique de confidentialité" onPress={() => openPage(privacyUrl)} /> : null}
-        {termsUrl ? <SettingsRow testID="settings-terms" label="Conditions d'utilisation" onPress={() => openPage(termsUrl)} /> : null}
+      <SettingsSection title={t('Informations')}>
+        {privacyUrl ? <SettingsRow testID="settings-privacy" label={t('Politique de confidentialité')} onPress={() => openPage(privacyUrl)} /> : null}
+        {termsUrl ? <SettingsRow testID="settings-terms" label={t("Conditions d'utilisation")} onPress={() => openPage(termsUrl)} /> : null}
         <AppVersion name={APP_VERSION_NAME} code={APP_VERSION_CODE} />
       </SettingsSection>
 
       {/* Suppression du compte (20 décembre) -- exigée par Google Play. */}
-      <SettingsSection title="Compte">
-        <SettingsRow testID="settings-delete-account" label="Supprimer mon compte" destructive onPress={() => navigation.navigate('DeleteAccount')} />
+      <SettingsSection title={t('Compte')}>
+        <SettingsRow testID="settings-delete-account" label={t('Supprimer mon compte')} destructive onPress={() => navigation.navigate('DeleteAccount')} />
       </SettingsSection>
     </ScrollView>
   );

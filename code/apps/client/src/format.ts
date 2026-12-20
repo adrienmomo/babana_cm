@@ -4,9 +4,10 @@
  * identique partout, une seule fois écrits (même raisonnement que `components/driverFormatting.ts`
  * pour la fiche chauffeur).
  */
+import { formatNumber } from '@babana/i18n';
 
 export function formatMoney(amount: number): string {
-  return `${amount.toLocaleString('fr-FR')} FCFA`;
+  return `${formatNumber(amount)} FCFA`;
 }
 
 /** Distance routée (quote, résumé de fin), calculée par l'API de routage. */

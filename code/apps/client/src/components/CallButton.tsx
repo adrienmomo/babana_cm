@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, Text } from 'react-native';
 import { makeStyles } from '@babana/ui';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Bouton d'appel du chauffeur (D42, L6-09) : « coordonnées du chauffeur pour l'appeler » pendant
@@ -17,13 +18,14 @@ export interface CallButtonProps {
 
 export function CallButton({ phoneNumber }: CallButtonProps) {
   const styles = useStyles();
+  useLocale();
   if (!phoneNumber) return null;
 
   return (
     <Pressable
       testID="call-button"
       accessibilityRole="button"
-      accessibilityLabel="Appeler le chauffeur"
+      accessibilityLabel={t('Appeler le chauffeur')}
       onPress={() => {
         Linking.openURL(`tel:${phoneNumber}`).catch(() => {
           // Aucun composeur disponible (export web, D22) -- rien de plus à faire ici, le numéro
@@ -32,7 +34,7 @@ export function CallButton({ phoneNumber }: CallButtonProps) {
       }}
       style={({ pressed }) => [styles.button, pressed ? styles.pressed : null]}
     >
-      <Text style={styles.label}>Appeler</Text>
+      <Text style={styles.label}>{t('Appeler')}</Text>
     </Pressable>
   );
 }

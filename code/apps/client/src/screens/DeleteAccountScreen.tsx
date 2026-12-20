@@ -7,6 +7,7 @@ import { apiClient, signOut } from '../auth';
 import { pushRegistrar } from '../push';
 import { Card } from '../components/kit';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Supprimer mon compte » (ACCOUNT-DELETION, 20 décembre), ouvert depuis les Paramètres -- exigé
@@ -18,6 +19,7 @@ type Props = NativeStackScreenProps<ClientParamList, 'DeleteAccount'>;
 
 export function DeleteAccountScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,8 +33,8 @@ export function DeleteAccountScreen(_props: Props) {
       setBusy(false);
       setError(
         cause instanceof ApiError && cause.code === 'ACCOUNT_HAS_ACTIVE_RIDE'
-          ? 'Une course est en cours : terminez-la ou annulez-la avant de supprimer votre compte.'
-          : "La suppression n'a pas pu être faite. Vérifiez votre connexion et réessayez."
+          ? t('Une course est en cours : terminez-la ou annulez-la avant de supprimer votre compte.')
+          : t("La suppression n'a pas pu être faite. Vérifiez votre connexion et réessayez.")
       );
       return;
     }
@@ -43,7 +45,7 @@ export function DeleteAccountScreen(_props: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="delete-account">
-      <Text style={styles.lead}>La suppression de votre compte est définitive. Vous pourrez en créer un nouveau avec le même numéro.</Text>
+      <Text style={styles.lead}>{t('La suppression de votre compte est définitive. Vous pourrez en créer un nouveau avec le même numéro.')}</Text>
       <Card>
         <AccountDeletionSummary role="client" />
       </Card>
@@ -56,13 +58,13 @@ export function DeleteAccountScreen(_props: Props) {
         }}
         style={styles.button}
       >
-        <Text style={styles.buttonLabel}>Supprimer mon compte</Text>
+        <Text style={styles.buttonLabel}>{t('Supprimer mon compte')}</Text>
       </Pressable>
       <ConfirmDialog
         visible={confirming}
-        title="Supprimer votre compte ?"
-        message="Votre profil, votre numéro et votre photo seront effacés. Cette action ne peut pas être annulée."
-        confirmLabel="Supprimer définitivement"
+        title={t('Supprimer votre compte ?')}
+        message={t('Votre profil, votre numéro et votre photo seront effacés. Cette action ne peut pas être annulée.')}
+        confirmLabel={t('Supprimer définitivement')}
         busy={busy}
         error={error}
         onConfirm={confirm}

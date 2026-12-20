@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { makeStyles, TextField } from './theme';
-import { tl, useT } from '@babana/i18n';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Signaler un problème » sur une course passée (RIDE-REPORT, 20 décembre), commun aux deux apps :
@@ -42,7 +42,7 @@ export function RideReportForm({
   onDone: () => void;
 }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const [kind, setKind] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);

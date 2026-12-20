@@ -17,6 +17,7 @@ import { LOCATION_ERROR_MESSAGES } from '../locationMessages';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import type { ClientParamList, RidePoint, TripRequest } from '../navigation/types';
 import { useKeepScreenAwake } from '../keepAwake';
+import { plural, t, useLocale } from '@babana/i18n';
 
 /**
  * Écran d'accueil (L6-06, refait le 10 décembre sur le modèle de Yango) : la carte, les motos
@@ -45,6 +46,7 @@ function isNearbySubscribeAckMessage(
 
 export function HomeScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
@@ -251,9 +253,9 @@ export function HomeScreen({ navigation }: Props) {
   // Le départ a son épingle ; les motos proches sont anonymes -- un point par chauffeur disponible.
   const markers: MapMarker[] = [
     ...(departure
-      ? [{ id: 'pickup', kind: 'pickup' as const, position: departure.position, label: 'Départ' }]
+      ? [{ id: 'pickup', kind: 'pickup' as const, position: departure.position, label: t('Départ') }]
       : lastKnown
-        ? [{ id: 'pickup', kind: 'pickup' as const, position: lastKnown, label: 'Dernière position connue', inactive: true }]
+        ? [{ id: 'pickup', kind: 'pickup' as const, position: lastKnown, label: t('Dernière position connue'), inactive: true }]
         : []),
     ...nearbyDrivers.map((driver, index) => ({
       id: `nearby-${index}`,
@@ -278,8 +280,8 @@ export function HomeScreen({ navigation }: Props) {
             issues -- saisir son adresse, ou allumer la localisation d'un geste. */}
         {locationError && !locating ? (
           <View style={styles.locationCard} testID="location-error">
-            <Text style={styles.locationTitle}>Nous ne savons pas où vous êtes</Text>
-            <Text style={styles.locationText}>{LOCATION_ERROR_MESSAGES[locationError]}</Text>
+            <Text style={styles.locationTitle}>{t('Nous ne savons pas où vous êtes')}</Text>
+            <Text style={styles.locationText}>{t(LOCATION_ERROR_MESSAGES[locationError])}</Text>
             <View style={styles.locationActions}>
               <Pressable
                 testID="type-address"
@@ -287,7 +289,7 @@ export function HomeScreen({ navigation }: Props) {
                 onPress={() => openTrip({ focus: 'departure' })}
                 style={[styles.locationButton, styles.locationButtonSecondary]}
               >
-                <Text style={styles.locationButtonSecondaryText}>Saisir une adresse</Text>
+                <Text style={styles.locationButtonSecondaryText}>{t('Saisir une adresse')}</Text>
               </Pressable>
               <Pressable
                 testID="enable-location"
@@ -295,7 +297,7 @@ export function HomeScreen({ navigation }: Props) {
                 onPress={() => locate(true)}
                 style={[styles.locationButton, styles.locationButtonPrimary]}
               >
-                <Text style={styles.locationButtonPrimaryText}>Activer</Text>
+                <Text style={styles.locationButtonPrimaryText}>{t('Activer')}</Text>
               </Pressable>
             </View>
           </View>
@@ -304,7 +306,7 @@ export function HomeScreen({ navigation }: Props) {
         <Pressable
           testID="locate-me"
           accessibilityRole="button"
-          accessibilityLabel="Ma position"
+          accessibilityLabel={t('Ma position')}
           onPress={() => locate(true)}
           style={styles.locateButton}
         >
@@ -320,7 +322,7 @@ export function HomeScreen({ navigation }: Props) {
 
         <Pressable testID="where-to" accessibilityRole="button" onPress={openWhereTo} style={styles.whereTo}>
           <View style={[styles.whereToDot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
-          <Text style={styles.whereToText}>Où allez-vous ?</Text>
+          <Text style={styles.whereToText}>{t('Où allez-vous ?')}</Text>
           <Text style={styles.whereToChevron}>›</Text>
         </Pressable>
 
@@ -333,7 +335,7 @@ export function HomeScreen({ navigation }: Props) {
         >
           <View style={[styles.departureDot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
           <Text style={styles.departureText} numberOfLines={1}>
-            {locating && !departure ? 'Localisation…' : departure ? `Départ : ${departure.label}` : 'Départ à préciser'}
+            {locating && !departure ? t('Localisation…') : departure ? t('Départ : {place}', { place: departure.label }) : t('Départ à préciser')}
           </Text>
         </Pressable>
 
@@ -350,15 +352,15 @@ export function HomeScreen({ navigation }: Props) {
               « Réessayer » -- les points sur la carte suffisent, et le réabonnement est automatique. */}
           {subscribeRefusal ? (
             <Text style={styles.noDriversText} testID="subscribe-refused">
-              {`Votre demande n’a pas été prise en compte, nouvelle tentative dans ${Math.ceil(subscribeRefusal.retryAfterMs / 1000)} s.`}
+              {t('Votre demande n’a pas été prise en compte, nouvelle tentative dans {seconds} s.', { seconds: Math.ceil(subscribeRefusal.retryAfterMs / 1000) })}
             </Text>
           ) : nearbyDrivers.length === 0 ? null : (
             // Maquette produit (25 octobre) : le libellé à gauche, la pastille « N en ligne » à droite.
             <View style={styles.driversRow} testID="nearby-count">
-              <Text style={styles.driversLabel}>{nearbyDrivers.length === 1 ? 'Moto disponible' : 'Motos disponibles'}</Text>
+              <Text style={styles.driversLabel}>{plural(nearbyDrivers.length, 'Moto disponible', 'Motos disponibles')}</Text>
               <View style={styles.onlineBadge}>
                 <View style={styles.onlineDot} testID="nearby-online-dot" />
-                <Text style={styles.onlineText}>{`${nearbyDrivers.length} en ligne`}</Text>
+                <Text style={styles.onlineText}>{t('{count} en ligne', { count: nearbyDrivers.length })}</Text>
               </View>
             </View>
           )}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from './Button';
 import { makeStyles, TextField } from './theme';
-import { useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Écran de connexion par numéro de téléphone et code SMS (OTP), partagé par les deux apps.
@@ -43,7 +43,7 @@ export function PhoneSignIn({
   describeError,
 }: PhoneSignInProps) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');

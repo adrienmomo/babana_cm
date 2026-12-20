@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { makeStyles, TextField } from './theme';
-import { useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Recherche de lieu par texte (L6-06, second des deux moyens de désignation -- complément du
@@ -112,7 +112,7 @@ export function usePlaceSearch(
 
 export function PlaceSearchField({ placeholder, search, onSelect, wait = defaultWait }: PlaceSearchFieldProps) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const [query, setQuery] = useState('');
   const { results, searching, outcome } = usePlaceSearch(query, search, wait);
 

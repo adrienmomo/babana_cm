@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { realtime } from '@babana/contracts';
 import { makeStyles } from '@babana/ui';
 import { raiseIncidentAlert } from '../incidentAlert';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Tout va bien ? » (RIDE-CHECK, 20 décembre) : le service temps réel a vu un arrêt prolongé ou un
@@ -10,8 +11,8 @@ import { raiseIncidentAlert } from '../incidentAlert';
  * Urgence. Sans réponse, l'agence est alertée par le serveur à l'échéance : l'app n'en décide pas.
  */
 const REASON_LINES: Record<realtime.RideCheckMessage['payload']['reason'], string> = {
-  long_stop: 'La moto est arrêtée depuis un moment.',
-  detour: 'Le trajet s’éloigne de votre destination.',
+  long_stop: tl('La moto est arrêtée depuis un moment.'),
+  detour: tl('Le trajet s’éloigne de votre destination.'),
 };
 
 export function RideCheckPrompt({
@@ -25,6 +26,7 @@ export function RideCheckPrompt({
   onDone: () => void;
 }) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<'ask' | 'sending' | 'sent' | 'queued' | 'error'>('ask');
   const [error, setError] = useState<string | null>(null);
 
@@ -43,10 +45,10 @@ export function RideCheckPrompt({
   if (state === 'sent' || state === 'queued') {
     return (
       <View style={[styles.card, styles.alert]} testID="ride-check-alerted">
-        <Text style={styles.title}>{state === 'sent' ? 'L’agence est alertée' : 'Alerte en file -- envoi dès que possible'}</Text>
-        <Text style={styles.text}>Elle voit votre course et votre position. Gardez votre téléphone avec vous.</Text>
+        <Text style={styles.title}>{state === 'sent' ? t('L’agence est alertée') : t('Alerte en file -- envoi dès que possible')}</Text>
+        <Text style={styles.text}>{t('Elle voit votre course et votre position. Gardez votre téléphone avec vous.')}</Text>
         <Pressable testID="ride-check-close" accessibilityRole="button" onPress={onDone} style={styles.link}>
-          <Text style={styles.linkLabel}>Fermer</Text>
+          <Text style={styles.linkLabel}>{t('Fermer')}</Text>
         </Pressable>
       </View>
     );
@@ -55,7 +57,7 @@ export function RideCheckPrompt({
   return (
     <View style={[styles.card, styles.alert]} testID="ride-check">
       <Text style={styles.title}>{check.question}</Text>
-      <Text style={styles.text}>{REASON_LINES[check.reason]}</Text>
+      <Text style={styles.text}>{t(REASON_LINES[check.reason])}</Text>
       {error ? (
         <Text style={styles.error} testID="ride-check-error">
           {error}
@@ -72,10 +74,10 @@ export function RideCheckPrompt({
           }}
           style={[styles.button, styles.safe]}
         >
-          <Text style={styles.safeLabel}>Tout va bien</Text>
+          <Text style={styles.safeLabel}>{t('Tout va bien')}</Text>
         </Pressable>
         <Pressable testID="ride-check-help" accessibilityRole="button" disabled={state === 'sending'} onPress={askForHelp} style={[styles.button, styles.help]}>
-          {state === 'sending' ? <ActivityIndicator /> : <Text style={styles.helpLabel}>J’ai besoin d’aide</Text>}
+          {state === 'sending' ? <ActivityIndicator /> : <Text style={styles.helpLabel}>{t('J’ai besoin d’aide')}</Text>}
         </Pressable>
       </View>
     </View>

@@ -8,6 +8,7 @@ import { PlacePicker } from '../components/PlacePicker';
 import { labelFor } from '../placeLabel';
 import { savePlace } from '../places';
 import type { ClientParamList, RidePoint } from '../navigation/types';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Enregistrer ou modifier une adresse (FAVORITE-PLACES, 20 décembre) : désigner le point comme pour
@@ -19,10 +20,11 @@ type Props = NativeStackScreenProps<ClientParamList, 'EditPlace'>;
 
 const NAME_MAX = 40;
 const LANDMARK_MAX = 200;
-const KIND_TITLES = { home: 'Maison', work: 'Travail', other: 'Autre adresse' } as const;
+const KIND_TITLES = { home: tl('Maison'), work: tl('Travail'), other: tl('Autre adresse') } as const;
 
 export function EditPlaceScreen({ navigation, route }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   const { kind, place } = route.params;
   const initial = place ? { latitude: place.latitude, longitude: place.longitude } : route.params.center;
@@ -73,7 +75,7 @@ export function EditPlaceScreen({ navigation, route }: Props) {
       });
       navigation.goBack();
     } catch (cause) {
-      setError(cause instanceof ApiError ? translateApiError(cause) : 'L’adresse n’a pas pu être enregistrée. Vérifiez votre connexion et réessayez.');
+      setError(cause instanceof ApiError ? translateApiError(cause) : t('L’adresse n’a pas pu être enregistrée. Vérifiez votre connexion et réessayez.'));
     } finally {
       setBusy(false);
     }
@@ -81,8 +83,8 @@ export function EditPlaceScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.container} testID="edit-place-screen">
-      <Text style={styles.title}>{KIND_TITLES[kind]}</Text>
-      <PlacePicker placeholder="Rechercher le lieu" onSelect={(selected) => designate(selected.position, selected.label)} />
+      <Text style={styles.title}>{t(KIND_TITLES[kind])}</Text>
+      <PlacePicker placeholder={t('Rechercher le lieu')} onSelect={(selected) => designate(selected.position, selected.label)} />
       <View style={styles.mapWrap}>
         <MapView appearance={colors.scheme} center={center} markers={[]} onRegionChange={(c) => designate(c)} style={styles.map} />
         <View style={styles.reticle} pointerEvents="none">
@@ -94,20 +96,20 @@ export function EditPlaceScreen({ navigation, route }: Props) {
       </View>
 
       <Text style={styles.pointLabel} testID="edit-place-label" numberOfLines={1}>
-        {point ? point.label : 'Glissez la carte jusqu’au lieu'}
+        {point ? point.label : t('Glissez la carte jusqu’au lieu')}
       </Text>
 
       {kind === 'other' ? (
         <TextField
           testID="edit-place-name"
-          placeholder="Nom (ex. : Chez maman, Marché)"
+          placeholder={t('Nom (ex. : Chez maman, Marché)')}
           value={name}
           onChangeText={(text) => setName(text.slice(0, NAME_MAX))}
         />
       ) : null}
       <TextField
         testID="edit-place-landmark"
-        placeholder="Repère (facultatif) : portail bleu, après la pharmacie…"
+        placeholder={t('Repère (facultatif) : portail bleu, après la pharmacie…')}
         value={landmark}
         onChangeText={(text) => setLandmark(text.slice(0, LANDMARK_MAX))}
       />
@@ -118,7 +120,7 @@ export function EditPlaceScreen({ navigation, route }: Props) {
         </Text>
       ) : null}
 
-      <Button testID="edit-place-save" label={busy ? 'Enregistrement…' : 'Enregistrer'} onPress={save} disabled={!ready || busy} />
+      <Button testID="edit-place-save" label={busy ? 'Enregistrement…' : t('Enregistrer')} onPress={save} disabled={!ready || busy} />
     </View>
   );
 }

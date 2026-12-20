@@ -1,5 +1,6 @@
 import type { http } from '@babana/contracts';
 import { apiClient } from './auth';
+import { t } from '@babana/i18n';
 
 /**
  * Contacts de confiance (TRUSTED-CONTACTS, 20 décembre) : gardés par le serveur (`/me/trusted-
@@ -22,7 +23,7 @@ export async function deleteTrustedContact(id: number): Promise<http.TrustedCont
 }
 
 export function shareMessage(url: string): string {
-  return `Je suis en route avec Babana. Suivez mon trajet en direct : ${url}`;
+  return t('Je suis en route avec Babana. Suivez mon trajet en direct : {url}', { url });
 }
 
 /** WhatsApp, conversation ouverte sur ce contact, message déjà écrit. */

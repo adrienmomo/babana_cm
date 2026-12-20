@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { makeStyles, useTheme } from './theme';
-import { t, useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Paramètres des deux apps (SETTINGS, 20 décembre) : des groupes titrés, chacun une carte de lignes
@@ -10,7 +10,7 @@ import { t, useT } from '@babana/i18n';
  */
 export function SettingsSection({ title, children, testID }: { title: string; children: React.ReactNode; testID?: string }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.section} testID={testID}>
@@ -45,7 +45,7 @@ export function SettingsRow({
   destructive?: boolean;
 }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   return (
     <Pressable
       testID={testID}
@@ -83,7 +83,7 @@ export function SettingsSwitch({
   onValueChange: (next: boolean) => void;
 }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const { colors } = useTheme();
   // Toute la ligne bascule (vu sur émulateur : un appui sur le libellé ne faisait rien).
   return (
@@ -125,7 +125,7 @@ export function formatAppVersion(name: string | undefined, code: string | undefi
  */
 export function AppVersion({ name, code, testID = 'app-version' }: { name?: string; code?: string; testID?: string }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   return (
     <View style={styles.version}>
       <Text style={styles.versionLabel}>{t('Version de l’application')}</Text>

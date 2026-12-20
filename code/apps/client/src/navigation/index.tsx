@@ -7,6 +7,7 @@ import { Avatar, makeStyles } from '@babana/ui';
 import { ApiError, type AuthState, type AuthUser } from '@babana/api-client';
 import { apiClient, authClient, onSessionLost } from '../auth';
 import { languagePreference } from '../language';
+import { t, useLocale } from '@babana/i18n';
 import { APP_NAME } from '../brand';
 import { bootstrap } from '../bootstrap';
 import { ConnectionBanner } from '../components/ConnectionBanner';
@@ -176,11 +177,12 @@ function SignInStack({ onSignedIn }: { onSignedIn: (session: AuthState) => void 
 function ProfileHeaderButton() {
   const navigation = useNavigation<NativeStackNavigationProp<ClientParamList>>();
   const user = authClient.getUser();
+  useLocale();
   return (
     <Pressable
       testID="open-profile"
       accessibilityRole="button"
-      accessibilityLabel="Mon profil"
+      accessibilityLabel={t('Mon profil')}
       onPress={() => navigation.navigate('Account')}
       hitSlop={8}
     >
@@ -190,11 +192,13 @@ function ProfileHeaderButton() {
 }
 
 function ClientNavigator() {
+  // I18N-EN : redessiné au changement de langue, les titres des barres suivent.
+  useLocale();
   return (
     <ClientStack.Navigator
       initialRouteName="Home"
       // Sans titre explicite, la barre affiche le nom technique de la route (« Home », « Quote »).
-      screenOptions={({ route }) => ({ title: SCREEN_TITLES[route.name] })}
+      screenOptions={({ route }) => ({ title: t(SCREEN_TITLES[route.name]) })}
     >
       <ClientStack.Screen name="Home" component={HomeScreen} options={{ headerRight: ProfileHeaderButton }} />
       <ClientStack.Screen name="Trip" component={TripScreen} />

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { QuickMessageChips, type QuickMessageOption } from './QuickMessages';
 import { makeStyles } from './theme';
 import { Avatar } from './Avatar';
-import { useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 type Role = 'driver' | 'client';
 
@@ -45,7 +45,7 @@ export function RideConversation<Code extends string>({
   role, close, load, send, subscribe, typing, options, labels, readOnly, stopRequired, markRead,
 }: Props<Code>) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const [page, setPage] = useState<Page<Code> | null>(null);
   const [messages, setMessages] = useState<ConversationMessage<Code>[]>([]);
   const [before, setBefore] = useState<number | null>(null);

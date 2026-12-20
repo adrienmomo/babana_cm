@@ -1,3 +1,4 @@
+import { tl } from '@babana/i18n';
 import { APP_NAME } from '../brand';
 import type { ClientParamList } from './types';
 
@@ -8,22 +9,22 @@ import type { ClientParamList } from './types';
  */
 export const SCREEN_TITLES: Record<keyof ClientParamList, string> = {
   Home: APP_NAME,
-  Trip: 'Votre trajet',
-  Quote: 'Votre course',
-  Waiting: 'Recherche d’un chauffeur',
+  Trip: tl('Votre trajet'),
+  Quote: tl('Votre course'),
+  Waiting: tl('Recherche d’un chauffeur'),
   // L'écran affiche déjà l'étape (« Votre chauffeur arrive », « Course en cours ») : la barre ne la répète pas.
-  Tracking: 'Suivi de course',
-  AddStop: 'Ajouter un arrêt',
-  RideSummary: 'Course terminée',
-  Account: 'Mon profil',
-  Settings: 'Paramètres',
-  DeleteAccount: 'Supprimer mon compte',
-  Help: 'Aide',
-  RideReport: 'Signaler un problème',
-  Places: 'Mes adresses',
-  EditPlace: 'Adresse',
-  TrustedContacts: 'Contacts de confiance',
-  History: 'Mes courses',
-  Invoice: 'Facture',
-  Referral: 'Code de parrainage',
+  Tracking: tl('Suivi de course'),
+  AddStop: tl('Ajouter un arrêt'),
+  RideSummary: tl('Course terminée'),
+  Account: tl('Mon profil'),
+  Settings: tl('Paramètres'),
+  DeleteAccount: tl('Supprimer mon compte'),
+  Help: tl('Aide'),
+  RideReport: tl('Signaler un problème'),
+  Places: tl('Mes adresses'),
+  EditPlace: tl('Adresse'),
+  TrustedContacts: tl('Contacts de confiance'),
+  History: tl('Mes courses'),
+  Invoice: tl('Facture'),
+  Referral: tl('Code de parrainage'),
 };

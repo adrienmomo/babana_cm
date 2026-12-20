@@ -11,6 +11,7 @@ import { formatMoney } from '../format';
 import { labelFor } from '../placeLabel';
 import type { ClientParamList, RidePoint } from '../navigation/types';
 import { useKeepScreenAwake } from '../keepAwake';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Ajouter un arrêt pendant la course (L6-21, L4-14). Deux temps, comme le serveur : désigner le
@@ -22,6 +23,7 @@ type Props = NativeStackScreenProps<ClientParamList, 'AddStop'>;
 
 export function AddStopScreen({ navigation, route }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   useKeepScreenAwake(navigation);
   const { rideId } = route.params;
@@ -57,7 +59,7 @@ export function AddStopScreen({ navigation, route }: Props) {
       })) as http.QuoteAddedStopResponse;
       setQuote(response);
     } catch (cause) {
-      setError(cause instanceof ApiError ? translateApiError(cause) : 'Impossible de calculer le prix. Réessayez.');
+      setError(cause instanceof ApiError ? translateApiError(cause) : t('Impossible de calculer le prix. Réessayez.'));
     } finally {
       setBusy(null);
     }
@@ -75,7 +77,7 @@ export function AddStopScreen({ navigation, route }: Props) {
         // Le prix vu n'est plus valable : le recalculer plutôt que d'en confirmer un autre.
         setQuote(null);
       }
-      setError(cause instanceof ApiError ? translateApiError(cause) : 'Impossible d’ajouter l’arrêt. Réessayez.');
+      setError(cause instanceof ApiError ? translateApiError(cause) : t('Impossible d’ajouter l’arrêt. Réessayez.'));
     } finally {
       setBusy(null);
     }
@@ -83,7 +85,7 @@ export function AddStopScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.container} testID="add-stop-screen">
-      <PlacePicker placeholder="Rechercher l’arrêt" onSelect={(selected) => designate(selected.position, selected.label)} />
+      <PlacePicker placeholder={t('Rechercher l’arrêt')} onSelect={(selected) => designate(selected.position, selected.label)} />
       <View style={styles.mapWrap}>
         <MapView appearance={colors.scheme} center={center} markers={[]} onRegionChange={(c) => designate(c)} style={styles.map} />
         <View style={styles.reticle} pointerEvents="none">
@@ -95,14 +97,14 @@ export function AddStopScreen({ navigation, route }: Props) {
       </View>
 
       <Text style={styles.pointLabel} testID="add-stop-label" numberOfLines={1}>
-        {point ? point.label : 'Glissez la carte jusqu’à l’arrêt'}
+        {point ? point.label : t('Glissez la carte jusqu’à l’arrêt')}
       </Text>
 
       {quote ? (
         <View style={styles.priceCard} testID="add-stop-price">
-          <Text style={styles.priceLine}>Prix actuel : {formatMoney(quote.previousAmount)}</Text>
-          <Text style={styles.newPrice}>Nouveau prix : {formatMoney(quote.amount)}</Text>
-          <Text style={styles.priceHint}>Le chauffeur sera prévenu et l’itinéraire mis à jour.</Text>
+          <Text style={styles.priceLine}>{t('Prix actuel : {amount}', { amount: formatMoney(quote.previousAmount) })}</Text>
+          <Text style={styles.newPrice}>{t('Nouveau prix : {amount}', { amount: formatMoney(quote.amount) })}</Text>
+          <Text style={styles.priceHint}>{t('Le chauffeur sera prévenu et l’itinéraire mis à jour.')}</Text>
         </View>
       ) : null}
 
@@ -113,11 +115,11 @@ export function AddStopScreen({ navigation, route }: Props) {
       ) : null}
 
       {quote ? (
-        <Button testID="add-stop-confirm" label="Confirmer l’arrêt" onPress={handleConfirm} disabled={busy !== null} />
+        <Button testID="add-stop-confirm" label={t('Confirmer l’arrêt')} onPress={handleConfirm} disabled={busy !== null} />
       ) : (
-        <Button testID="add-stop-quote" label="Voir le nouveau prix" onPress={handleQuote} disabled={!point || busy !== null} />
+        <Button testID="add-stop-quote" label={t('Voir le nouveau prix')} onPress={handleQuote} disabled={!point || busy !== null} />
       )}
-      <Button testID="add-stop-cancel" label="Annuler" variant="secondary" onPress={() => navigation.goBack()} />
+      <Button testID="add-stop-cancel" label={t('Annuler')} variant="secondary" onPress={() => navigation.goBack()} />
     </View>
   );
 }

@@ -1,7 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { getLocale, plural, subscribeLocale, t, type Locale, type TranslationParams } from './translate';
 
-/** La langue courante ; le composant se redessine quand elle change. */
+/**
+ * La langue courante ; le composant se redessine quand elle change. **Convention des apps** : tout
+ * composant qui affiche du texte appelle `useLocale()` en tête, et traduit avec le `t` importé de
+ * ce paquet -- toujours à jour au moment de l'appel, jamais une dépendance de `useCallback`, et
+ * aucun `t` local qui masquerait celui des fonctions utilitaires du même fichier.
+ */
 export function useLocale(): Locale {
   return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }
@@ -13,10 +18,8 @@ export interface Translator {
 }
 
 /**
- * `const t = useT()` en tête de tout composant qui affiche du texte : le composant se redessine
- * au changement de langue, et la fonction change d'identité avec elle -- un `useMemo` qui en
- * dépend se recalcule. Un composant qui n'affiche du texte que par une fonction utilitaire
- * appelle `useT()` (ou `useLocale()`) tout de même, pour être redessiné.
+ * Variante : une fonction qui change d'identité avec la langue -- pour un `useMemo` qui doit se
+ * recalculer au changement de langue. Les apps préfèrent `useLocale()` et le `t` importé.
  */
 export function useT(): Translator {
   const locale = useLocale();

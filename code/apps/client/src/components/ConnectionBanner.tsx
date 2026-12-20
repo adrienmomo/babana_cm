@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import type { ConnectionState } from '@babana/api-client';
 import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
 import { makeStyles } from '@babana/ui';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Indicateur de connexion permanent (L6-16, critère 1). Même composant que
@@ -11,13 +12,14 @@ import { makeStyles } from '@babana/ui';
  * et rien d'autre à factoriser qu'une poignée de lignes déjà entièrement documentées ici.
  */
 const LABELS: Record<ConnectionState, string> = {
-  connected: 'Connecté',
-  connecting: 'Connexion dégradée — vos actions sont mises en attente',
-  offline: 'Hors ligne — vos actions seront envoyées au retour du réseau',
+  connected: tl('Connecté'),
+  connecting: tl('Connexion dégradée — vos actions sont mises en attente'),
+  offline: tl('Hors ligne — vos actions seront envoyées au retour du réseau'),
 };
 
 export function ConnectionBanner() {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<ConnectionState>(() => realtimeClient.getState());
 
   useEffect(() => onRealtimeConnectionStateChange(setState), []);
@@ -27,12 +29,12 @@ export function ConnectionBanner() {
       {state !== 'connected' ? (
         <View style={[styles.banner, state === 'offline' ? styles.offline : styles.connecting]}>
           <Text style={styles.text} testID="connection-banner-label">
-            {LABELS[state]}
+            {t(LABELS[state])}
           </Text>
         </View>
       ) : (
         <Text testID="connection-banner-label" style={styles.hidden} accessibilityElementsHidden>
-          {LABELS.connected}
+          {t(LABELS.connected)}
         </Text>
       )}
     </View>

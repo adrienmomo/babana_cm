@@ -11,6 +11,7 @@ import { photoPicker, type PhotoSource } from '../photoPicker';
 import { profilePhotoUploader } from '../profilePhoto';
 import type { ClientParamList } from '../navigation/types';
 import { pushRegistrar } from '../push';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Profil du client (2 novembre), ouvert par l'avatar en haut à droite de l'accueil : photo, nom,
@@ -34,6 +35,7 @@ async function signOutClient(): Promise<null> {
 
 export function AccountScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [user, setUser] = useState(() => authClient.getUser());
 
   // La session date du démarrage de l'app ; la note, elle, bouge après chaque course. Relue à
@@ -63,7 +65,7 @@ export function AccountScreen({ navigation }: Props) {
       const picked = await photoPicker.pick({ source, maxBytes: PROFILE_PHOTO_MAX_BYTES });
       if (!picked) return;
       if (picked.sizeBytes > PROFILE_PHOTO_MAX_BYTES) {
-        setPhotoError(TOO_HEAVY_MESSAGE);
+        setPhotoError(t(TOO_HEAVY_MESSAGE));
         return;
       }
       setUser(await profilePhotoUploader.upload(picked));
@@ -73,7 +75,7 @@ export function AccountScreen({ navigation }: Props) {
         () => undefined
       );
     } catch (error) {
-      setPhotoError(error instanceof ApiError && REFUSED_CODES.has(error.code) ? REFUSED_MESSAGE : FAILED_MESSAGE);
+      setPhotoError(error instanceof ApiError && REFUSED_CODES.has(error.code) ? t(REFUSED_MESSAGE) : t(FAILED_MESSAGE));
     } finally {
       setPhotoBusy(false);
     }
@@ -96,7 +98,7 @@ export function AccountScreen({ navigation }: Props) {
           {photoBusy ? (
             <ActivityIndicator />
           ) : (
-            <Text style={styles.photoButtonLabel}>{user?.photoUrl ? 'Changer ma photo' : 'Ajouter une photo'}</Text>
+            <Text style={styles.photoButtonLabel}>{user?.photoUrl ? t('Changer ma photo') : t('Ajouter une photo')}</Text>
           )}
         </Pressable>
         {choosingSource ? (
@@ -109,7 +111,7 @@ export function AccountScreen({ navigation }: Props) {
                 onPress={() => changePhoto(source)}
                 style={({ pressed }) => [styles.source, pressed ? styles.pressed : null]}
               >
-                <Text style={styles.sourceLabel}>{SOURCE_LABELS[source]}</Text>
+                <Text style={styles.sourceLabel}>{t(SOURCE_LABELS[source])}</Text>
               </Pressable>
             ))}
           </View>
@@ -125,26 +127,26 @@ export function AccountScreen({ navigation }: Props) {
             {formatRatingSummary(user.rating)}
           </Text>
         ) : null}
-        {user?.phoneVerified ? <Chip label="✓ Numéro de téléphone vérifié" tone="brand" style={styles.centered} /> : null}
+        {user?.phoneVerified ? <Chip label={t('✓ Numéro de téléphone vérifié')} tone="brand" style={styles.centered} /> : null}
       </Card>
 
       <Card style={styles.menu}>
-        <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('History')} />
-        <MenuRow testID="account-row-places" glyph="⌂" label="Mes adresses" onPress={() => navigation.navigate('Places')} />
-        <MenuRow testID="account-row-trusted" glyph={"\u2665\uFE0E"} label="Contacts de confiance" onPress={() => navigation.navigate('TrustedContacts')} />
-        <MenuRow testID="account-row-referral" glyph="★" label="Code de parrainage" onPress={() => navigation.navigate('Referral')} />
+        <MenuRow testID="account-row-history" glyph="↺" label={t('Mes courses')} onPress={() => navigation.navigate('History')} />
+        <MenuRow testID="account-row-places" glyph="⌂" label={t('Mes adresses')} onPress={() => navigation.navigate('Places')} />
+        <MenuRow testID="account-row-trusted" glyph={"\u2665\uFE0E"} label={t('Contacts de confiance')} onPress={() => navigation.navigate('TrustedContacts')} />
+        <MenuRow testID="account-row-referral" glyph="★" label={t('Code de parrainage')} onPress={() => navigation.navigate('Referral')} />
         <View style={styles.row} testID="account-row-payment">
           <IconTile glyph="₣" tone="neutral" size={36} />
-          <Text style={styles.rowLabel}>Paiement</Text>
-          <Text style={styles.rowValue}>Espèces</Text>
+          <Text style={styles.rowLabel}>{t('Paiement')}</Text>
+          <Text style={styles.rowValue}>{t('Espèces')}</Text>
         </View>
       </Card>
 
       {/* Paramètres (20 décembre) : l'apparence y est passée, avec le cache de la carte et les pages
           légales. */}
       <Card style={styles.menu}>
-        <MenuRow testID="account-row-help" glyph="?" label="Aide" onPress={() => navigation.navigate('Help')} />
-        <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} last />
+        <MenuRow testID="account-row-help" glyph="?" label={t('Aide')} onPress={() => navigation.navigate('Help')} />
+        <MenuRow testID="account-row-settings" glyph="⚙" label={t('Paramètres')} onPress={() => navigation.navigate('Settings')} last />
       </Card>
 
       {/* 20 décembre : la déconnexion, dernière ligne visible -- jusque-là seule entrée d'un ⋮. */}
@@ -153,15 +155,16 @@ export function AccountScreen({ navigation }: Props) {
   );
 }
 
-const SOURCE_LABELS: Record<PhotoSource, string> = { camera: 'Prendre une photo', gallery: 'Choisir dans la galerie' };
-const FAILED_MESSAGE = "La photo n'a pas pu être envoyée. Réessayez.";
-const TOO_HEAVY_MESSAGE = 'La photo est trop lourde. Choisissez-en une autre.';
-const REFUSED_MESSAGE = 'Cette image ne peut pas servir de photo : choisissez une photo JPEG ou PNG.';
+const SOURCE_LABELS: Record<PhotoSource, string> = { camera: tl('Prendre une photo'), gallery: tl('Choisir dans la galerie') };
+const FAILED_MESSAGE = tl("La photo n'a pas pu être envoyée. Réessayez.");
+const TOO_HEAVY_MESSAGE = tl('La photo est trop lourde. Choisissez-en une autre.');
+const REFUSED_MESSAGE = tl('Cette image ne peut pas servir de photo : choisissez une photo JPEG ou PNG.');
 // Le fichier lui-même est refusé : le renvoyer ne changera rien.
 const REFUSED_CODES = new Set(['DOCUMENT_TYPE_MISMATCH', 'VALIDATION_ERROR']);
 
 function MenuRow({ testID, glyph, label, onPress, last }: { testID: string; glyph: string; label: string; onPress: () => void; last?: boolean }) {
   const styles = useStyles();
+  useLocale();
   return (
     <Pressable
       testID={testID}

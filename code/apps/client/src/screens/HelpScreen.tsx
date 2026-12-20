@@ -5,6 +5,7 @@ import type { http } from '@babana/contracts';
 import { FaqList, SupportContactCard, makeStyles } from '@babana/ui';
 import { apiClient } from '../auth';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Aide » (HELP, 20 décembre), ouverte depuis le profil : joindre l'agence et les questions
@@ -17,6 +18,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; d
 
 export function HelpScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<State>({ status: 'loading' });
 
   const load = useCallback(async () => {
@@ -36,7 +38,7 @@ export function HelpScreen(_props: Props) {
   if (state.status === 'error') {
     return (
       <Pressable testID="help-error" accessibilityRole="button" onPress={load} style={styles.container}>
-        <Text style={styles.error}>L’aide n’a pas pu être chargée. Toucher pour réessayer.</Text>
+        <Text style={styles.error}>{t('L’aide n’a pas pu être chargée. Toucher pour réessayer.')}</Text>
       </Pressable>
     );
   }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
-import { t, tl, useT } from '@babana/i18n';
+import { t, tl, useLocale } from '@babana/i18n';
 import { makeStyles, useTheme } from './theme';
 
 /**
@@ -25,7 +25,7 @@ export const KEPT_DATA: readonly string[] = [
 
 export function AccountDeletionSummary({ role }: { role: 'client' | 'driver' }) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   return (
     <View style={styles.summary} testID="account-deletion-summary">
       <Text style={styles.heading}>{t('Ce qui est supprimé')}</Text>
@@ -67,7 +67,7 @@ export function ConfirmDialog({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const t = useT();
+  useLocale();
   const close = () => {
     if (!busy) onCancel();
   };

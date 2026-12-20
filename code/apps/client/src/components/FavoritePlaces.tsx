@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 import type { http } from '@babana/contracts';
 import { makeStyles } from '@babana/ui';
-import { fetchPlaces, PLACE_GLYPHS, placeToPoint } from '../places';
+import { fetchPlaces, PLACE_GLYPHS, placeName, placeToPoint } from '../places';
 import type { RidePoint } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Adresses enregistrées sur l'accueil (FAVORITE-PLACES, 20 décembre, sur le modèle de Yango) : une
@@ -21,6 +22,7 @@ export function FavoritePlaces({
   onAdd: (kind: 'home' | 'work') => void;
 }) {
   const styles = useStyles();
+  useLocale();
   const [places, setPlaces] = useState<http.ClientPlace[] | null>(null);
 
   useEffect(() => {
@@ -45,13 +47,13 @@ export function FavoritePlaces({
           key={place.id}
           testID={`favorite-place-${place.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`${place.name}, ${place.label}`}
+          accessibilityLabel={`${placeName(place)}, ${place.label}`}
           onPress={() => onSelect(placeToPoint(place))}
           style={({ pressed }) => [styles.chip, pressed ? styles.pressed : null]}
         >
           <Text style={styles.glyph}>{PLACE_GLYPHS[place.kind]}</Text>
           <Text style={styles.label} numberOfLines={1}>
-            {place.name}
+            {placeName(place)}
           </Text>
         </Pressable>
       ))}
@@ -64,7 +66,7 @@ export function FavoritePlaces({
           style={({ pressed }) => [styles.chip, styles.addChip, pressed ? styles.pressed : null]}
         >
           <Text style={styles.glyph}>{PLACE_GLYPHS[kind]}</Text>
-          <Text style={styles.addLabel}>{kind === 'home' ? 'Ajouter Maison' : 'Ajouter Travail'}</Text>
+          <Text style={styles.addLabel}>{kind === 'home' ? t('Ajouter Maison') : t('Ajouter Travail')}</Text>
         </Pressable>
       ))}
     </ScrollView>

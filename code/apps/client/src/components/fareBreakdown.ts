@@ -1,4 +1,5 @@
 import type { http } from '@babana/contracts';
+import { tl } from '@babana/i18n';
 
 /**
  * Détail décomposé (spécification : « prise en charge, distance, coefficient éventuel, remise »),
@@ -19,15 +20,15 @@ export const FARE_LINES: ReadonlyArray<{
 }> = [
   // La prise en charge est l'approche moyenne des chauffeurs disponibles ; le forfait fixe de la
   // règle n'apparaît que s'il n'est pas nul (même table que services/odoo/.../babana_ride_invoice.py).
-  { key: 'baseFare', label: 'Forfait' },
-  { key: 'approachFare', label: 'Prise en charge', alwaysShown: true },
-  { key: 'distanceFare', label: 'Distance', alwaysShown: true },
-  { key: 'surgeAmount', label: 'Majoration' },
-  { key: 'stopFare', label: 'Arrêts' },
-  { key: 'waitFare', label: 'Attente' },
-  { key: 'discountAmount', label: 'Remise', subtract: true },
-  { key: 'floorAmount', label: 'Ajustement plancher' },
-  { key: 'roundingAmount', label: 'Arrondi' },
+  { key: 'baseFare', label: tl('Forfait') },
+  { key: 'approachFare', label: tl('Prise en charge'), alwaysShown: true },
+  { key: 'distanceFare', label: tl('Distance'), alwaysShown: true },
+  { key: 'surgeAmount', label: tl('Majoration') },
+  { key: 'stopFare', label: tl('Arrêts') },
+  { key: 'waitFare', label: tl('Attente') },
+  { key: 'discountAmount', label: tl('Remise'), subtract: true },
+  { key: 'floorAmount', label: tl('Ajustement plancher') },
+  { key: 'roundingAmount', label: tl('Arrondi') },
 ];
 
 export function visibleFareLines(breakdown: http.FareBreakdown): typeof FARE_LINES {

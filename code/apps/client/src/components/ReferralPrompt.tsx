@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { makeStyles } from '@babana/ui';
 import { fetchClientReferral } from '../referral';
 import { pendingReferralCode } from '../referralLink';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Invitation de l'accueil (parrainage, 28 novembre) : tant que le serveur dit qu'un code peut
@@ -16,6 +17,7 @@ let dismissedThisLaunch = false;
 
 export function ReferralPrompt({ onOpen }: { onOpen: () => void }) {
   const styles = useStyles();
+  useLocale();
   const [visible, setVisible] = useState(false);
   const linkCode = pendingReferralCode();
 
@@ -37,13 +39,13 @@ export function ReferralPrompt({ onOpen }: { onOpen: () => void }) {
   return (
     <View testID="referral-prompt" style={styles.banner}>
       <Pressable testID="referral-prompt-open" accessibilityRole="button" onPress={onOpen} style={styles.body}>
-        <Text style={styles.title}>{linkCode ? `Code de parrainage ${linkCode}` : 'Un chauffeur vous a parrainé ?'}</Text>
-        <Text style={styles.action}>{linkCode ? 'Toucher pour le valider ›' : 'Saisir son code ›'}</Text>
+        <Text style={styles.title}>{linkCode ? t('Code de parrainage {code}', { code: linkCode }) : t('Un chauffeur vous a parrainé ?')}</Text>
+        <Text style={styles.action}>{linkCode ? t('Toucher pour le valider ›') : t('Saisir son code ›')}</Text>
       </Pressable>
       <Pressable
         testID="referral-prompt-dismiss"
         accessibilityRole="button"
-        accessibilityLabel="Masquer"
+        accessibilityLabel={t('Masquer')}
         hitSlop={10}
         onPress={() => {
           dismissedThisLaunch = true;

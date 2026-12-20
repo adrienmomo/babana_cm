@@ -2,6 +2,7 @@ import { ApiError, translateApiError } from '@babana/api-client';
 import { apiClient } from './auth';
 import { getCurrentPosition } from './location';
 import { pendingIncidentQueue } from './incidentQueue';
+import { t } from '@babana/i18n';
 
 /**
  * Alerter l'agence depuis la course (RIDE-CHECK, 20 décembre : « J'ai besoin d'aide » en réponse à
@@ -12,7 +13,7 @@ export type IncidentAlertOutcome = { status: 'sent' } | { status: 'queued' } | {
 
 export async function raiseIncidentAlert(rideId: string): Promise<IncidentAlertOutcome> {
   const location = await getCurrentPosition();
-  if (location.status !== 'success') return { status: 'error', message: 'Position indisponible -- réessayez.' };
+  if (location.status !== 'success') return { status: 'error', message: t('Position indisponible -- réessayez.') };
   const trigger = await pendingIncidentQueue.enqueue({
     rideId,
     latitude: location.position.latitude,

@@ -3,6 +3,7 @@ import { Pressable, Share, Text, View } from 'react-native';
 import { ApiError, translateApiError } from '@babana/api-client';
 import { apiClient } from '../auth';
 import { makeStyles } from '@babana/ui';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Partage de trajet (L8-03). Déclenché depuis l'écran de suivi (spécification). `Share.share`
@@ -25,6 +26,7 @@ export interface ShareTripButtonProps {
 
 export function ShareTripButton({ rideId, openShareSheet = true, onShareChange }: ShareTripButtonProps) {
   const styles = useStyles();
+  useLocale();
   const [status, setStatus] = useState<Status>('idle');
   const [url, setUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export function ShareTripButton({ rideId, openShareSheet = true, onShareChange }
       }
     } catch (error) {
       setStatus('error');
-      setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'Le partage a échoué. Réessayez.');
+      setErrorMessage(error instanceof ApiError ? translateApiError(error) : t('Le partage a échoué. Réessayez.'));
     }
   };
 
@@ -59,7 +61,7 @@ export function ShareTripButton({ rideId, openShareSheet = true, onShareChange }
       onShareChange?.(null);
     } catch (error) {
       setStatus('active');
-      setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'La révocation a échoué. Réessayez.');
+      setErrorMessage(error instanceof ApiError ? translateApiError(error) : t('La révocation a échoué. Réessayez.'));
     }
   };
 
@@ -77,7 +79,7 @@ export function ShareTripButton({ rideId, openShareSheet = true, onShareChange }
             onPress={stopShare}
             style={styles.stopButton}
           >
-            <Text style={styles.stopLabel}>{status === 'revoking' ? 'Arrêt…' : 'Arrêter le partage'}</Text>
+            <Text style={styles.stopLabel}>{status === 'revoking' ? t('Arrêt…') : t('Arrêter le partage')}</Text>
           </Pressable>
         </>
       ) : (
@@ -88,7 +90,7 @@ export function ShareTripButton({ rideId, openShareSheet = true, onShareChange }
           onPress={startShare}
           style={styles.button}
         >
-          <Text style={styles.buttonLabel}>{status === 'creating' ? 'Préparation…' : 'Partager le trajet'}</Text>
+          <Text style={styles.buttonLabel}>{status === 'creating' ? t('Préparation…') : t('Partager le trajet')}</Text>
         </Pressable>
       )}
       {errorMessage ? (

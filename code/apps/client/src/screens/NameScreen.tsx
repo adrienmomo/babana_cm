@@ -4,6 +4,7 @@ import { ApiError, type AuthUser } from '@babana/api-client';
 import type { http } from '@babana/contracts';
 import { Button, TextField, makeStyles } from '@babana/ui';
 import { apiClient, authClient } from '../auth';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Votre nom » (11 décembre, maître d'ouvrage) : un compte créé par téléphone porte son numéro
@@ -18,11 +19,12 @@ export interface NameScreenProps {
   onNamed: (user: AuthUser) => void;
 }
 
-const RULE_MESSAGE = 'Indiquez votre nom : au moins 2 caractères, dont une lettre.';
-const FAILED_MESSAGE = 'Le nom n’a pas pu être enregistré. Vérifiez la connexion et réessayez.';
+const RULE_MESSAGE = tl('Indiquez votre nom : au moins 2 caractères, dont une lettre.');
+const FAILED_MESSAGE = tl('Le nom n’a pas pu être enregistré. Vérifiez la connexion et réessayez.');
 
 export function NameScreen({ onNamed }: NameScreenProps) {
   const styles = useStyles();
+  useLocale();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function NameScreen({ onNamed }: NameScreenProps) {
       const fresh = await authClient.refreshUser(apiClient);
       onNamed(fresh.user);
     } catch (cause) {
-      setError(cause instanceof ApiError && cause.code === 'VALIDATION_ERROR' ? RULE_MESSAGE : FAILED_MESSAGE);
+      setError(cause instanceof ApiError && cause.code === 'VALIDATION_ERROR' ? t(RULE_MESSAGE) : t(FAILED_MESSAGE));
       setSaving(false);
     }
   }
@@ -47,13 +49,13 @@ export function NameScreen({ onNamed }: NameScreenProps) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.content}>
         <Text style={styles.title} accessibilityRole="header">
-          Comment vous appelez-vous ?
+          {t('Comment vous appelez-vous ?')}
         </Text>
-        <Text style={styles.subtitle}>Votre nom aide le chauffeur à vous reconnaître.</Text>
+        <Text style={styles.subtitle}>{t('Votre nom aide le chauffeur à vous reconnaître.')}</Text>
         <TextField
           testID="name-input"
-          accessibilityLabel="Votre nom"
-          placeholder="Prénom et nom"
+          accessibilityLabel={t('Votre nom')}
+          placeholder={t('Prénom et nom')}
           value={name}
           onChangeText={(text: string) => {
             setName(text);
@@ -72,7 +74,7 @@ export function NameScreen({ onNamed }: NameScreenProps) {
             {error}
           </Text>
         ) : null}
-        <Button testID="name-submit" label={saving ? 'Enregistrement…' : 'Continuer'} onPress={save} disabled={!trimmed || saving} />
+        <Button testID="name-submit" label={saving ? 'Enregistrement…' : t('Continuer')} onPress={save} disabled={!trimmed || saving} />
       </View>
     </KeyboardAvoidingView>
   );

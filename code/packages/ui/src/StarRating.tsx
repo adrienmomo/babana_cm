@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { makeStyles, useTheme } from './theme';
-import { localeTag, plural, t, useT } from '@babana/i18n';
+import { localeTag, plural, t, useLocale } from '@babana/i18n';
 
 /**
  * Cinq étoiles : affichage seul, ou saisie quand `onChange` est fourni. Chaque étoile fait 44 dp
@@ -22,7 +22,7 @@ export const STAR_FILLED = '#F59E0B';
 export function StarRating({ value, onChange, disabled = false, size = 32, testIDPrefix }: StarRatingProps) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   return (
     <View style={styles.row}>
       {VALUES.map((star) => {

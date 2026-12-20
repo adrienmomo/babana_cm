@@ -2,6 +2,7 @@ import type { http } from '@babana/contracts';
 import type { LatLng } from '@babana/maps';
 import { apiClient } from './auth';
 import type { RidePoint } from './navigation/types';
+import { t } from '@babana/i18n';
 
 /**
  * Adresses enregistrées du client (FAVORITE-PLACES, 20 décembre) : Maison, Travail et des lieux
@@ -14,6 +15,14 @@ import type { RidePoint } from './navigation/types';
 export const DOUALA_DEFAULT_CENTER: LatLng = { latitude: 4.0511, longitude: 9.7679 };
 
 export const PLACE_GLYPHS: Record<http.ClientPlaceKind, string> = { home: '🏠', work: '💼', other: '★' };
+
+/** Le nom affiché (I18N-EN) : Maison et Travail portent leur nom français côté serveur, traduit ici ;
+ * un lieu nommé garde le nom que le client lui a donné. */
+export function placeName(place: Pick<http.ClientPlace, 'kind' | 'name'>): string {
+  if (place.kind === 'home') return t('Maison');
+  if (place.kind === 'work') return t('Travail');
+  return place.name;
+}
 
 export async function fetchPlaces(): Promise<http.ClientPlace[]> {
   const response = (await apiClient.request('clientPlaces')) as http.ClientPlacesResponse;

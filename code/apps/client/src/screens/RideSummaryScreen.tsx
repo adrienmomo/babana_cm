@@ -7,6 +7,7 @@ import { offlineRunner } from '../offline';
 import { visibleFareLines } from '../components/fareBreakdown';
 import { formatDistance, formatMoney } from '../format';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Résumé de fin de course (L6-09). **Ce que le serveur a écrit dans `ride.completed`, jamais ce
@@ -44,12 +45,13 @@ function formatDuration(durationSeconds: number): string {
  * l'aplomb d'un fait sur le résumé qu'un client relira en cas de litige (D30, D43).
  */
 function formatTripMeta(distanceMeters: number | null, durationSeconds: number | null): string {
-  if (distanceMeters === null || durationSeconds === null) return 'Trajet non relevé';
+  if (distanceMeters === null || durationSeconds === null) return t('Trajet non relevé');
   return `${formatDistance(distanceMeters)} · ${formatDuration(durationSeconds)}`;
 }
 
 export function RideSummaryScreen({ route, navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { rideId, distanceMeters, durationSeconds, amount, breakdown } = route.params;
 
   const [rating, setRating] = useState<number | null>(null);
@@ -78,7 +80,7 @@ export function RideSummaryScreen({ route, navigation }: Props) {
     } catch (cause) {
       // Une erreur réseau ne fait jamais rejeter cette promesse (mise en file à la place,
       // ci-dessus) -- seule reste une erreur métier.
-      setSubmitError(cause instanceof ApiError ? translateApiError(cause) : "L'envoi de la note a échoué. Réessayez.");
+      setSubmitError(cause instanceof ApiError ? translateApiError(cause) : t("L'envoi de la note a échoué. Réessayez."));
       setSubmitQueued(false);
     } finally {
       setSubmitting(false);
@@ -103,12 +105,12 @@ export function RideSummaryScreen({ route, navigation }: Props) {
       <View style={styles.amountBox} testID="ride-summary-amount-box">
         <Text style={styles.amount}>{formatMoney(amount)}</Text>
         <Text style={styles.payment} testID="ride-summary-payment">
-          Paiement en espèces au chauffeur
+          {t('Paiement en espèces au chauffeur')}
         </Text>
         <View style={styles.breakdown} testID="ride-summary-breakdown">
           {visibleFareLines(breakdown).map((line) => (
             <View style={styles.breakdownRow} key={line.key}>
-              <Text style={styles.breakdownLabel}>{line.label}</Text>
+              <Text style={styles.breakdownLabel}>{t(line.label)}</Text>
               <Text style={styles.breakdownValue}>
                 {`${line.subtract ? '-' : ''}${formatMoney(Math.abs(Number(breakdown[line.key])))}`}
               </Text>
@@ -121,14 +123,14 @@ export function RideSummaryScreen({ route, navigation }: Props) {
       </View>
 
       <View style={styles.ratingBox} testID="rating-box">
-        <Text style={styles.ratingTitle}>Comment s'est passée votre course ?</Text>
+        <Text style={styles.ratingTitle}>{t("Comment s'est passée votre course ?")}</Text>
         <View style={styles.stars}>
           {RATING_VALUES.map((value) => (
             <Pressable
               key={value}
               testID={`rating-star-${value}`}
               accessibilityRole="button"
-              accessibilityLabel={`Noter ${value} sur 5`}
+              accessibilityLabel={t('Noter {value} sur 5', { value })}
               disabled={submitting || submitted}
               onPress={() => setRating(value)}
             >
@@ -139,21 +141,21 @@ export function RideSummaryScreen({ route, navigation }: Props) {
 
         {submitted ? (
           <Text style={styles.thanksText} testID="rating-thanks">
-            Merci pour votre note !
+            {t('Merci pour votre note !')}
           </Text>
         ) : submitQueued ? (
           <View testID="rating-queued">
             <Text style={styles.queuedText}>
-              Note en attente — elle sera envoyée dès que la connexion revient.
+              {t('Note en attente — elle sera envoyée dès que la connexion revient.')}
             </Text>
-            <Button testID="rating-retry" label="Réessayer maintenant" variant="secondary" onPress={handleRetryNow} />
+            <Button testID="rating-retry" label={t('Réessayer maintenant')} variant="secondary" onPress={handleRetryNow} />
           </View>
         ) : (
           <>
             <TextField
               testID="rating-comment"
               style={styles.commentInput}
-              placeholder="Un commentaire (optionnel)"
+              placeholder={t('Un commentaire (optionnel)')}
               value={comment}
               onChangeText={setComment}
               maxLength={500}
@@ -163,7 +165,7 @@ export function RideSummaryScreen({ route, navigation }: Props) {
             {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
             <Button
               testID="submit-rating"
-              label="Envoyer la note"
+              label={t('Envoyer la note')}
               variant="secondary"
               onPress={handleSubmitRating}
               disabled={rating === null || submitting}
@@ -172,8 +174,8 @@ export function RideSummaryScreen({ route, navigation }: Props) {
         )}
       </View>
 
-      <Button testID="view-invoice" label="Voir la facture" variant="secondary" onPress={() => navigation.navigate('Invoice', { rideId })} />
-      <Button testID="ride-summary-done" label="Terminer" onPress={handleDone} />
+      <Button testID="view-invoice" label={t('Voir la facture')} variant="secondary" onPress={() => navigation.navigate('Invoice', { rideId })} />
+      <Button testID="ride-summary-done" label={t('Terminer')} onPress={handleDone} />
     </ScrollView>
   );
 }

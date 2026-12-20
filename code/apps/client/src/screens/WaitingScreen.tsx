@@ -4,13 +4,14 @@ import { MAP_MARKER_COLORS, MapView, type MapMarker } from '@babana/maps';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button, CancelRideSheet, makeStyles, useTheme } from '@babana/ui';
 import { asDriverId } from '@babana/navigation';
-import { ApiError, USER_MESSAGES, reportMetric, translateApiError } from '@babana/api-client';
+import { ApiError, reportMetric, translateApiError, userMessage } from '@babana/api-client';
 import type { http, realtime } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { formatMoney } from '../format';
 import { ensureRealtimeConnected, onRealtimeMessage, realtimeClient } from '../realtime';
 import type { ClientParamList } from '../navigation/types';
 import { useKeepScreenAwake } from '../keepAwake';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Attente d'un chauffeur. La course part au chauffeur disponible le plus proche, choisi par le
@@ -36,22 +37,22 @@ type Phase =
   | { kind: 'failed'; message: string };
 
 const MOVING_ON_MESSAGES: Record<realtime.RideRejectedMessage['payload']['reason'], string> = {
-  driver_rejected: "Ce chauffeur n'est pas disponible.",
-  driver_timeout: "Ce chauffeur n'a pas répondu.",
+  driver_rejected: tl("Ce chauffeur n'est pas disponible."),
+  driver_timeout: tl("Ce chauffeur n'a pas répondu."),
 };
 
 function statusText(phase: Phase): string {
   switch (phase.kind) {
     case 'searching':
-      return 'Recherche du chauffeur le plus proche…';
+      return t('Recherche du chauffeur le plus proche…');
     case 'widening':
-      return 'Personne tout près : la recherche s’élargit…';
+      return t('Personne tout près : la recherche s’élargit…');
     case 'proposed':
-      return 'Un chauffeur proche a reçu votre demande…';
+      return t('Un chauffeur proche a reçu votre demande…');
     case 'moving-on':
-      return `${MOVING_ON_MESSAGES[phase.reason]} Recherche d'un autre chauffeur…`;
+      return `${t(MOVING_ON_MESSAGES[phase.reason])} ${t("Recherche d'un autre chauffeur…")}`;
     case 'unmatched':
-      return USER_MESSAGES.NO_DRIVER_AVAILABLE;
+      return userMessage('NO_DRIVER_AVAILABLE');
     case 'failed':
       return phase.message;
   }
@@ -87,6 +88,7 @@ function isSessionSynced(message: realtime.ServerToClientMessage): message is re
 
 export function WaitingScreen({ route, navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
@@ -116,9 +118,9 @@ export function WaitingScreen({ route, navigation }: Props) {
       } else if (cause instanceof ApiError) {
         setPhase({ kind: 'failed', message: translateApiError(cause) });
       } else if (realtimeClient.getState() !== 'connected') {
-        setPhase({ kind: 'failed', message: 'Hors connexion : la recherche nécessite une connexion. Réessayez une fois reconnecté.' });
+        setPhase({ kind: 'failed', message: t('Hors connexion : la recherche nécessite une connexion. Réessayez une fois reconnecté.') });
       } else {
-        setPhase({ kind: 'failed', message: 'La recherche a échoué. Réessayez.' });
+        setPhase({ kind: 'failed', message: t('La recherche a échoué. Réessayez.') });
       }
     }
   }, [rideId]);
@@ -186,7 +188,7 @@ export function WaitingScreen({ route, navigation }: Props) {
       // l'accueil par-dessus, et un retour ramènerait à l'attente d'une course annulée.
       navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
     } catch (cause) {
-      setCancelError(cause instanceof ApiError ? translateApiError(cause) : "L'annulation a échoué. Réessayez.");
+      setCancelError(cause instanceof ApiError ? translateApiError(cause) : t("L'annulation a échoué. Réessayez."));
       setCancelling(false);
       setCancelSheetOpen(false);
     }
@@ -196,8 +198,8 @@ export function WaitingScreen({ route, navigation }: Props) {
     phase.kind === 'searching' || phase.kind === 'widening' || phase.kind === 'proposed' || phase.kind === 'moving-on';
 
   const markers: MapMarker[] = [
-    { id: 'pickup', kind: 'pickup', position: origin.position, label: 'Départ' },
-    { id: 'dropoff', kind: 'dropoff', position: destination.position, label: 'Arrivée' },
+    { id: 'pickup', kind: 'pickup', position: origin.position, label: t('Départ') },
+    { id: 'dropoff', kind: 'dropoff', position: destination.position, label: t('Arrivée') },
   ];
 
   return (
@@ -234,16 +236,16 @@ export function WaitingScreen({ route, navigation }: Props) {
       </View>
       <View style={styles.priceCard}>
         <Text style={styles.amount}>{formatMoney(amount)}</Text>
-        <Text style={styles.payment}>Paiement en espèces au chauffeur</Text>
+        <Text style={styles.payment}>{t('Paiement en espèces au chauffeur')}</Text>
       </View>
       {phase.kind === 'unmatched' || phase.kind === 'failed' ? (
-        <Button testID="retry-dispatch" label="Réessayer" onPress={dispatch} />
+        <Button testID="retry-dispatch" label={t('Réessayer')} onPress={dispatch} />
       ) : null}
       {cancelError ? <Text style={styles.error}>{cancelError}</Text> : null}
-      <Button testID="cancel-waiting" label="Annuler" variant="secondary" onPress={() => setCancelSheetOpen(true)} disabled={cancelling} />
+      <Button testID="cancel-waiting" label={t('Annuler')} variant="secondary" onPress={() => setCancelSheetOpen(true)} disabled={cancelling} />
       <CancelRideSheet
         visible={cancelSheetOpen}
-        title="Arrêter la recherche ?"
+        title={t('Arrêter la recherche ?')}
         reasons={[]}
         reasonRequired={false}
         askReason={false}
@@ -259,6 +261,7 @@ export function WaitingScreen({ route, navigation }: Props) {
 /** Halo qui s'agrandit et s'efface en boucle, centré sur la carte (donc sur le point de départ). */
 function SearchPulse() {
   const styles = useStyles();
+  useLocale();
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(

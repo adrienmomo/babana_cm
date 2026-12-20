@@ -10,6 +10,7 @@ import { getCurrentPosition, type LocationFailureReason } from '../location';
 import { LOCATION_ERROR_MESSAGES } from '../locationMessages';
 import { labelFor } from '../placeLabel';
 import type { ClientParamList, RidePoint, TripField, TripRequest } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Votre trajet » (10 décembre, sur le modèle de Yango) : le départ et l'arrivée l'un sous
@@ -71,18 +72,19 @@ function colorOf(field: TripField): string {
 
 function placeholderOf(field: TripField): string {
   const stopIndex = stopIndexOf(field);
-  if (stopIndex !== null) return `Arrêt ${stopIndex + 1}`;
-  return field === 'departure' ? 'D’où partez-vous ?' : 'Où allez-vous ?';
+  if (stopIndex !== null) return t('Arrêt {number}', { number: stopIndex + 1 });
+  return field === 'departure' ? t('D’où partez-vous ?') : t('Où allez-vous ?');
 }
 
 function titleOf(field: TripField): string {
   const stopIndex = stopIndexOf(field);
-  if (stopIndex !== null) return `Arrêt ${stopIndex + 1}`;
-  return field === 'departure' ? 'Départ' : 'Arrivée';
+  if (stopIndex !== null) return t('Arrêt {number}', { number: stopIndex + 1 });
+  return field === 'departure' ? t('Départ') : t('Arrivée');
 }
 
 export function TripScreen({ navigation, route }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   const [points, setPoints] = useState<TripPoints>(() => initialPoints(route.params));
   const [focus, setFocus] = useState<TripField>(route.params.focus);
@@ -234,18 +236,18 @@ export function TripScreen({ navigation, route }: Props) {
             </View>
           </View>
           <View style={styles.mapCard}>
-            <Text style={styles.mapCardTitle}>{`${titleOf(focus)} · déplacez la carte sous l’épingle`}</Text>
+            <Text style={styles.mapCardTitle}>{t('{title} · déplacez la carte sous l’épingle', { title: titleOf(focus) })}</Text>
             <View style={styles.mapCardRow}>
               {mapGeocoding ? <ActivityIndicator size="small" /> : null}
               <Text style={styles.mapCardLabel} numberOfLines={2} testID="map-pick-label">
-                {mapGeocoding ? 'Recherche du lieu…' : (mapLabel ?? '')}
+                {mapGeocoding ? t('Recherche du lieu…') : (mapLabel ?? '')}
               </Text>
             </View>
           </View>
         </View>
         <View style={styles.mapActions}>
-          <Button testID="map-pick-confirm" label="Valider ce point" onPress={confirmMap} disabled={mapGeocoding || !mapLabel} />
-          <Button testID="map-pick-cancel" label="Revenir à la liste" variant="secondary" onPress={() => setMode('list')} />
+          <Button testID="map-pick-confirm" label={t('Valider ce point')} onPress={confirmMap} disabled={mapGeocoding || !mapLabel} />
+          <Button testID="map-pick-cancel" label={t('Revenir à la liste')} variant="secondary" onPress={() => setMode('list')} />
         </View>
       </View>
     );
@@ -285,7 +287,7 @@ export function TripScreen({ navigation, route }: Props) {
                 <Pressable
                   testID="trip-clear"
                   accessibilityRole="button"
-                  accessibilityLabel="Effacer"
+                  accessibilityLabel={t('Effacer')}
                   onPress={() => {
                     setQuery('');
                     setTyped(true);
@@ -298,7 +300,7 @@ export function TripScreen({ navigation, route }: Props) {
               ) : null}
               {open ? (
                 <Pressable testID="trip-map" accessibilityRole="button" onPress={openMap} style={styles.mapButton}>
-                  <Text style={styles.mapButtonText}>Carte</Text>
+                  <Text style={styles.mapButtonText}>{t('Carte')}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -330,12 +332,12 @@ export function TripScreen({ navigation, route }: Props) {
             )}
             {!search.searching && search.outcome === 'empty' ? (
               <Text style={styles.notice} testID="trip-search-empty">
-                Aucun lieu trouvé. Essayez un repère proche, ou choisissez sur la carte.
+                {t('Aucun lieu trouvé. Essayez un repère proche, ou choisissez sur la carte.')}
               </Text>
             ) : null}
             {!search.searching && search.outcome === 'failed' ? (
               <Text style={styles.notice} testID="trip-search-failed">
-                Recherche indisponible pour l’instant. Choisissez le point sur la carte.
+                {t('Recherche indisponible pour l’instant. Choisissez le point sur la carte.')}
               </Text>
             ) : null}
           </>
@@ -345,13 +347,13 @@ export function TripScreen({ navigation, route }: Props) {
               <PlaceRow
                 testID="use-my-position"
                 glyph="➤"
-                title="Votre position"
+                title={t('Votre position')}
                 subtitle={
                   locating
-                    ? 'Localisation…'
+                    ? t('Localisation…')
                     : locateError
-                      ? LOCATION_ERROR_MESSAGES[locateError]
-                      : 'Prise en charge à l’endroit indiqué par le GPS'
+                      ? t(LOCATION_ERROR_MESSAGES[locateError])
+                      : t('Prise en charge à l’endroit indiqué par le GPS')
                 }
                 tone={locateError && !locating ? 'warning' : 'neutral'}
                 onPress={takeMyPosition}
@@ -361,8 +363,8 @@ export function TripScreen({ navigation, route }: Props) {
             <PlaceRow
               testID="pick-on-map"
               glyph="🗺"
-              title="Choisir sur la carte"
-              subtitle="Pour un endroit sans nom : placez l’épingle"
+              title={t('Choisir sur la carte')}
+              subtitle={t('Pour un endroit sans nom : placez l’épingle')}
               onPress={openMap}
             />
             <RecentDestinations onSelect={(point) => choose(focus, point)} />

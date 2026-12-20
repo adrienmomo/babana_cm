@@ -31,6 +31,8 @@ EN = {
     "Course terminée": "Ride completed",
     "Merci d'avoir voyagé avec Babana. Le détail est dans l'app.":
         "Thank you for riding with Babana. The details are in the app.",
+    # Avis au client au démarrage (babana_ride_track.py).
+    "Votre trajet est enregistré pour votre sécurité.": "Your trip is recorded for your safety.",
     # Notifications au chauffeur.
     "Arrêt ajouté": "Stop added",
     "Le client a ajouté un arrêt. L'itinéraire est mis à jour.":

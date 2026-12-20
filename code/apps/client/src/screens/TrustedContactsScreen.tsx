@@ -6,6 +6,7 @@ import { ApiError, translateApiError } from '@babana/api-client';
 import { Button, ConfirmDialog, TextField, makeStyles } from '@babana/ui';
 import { addTrustedContact, deleteTrustedContact, fetchTrustedContacts } from '../trustedContacts';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Contacts de confiance » (TRUSTED-CONTACTS, 20 décembre), depuis le profil : les proches à qui
@@ -19,6 +20,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; c
 
 export function TrustedContactsScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -53,10 +55,10 @@ export function TrustedContactsScreen(_props: Props) {
     } catch (cause) {
       setAddError(
         cause instanceof ApiError && cause.code === 'VALIDATION_ERROR'
-          ? 'Vérifiez le numéro : au format international, par exemple +237 6XX XX XX XX.'
+          ? t('Vérifiez le numéro : au format international, par exemple +237 6XX XX XX XX.')
           : cause instanceof ApiError
             ? translateApiError(cause)
-            : 'Le contact n’a pas pu être ajouté. Vérifiez votre connexion et réessayez.'
+            : t('Le contact n’a pas pu être ajouté. Vérifiez votre connexion et réessayez.')
       );
     } finally {
       setAdding(false);
@@ -71,7 +73,7 @@ export function TrustedContactsScreen(_props: Props) {
       setState({ status: 'loaded', contacts: await deleteTrustedContact(deleting.id) });
       setDeleting(null);
     } catch (cause) {
-      setDeleteError(cause instanceof ApiError ? translateApiError(cause) : 'Le contact n’a pas pu être supprimé. Vérifiez votre connexion.');
+      setDeleteError(cause instanceof ApiError ? translateApiError(cause) : t('Le contact n’a pas pu être supprimé. Vérifiez votre connexion.'));
     } finally {
       setDeleteBusy(false);
     }
@@ -81,7 +83,7 @@ export function TrustedContactsScreen(_props: Props) {
   if (state.status === 'error') {
     return (
       <Pressable testID="trusted-error" accessibilityRole="button" onPress={load} style={styles.container}>
-        <Text style={styles.error}>Vos contacts n’ont pas pu être chargés. Toucher pour réessayer.</Text>
+        <Text style={styles.error}>{t('Vos contacts n’ont pas pu être chargés. Toucher pour réessayer.')}</Text>
       </Pressable>
     );
   }
@@ -89,7 +91,7 @@ export function TrustedContactsScreen(_props: Props) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="trusted-screen" keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>
-        Pendant une course, envoyez-leur le lien de suivi d’un geste, par WhatsApp ou SMS. Le premier est votre contact d’urgence.
+        {t('Pendant une course, envoyez-leur le lien de suivi d’un geste, par WhatsApp ou SMS. Le premier est votre contact d’urgence.')}
       </Text>
       {state.contacts.length > 0 ? (
         <View style={styles.card}>
@@ -97,45 +99,45 @@ export function TrustedContactsScreen(_props: Props) {
             <View key={contact.id} style={[styles.row, index > 0 ? styles.divider : null]} testID={`trusted-${contact.id}`}>
               <View style={styles.rowText}>
                 <Text style={styles.name}>{contact.name}</Text>
-                <Text style={styles.phone}>{index === 0 ? `${contact.phone} · contact d’urgence` : contact.phone}</Text>
+                <Text style={styles.phone}>{index === 0 ? t('{phone} · contact d’urgence', { phone: contact.phone }) : contact.phone}</Text>
               </View>
               <Pressable
                 testID={`trusted-${contact.id}-delete`}
                 accessibilityRole="button"
-                accessibilityLabel={`Supprimer ${contact.name}`}
+                accessibilityLabel={t('Supprimer {name}', { name: contact.name })}
                 onPress={() => {
                   setDeleteError(null);
                   setDeleting(contact);
                 }}
                 style={styles.delete}
               >
-                <Text style={styles.deleteLabel}>Supprimer</Text>
+                <Text style={styles.deleteLabel}>{t('Supprimer')}</Text>
               </Pressable>
             </View>
           ))}
         </View>
       ) : (
         <Text style={styles.empty} testID="trusted-empty">
-          Aucun contact pour le moment.
+          {t('Aucun contact pour le moment.')}
         </Text>
       )}
 
       <View style={[styles.card, styles.form]}>
-        <Text style={styles.formTitle}>Ajouter un contact</Text>
-        <TextField testID="trusted-name" placeholder="Nom (ex. : Maman)" value={name} onChangeText={(text) => setName(text.slice(0, 40))} />
-        <TextField testID="trusted-phone" placeholder="Numéro (+237 6XX XX XX XX)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <Text style={styles.formTitle}>{t('Ajouter un contact')}</Text>
+        <TextField testID="trusted-name" placeholder={t('Nom (ex. : Maman)')} value={name} onChangeText={(text) => setName(text.slice(0, 40))} />
+        <TextField testID="trusted-phone" placeholder={t('Numéro (+237 6XX XX XX XX)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         {addError ? (
           <Text style={styles.error} testID="trusted-add-error">
             {addError}
           </Text>
         ) : null}
-        <Button testID="trusted-add" label={adding ? 'Ajout…' : 'Ajouter'} onPress={add} disabled={!name.trim() || !phone.trim() || adding} />
+        <Button testID="trusted-add" label={adding ? t('Ajout…') : t('Ajouter')} onPress={add} disabled={!name.trim() || !phone.trim() || adding} />
       </View>
 
       <ConfirmDialog
         visible={deleting !== null}
-        title={`Supprimer « ${deleting?.name ?? ''} » ?`}
-        confirmLabel="Supprimer"
+        title={t('Supprimer « {name} » ?', { name: deleting?.name ?? '' })}
+        confirmLabel={t('Supprimer')}
         busy={deleteBusy}
         error={deleteError}
         onConfirm={confirmDelete}

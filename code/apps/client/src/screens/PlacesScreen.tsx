@@ -5,8 +5,9 @@ import type { http } from '@babana/contracts';
 import { ApiError, translateApiError } from '@babana/api-client';
 import { Button, ConfirmDialog, makeStyles } from '@babana/ui';
 import { loadLastPosition } from '../lastPosition';
-import { DOUALA_DEFAULT_CENTER, PLACE_GLYPHS, deletePlace, fetchPlaces } from '../places';
+import { DOUALA_DEFAULT_CENTER, PLACE_GLYPHS, deletePlace, fetchPlaces, placeName } from '../places';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Mes adresses » (FAVORITE-PLACES, 20 décembre), depuis le profil : Maison, Travail, puis les lieux
@@ -19,6 +20,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; p
 
 export function PlacesScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [deleting, setDeleting] = useState<http.ClientPlace | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -51,7 +53,7 @@ export function PlacesScreen({ navigation }: Props) {
       setState({ status: 'loaded', places });
       setDeleting(null);
     } catch (cause) {
-      setDeleteError(cause instanceof ApiError ? translateApiError(cause) : 'L’adresse n’a pas pu être supprimée. Vérifiez votre connexion.');
+      setDeleteError(cause instanceof ApiError ? translateApiError(cause) : t('L’adresse n’a pas pu être supprimée. Vérifiez votre connexion.'));
     } finally {
       setDeleteBusy(false);
     }
@@ -61,7 +63,7 @@ export function PlacesScreen({ navigation }: Props) {
   if (state.status === 'error') {
     return (
       <Pressable testID="places-error" accessibilityRole="button" onPress={load} style={styles.container}>
-        <Text style={styles.error}>Vos adresses n’ont pas pu être chargées. Toucher pour réessayer.</Text>
+        <Text style={styles.error}>{t('Vos adresses n’ont pas pu être chargées. Toucher pour réessayer.')}</Text>
       </Pressable>
     );
   }
@@ -75,7 +77,7 @@ export function PlacesScreen({ navigation }: Props) {
         <Pressable testID={`place-${place.id}-edit`} accessibilityRole="button" onPress={() => edit(place.kind, place)} style={styles.rowMain}>
           <Text style={styles.glyph}>{PLACE_GLYPHS[place.kind]}</Text>
           <View style={styles.rowText}>
-            <Text style={styles.name}>{place.name}</Text>
+            <Text style={styles.name}>{placeName(place)}</Text>
             <Text style={styles.label} numberOfLines={1}>
               {place.label}
             </Text>
@@ -89,14 +91,14 @@ export function PlacesScreen({ navigation }: Props) {
         <Pressable
           testID={`place-${place.id}-delete`}
           accessibilityRole="button"
-          accessibilityLabel={`Supprimer ${place.name}`}
+          accessibilityLabel={t('Supprimer {name}', { name: placeName(place) })}
           onPress={() => {
             setDeleteError(null);
             setDeleting(place);
           }}
           style={styles.delete}
         >
-          <Text style={styles.deleteLabel}>Supprimer</Text>
+          <Text style={styles.deleteLabel}>{t('Supprimer')}</Text>
         </Pressable>
       </View>
     );
@@ -107,8 +109,8 @@ export function PlacesScreen({ navigation }: Props) {
       <Pressable key={kind} testID={`place-add-${kind}`} accessibilityRole="button" onPress={() => edit(kind)} style={[styles.row, styles.rowMain]}>
         <Text style={styles.glyph}>{PLACE_GLYPHS[kind]}</Text>
         <View style={styles.rowText}>
-          <Text style={styles.name}>{kind === 'home' ? 'Maison' : 'Travail'}</Text>
-          <Text style={styles.add}>Ajouter</Text>
+          <Text style={styles.name}>{placeName({ kind, name: '' })}</Text>
+          <Text style={styles.add}>{t('Ajouter')}</Text>
         </View>
       </Pressable>
     );
@@ -123,12 +125,12 @@ export function PlacesScreen({ navigation }: Props) {
         })}
       </View>
       {others.length > 0 ? <View style={styles.card}>{others.map(row)}</View> : null}
-      <Button testID="places-add" label="Ajouter une adresse" variant="secondary" onPress={() => edit('other')} />
-      <Text style={styles.hint}>Un repère aide le chauffeur à vous trouver : un portail, une boutique, un carrefour.</Text>
+      <Button testID="places-add" label={t('Ajouter une adresse')} variant="secondary" onPress={() => edit('other')} />
+      <Text style={styles.hint}>{t('Un repère aide le chauffeur à vous trouver : un portail, une boutique, un carrefour.')}</Text>
       <ConfirmDialog
         visible={deleting !== null}
-        title={`Supprimer « ${deleting?.name ?? ''} » ?`}
-        confirmLabel="Supprimer"
+        title={t('Supprimer « {name} » ?', { name: deleting ? placeName(deleting) : '' })}
+        confirmLabel={t('Supprimer')}
         busy={deleteBusy}
         error={deleteError}
         onConfirm={confirmDelete}

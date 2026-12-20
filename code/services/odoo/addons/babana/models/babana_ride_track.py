@@ -18,6 +18,7 @@ import pytz
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 
+from ..services import i18n
 from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
 
 RETENTION_DAYS_PARAM = "babana.ride_track_retention_days"
@@ -230,8 +231,10 @@ class BabanaRide(models.Model):
         return track
 
     def _babana_security_notice(self):
-        """Avis montré au client à chaque démarrage (L4-16) -- traduisible, jamais dans l'app."""
-        return _("Votre trajet est enregistré pour votre sécurité.")
+        """Avis montré au client à chaque démarrage (L4-16) -- jamais dans l'app. Dans la langue du
+        client (I18N-EN, services/i18n.py)."""
+        language = i18n.language_of_user(self.client_id.user_ids[:1])
+        return i18n.tr(language, "Votre trajet est enregistré pour votre sécurité.")
 
     def action_open_track_replay(self):
         """« Rejouer le trajet » (L4-16) : réservé aux superviseurs et au-dessus, chaque ouverture

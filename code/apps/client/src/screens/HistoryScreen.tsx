@@ -10,6 +10,7 @@ import { apiClient } from '../auth';
 import { RideChat } from '../components/RideChat';
 import { formatMoney, formatRideDate } from '../format';
 import type { ClientParamList } from '../navigation/types';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Mes courses » (L6-10, version minimale de démonstration). Les courses terminées, de la plus
@@ -20,9 +21,9 @@ import type { ClientParamList } from '../navigation/types';
 type Props = NativeStackScreenProps<ClientParamList, 'History'>;
 
 export const STATUS_LABELS: Record<http.RideHistoryStatus, string> = {
-  settled: 'Payée',
-  completed: 'Terminée',
-  cancelled: 'Annulée',
+  settled: tl('Payée'),
+  completed: tl('Terminée'),
+  cancelled: tl('Annulée'),
 };
 
 const STATUS_TONES: Record<http.RideHistoryStatus, Tone> = { settled: 'brand', completed: 'neutral', cancelled: 'danger' };
@@ -31,6 +32,7 @@ type LoadState = { status: 'loading' } | { status: 'error'; message: string } | 
 
 export function HistoryScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [chatRide, setChatRide] = useState<string | null>(null);
   const [rides, setRides] = useState<http.RideHistoryEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function HistoryScreen({ navigation }: Props) {
     } catch (cause) {
       setState({
         status: 'error',
-        message: cause instanceof ApiError ? translateApiError(cause) : 'Impossible de charger vos courses. Réessayez.',
+        message: cause instanceof ApiError ? translateApiError(cause) : t('Impossible de charger vos courses. Réessayez.'),
       });
     }
   }, [fetchPage]);
@@ -86,7 +88,7 @@ export function HistoryScreen({ navigation }: Props) {
     return (
       <View style={styles.centered} testID="history-error">
         <Text style={styles.error}>{state.message}</Text>
-        <Button label="Réessayer" variant="secondary" onPress={loadFirst} testID="history-retry" />
+        <Button label={t('Réessayer')} variant="secondary" onPress={loadFirst} testID="history-retry" />
       </View>
     );
   }
@@ -104,7 +106,7 @@ export function HistoryScreen({ navigation }: Props) {
       onEndReachedThreshold={0.5}
       ListEmptyComponent={
         <Text style={styles.empty} testID="history-empty">
-          Aucune course pour le moment.
+          {t('Aucune course pour le moment.')}
         </Text>
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
@@ -118,7 +120,7 @@ export function HistoryScreen({ navigation }: Props) {
           >
             <View style={styles.rowHeader}>
               <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
-              <Chip label={STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />
+              <Chip label={t(STATUS_LABELS[item.status])} tone={STATUS_TONES[item.status]} />
             </View>
             {/* Maquette Stitch (29 novembre) : départ et arrivée en itinéraire vertical, le montant à droite. */}
             <View style={styles.body}>
@@ -126,14 +128,14 @@ export function HistoryScreen({ navigation }: Props) {
                 <View style={styles.stop}>
                   <View style={[styles.dot, styles.dotFrom]} />
                   <Text style={styles.place} numberOfLines={1}>
-                    {item.pickupLabel ?? 'Départ'}
+                    {item.pickupLabel ?? t('Départ')}
                   </Text>
                 </View>
                 <View style={styles.connector} />
                 <View style={styles.stop}>
                   <View style={[styles.dot, styles.dotTo]} />
                   <Text style={styles.place} numberOfLines={1}>
-                    {item.dropoffLabel ?? 'Arrivée'}
+                    {item.dropoffLabel ?? t('Arrivée')}
                   </Text>
                 </View>
               </View>
@@ -141,9 +143,9 @@ export function HistoryScreen({ navigation }: Props) {
                 {item.status === 'cancelled' ? '—' : formatMoney(item.amount)}
               </Text>
             </View>
-            {item.invoiceAvailable ? <Text style={styles.invoiceLink}>Voir la facture ›</Text> : null}
+            {item.invoiceAvailable ? <Text style={styles.invoiceLink}>{t('Voir la facture ›')}</Text> : null}
           </Pressable>
-          {item.chatAvailable ? <Button label="Conversation" variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
+          {item.chatAvailable ? <Button label={t('Conversation')} variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
           {/* RIDE-REPORT (20 décembre) : objet oublié, prix contesté, comportement, détour. */}
           <Pressable
             testID={`history-${item.id}-report`}
@@ -151,12 +153,12 @@ export function HistoryScreen({ navigation }: Props) {
             onPress={() =>
               navigation.navigate('RideReport', {
                 rideId: item.id,
-                rideLabel: `${formatRideDate(item.requestedAt)} · ${item.pickupLabel ?? 'Départ'} → ${item.dropoffLabel ?? 'Arrivée'}`,
+                rideLabel: `${formatRideDate(item.requestedAt)} · ${item.pickupLabel ?? t('Départ')} → ${item.dropoffLabel ?? t('Arrivée')}`,
               })
             }
             style={styles.reportLink}
           >
-            <Text style={styles.reportLabel}>Signaler un problème</Text>
+            <Text style={styles.reportLabel}>{t('Signaler un problème')}</Text>
           </Pressable>
         </Animated.View>
       )}

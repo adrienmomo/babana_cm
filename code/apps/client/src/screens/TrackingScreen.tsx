@@ -3,7 +3,7 @@ import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import Animated from 'react-native-reanimated';
-import { ApiError, QUICK_MESSAGE_LABELS, StreamLivenessWatchdog, translateApiError, type ConnectionState } from '@babana/api-client';
+import { ApiError, quickMessageLabels, StreamLivenessWatchdog, translateApiError, type ConnectionState } from '@babana/api-client';
 import { Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
 import { RideChat, useRideChatUnread } from '../components/RideChat';
 import type { http, realtime } from '@babana/contracts';
@@ -21,6 +21,7 @@ import type { ClientParamList } from '../navigation/types';
 import { apiClient } from '../auth';
 import { CLIENT_CANCEL_REASONS } from '../cancelReasons';
 import { useKeepScreenAwake } from '../keepAwake';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Suivi de course (L6-09) : voir le chauffeur arriver, puis suivre le trajet jusqu'à la fin.
@@ -100,6 +101,7 @@ function secondsSince(at: number): number {
 
 export function TrackingScreen({ route, navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
@@ -349,11 +351,11 @@ export function TrackingScreen({ route, navigation }: Props) {
   // La prise en charge n'a plus de sens une fois la course commencée -- et son épingle recouvrait
   // alors le chauffeur, qui est exactement là (24 octobre).
   const markers: MapMarker[] = [
-    ...(phase === 'course' ? [] : [{ id: 'pickup', kind: 'pickup' as const, position: origin.position, label: 'Prise en charge' }]),
-    { id: 'dropoff', kind: 'dropoff' as const, position: destination.position, label: 'Arrivée' },
+    ...(phase === 'course' ? [] : [{ id: 'pickup', kind: 'pickup' as const, position: origin.position, label: t('Prise en charge') }]),
+    { id: 'dropoff', kind: 'dropoff' as const, position: destination.position, label: t('Arrivée') },
     ...rideStops
       .filter((stop) => stop.kind === 'planned' && !stop.left)
-      .map((stop) => ({ id: `stop-${stop.id}`, kind: 'stop' as const, position: stop.position, label: stop.label ?? 'Arrêt' })),
+      .map((stop) => ({ id: `stop-${stop.id}`, kind: 'stop' as const, position: stop.position, label: stop.label ?? t('Arrêt') })),
     ...(driverPosition ? [{ id: 'driver', kind: 'driver' as const, position: driverPosition, label: driver.firstName ?? undefined }] : []),
   ];
 
@@ -373,7 +375,7 @@ export function TrackingScreen({ route, navigation }: Props) {
       setCancelSheetOpen(false);
       backHome();
     } catch (cause) {
-      setCancelError(cause instanceof ApiError ? translateApiError(cause) : "L'annulation a échoué. Réessayez.");
+      setCancelError(cause instanceof ApiError ? translateApiError(cause) : t("L'annulation a échoué. Réessayez."));
       setCancelling(false);
     }
   }
@@ -382,10 +384,10 @@ export function TrackingScreen({ route, navigation }: Props) {
     return (
       <View style={[styles.container, styles.cancelledScreen]} testID="tracking-cancelled">
         <Text style={styles.cancelledTitle}>
-          {cancelledNotice.cancelledBy === 'driver' ? 'Votre chauffeur a annulé la course.' : 'La course a été annulée.'}
+          {cancelledNotice.cancelledBy === 'driver' ? t('Votre chauffeur a annulé la course.') : t('La course a été annulée.')}
         </Text>
-        {cancelledNotice.reason ? <Text style={styles.cancelledReason}>Motif : « {cancelledNotice.reason} »</Text> : null}
-        <Button testID="tracking-cancelled-home" label="Commander une autre course" onPress={backHome} />
+        {cancelledNotice.reason ? <Text style={styles.cancelledReason}>{t('Motif : « {reason} »', { reason: cancelledNotice.reason })}</Text> : null}
+        <Button testID="tracking-cancelled-home" label={t('Commander une autre course')} onPress={backHome} />
       </View>
     );
   }
@@ -404,14 +406,14 @@ export function TrackingScreen({ route, navigation }: Props) {
         ) : (
           <View style={styles.mapLoading}>
             <ActivityIndicator size="large" />
-            <Text style={styles.mapLoadingText}>En attente de la position du chauffeur…</Text>
+            <Text style={styles.mapLoadingText}>{t('En attente de la position du chauffeur…')}</Text>
           </View>
         )}
       </View>
 
       {!disconnected && !positionStreamStale && lastPositionAt !== null ? (
         <Text style={styles.freshness} testID="tracking-freshness">
-          Position mise à jour il y a {secondsSince(lastPositionAt)} s
+          {t('Position mise à jour il y a {seconds} s', { seconds: secondsSince(lastPositionAt) })}
         </Text>
       ) : null}
 
@@ -420,7 +422,7 @@ export function TrackingScreen({ route, navigation }: Props) {
       <Animated.View style={styles.sheet}>
       <View style={styles.handle} />
       <Text style={styles.phaseTitle} testID="tracking-phase">
-        {phase === 'course' ? 'Course en cours' : driverArrived ? 'Votre chauffeur est arrivé' : 'Votre chauffeur arrive'}
+        {phase === 'course' ? t('Course en cours') : driverArrived ? t('Votre chauffeur est arrivé') : t('Votre chauffeur arrive')}
       </Text>
 
       {rideCheck ? (
@@ -441,21 +443,22 @@ export function TrackingScreen({ route, navigation }: Props) {
 
       {phase === 'approach' && driverArrived ? (
         <View style={styles.arrivedBanner} testID="tracking-arrived">
-          <Text style={styles.arrivedText}>Votre chauffeur est sur place. Rejoignez-le pour commencer la course.</Text>
+          <Text style={styles.arrivedText}>{t('Votre chauffeur est sur place. Rejoignez-le pour commencer la course.')}</Text>
           {arrival ? (
             <>
               <Text style={styles.arrivedWait} testID="tracking-waiting">
-                Il vous attend depuis {formatClock((Date.now() - arrival.arrivedAtMs) / 1000)}
+                {t('Il vous attend depuis {duration}', { duration: formatClock((Date.now() - arrival.arrivedAtMs) / 1000) })}
               </Text>
               {Date.now() - arrival.arrivedAtMs < arrival.graceSeconds * 1000 ? (
                 <Text style={styles.arrivedHint}>
-                  Il pourra annuler dans{' '}
                   {/* Compte à rebours arrondi au-dessus : « 4:30 » tant que la seconde n'est pas écoulée. */}
-                  {formatClock(Math.ceil(arrival.graceSeconds - (Date.now() - arrival.arrivedAtMs) / 1000))} si vous n’êtes pas là.
+                  {t('Il pourra annuler dans {duration} si vous n’êtes pas là.', {
+                    duration: formatClock(Math.ceil(arrival.graceSeconds - (Date.now() - arrival.arrivedAtMs) / 1000)),
+                  })}
                 </Text>
               ) : (
                 <Text style={styles.noShowWarning} testID="tracking-no-show-warning">
-                  Votre chauffeur peut maintenant annuler la course. Rejoignez-le vite ou envoyez-lui un message.
+                  {t('Votre chauffeur peut maintenant annuler la course. Rejoignez-le vite ou envoyez-lui un message.')}
                 </Text>
               )}
             </>
@@ -467,8 +470,8 @@ export function TrackingScreen({ route, navigation }: Props) {
         <View style={styles.connectionBanner} testID="tracking-connection-banner">
           <Text style={styles.connectionText}>
             {lastPositionAt === null
-              ? 'Connexion en cours -- position pas encore reçue.'
-              : `Connexion perdue -- dernière position il y a ${secondsSince(lastPositionAt)} s.`}
+              ? t('Connexion en cours -- position pas encore reçue.')
+              : t('Connexion perdue -- dernière position il y a {seconds} s.', { seconds: secondsSince(lastPositionAt) })}
           </Text>
         </View>
       ) : positionStreamStale ? (
@@ -479,8 +482,8 @@ export function TrackingScreen({ route, navigation }: Props) {
         <View style={styles.connectionBanner} testID="tracking-stale-banner">
           <Text style={styles.connectionText}>
             {lastPositionAt === null
-              ? 'Position pas encore reçue -- nouvelle tentative en cours…'
-              : `Position non mise à jour depuis ${secondsSince(lastPositionAt)} s -- nouvelle tentative en cours…`}
+              ? t('Position pas encore reçue -- nouvelle tentative en cours…')
+              : t('Position non mise à jour depuis {seconds} s -- nouvelle tentative en cours…', { seconds: secondsSince(lastPositionAt) })}
           </Text>
         </View>
       ) : null}
@@ -494,7 +497,7 @@ export function TrackingScreen({ route, navigation }: Props) {
           </Text>
           <Text style={styles.driverMeta} testID="tracking-plate">
             {gamme ? `${gamme} · ` : ''}
-            {driver.licensePlate ?? 'Immatriculation indisponible'}
+            {driver.licensePlate ?? t('Immatriculation indisponible')}
           </Text>
         </View>
         {/* Sur place, plus d'ETA : « ≈ 1 min » à côté de « Votre chauffeur est arrivé » se contredirait. */}
@@ -508,8 +511,8 @@ export function TrackingScreen({ route, navigation }: Props) {
       {incomingMessage ? (
         <MessageBubble
           testID="tracking-incoming-message"
-          author="Votre chauffeur"
-          text={QUICK_MESSAGE_LABELS[incomingMessage]}
+          author={t('Votre chauffeur')}
+          text={quickMessageLabels()[incomingMessage]}
           onDismiss={() => setIncomingMessage(null)}
         />
       ) : null}
@@ -521,7 +524,7 @@ export function TrackingScreen({ route, navigation }: Props) {
         <Pressable
           testID="tracking-chat"
           accessibilityRole="button"
-          accessibilityLabel={unreadChat ? `Messages, ${unreadChat} non lus` : 'Messages'}
+          accessibilityLabel={unreadChat ? t('Messages, {count} non lus', { count: unreadChat }) : t('Messages')}
           onPress={() => setChatOpen(true)}
           style={({ pressed }) => [styles.chatAction, pressed && styles.chatActionPressed]}
         >
@@ -538,13 +541,13 @@ export function TrackingScreen({ route, navigation }: Props) {
         <View style={styles.stop}>
           <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
           <Text style={styles.pointText} numberOfLines={1}>
-            Départ : {origin.label}
+            {t('Départ : {place}', { place: origin.label })}
           </Text>
         </View>
         <View style={styles.stop}>
           <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
           <Text style={styles.pointText} numberOfLines={1}>
-            Arrivée : {destination.label}
+            {t('Arrivée : {place}', { place: destination.label })}
           </Text>
         </View>
       </View>
@@ -554,17 +557,17 @@ export function TrackingScreen({ route, navigation }: Props) {
       {phase === 'course' ? (
         <Button
           testID="tracking-add-stop"
-          label="Ajouter un arrêt"
+          label={t('Ajouter un arrêt')}
           variant="secondary"
           onPress={() => navigation.navigate('AddStop', { rideId, center: driverPosition ?? destination.position })}
         />
       ) : null}
       {phase !== 'course' ? (
-        <Button testID="tracking-cancel" label="Annuler la course" variant="secondary" onPress={() => setCancelSheetOpen(true)} disabled={cancelling} />
+        <Button testID="tracking-cancel" label={t('Annuler la course')} variant="secondary" onPress={() => setCancelSheetOpen(true)} disabled={cancelling} />
       ) : null}
       <CancelRideSheet
         visible={cancelSheetOpen && phase !== 'course'}
-        title="Annuler la course ?"
+        title={t('Annuler la course ?')}
         reasons={CLIENT_CANCEL_REASONS}
         reasonRequired={false}
         busy={cancelling}

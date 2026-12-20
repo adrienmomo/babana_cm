@@ -3,14 +3,14 @@ import { AppState } from 'react-native';
 import { asRideId } from '@babana/navigation';
 import { Button } from '@babana/ui';
 import { onRideChatNotification } from '../push';
-import { generateIdempotencyKey, QUICK_MESSAGE_LABELS, quickMessagesFor } from '@babana/api-client';
+import { generateIdempotencyKey, quickMessageLabels, quickMessagesFor } from '@babana/api-client';
 import { RideConversation, useConversationUnread, type ConversationEvent } from '@babana/ui';
 import { http, type realtime } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
+import { t, useLocale } from '@babana/i18n';
 
 const role = 'client' as const;
-const options = quickMessagesFor(role).map((code) => ({ code, label: QUICK_MESSAGE_LABELS[code] }));
 
 const openConversations = new Set<string>();
 const readListeners = new Set<(rideId: string) => void>();
@@ -35,6 +35,7 @@ export function useRideChatUnread(rideId: string, enabled = true) {
 }
 
 export function RideChatNotice() {
+  useLocale();
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
@@ -53,7 +54,7 @@ export function RideChatNotice() {
     }
   }), []);
   return <>
-    {notice && !open ? <Button label="Nouveau message · Ouvrir" variant="secondary"
+    {notice && !open ? <Button label={t('Nouveau message · Ouvrir')} variant="secondary"
       onPress={() => { setOpen(notice); setNotice(null); }} /> : null}
     {open ? <RideChat key={open} rideId={asRideId(open)} onClose={() => setOpen(null)} /> : null}
   </>;
@@ -105,6 +106,9 @@ export function RideChat({ rideId, onClose, readOnly, stopRequired }: {
   const typing = useCallback((active: boolean) => {
     if (realtimeClient.getState() === 'connected') realtimeClient.send('chat.typing', { rideId, active });
   }, [rideId]);
+  // I18N-EN : libellés dans la langue courante, relus à chaque rendu.
+  const labels = quickMessageLabels();
+  const options = quickMessagesFor(role).map((code) => ({ code, label: labels[code] }));
   return <RideConversation role={role} close={onClose} load={load} send={send} subscribe={subscribe} markRead={markRead}
-    typing={typing} options={options} labels={QUICK_MESSAGE_LABELS} readOnly={readOnly} stopRequired={stopRequired} />;
+    typing={typing} options={options} labels={labels} readOnly={readOnly} stopRequired={stopRequired} />;
 }

@@ -2,6 +2,7 @@ import type { realtime } from '@babana/contracts';
 import { asDriverId, asRideId } from '@babana/navigation';
 import type { ClientParamList, RidePoint } from './navigation/types';
 import { onRealtimeMessage } from './realtime';
+import { t } from '@babana/i18n';
 
 /**
  * Reprise du suivi après une relance de l'app (14 novembre) : le client dont la course est
@@ -19,10 +20,8 @@ import { onRealtimeMessage } from './realtime';
 export type TrackingParams = ClientParamList['Tracking'];
 export type WaitingParams = ClientParamList['Waiting'];
 
-const UNNAMED_POINT = 'Point choisi sur la carte';
-
 function point(raw: { latitude: number; longitude: number; label: string | null }): RidePoint {
-  return { position: { latitude: raw.latitude, longitude: raw.longitude }, label: raw.label ?? UNNAMED_POINT };
+  return { position: { latitude: raw.latitude, longitude: raw.longitude }, label: raw.label ?? t('Point choisi sur la carte') };
 }
 
 /** Le suivi à rouvrir, ou `null` : pas de course à suivre, ou course pas encore affectée. */

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { makeStyles } from '@babana/ui';
 import { apiClient } from '../auth';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Avez-vous un casque ? » au départ de la course (HELMET, 20 décembre) : chaque moto porte un
@@ -11,6 +12,7 @@ import { apiClient } from '../auth';
  */
 export function HelmetCheck({ rideId, onDone }: { rideId: string; onDone: () => void }) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<'ask' | 'sending' | 'reported' | 'failed'>('ask');
 
   async function reportNoHelmet() {
@@ -26,10 +28,10 @@ export function HelmetCheck({ rideId, onDone }: { rideId: string; onDone: () => 
   if (state === 'reported') {
     return (
       <View style={[styles.card, styles.warning]} testID="helmet-reported">
-        <Text style={styles.title}>L’agence est prévenue</Text>
-        <Text style={styles.text}>Pour votre sécurité, demandez le casque passager au chauffeur : chaque moto en a un.</Text>
+        <Text style={styles.title}>{t('L’agence est prévenue')}</Text>
+        <Text style={styles.text}>{t('Pour votre sécurité, demandez le casque passager au chauffeur : chaque moto en a un.')}</Text>
         <Pressable testID="helmet-close" accessibilityRole="button" onPress={onDone} style={styles.link}>
-          <Text style={styles.linkLabel}>Fermer</Text>
+          <Text style={styles.linkLabel}>{t('Fermer')}</Text>
         </Pressable>
       </View>
     );
@@ -37,18 +39,18 @@ export function HelmetCheck({ rideId, onDone }: { rideId: string; onDone: () => 
 
   return (
     <View style={styles.card} testID="helmet-check">
-      <Text style={styles.title}>Le chauffeur vous a-t-il remis un casque ?</Text>
+      <Text style={styles.title}>{t('Le chauffeur vous a-t-il remis un casque ?')}</Text>
       {state === 'failed' ? (
         <Text style={styles.error} testID="helmet-failed">
-          Votre réponse n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.
+          {t('Votre réponse n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.')}
         </Text>
       ) : null}
       <View style={styles.actions}>
         <Pressable testID="helmet-yes" accessibilityRole="button" disabled={state === 'sending'} onPress={onDone} style={[styles.button, styles.yes]}>
-          <Text style={styles.yesLabel}>Oui</Text>
+          <Text style={styles.yesLabel}>{t('Oui')}</Text>
         </Pressable>
         <Pressable testID="helmet-no" accessibilityRole="button" disabled={state === 'sending'} onPress={reportNoHelmet} style={[styles.button, styles.no]}>
-          {state === 'sending' ? <ActivityIndicator /> : <Text style={styles.noLabel}>Non</Text>}
+          {state === 'sending' ? <ActivityIndicator /> : <Text style={styles.noLabel}>{t('Non')}</Text>}
         </Pressable>
       </View>
     </View>

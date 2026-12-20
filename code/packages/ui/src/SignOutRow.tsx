@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { makeStyles, useTheme } from './theme';
-import { useT } from '@babana/i18n';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Se déconnecter », dernière ligne du profil (20 décembre ; jusque-là seule entrée d'un ⋮ en haut
@@ -20,7 +20,7 @@ type DialogState = { open: false } | { open: true; busy: boolean; error: string 
 
 export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
   const styles = useStyles();
-  const t = useT();
+  useLocale();
   const { colors } = useTheme();
   const [dialog, setDialog] = useState<DialogState>({ open: false });
 

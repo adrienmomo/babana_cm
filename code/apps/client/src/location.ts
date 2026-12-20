@@ -3,6 +3,7 @@ import Geolocation from '@react-native-community/geolocation';
 import { mapGeolocationErrorCode, type LocationRequestOptions, type LocationResult } from './location.types';
 import { APP_NAME } from './brand';
 import { LOCATION_MAX_AGE_MS } from '../config';
+import { t } from '@babana/i18n';
 
 export type { LocationResult, LocationFailureReason, LocationRequestOptions } from './location.types';
 
@@ -74,10 +75,10 @@ async function ensurePermission(userInitiated: boolean): Promise<boolean> {
     return true;
   }
   const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, {
-    title: 'Position',
-    message: `${APP_NAME} utilise votre position pour centrer la carte et proposer votre point de départ.`,
-    buttonPositive: 'Autoriser',
-    buttonNegative: 'Refuser',
+    title: t('Position'),
+    message: t('{appName} utilise votre position pour centrer la carte et proposer votre point de départ.', { appName: APP_NAME }),
+    buttonPositive: t('Autoriser'),
+    buttonNegative: t('Refuser'),
   });
   if (granted === PermissionsAndroid.RESULTS.GRANTED) return true;
   // Refus définitif : Android ne montre plus sa fenêtre. Seul un geste du client (« Activer ») mène

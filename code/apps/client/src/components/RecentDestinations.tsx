@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { fetchRecentDestinations } from '../recentDestinations';
 import type { RidePoint } from '../navigation/types';
 import { PlaceRow } from './PlaceRow';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Destinations récentes : une ligne par lieu, touchée d'un doigt (10 décembre, sur le modèle de
@@ -10,6 +11,7 @@ import { PlaceRow } from './PlaceRow';
  * échec (hors connexion, serveur) n'affiche simplement rien -- la recherche reste là.
  */
 export function RecentDestinations({ onSelect }: { onSelect: (point: RidePoint) => void }) {
+  useLocale();
   const [points, setPoints] = useState<RidePoint[]>([]);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function RecentDestinations({ onSelect }: { onSelect: (point: RidePoint) 
           glyph="🕘"
           // « vers » marque une approximation au moment de la désignation ; ici c'est un lieu connu.
           title={point.label.replace(/^vers\s+/i, '')}
-          subtitle="Course récente"
+          subtitle={t('Course récente')}
           onPress={() => onSelect(point)}
         />
       ))}

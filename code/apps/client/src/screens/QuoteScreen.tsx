@@ -5,7 +5,7 @@ import { Button, makeStyles, useTheme } from '@babana/ui';
 import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute } from '@babana/maps';
 import Animated from 'react-native-reanimated';
 import { asRideId } from '@babana/navigation';
-import { ApiError, USER_MESSAGES, translateApiError, type ConnectionState } from '@babana/api-client';
+import { ApiError, translateApiError, userMessage, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { FARE_LINES } from '../components/fareBreakdown';
@@ -14,6 +14,7 @@ import { useKeepScreenAwake } from '../keepAwake';
 import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
 import { replaceWithRideFlow } from '../navigation/transitions';
 import type { ClientParamList, RidePoint, TripField } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Écran d'estimation et de commande (L6-07). Montant, « Commander » -- un seul geste --, puis le
@@ -50,6 +51,7 @@ function remainingSeconds(quote: http.QuoteResponse, receivedAt: number): number
 
 export function QuoteScreen({ route, navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { colors } = useTheme();
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
@@ -93,7 +95,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       } catch (cause) {
         if (requestId.current !== thisRequest) return;
         setQuote(null);
-        setQuoteError(cause instanceof ApiError ? translateApiError(cause) : "L'estimation a échoué. Réessayez.");
+        setQuoteError(cause instanceof ApiError ? translateApiError(cause) : t("L'estimation a échoué. Réessayez."));
       } finally {
         if (requestId.current === thisRequest) setLoading(false);
       }
@@ -150,9 +152,9 @@ export function QuoteScreen({ route, navigation }: Props) {
   }
 
   const markers: MapMarker[] = [
-    { id: 'pickup', kind: 'pickup', position: origin.position, label: 'Départ' },
-    ...stops.map((stop, index): MapMarker => ({ id: `stop-${index}`, kind: 'stop', position: stop.position, label: `Arrêt ${index + 1}` })),
-    { id: 'dropoff', kind: 'dropoff', position: destination.position, label: 'Arrivée' },
+    { id: 'pickup', kind: 'pickup', position: origin.position, label: t('Départ') },
+    ...stops.map((stop, index): MapMarker => ({ id: `stop-${index}`, kind: 'stop', position: stop.position, label: t('Arrêt {number}', { number: index + 1 }) })),
+    { id: 'dropoff', kind: 'dropoff', position: destination.position, label: t('Arrivée') },
   ];
 
   useEffect(() => onRealtimeConnectionStateChange(setConnectionState), []);
@@ -210,9 +212,9 @@ export function QuoteScreen({ route, navigation }: Props) {
         // Commander est interdit hors connexion (L6-16, spécification) : jamais mis en file,
         // jamais rejoué seul -- la course partirait à un chauffeur au moment où le client ne
         // l'attend plus.
-        setOrderError('Hors connexion : la commande nécessite une connexion. Réessayez une fois reconnecté.');
+        setOrderError(t('Hors connexion : la commande nécessite une connexion. Réessayez une fois reconnecté.'));
       } else {
-        setOrderError('La commande a échoué. Réessayez.');
+        setOrderError(t('La commande a échoué. Réessayez.'));
       }
       setOrdering(false);
     }
@@ -238,7 +240,7 @@ export function QuoteScreen({ route, navigation }: Props) {
           <PointRow
             testID="quote-departure"
             color={MAP_MARKER_COLORS.pickup}
-            title="Départ"
+            title={t('Départ')}
             label={origin.label}
             onPress={() => editPoint('departure')}
           />
@@ -247,17 +249,17 @@ export function QuoteScreen({ route, navigation }: Props) {
               <PointRow
                 testID={`quote-stop-${index}`}
                 color={MAP_MARKER_COLORS.stop}
-                title={`Arrêt ${index + 1}`}
+                title={t('Arrêt {number}', { number: index + 1 })}
                 label={stop.label}
                 onPress={() => editPoint(`stop-${index}`)}
               />
-              <Pressable testID={`stop-up-${index}`} accessibilityLabel="Monter l’arrêt" onPress={() => moveStop(index, -1)} style={styles.stopAction} disabled={index === 0}>
+              <Pressable testID={`stop-up-${index}`} accessibilityLabel={t('Monter l’arrêt')} onPress={() => moveStop(index, -1)} style={styles.stopAction} disabled={index === 0}>
                 <Text style={[styles.stopActionText, index === 0 ? styles.stopActionDisabled : null]}>↑</Text>
               </Pressable>
-              <Pressable testID={`stop-down-${index}`} accessibilityLabel="Descendre l’arrêt" onPress={() => moveStop(index, 1)} style={styles.stopAction} disabled={index === stops.length - 1}>
+              <Pressable testID={`stop-down-${index}`} accessibilityLabel={t('Descendre l’arrêt')} onPress={() => moveStop(index, 1)} style={styles.stopAction} disabled={index === stops.length - 1}>
                 <Text style={[styles.stopActionText, index === stops.length - 1 ? styles.stopActionDisabled : null]}>↓</Text>
               </Pressable>
-              <Pressable testID={`stop-remove-${index}`} accessibilityLabel="Retirer l’arrêt" onPress={() => updateStops(stops.filter((_stop, i) => i !== index))} style={styles.stopAction}>
+              <Pressable testID={`stop-remove-${index}`} accessibilityLabel={t('Retirer l’arrêt')} onPress={() => updateStops(stops.filter((_stop, i) => i !== index))} style={styles.stopAction}>
                 <Text style={styles.stopActionText}>✕</Text>
               </Pressable>
             </View>
@@ -266,12 +268,12 @@ export function QuoteScreen({ route, navigation }: Props) {
             <PointRow
               testID="quote-arrival"
               color={MAP_MARKER_COLORS.dropoff}
-              title="Arrivée"
+              title={t('Arrivée')}
               label={destination.label}
               onPress={() => editPoint('arrival')}
             />
             <Pressable testID="add-stop" accessibilityRole="button" onPress={() => editPoint(`stop-${stops.length}`)} style={styles.addStop}>
-              <Text style={styles.addStopText}>+ Arrêt</Text>
+              <Text style={styles.addStopText}>{t('+ Arrêt')}</Text>
             </Pressable>
           </View>
         </Animated.View>
@@ -281,7 +283,7 @@ export function QuoteScreen({ route, navigation }: Props) {
         {quoteError && !loading ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{quoteError}</Text>
-            <Button testID="retry-quote" label="Réessayer" variant="secondary" onPress={() => fetchQuote()} />
+            <Button testID="retry-quote" label={t('Réessayer')} variant="secondary" onPress={() => fetchQuote()} />
           </View>
         ) : null}
 
@@ -293,25 +295,25 @@ export function QuoteScreen({ route, navigation }: Props) {
               {formatMoney(quote.amount)}
             </Text>
             <Text style={styles.payment} testID="quote-payment">
-              Paiement en espèces au chauffeur
+              {t('Paiement en espèces au chauffeur')}
             </Text>
             <Text
               style={[styles.pickupEta, quote.pickupEtaSeconds === null && styles.pickupEtaNone]}
               testID="quote-pickup-eta"
             >
               {quote.pickupEtaSeconds === null
-                ? 'Aucune moto à proximité pour le moment'
-                : `Moto à ${formatEta(quote.pickupEtaSeconds)}`}
+                ? t('Aucune moto à proximité pour le moment')
+                : t('Moto à {eta}', { eta: formatEta(quote.pickupEtaSeconds) })}
             </Text>
 
             {expired ? (
               <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{USER_MESSAGES.QUOTE_EXPIRED}</Text>
-                <Button testID="refresh-quote" label="Réactualiser" variant="secondary" onPress={() => fetchQuote()} />
+                <Text style={styles.errorText}>{userMessage('QUOTE_EXPIRED')}</Text>
+                <Button testID="refresh-quote" label={t('Réactualiser')} variant="secondary" onPress={() => fetchQuote()} />
               </View>
             ) : (
               <Text style={styles.validity} testID="quote-validity">
-                Valable {Math.max(1, Math.ceil(remainingSeconds(quote, receivedAt.current) / 60))} min
+                {t('Valable {minutes} min', { minutes: Math.max(1, Math.ceil(remainingSeconds(quote, receivedAt.current) / 60)) })}
               </Text>
             )}
           </Animated.View>
@@ -321,27 +323,27 @@ export function QuoteScreen({ route, navigation }: Props) {
 
         <Button
           testID="order-button"
-          label={ordering ? 'Commande…' : 'Commander'}
+          label={ordering ? t('Commande…') : t('Commander')}
           onPress={handleOrder}
           disabled={!quote || loading || expired || ordering}
         />
-        <Text style={styles.dispatchHint}>La course part au chauffeur disponible le plus proche.</Text>
+        <Text style={styles.dispatchHint}>{t('La course part au chauffeur disponible le plus proche.')}</Text>
 
         {/* Le détail décomposé, sous le bouton (10 décembre) : « Commander » se touche sans défiler,
             le détail reste à l'écran, sans rien à déplier. */}
         {quote && !loading ? (
           <View style={styles.breakdownBox} testID="fare-breakdown">
-            <Text style={styles.breakdownTitle}>Détail du prix</Text>
+            <Text style={styles.breakdownTitle}>{t('Détail du prix')}</Text>
             {FARE_LINES.filter((line) => line.alwaysShown || quote.breakdown[line.key] !== 0).map((line) => (
               <View style={styles.breakdownRow} key={line.key}>
-                <Text style={styles.breakdownLabel}>{line.label}</Text>
+                <Text style={styles.breakdownLabel}>{t(line.label)}</Text>
                 <Text style={styles.breakdownValue}>
                   {`${line.subtract ? '-' : ''}${formatMoney(Math.abs(Number(quote.breakdown[line.key])))}`}
                 </Text>
               </View>
             ))}
             <View style={[styles.breakdownRow, styles.breakdownTotal]}>
-              <Text style={styles.breakdownTotalLabel}>Total</Text>
+              <Text style={styles.breakdownTotalLabel}>{t('Total')}</Text>
               <Text style={styles.breakdownTotalValue}>{formatMoney(quote.amount)}</Text>
             </View>
             <Text style={styles.tripMeta}>
@@ -369,6 +371,7 @@ function PointRow({
   onPress: () => void;
 }) {
   const styles = useStyles();
+  useLocale();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${title} : ${label}`} onPress={onPress} style={styles.pointRow}>
       <View style={[styles.dot, { backgroundColor: color }]} />

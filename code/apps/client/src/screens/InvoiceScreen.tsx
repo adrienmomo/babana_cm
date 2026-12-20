@@ -8,6 +8,7 @@ import { apiClient } from '../auth';
 import { visibleFareLines } from '../components/fareBreakdown';
 import { formatDistance, formatMoney, formatRideDate } from '../format';
 import type { ClientParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Facture d'une course payée (L6-10, version minimale de démonstration) : la pièce telle qu'émise
@@ -30,6 +31,7 @@ function errorMessage(cause: unknown, fallback: string): string {
 
 export function InvoiceScreen({ route }: Props) {
   const styles = useStyles();
+  useLocale();
   const { rideId } = route.params;
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [send, setSend] = useState<SendState>({ status: 'idle' });
@@ -40,7 +42,7 @@ export function InvoiceScreen({ route }: Props) {
       const invoice = (await apiClient.request('rideInvoice', { pathParams: { id: rideId } })) as http.RideInvoiceResponse;
       setState({ status: 'loaded', invoice });
     } catch (cause) {
-      setState({ status: 'error', message: errorMessage(cause, 'Impossible de charger la facture. Réessayez.') });
+      setState({ status: 'error', message: errorMessage(cause, t('Impossible de charger la facture. Réessayez.')) });
     }
   }, [rideId]);
 
@@ -54,7 +56,7 @@ export function InvoiceScreen({ route }: Props) {
       const sent = (await apiClient.request('sendInvoiceEmail', { pathParams: { id: rideId } })) as http.SendInvoiceEmailResponse;
       setSend({ status: 'sent', email: sent.email });
     } catch (cause) {
-      setSend({ status: 'failed', message: errorMessage(cause, "L'envoi a échoué. Réessayez.") });
+      setSend({ status: 'failed', message: errorMessage(cause, t("L'envoi a échoué. Réessayez.")) });
     }
   }
 
@@ -70,7 +72,7 @@ export function InvoiceScreen({ route }: Props) {
     return (
       <View style={styles.centered} testID="invoice-error">
         <Text style={styles.error}>{state.message}</Text>
-        <Button label="Réessayer" variant="secondary" onPress={load} testID="invoice-retry" />
+        <Button label={t('Réessayer')} variant="secondary" onPress={load} testID="invoice-retry" />
       </View>
     );
   }
@@ -80,63 +82,63 @@ export function InvoiceScreen({ route }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="invoice-screen">
       {/* Maquette Stitch (29 novembre) : un reçu -- en-tête, itinéraire, détail du prix, total. */}
       <View style={styles.header}>
-        <Text style={styles.caption}>REÇU</Text>
+        <Text style={styles.caption}>{t('REÇU')}</Text>
         <Text style={styles.number} testID="invoice-number">
-          Facture {invoice.invoiceNumber}
+          {t('Facture {number}', { number: invoice.invoiceNumber })}
         </Text>
         <Text style={styles.meta}>
-          Course {invoice.reference} · {formatRideDate(invoice.rideDate)}
+          {t('Course {reference}', { reference: invoice.reference })} · {formatRideDate(invoice.rideDate)}
         </Text>
       </View>
 
       <View style={styles.block}>
         <View style={styles.stop}>
           <View style={[styles.dot, styles.dotFrom]} />
-          <Text style={styles.line}>Départ : {invoice.pickupLabel ?? '—'}</Text>
+          <Text style={styles.line}>{t('Départ : {place}', { place: invoice.pickupLabel ?? '—' })}</Text>
         </View>
         <View style={styles.connector} />
         <View style={styles.stop}>
           <View style={[styles.dot, styles.dotTo]} />
-          <Text style={styles.line}>Arrivée : {invoice.dropoffLabel ?? '—'}</Text>
+          <Text style={styles.line}>{t('Arrivée : {place}', { place: invoice.dropoffLabel ?? '—' })}</Text>
         </View>
         {invoice.distanceMeters !== null ? <Text style={styles.meta}>{formatDistance(invoice.distanceMeters)}</Text> : null}
-        {invoice.driverName ? <Text style={styles.meta}>Chauffeur : {invoice.driverName}</Text> : null}
+        {invoice.driverName ? <Text style={styles.meta}>{t('Chauffeur : {name}', { name: invoice.driverName })}</Text> : null}
       </View>
 
       <View style={styles.breakdown} testID="invoice-breakdown">
         {visibleFareLines(invoice.breakdown).map((line) => (
           <View style={styles.breakdownRow} key={line.key}>
-            <Text style={styles.breakdownLabel}>{line.label}</Text>
+            <Text style={styles.breakdownLabel}>{t(line.label)}</Text>
             <Text style={styles.breakdownValue}>
               {`${line.subtract ? '-' : ''}${formatMoney(Math.abs(Number(invoice.breakdown[line.key])))}`}
             </Text>
           </View>
         ))}
         <View style={[styles.breakdownRow, styles.totalRow]}>
-          <Text style={styles.total}>Total</Text>
+          <Text style={styles.total}>{t('Total')}</Text>
           <Text style={styles.total} testID="invoice-total">
             {formatMoney(invoice.amount)}
           </Text>
         </View>
-        <Text style={styles.payment}>Payé en espèces au chauffeur</Text>
+        <Text style={styles.payment}>{t('Payé en espèces au chauffeur')}</Text>
       </View>
 
       {invoice.email ? (
         <Button
           testID="invoice-send-email"
-          label={send.status === 'sending' ? 'Envoi…' : 'Recevoir par email'}
+          label={send.status === 'sending' ? t('Envoi…') : t('Recevoir par email')}
           variant="secondary"
           onPress={sendByEmail}
           disabled={send.status === 'sending'}
         />
       ) : (
         <Text style={styles.meta} testID="invoice-no-email">
-          Aucune adresse email n’est associée à votre compte.
+          {t('Aucune adresse email n’est associée à votre compte.')}
         </Text>
       )}
       {send.status === 'sent' ? (
         <Text style={styles.success} testID="invoice-sent">
-          Facture envoyée à {send.email}
+          {t('Facture envoyée à {email}', { email: send.email })}
         </Text>
       ) : null}
       {send.status === 'failed' ? (
