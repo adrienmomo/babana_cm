@@ -15,3 +15,4 @@ export * from './Settings';
 export * from './AccountDeletion';
 export * from './Help';
 export * from './RideReportForm';
+export * from './Language';

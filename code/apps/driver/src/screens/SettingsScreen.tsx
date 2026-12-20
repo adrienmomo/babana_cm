@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppVersion, SettingsRow, SettingsSection, SettingsSwitch, ThemePicker } from '@babana/ui';
+import { AppVersion, LanguagePicker, SettingsRow, SettingsSection, SettingsSwitch, ThemePicker } from '@babana/ui';
 import { clearMapCache } from '@babana/maps';
 import { makeStyles } from '../theme';
 import {
@@ -14,6 +14,7 @@ import { testProposalRingtone } from '../ringtone';
 import { APP_VERSION_CODE, APP_VERSION_NAME, PRIVACY_URL, TERMS_URL } from '../../config';
 import type { DriverParamList } from '../navigation/types';
 import { t, useLocale } from '@babana/i18n';
+import { languagePreference } from '../language';
 
 /**
  * Paramètres du chauffeur (SETTINGS, 20 décembre), ouverts depuis le profil. Tout y est rangé sur
@@ -50,6 +51,10 @@ export function SettingsScreen({ navigation }: Props) {
       <SettingsSection title={t('Général')}>
         <View style={styles.padded}>
           <ThemePicker />
+        </View>
+        {/* I18N-EN : à l'écran tout de suite, puis sur le profil (langue des notifications et SMS). */}
+        <View style={styles.padded}>
+          <LanguagePicker onChoose={(locale) => languagePreference.choose(locale)} />
         </View>
       </SettingsSection>
 

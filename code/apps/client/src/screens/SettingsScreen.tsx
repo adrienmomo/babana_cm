@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppVersion, SettingsRow, SettingsSection, ThemePicker, makeStyles } from '@babana/ui';
+import { AppVersion, LanguagePicker, makeStyles, SettingsRow, SettingsSection, ThemePicker } from '@babana/ui';
 import { clearMapCache } from '@babana/maps';
 import { APP_VERSION_CODE, APP_VERSION_NAME, PRIVACY_URL, TERMS_URL } from '../../config';
 import type { ClientParamList } from '../navigation/types';
 import { t, useLocale } from '@babana/i18n';
+import { languagePreference } from '../language';
 
 /**
  * Paramètres du client (SETTINGS, 20 décembre), ouverts depuis le profil : apparence (déplacée du
@@ -33,6 +34,10 @@ export function SettingsScreen({ navigation }: Props) {
       <SettingsSection title={t('Général')}>
         <View style={styles.padded}>
           <ThemePicker />
+        </View>
+        {/* I18N-EN : à l'écran tout de suite, puis sur le profil (langue des notifications et SMS). */}
+        <View style={styles.padded}>
+          <LanguagePicker onChoose={(locale) => languagePreference.choose(locale)} />
         </View>
       </SettingsSection>
 

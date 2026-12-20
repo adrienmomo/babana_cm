@@ -274,7 +274,7 @@ export function ThemePicker({ testID = 'theme-picker' }: { testID?: string }) {
   );
 }
 
-const usePickerStyles = makeStyles((c) => ({
+export const usePickerStyles = makeStyles((c) => ({
   title: { fontSize: 15, fontWeight: '600', color: c.ink, marginBottom: 8 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   option: {

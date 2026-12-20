@@ -96,6 +96,7 @@ export const EN: Record<string, string> = {
   Sombre: 'Dark',
   Noir: 'Black',
   Apparence: 'Appearance',
+  Langue: 'Language',
 };
 
 addTranslations('en', EN);

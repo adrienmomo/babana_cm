@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Switch } from 'react-native';
+import { Linking, Switch, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 // Paramètres du chauffeur (SETTINGS, 20 décembre).
@@ -35,7 +35,12 @@ jest.mock('../../../config', () => ({
   },
 }));
 
+// I18N-EN : la langue choisie part au profil (POST /me/language).
+const mockRequest = jest.fn().mockResolvedValue({});
+jest.mock('../../auth', () => ({ apiClient: { request: (...args: unknown[]) => mockRequest(...args) } }));
+
 import { SettingsScreen } from '../SettingsScreen';
+import { setLocale } from '@babana/i18n';
 import { _resetPreferencesForTests, getPreferences } from '../../preferences';
 
 const roots: ReactTestRenderer[] = [];
@@ -152,4 +157,23 @@ test('« Supprimer mon compte » ouvre l’écran de suppression', async () => {
   const { root, navigation } = await render();
   await act(async () => byId(root, 'settings-delete-account').props.onPress());
   expect(navigation.navigate).toHaveBeenCalledWith('DeleteAccount');
+});
+
+test('I18N-EN : « English » passe l’écran en anglais tout de suite et l’envoie au profil', async () => {
+  const { root } = await render();
+  const visibleTexts = () => root.root.findAllByType(Text).map((node) => [node.props.children].flat().join('')).join(' | ');
+  expect(visibleTexts()).toContain('Général');
+  expect(visibleTexts()).toContain('English');
+  try {
+    await act(async () => {
+      byId(root, 'language-picker-en').props.onPress();
+    });
+    expect(visibleTexts()).toContain('General');
+    expect(visibleTexts()).toContain('Language');
+    // Chaque langue garde son propre nom.
+    expect(visibleTexts()).toContain('Français');
+    expect(mockRequest).toHaveBeenCalledWith('setMyLanguage', { body: { language: 'en' } });
+  } finally {
+    await act(async () => setLocale('fr'));
+  }
 });

@@ -23,7 +23,7 @@ export function TrustedContactShare({ url, contacts }: { url: string; contacts: 
             {contact.name}
           </Text>
           <Pressable testID={`trusted-share-${contact.id}-whatsapp`} accessibilityRole="button" accessibilityLabel={t('WhatsApp à {name}', { name: contact.name })} onPress={() => open(whatsappShareUrl(contact.phone, url))} style={styles.chip}>
-            <Text style={styles.chipLabel}>WhatsApp</Text>
+            <Text style={styles.chipLabel}>{'WhatsApp'}</Text>
           </Pressable>
           <Pressable testID={`trusted-share-${contact.id}-sms`} accessibilityRole="button" accessibilityLabel={t('SMS à {name}', { name: contact.name })} onPress={() => open(smsShareUrl(contact.phone, url))} style={styles.chip}>
             <Text style={styles.chipLabel}>SMS</Text>

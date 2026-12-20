@@ -122,7 +122,7 @@ export function BrandSplash({ ready, onDone }: Props) {
     >
       <Animated.Image
         source={logo}
-        accessibilityLabel="Babana"
+        accessibilityLabel={'Babana'}
         resizeMode="contain"
         style={[{ width: SPLASH_LOGO_WIDTH, height: SPLASH_LOGO_WIDTH * LOGO_RATIO }, logoStyle]}
       />

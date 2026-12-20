@@ -66,7 +66,7 @@ export function formatRatingSummary(summary: { average: number | null; count: nu
   return `★ ${summary.average.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${reviews}`;
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles((_c) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
