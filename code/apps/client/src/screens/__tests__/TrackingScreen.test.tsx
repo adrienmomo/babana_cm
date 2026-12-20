@@ -228,6 +228,49 @@ describe('TrackingScreen (L6-09)', () => {
     expect(texts(root)).toContain('Course en cours');
   });
 
+  describe('HELMET (20 décembre) : le casque passager, demandé au départ', () => {
+    const start = () =>
+      act(async () => {
+        realtimeListener?.({ type: 'ride.started', id: 'm-h', emittedAt: new Date().toISOString(), payload: { rideId: RIDE_ID, securityNotice: '' } });
+      });
+    const has = (root: ReactTestRenderer, id: string) => root.root.findAll((n) => n.props.testID === id).length > 0;
+
+    it('pas de question pendant l’approche ; « Oui » la ferme sans rien envoyer', async () => {
+      const { root } = await renderTracking();
+      expect(has(root, 'helmet-check')).toBe(false);
+      await start();
+      expect(texts(root)).toContain('Le chauffeur vous a-t-il remis un casque ?');
+      mockRequest.mockClear();
+      await act(async () => root.root.findByProps({ testID: 'helmet-yes' }).props.onPress());
+      expect(has(root, 'helmet-check')).toBe(false);
+      expect(mockRequest).not.toHaveBeenCalledWith('reportRideProblem', expect.anything());
+    });
+
+    it('« Non » prévient l’agence et rappelle de réclamer le casque', async () => {
+      const { root } = await renderTracking();
+      await start();
+      await act(async () => root.root.findByProps({ testID: 'helmet-no' }).props.onPress());
+      expect(mockRequest).toHaveBeenCalledWith('reportRideProblem', { pathParams: { id: RIDE_ID }, body: { kind: 'no_helmet' } });
+      expect(texts(root)).toContain('L’agence est prévenue');
+      await act(async () => root.root.findByProps({ testID: 'helmet-close' }).props.onPress());
+      expect(has(root, 'helmet-reported')).toBe(false);
+    });
+
+    it('un envoi échoué se dit, et se relance', async () => {
+      const { root } = await renderTracking();
+      await start();
+      mockRequest.mockImplementation(async (name: string) => {
+        if (name === 'reportRideProblem') throw new TypeError('Network request failed');
+        return undefined;
+      });
+      await act(async () => root.root.findByProps({ testID: 'helmet-no' }).props.onPress());
+      expect(has(root, 'helmet-failed')).toBe(true);
+      mockRequest.mockResolvedValue(undefined);
+      await act(async () => root.root.findByProps({ testID: 'helmet-no' }).props.onPress());
+      expect(has(root, 'helmet-reported')).toBe(true);
+    });
+  });
+
   it('L6-21 : les arrêts restants de la course sont dessinés, relus du serveur', async () => {
     mockRequest.mockImplementation(async (name: string) =>
       name === 'rideStops'

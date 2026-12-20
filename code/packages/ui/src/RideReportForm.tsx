@@ -15,6 +15,7 @@ export const RIDE_REPORT_KINDS: Record<RideReportRole, ReadonlyArray<{ kind: str
     { kind: 'price', label: 'Prix contesté' },
     { kind: 'driver_behaviour', label: 'Comportement du chauffeur' },
     { kind: 'route', label: 'Trajet ou détour' },
+    { kind: 'no_helmet', label: 'Pas de casque passager' },
     { kind: 'other', label: 'Autre problème' },
   ],
   driver: [

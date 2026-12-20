@@ -119,6 +119,21 @@ class TestDriverSelfie(HttpCase):
         forced.assert_called_once()
         self.assertEqual(driver._check_online_eligibility()[0], "SELFIE_REQUIRED")
 
+    def test_the_selfie_is_asked_with_the_helmet_and_refused_in_one_click_without_it(self):
+        # HELMET (20 décembre) : le passage en ligne demande un selfie casqué ; « casque absent »
+        # refuse avec un motif tout écrit, que l'app montre au chauffeur.
+        driver, token = self._approved_driver()
+        self.assertIn("casque", self._go_online(token).json()["error"]["message"])
+        selfie = self._selfie(driver)
+        with patch.object(realtime_client, "notify_driver_forced_offline"), patch.object(realtime_client, "notify_driver_unavailable"):
+            selfie.action_reject_no_helmet()
+        self.assertEqual(selfie.state, "rejected")
+        self.assertIn("Casque absent", selfie.rejection_reason)
+        body = self.url_open("/api/v1/drivers/me/selfie", headers={"Authorization": f"Bearer {token}"}).json()
+        self.assertEqual((body["due"], body["rejectionReason"]), (True, selfie.rejection_reason))
+        # Le motif est dit au passage en ligne, pas seulement dans le back-office.
+        self.assertIn("Casque absent", self._go_online(token).json()["error"]["message"])
+
     def test_a_driver_rejected_mid_ride_finishes_it_then_goes_offline(self):
         driver, _token = self._approved_driver()
         selfie = self._selfie(driver)

@@ -191,7 +191,7 @@ describe('AvailabilityToggle (L6-11, D7)', () => {
     const root = await renderToggle();
 
     await press(root);
-    expect(texts(root)).toContain('Prenez un selfie pour passer en ligne.');
+    expect(texts(root)).toContain('Prenez un selfie avec votre casque pour passer en ligne.');
     await act(async () => {
       root.root.findByProps({ testID: 'availability-take-selfie' }).props.onPress();
     });

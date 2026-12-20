@@ -25,6 +25,9 @@
                         invisible="state != 'pending'" groups="babana.group_babana_manager"/>
                     <button name="action_open_reject_wizard" type="object" string="Refuser"
                         invisible="state != 'pending'" groups="babana.group_babana_manager"/>
+                    <button name="action_reject_no_helmet" type="object" string="Refuser : casque absent"
+                        invisible="state != 'pending'" groups="babana.group_babana_manager"
+                        help="Le chauffeur doit se prendre en photo casque sur la tête."/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>

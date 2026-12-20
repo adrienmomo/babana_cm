@@ -11,6 +11,7 @@ import { classLabel, driverDisplayName } from '../components/driverFormatting';
 import { CallButton } from '../components/CallButton';
 import { EmergencyButton } from '../components/EmergencyButton';
 import { ShareTripButton } from '../components/ShareTripButton';
+import { HelmetCheck } from '../components/HelmetCheck';
 import { formatEta } from '../format';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import type { ClientParamList } from '../navigation/types';
@@ -109,6 +110,8 @@ export function TrackingScreen({ route, navigation }: Props) {
   const [driverArrived, setDriverArrived] = useState(false);
   // L4-16 : avis d'enregistrement du trajet, texte du serveur reçu avec ride.started.
   const [securityNotice, setSecurityNotice] = useState<string | null>(null);
+  // HELMET (20 décembre) : la question du casque, posée quand la course démarre.
+  const [askHelmet, setAskHelmet] = useState(false);
   // Arrêts de la course (L6-21), relus du serveur à chaque retour sur l'écran -- après un ajout,
   // notamment. Jamais d'heure ni d'attente : le client n'en est pas informé pendant la course.
   const [rideStops, setRideStops] = useState<http.RideStop[]>([]);
@@ -250,6 +253,7 @@ export function TrackingScreen({ route, navigation }: Props) {
         setTrace([]);
         setDriverArrived(false);
         setSecurityNotice(message.payload.securityNotice || null);
+        setAskHelmet(true);
         // Le chemin vers le client n'a plus sa place sur la carte du trajet -- mais le tracé du
         // trajet a pu arriver AVANT ce message (rien ne les ordonne) : celui-là reste.
         setSharedRoute((current) => (current && current.phase === 'transit' ? current : null));
@@ -391,6 +395,8 @@ export function TrackingScreen({ route, navigation }: Props) {
       <Text style={styles.phaseTitle} testID="tracking-phase">
         {phase === 'course' ? 'Course en cours' : driverArrived ? 'Votre chauffeur est arrivé' : 'Votre chauffeur arrive'}
       </Text>
+
+      {phase === 'course' && askHelmet ? <HelmetCheck rideId={rideId} onDone={() => setAskHelmet(false)} /> : null}
 
       {phase === 'course' && securityNotice ? (
         <Text style={styles.securityNotice} testID="tracking-security-notice">

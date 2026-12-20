@@ -11,8 +11,12 @@ CLIENT_KINDS = [
     ("price", "Prix contesté"),
     ("driver_behaviour", "Comportement du chauffeur"),
     ("route", "Trajet ou détour"),
+    # HELMET (20 décembre) : chaque moto porte un casque passager ; le client le confirme au départ,
+    # un « non » arrive ici. Une fois par course.
+    ("no_helmet", "Pas de casque passager"),
     ("other", "Autre"),
 ]
+ONCE_PER_RIDE_KINDS = {"no_helmet"}
 DRIVER_KINDS = [
     ("found_item", "Objet trouvé"),
     ("client_behaviour", "Comportement du client"),
@@ -52,6 +56,10 @@ class BabanaRideReport(models.Model):
     def _babana_report(self, *, ride, user, role, kind, note=None):
         if kind not in KINDS_BY_ROLE[role]:
             raise ValueError(kind)
+        if kind in ONCE_PER_RIDE_KINDS:
+            existing = self.sudo().search([("ride_id", "=", ride.id), ("reporter_id", "=", user.id), ("kind", "=", kind)], limit=1)
+            if existing:
+                return existing
         return self.sudo().create(
             {
                 "ride_id": ride.id,

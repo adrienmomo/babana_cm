@@ -1122,6 +1122,22 @@ def make_ride_reports_demo(client):
     info("+ signalements de course : %s", ride.public_id)
 
 
+def make_no_helmet_report_demo(client):
+    """Un « pas de casque » du client de démonstration (HELMET, 20 décembre), sur une autre course
+    réglée que celle des signalements ci-dessus -- de quoi peupler le filtre « Sans casque
+    passager ». Idempotent."""
+    Report = env["babana.ride.report"].sudo()
+    if Report.search_count([("kind", "=", "no_helmet"), ("reporter_id", "=", client.id)]):
+        return
+    ride = env["babana.ride"].sudo().search(
+        [("client_id", "=", client.partner_id.id), ("state", "=", "settled"), ("driver_id", "!=", False), ("report_ids", "=", False)],
+        order="id desc", limit=1,
+    )
+    if ride:
+        Report._babana_report(ride=ride, user=client, role="client", kind="no_helmet")
+        info("+ signalement sans casque : %s", ride.public_id)
+
+
 def make_client_places_demo(client):
     """Adresses enregistrées du client de démonstration (FAVORITE-PLACES, 20 décembre) : Maison avec
     son repère et un lieu nommé -- Travail reste à ajouter, pour que l'accueil montre aussi la
@@ -1193,6 +1209,7 @@ def main():
     ensure_support_contact_demo()
     make_ride_reports_demo(client)
     make_client_places_demo(client)
+    make_no_helmet_report_demo(client)
 
     env["ir.config_parameter"].sudo().set_param(
         "babana.seed_done", datetime.now().isoformat(timespec="seconds")

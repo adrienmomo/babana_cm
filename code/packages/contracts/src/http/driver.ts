@@ -106,5 +106,5 @@ export const GetAvailabilityErrors = ['UNAUTHORIZED'] as const;
 
 export const getAvailabilityResponseExample: GetAvailabilityResponse = {
   online: false,
-  blockers: [{ code: 'SELFIE_REQUIRED', message: 'Prenez un selfie pour passer en ligne.' }],
+  blockers: [{ code: 'SELFIE_REQUIRED', message: 'Prenez un selfie avec votre casque pour passer en ligne.' }],
 };

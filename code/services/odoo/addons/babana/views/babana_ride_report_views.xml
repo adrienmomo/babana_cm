@@ -60,6 +60,7 @@
                 <field name="reporter_id"/>
                 <filter name="filter_open" string="À traiter" domain="[('status', '!=', 'resolved')]"/>
                 <filter name="filter_lost" string="Objets oubliés ou trouvés" domain="[('kind', 'in', ['lost_item', 'found_item'])]"/>
+                <filter name="filter_no_helmet" string="Sans casque passager" domain="[('kind', '=', 'no_helmet')]"/>
                 <group>
                     <filter name="group_by_kind" string="Problème" context="{'group_by': 'kind'}"/>
                     <filter name="group_by_role" string="Signalé par" context="{'group_by': 'reporter_role'}"/>

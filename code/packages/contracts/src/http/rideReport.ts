@@ -8,8 +8,11 @@ import { IsoDateTimeSchema } from './common';
  * prix, signale un comportement ou un détour ; le chauffeur trouve un objet, signale un client ou
  * un paiement non reçu. L'agence le traite dans le back-office (Signalements) ; la course n'est
  * pas modifiée.
+ *
+ * `no_helmet` (HELMET, 20 décembre) : le client dit, au départ de la course, ne pas avoir reçu de
+ * casque. Une fois par course : le renvoyer rend le même signalement.
  */
-export const ClientRideReportKindSchema = z.enum(['lost_item', 'price', 'driver_behaviour', 'route', 'other']);
+export const ClientRideReportKindSchema = z.enum(['lost_item', 'price', 'driver_behaviour', 'route', 'no_helmet', 'other']);
 export const DriverRideReportKindSchema = z.enum(['found_item', 'client_behaviour', 'payment', 'other']);
 export const RideReportKindSchema = z.union([ClientRideReportKindSchema, DriverRideReportKindSchema]);
 export type RideReportKind = z.infer<typeof RideReportKindSchema>;

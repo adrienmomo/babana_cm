@@ -60,6 +60,15 @@ class TestRideReport(HttpCase):
         refused = self._post(self.driver_user, self.ride, {"kind": "driver_behaviour"})
         self.assertEqual(refused.status_code, 400)
 
+    def test_no_helmet_is_a_client_kind_reported_once_per_ride(self):
+        # HELMET (20 décembre) : le « non » du départ de course, une seule fois même renvoyé.
+        first = self._post(self.client_user, self.ride, {"kind": "no_helmet"})
+        again = self._post(self.client_user, self.ride, {"kind": "no_helmet"})
+        self.assertEqual((first.status_code, again.status_code), (201, 201))
+        self.assertEqual(first.json()["report"]["id"], again.json()["report"]["id"])
+        self.assertEqual(self.env["babana.ride.report"].search_count([("ride_id", "=", self.ride.id), ("kind", "=", "no_helmet")]), 1)
+        self.assertEqual(self._post(self.driver_user, self.ride, {"kind": "no_helmet"}).status_code, 400)
+
     def test_a_client_cannot_use_driver_kinds(self):
         self.assertEqual(self._post(self.client_user, self.ride, {"kind": "payment"}).status_code, 400)
 

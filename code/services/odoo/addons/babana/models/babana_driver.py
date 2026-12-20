@@ -671,8 +671,14 @@ class BabanaDriver(models.Model):
         if self.wallet_balance <= self.env["babana.driver.wallet.movement"]._min_balance():
             blockers.append(("INSUFFICIENT_BALANCE", "Votre solde est épuisé : rechargez-le à l'agence."))
         # 15 novembre : un selfie récent (en attente ou validé) ; le dernier refusé en exige un autre.
-        if self.env["babana.driver.selfie"]._status_for(self)["due"]:
-            blockers.append(("SELFIE_REQUIRED", "Prenez un selfie pour passer en ligne."))
+        selfie = self.env["babana.driver.selfie"]._status_for(self)
+        if selfie["due"]:
+            # HELMET (20 décembre) : casque sur la tête ; un refus dit son motif (« casque absent »),
+            # sans quoi le chauffeur reprendrait la même photo.
+            message = "Prenez un selfie avec votre casque pour passer en ligne."
+            if selfie["lastState"] == "rejected" and selfie["rejectionReason"]:
+                message = "Selfie refusé — %s. %s" % (selfie["rejectionReason"].strip().rstrip("."), message)
+            blockers.append(("SELFIE_REQUIRED", message))
         return blockers
 
     def _check_online_eligibility(self):

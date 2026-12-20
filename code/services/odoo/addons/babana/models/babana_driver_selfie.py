@@ -16,6 +16,9 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 SELFIE_INTERVAL_HOURS_PARAM = "babana.selfie_interval_hours"
+# HELMET (20 décembre) : le selfie se prend casque sur la tête ; le refuser pour cette raison est
+# un geste fréquent, il a son bouton et son motif tout écrit.
+NO_HELMET_REASON = "Casque absent sur le selfie : reprenez-le casque sur la tête."
 SELFIE_INTERVAL_HOURS_DEFAULT = 24
 SELFIE_MIME_TYPES = ("image/jpeg", "image/png")
 
@@ -82,6 +85,9 @@ class BabanaDriverSelfie(models.Model):
                 continue
             record.write({"state": "approved", "reviewed_by_id": self.env.uid, "reviewed_at": fields.Datetime.now()})
             record.driver_id.message_post(body="Selfie validé.")
+
+    def action_reject_no_helmet(self):
+        self.action_reject(reason=NO_HELMET_REASON)
 
     def action_reject(self, *, reason):
         if not (reason or "").strip():
