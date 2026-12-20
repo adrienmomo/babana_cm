@@ -36,6 +36,7 @@
     "babana.faq":                 { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.ride.report":         { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.client.place":        { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
+    "babana.trusted.contact":     { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.assignment":          { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.incident":            { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.ride.share":          { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },

@@ -131,6 +131,7 @@ export function AccountScreen({ navigation }: Props) {
       <Card style={styles.menu}>
         <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('History')} />
         <MenuRow testID="account-row-places" glyph="⌂" label="Mes adresses" onPress={() => navigation.navigate('Places')} />
+        <MenuRow testID="account-row-trusted" glyph={"\u2665\uFE0E"} label="Contacts de confiance" onPress={() => navigation.navigate('TrustedContacts')} />
         <MenuRow testID="account-row-referral" glyph="★" label="Code de parrainage" onPress={() => navigation.navigate('Referral')} />
         <View style={styles.row} testID="account-row-payment">
           <IconTile glyph="₣" tone="neutral" size={36} />

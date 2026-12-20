@@ -270,3 +270,19 @@ Même jour : un tiret double dans un commentaire de `data/cron.xml`
 (`XMLSyntaxError: Comment must not contain '--'`) — donc toute la suite de tests, avant le premier
 test. Les commentaires Python et TypeScript du projet utilisent volontiers ` -- ` : ne pas
 reprendre cette habitude dans un fichier XML.
+
+## Le test du PDF de facture se fige sur une base de test neuve
+
+Constaté le 20 décembre, deux fois : la suite complète lancée sur une base neuve
+(`odoo -d babana_fresh -i babana --test-enable --http-port=8072`) s'arrête indéfiniment sur
+`TestInvoice.test_report_renders_an_actual_pdf`. `wkhtmltopdf` demande au serveur de test les
+feuilles de style du rapport (`/web/assets/…/web.report_assets_common.min.css`) ; sur une base
+neuve elles ne sont pas encore générées, et leur génération attend la transaction du test, qui
+attend `wkhtmltopdf` : interblocage. La dernière ligne du journal est un `Request timed out`, puis
+plus rien. Tuer le `wkhtmltopdf` ne suffit pas : les deux fils de requête restent bloqués, et
+chaque `HttpCase` suivant les attend (`waiting for threads`, vidage de piles à l'appui). Sur la base
+de développement, les feuilles existent déjà et le test passe.
+
+**Règle** : sur une base neuve, lancer la suite **sans** ce test
+(`--test-tags /babana,-/babana:TestInvoice`) et le faire tourner sur la base de développement.
+Un blocage à cet endroit sur une base neuve n'est pas un défaut du code de facture.

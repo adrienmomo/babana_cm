@@ -16,9 +16,14 @@ type Status = 'idle' | 'creating' | 'active' | 'revoking' | 'error';
 
 export interface ShareTripButtonProps {
   rideId: string;
+  /** 20 décembre : faux quand le client a des contacts de confiance -- l'écran les propose
+   * (TrustedContactShare) au lieu d'ouvrir d'emblée le sélecteur natif. */
+  openShareSheet?: boolean;
+  /** Le lien actif, ou `null` une fois le partage arrêté. */
+  onShareChange?: (url: string | null) => void;
 }
 
-export function ShareTripButton({ rideId }: ShareTripButtonProps) {
+export function ShareTripButton({ rideId, openShareSheet = true, onShareChange }: ShareTripButtonProps) {
   const styles = useStyles();
   const [status, setStatus] = useState<Status>('idle');
   const [url, setUrl] = useState<string | null>(null);
@@ -31,6 +36,8 @@ export function ShareTripButton({ rideId }: ShareTripButtonProps) {
       const response = (await apiClient.request('createRideShare', { pathParams: { id: rideId } })) as { url: string };
       setUrl(response.url);
       setStatus('active');
+      onShareChange?.(response.url);
+      if (!openShareSheet) return;
       try {
         await Share.share({ message: response.url });
       } catch {
@@ -49,6 +56,7 @@ export function ShareTripButton({ rideId }: ShareTripButtonProps) {
       await apiClient.request('revokeRideShare', { pathParams: { id: rideId } });
       setUrl(null);
       setStatus('idle');
+      onShareChange?.(null);
     } catch (error) {
       setStatus('active');
       setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'La révocation a échoué. Réessayez.');

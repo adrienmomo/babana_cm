@@ -145,6 +145,14 @@ describe('AccountScreen -- profil du client', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Places');
   });
 
+  it('« Contacts de confiance » ouvre leur écran (TRUSTED-CONTACTS, 20 décembre)', async () => {
+    const { root, navigation } = await renderAccount();
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-trusted' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('TrustedContacts');
+  });
+
   it('« Aide » ouvre l’aide (HELP, 20 décembre)', async () => {
     const { root, navigation } = await renderAccount();
     await act(async () => {

@@ -102,6 +102,8 @@ export type ClientParamList = {
   Places: undefined;
   /** Enregistrer ou modifier une adresse : la carte s'ouvre sur `center` (ou sur le lieu modifié). */
   EditPlace: { kind: http.ClientPlaceKind; center: LatLng; place?: http.ClientPlace };
+  /** « Contacts de confiance » (20 décembre) : à qui envoyer le lien de suivi ; le premier est le contact d'urgence. */
+  TrustedContacts: undefined;
   History: undefined;
   Invoice: { rideId: RideId };
   /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */

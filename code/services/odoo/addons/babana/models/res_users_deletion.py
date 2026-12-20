@@ -75,6 +75,7 @@ class ResUsersDeletion(models.Model):
 
         # Adresses enregistrées (FAVORITE-PLACES) : des lieux de vie, effacés avec le compte.
         self.env["babana.client.place"].sudo().search([("partner_id", "=", partner.id)]).unlink()
+        self.env["babana.trusted.contact"].sudo().search([("partner_id", "=", partner.id)]).unlink()
 
         if partner.babana_photo_key:
             storage_keys.append(partner.babana_photo_key)

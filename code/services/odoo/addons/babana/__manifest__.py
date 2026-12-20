@@ -1,6 +1,6 @@
 {
     'name': 'Babana',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'category': 'Babana',
     'summary': "Domaine métier de l'application de moto-taxi babana.cm",
     'description': """

@@ -379,6 +379,35 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.deepEqual(result.places, []);
   },
 
+  // 20 décembre : contacts de confiance -- ajouter (numéro normalisé), relire, effacer ; celui d'un autre n'existe pas.
+  trustedContacts: async () => {
+    const session = await freshSession('client', 'trusted-list');
+    const result = (await clientFor(session.accessToken).request('trustedContacts')) as http.TrustedContactsResponse;
+    assert.deepEqual(result.contacts, []);
+  },
+
+  addTrustedContact: async () => {
+    const session = await freshSession('client', 'trusted-add');
+    const { contact } = (await clientFor(session.accessToken).request('addTrustedContact', {
+      body: { name: 'Maman', phone: '+237 699 11 22 33' },
+    })) as http.AddTrustedContactResponse;
+    assert.equal(contact.phone, '+237699112233');
+  },
+
+  deleteTrustedContact: async () => {
+    const owner = await freshSession('client', 'trusted-delete');
+    const other = await freshSession('client', 'trusted-delete-other');
+    const { contact } = (await clientFor(owner.accessToken).request('addTrustedContact', {
+      body: { name: 'Maman', phone: '+237699112233' },
+    })) as http.AddTrustedContactResponse;
+    await assert.rejects(
+      clientFor(other.accessToken).request('deleteTrustedContact', { pathParams: { id: String(contact.id) } }),
+      (error: { code?: string }) => error.code === 'TRUSTED_CONTACT_NOT_FOUND'
+    );
+    const result = (await clientFor(owner.accessToken).request('deleteTrustedContact', { pathParams: { id: String(contact.id) } })) as http.TrustedContactsResponse;
+    assert.deepEqual(result.contacts, []);
+  },
+
   support: async () => {
     const session = await freshSession('client', 'support');
     const result = (await clientFor(session.accessToken).request('support')) as http.SupportResponse;

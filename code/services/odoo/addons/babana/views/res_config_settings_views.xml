@@ -222,11 +222,18 @@
                             </div>
                         </setting>
                     </block>
-                    <block title="Adresses du client" name="babana_places_settings">
+                    <block title="Adresses et contacts du client" name="babana_places_settings">
                         <setting id="babana_client_places_max" string="Adresses enregistrées"
                                  help="Lieux nommés qu'un client peut garder, en plus de « Maison » et « Travail ».">
                             <div class="d-flex align-items-center gap-2">
                                 <field name="babana_client_places_max" style="width: 6rem"/>
+                                <span>par client</span>
+                            </div>
+                        </setting>
+                        <setting id="babana_trusted_contacts_max" string="Contacts de confiance"
+                                 help="Proches à qui le client envoie le lien de suivi d'un geste ; le premier est son contact d'urgence.">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="babana_trusted_contacts_max" style="width: 6rem"/>
                                 <span>par client</span>
                             </div>
                         </setting>

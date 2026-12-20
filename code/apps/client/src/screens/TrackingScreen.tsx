@@ -12,6 +12,8 @@ import { CallButton } from '../components/CallButton';
 import { EmergencyButton } from '../components/EmergencyButton';
 import { ShareTripButton } from '../components/ShareTripButton';
 import { HelmetCheck } from '../components/HelmetCheck';
+import { TrustedContactShare } from '../components/TrustedContactShare';
+import { fetchTrustedContacts } from '../trustedContacts';
 import { formatEta } from '../format';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
 import type { ClientParamList } from '../navigation/types';
@@ -112,6 +114,22 @@ export function TrackingScreen({ route, navigation }: Props) {
   const [securityNotice, setSecurityNotice] = useState<string | null>(null);
   // HELMET (20 décembre) : la question du casque, posée quand la course démarre.
   const [askHelmet, setAskHelmet] = useState(false);
+  // TRUSTED-CONTACTS (20 décembre) : les proches à qui envoyer le lien de suivi d'un geste. Un
+  // échec de lecture (hors connexion) laisse le partage par le sélecteur natif, comme avant.
+  const [trustedContacts, setTrustedContacts] = useState<http.TrustedContact[]>([]);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchTrustedContacts().then(
+      (contacts) => {
+        if (!cancelled && Array.isArray(contacts)) setTrustedContacts(contacts);
+      },
+      () => undefined
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // Arrêts de la course (L6-21), relus du serveur à chaque retour sur l'écran -- après un ajout,
   // notamment. Jamais d'heure ni d'attente : le client n'en est pas informé pendant la course.
   const [rideStops, setRideStops] = useState<http.RideStop[]>([]);
@@ -493,9 +511,11 @@ export function TrackingScreen({ route, navigation }: Props) {
           <MessageGlyph />
           <UnreadMessageBadge count={unreadChat} />
         </Pressable>
-        <ShareTripButton rideId={rideId} />
+        <ShareTripButton rideId={rideId} openShareSheet={trustedContacts.length === 0} onShareChange={setShareUrl} />
         <EmergencyButton rideId={rideId} />
       </View>
+
+      {shareUrl && trustedContacts.length > 0 ? <TrustedContactShare url={shareUrl} contacts={trustedContacts} /> : null}
 
       <View style={styles.pointsSummary}>
         <View style={styles.stop}>

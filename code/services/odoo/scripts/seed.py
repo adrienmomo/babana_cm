@@ -1138,6 +1138,17 @@ def make_no_helmet_report_demo(client):
         info("+ signalement sans casque : %s", ride.public_id)
 
 
+def make_trusted_contacts_demo(client):
+    """Contacts de confiance du client de démonstration (TRUSTED-CONTACTS, 20 décembre) : deux
+    proches en tout, numéros fictifs ; le premier est son contact d'urgence. Idempotent."""
+    Contact = env["babana.trusted.contact"].sudo()
+    existing = Contact.search_count([("partner_id", "=", client.partner_id.id)])
+    # Le contact d'urgence posé plus haut est déjà le premier : compléter jusqu'à deux.
+    for name, phone in (("Maman (démo)", "+237690000501"), ("Paul (démo)", "+237690000502"))[: max(0, 2 - existing)]:
+        Contact._babana_add(client.partner_id, name=name, phone=phone)
+        info("+ contact de confiance du client : %s", name)
+
+
 def make_client_places_demo(client):
     """Adresses enregistrées du client de démonstration (FAVORITE-PLACES, 20 décembre) : Maison avec
     son repère et un lieu nommé -- Travail reste à ajouter, pour que l'accueil montre aussi la
@@ -1210,6 +1221,7 @@ def main():
     make_ride_reports_demo(client)
     make_client_places_demo(client)
     make_no_helmet_report_demo(client)
+    make_trusted_contacts_demo(client)
 
     env["ir.config_parameter"].sudo().set_param(
         "babana.seed_done", datetime.now().isoformat(timespec="seconds")

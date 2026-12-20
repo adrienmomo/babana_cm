@@ -26,6 +26,7 @@ export * from './motorcycle';
 export * from './support';
 export * from './rideReport';
 export * from './places';
+export * from './trustedContacts';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -45,6 +46,7 @@ import * as motorcycle from './motorcycle';
 import * as support from './support';
 import * as rideReport from './rideReport';
 import * as places from './places';
+import * as trustedContacts from './trustedContacts';
 import * as stops from './stops';
 import * as track from './track';
 import * as direct from './direct';
@@ -622,6 +624,37 @@ export const HTTP_ENDPOINTS = {
     errors: places.DeleteClientPlaceErrors,
     requestExample: null,
     responseExample: places.clientPlacesResponseExample,
+  },
+  trustedContacts: {
+    method: 'GET',
+    path: '/api/v1/me/trusted-contacts',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: trustedContacts.TrustedContactsResponseSchema,
+    errors: trustedContacts.TrustedContactsErrors,
+    requestExample: null,
+    responseExample: trustedContacts.trustedContactsResponseExample,
+  },
+  addTrustedContact: {
+    method: 'POST',
+    path: '/api/v1/me/trusted-contacts',
+    requiresAuth: true,
+    requestSchema: trustedContacts.AddTrustedContactRequestSchema,
+    responseSchema: trustedContacts.AddTrustedContactResponseSchema,
+    errors: trustedContacts.AddTrustedContactErrors,
+    requestExample: trustedContacts.addTrustedContactRequestExample,
+    responseExample: trustedContacts.addTrustedContactResponseExample,
+  },
+  deleteTrustedContact: {
+    // Comme deleteClientPlace : le catalogue ne connaît que GET et POST.
+    method: 'POST',
+    path: '/api/v1/me/trusted-contacts/{id}/delete',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: trustedContacts.TrustedContactsResponseSchema,
+    errors: trustedContacts.DeleteTrustedContactErrors,
+    requestExample: null,
+    responseExample: trustedContacts.trustedContactsResponseExample,
   },
   reportRideProblem: {
     method: 'POST',

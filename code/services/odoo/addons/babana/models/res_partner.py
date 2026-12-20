@@ -82,11 +82,8 @@ class ResPartner(models.Model):
         string="Nombre de courses",
         compute="_compute_babana_rides_count",
     )
-    babana_emergency_contact = fields.Char(
-        string="Contact d'urgence",
-        help="Numéro de téléphone au format international. Sert au partage de trajet (L8-03) : "
-        "notifié si renseigné, jamais obligatoire.",
-    )
+    # babana_emergency_contact : défini avec les contacts de confiance (babana_trusted_contact.py,
+    # 20 décembre) -- le premier d'entre eux.
 
     # Notes reçues de ses chauffeurs (babana.client.rating, 2 novembre) -- même lecture que
     # babana.driver.rating_avg/rating_count : le seuil « nouveau » s'applique à l'affichage.

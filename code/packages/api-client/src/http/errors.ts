@@ -97,6 +97,8 @@ export const USER_MESSAGES = {
   NO_MOTORCYCLE_ASSIGNED: "Aucune moto ne vous est affectée. Contactez l'agence.",
   PLACES_LIMIT_REACHED: "Vous avez atteint le nombre maximal d'adresses. Supprimez-en une pour en ajouter une autre.",
   PLACE_NOT_FOUND: 'Cette adresse n’existe plus.',
+  TRUSTED_CONTACTS_LIMIT_REACHED: 'Vous avez atteint le nombre maximal de contacts. Supprimez-en un pour en ajouter un autre.',
+  TRUSTED_CONTACT_NOT_FOUND: 'Ce contact n’existe plus.',
 } satisfies Record<http.ErrorCode, string>;
 
 const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

@@ -228,6 +228,22 @@ describe('TrackingScreen (L6-09)', () => {
     expect(texts(root)).toContain('Course en cours');
   });
 
+  it('TRUSTED-CONTACTS (20 décembre) : avec des contacts de confiance, le partage les propose au lieu du sélecteur natif', async () => {
+    const { Share } = jest.requireActual('react-native');
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    mockRequest.mockImplementation(async (name: string) => {
+      if (name === 'trustedContacts') return { contacts: [{ id: 1, name: 'Maman', phone: '+237699112233' }] };
+      if (name === 'createRideShare') return { url: 'https://babana.dev/suivi/abc' };
+      return undefined;
+    });
+    const { root } = await renderTracking();
+    expect(root.root.findAll((n) => n.props.testID === 'trusted-share')).toHaveLength(0);
+    await act(async () => root.root.findByProps({ testID: 'share-trip-button' }).props.onPress());
+    expect(share).not.toHaveBeenCalled();
+    expect(root.root.findAll((n) => n.props.testID === 'trusted-share-1-whatsapp').length).toBeGreaterThan(0);
+    share.mockRestore();
+  });
+
   describe('HELMET (20 décembre) : le casque passager, demandé au départ', () => {
     const start = () =>
       act(async () => {

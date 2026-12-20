@@ -15,6 +15,7 @@ from ..services.approach import (
 )
 from ..services import priority, referral, stops, support
 from .babana_client_place import PLACES_MAX_DEFAULT, PLACES_MAX_PARAM
+from .babana_trusted_contact import TRUSTED_CONTACTS_MAX_DEFAULT, TRUSTED_CONTACTS_MAX_PARAM
 from ..services.dispatch import (
     PROPOSAL_WINDOW_DEFAULT,
     PROPOSAL_WINDOW_PARAM,
@@ -183,6 +184,13 @@ class ResConfigSettings(models.TransientModel):
         default=PLACES_MAX_DEFAULT,
         help="Lieux nommés qu'un client peut garder, en plus de « Maison » et « Travail ».",
     )
+    # Contacts de confiance (TRUSTED-CONTACTS, 20 décembre).
+    babana_trusted_contacts_max = fields.Integer(
+        string="Contacts de confiance par client",
+        config_parameter=TRUSTED_CONTACTS_MAX_PARAM,
+        default=TRUSTED_CONTACTS_MAX_DEFAULT,
+        help="Proches à qui le client envoie le lien de suivi d'un geste ; le premier est son contact d'urgence.",
+    )
     # Aide et assistance (HELP, 20 décembre) : affichés dans les deux apps ; vides, la ligne
     # n'apparaît pas.
     babana_support_phone = fields.Char(
@@ -329,6 +337,7 @@ class ResConfigSettings(models.TransientModel):
     )
     _BABANA_NON_NEGATIVE_FIELDS = (
         "babana_client_places_max",
+        "babana_trusted_contacts_max",
         "babana_referral_reward_amount",
         "babana_referral_link_window_days",
         "babana_priority_miss_penalty",

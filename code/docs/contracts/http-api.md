@@ -626,6 +626,31 @@ Efface l'adresse, rend la liste à jour. `PLACE_NOT_FOUND` (404) si elle n'est p
 
 ---
 
+## Contacts de confiance — `trustedContacts.ts` (20 décembre)
+
+Le client seul (un chauffeur reçoit 401). Chaque contact : `id`, `name`, `phone` (format
+international). Le premier est le **contact d'urgence** (`res.partner.babana_emergency_contact`,
+calculé), recopié sur un incident (L8-04). Aucun SMS ne part du serveur : l'app ouvre WhatsApp ou
+un SMS déjà rédigé, envoyé par le client.
+
+### `GET /me/trusted-contacts`
+
+`{ contacts }`, dans l'ordre d'ajout.
+
+### `POST /me/trusted-contacts`
+
+`{ name, phone }`. Le numéro est normalisé (espaces, points, tirets retirés ; `00` devient `+`) puis
+vérifié au format E.164 — sinon `VALIDATION_ERROR` (400). Au-delà de
+`babana.trusted_contacts_max` (5 par défaut, Paramètres › Babana › Adresses et contacts du client) :
+`TRUSTED_CONTACTS_LIMIT_REACHED` (409). Réponse 201 `{ contact }`.
+
+### `POST /me/trusted-contacts/{id}/delete`
+
+Efface le contact, rend la liste à jour. `TRUSTED_CONTACT_NOT_FOUND` (404) s'il n'est pas à
+l'appelant.
+
+---
+
 ## Catalogue d'erreurs
 
 Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici pour lecture rapide.
