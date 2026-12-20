@@ -597,6 +597,32 @@ Réponse 201 `{ report }`.
 
 ---
 
+## Adresses enregistrées — `places.ts` (20 décembre)
+
+Le client seul (un chauffeur reçoit 401). Chaque adresse : `id`, `kind` (`home`, `work`,
+`other`), `name` (« Maison », « Travail » ou le nom donné), `label`, `latitude`, `longitude`,
+`landmark` (repère, ou `null`).
+
+### `GET /me/places`
+
+`{ places }` : Maison, puis Travail, puis les autres.
+
+### `POST /me/places`
+
+`{ kind, name?, label, latitude, longitude, landmark?, id? }`. Sans `id` : enregistre (201
+`{ place }`) ; une nouvelle Maison ou un nouveau Travail remplace l'ancien ; `name` est exigé
+pour `other` ; au-delà de `babana.client_places_max` autres lieux (10 par défaut, Paramètres ›
+Babana › Adresses du client) : `PLACES_LIMIT_REACHED` (409). Avec `id` : modifie ce lieu, son
+type ne change pas, ni remplacement ni plafond (200) ; `PLACE_NOT_FOUND` (404) s'il n'est pas à
+l'appelant.
+
+### `POST /me/places/{id}/delete`
+
+Efface l'adresse, rend la liste à jour. `PLACE_NOT_FOUND` (404) si elle n'est pas à l'appelant.
+(Le catalogue ne connaît que GET et POST.)
+
+---
+
 ## Catalogue d'erreurs
 
 Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici pour lecture rapide.

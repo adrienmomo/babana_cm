@@ -49,6 +49,13 @@ jest.mock('../../recentDestinations', () => ({
   fetchRecentDestinations: () => mockFetchRecentDestinations(),
 }));
 
+// 20 décembre : les adresses enregistrées (FAVORITE-PLACES).
+const mockFetchPlaces = jest.fn();
+jest.mock('../../places', () => ({
+  ...jest.requireActual('../../places'),
+  fetchPlaces: () => mockFetchPlaces(),
+}));
+
 const mockGetCurrentPosition = jest.fn<Promise<LocationResult>, [{ userInitiated?: boolean; justEnabled?: boolean }?]>();
 // 11 décembre : la localisation allumée hors de l'app (réglages rapides).
 let mockLocationEnabled: (() => void) | null = null;
@@ -155,6 +162,7 @@ beforeEach(() => {
   mockReverseGeocode.mockResolvedValue(null);
   mockSearchPlace.mockResolvedValue([]);
   mockFetchRecentDestinations.mockResolvedValue([]);
+  mockFetchPlaces.mockRejectedValue(new TypeError('Network request failed'));
   mockLocationEnabled = null;
   mockLoadLastPosition.mockResolvedValue(null);
 });
@@ -619,6 +627,62 @@ describe('HomeScreen -- destinations récentes', () => {
     });
 
     expect(navigation.navigate).toHaveBeenCalledWith('Trip', { destination: RECENT[1], focus: 'departure' });
+  });
+});
+
+describe('HomeScreen -- adresses enregistrées (20 décembre)', () => {
+  const HOME_PLACE = { id: 7, kind: 'home', name: 'Maison', label: 'Bonamoussadi', latitude: 4.0921, longitude: 9.7455, landmark: 'Portail bleu' };
+  const MARKET = { id: 9, kind: 'other', name: 'Marché', label: 'Marché Central', latitude: 4.05, longitude: 9.7, landmark: null };
+
+  it('Maison et les lieux nommés en pastilles ; Travail manquant propose de l’ajouter', async () => {
+    mockFetchPlaces.mockResolvedValue([HOME_PLACE, MARKET]);
+    const root = await renderHome();
+    await settle();
+    expect(texts(root)).toContain('Maison');
+    expect(texts(root)).toContain('Marché');
+    expect(texts(root)).toContain('Ajouter Travail');
+    expect(root.root.findAll((n) => n.props.testID === 'favorite-add-home')).toHaveLength(0);
+  });
+
+  it('départ connu : Maison ouvre directement l’estimation vers son lieu', async () => {
+    mockFetchPlaces.mockResolvedValue([HOME_PLACE]);
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValue('Akwa');
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+    await act(async () => {
+      root.root.findByProps({ testID: 'favorite-place-7' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Quote', {
+      origin: { position: CLIENT_GPS, label: 'vers Akwa' },
+      destination: { position: { latitude: 4.0921, longitude: 9.7455 }, label: 'Bonamoussadi' },
+    });
+  });
+
+  it('« Ajouter Travail » ouvre l’adresse à enregistrer, sur la carte de l’accueil', async () => {
+    mockFetchPlaces.mockResolvedValue([]);
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+    await act(async () => {
+      root.root.findByProps({ testID: 'favorite-add-work' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('EditPlace', { kind: 'work', center: { latitude: 4.0511, longitude: 9.7679 } });
+  });
+
+  it('hors connexion : aucune pastille ; au retour sur l’accueil, les adresses sont relues', async () => {
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+    expect(root.root.findAll((n) => n.props.testID === 'favorite-places')).toHaveLength(0);
+    mockFetchPlaces.mockResolvedValue([HOME_PLACE]);
+    const focusListeners = (navigation.addListener.mock.calls as unknown as [string, () => void][]).filter(([event]) => event === 'focus');
+    await act(async () => {
+      for (const [, listener] of focusListeners) listener();
+    });
+    await settle();
+    expect(root.root.findAll((n) => n.props.testID === 'favorite-place-7').length).toBeGreaterThan(0);
   });
 });
 

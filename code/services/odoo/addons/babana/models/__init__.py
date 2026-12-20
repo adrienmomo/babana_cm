@@ -39,3 +39,4 @@ from . import res_users_deletion
 from . import babana_motorcycle_report
 from . import babana_faq
 from . import babana_ride_report
+from . import babana_client_place

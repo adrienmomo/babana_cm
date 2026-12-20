@@ -14,6 +14,7 @@ from ..services.approach import (
     DEFAULT_APPROACH_DISTANCE_PARAM,
 )
 from ..services import priority, referral, stops, support
+from .babana_client_place import PLACES_MAX_DEFAULT, PLACES_MAX_PARAM
 from ..services.dispatch import (
     PROPOSAL_WINDOW_DEFAULT,
     PROPOSAL_WINDOW_PARAM,
@@ -175,6 +176,13 @@ class ResConfigSettings(models.TransientModel):
         "rapporter au plus par jour. Au-delà, une course directe terminée ne rapporte plus rien "
         "jusqu'au lendemain.",
     )
+    # Adresses enregistrées du client (FAVORITE-PLACES, 20 décembre).
+    babana_client_places_max = fields.Integer(
+        string="Adresses enregistrées par client",
+        config_parameter=PLACES_MAX_PARAM,
+        default=PLACES_MAX_DEFAULT,
+        help="Lieux nommés qu'un client peut garder, en plus de « Maison » et « Travail ».",
+    )
     # Aide et assistance (HELP, 20 décembre) : affichés dans les deux apps ; vides, la ligne
     # n'apparaît pas.
     babana_support_phone = fields.Char(
@@ -320,6 +328,7 @@ class ResConfigSettings(models.TransientModel):
         "babana_priority_candidate_limit",
     )
     _BABANA_NON_NEGATIVE_FIELDS = (
+        "babana_client_places_max",
         "babana_referral_reward_amount",
         "babana_referral_link_window_days",
         "babana_priority_miss_penalty",

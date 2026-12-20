@@ -8,6 +8,8 @@ import { makeStyles, useTheme } from '@babana/ui';
 import type { http, realtime } from '@babana/contracts';
 import { StreamLivenessWatchdog } from '@babana/api-client';
 import { RecentDestinations } from '../components/RecentDestinations';
+import { FavoritePlaces } from '../components/FavoritePlaces';
+import { DOUALA_DEFAULT_CENTER } from '../places';
 import { ReferralPrompt } from '../components/ReferralPrompt';
 import { getCurrentPosition, onLocationEnabled, type LocationFailureReason } from '../location';
 import { loadLastPosition, rememberPosition } from '../lastPosition';
@@ -28,10 +30,6 @@ import { useKeepScreenAwake } from '../keepAwake';
  * Les chauffeurs sont des points anonymes sur la carte, avec leur nombre : le client ne choisit
  * pas son chauffeur -- la course part au plus proche disponible, choisi par le serveur (D10 retiré).
  */
-
-// Douala, aucune permission de localisation nécessaire pour l'afficher -- même point que
-// nearbyDriversQueryExample (@babana/contracts), pas une valeur inventée pour cet écran.
-const DOUALA_DEFAULT_CENTER: LatLng = { latitude: 4.0511, longitude: 9.7679 };
 
 type Props = NativeStackScreenProps<ClientParamList, 'Home'>;
 
@@ -60,6 +58,9 @@ export function HomeScreen({ navigation }: Props) {
   const [locationError, setLocationError] = useState<LocationFailureReason | null>(null);
   // Chaque nouvelle valeur ramène la carte sur `region` (bouton « ma position »).
   const [recenterSignal, setRecenterSignal] = useState<number | undefined>(undefined);
+  // Chaque retour sur l'accueil relit les adresses enregistrées (une adresse ajoutée depuis le profil).
+  const [focusCount, setFocusCount] = useState(0);
+  useEffect(() => navigation.addListener('focus', () => setFocusCount((count) => count + 1)), [navigation]);
   const [nearbyDrivers, setNearbyDrivers] = useState<readonly http.NearbyDriver[]>([]);
   // Accusé de réception d'un abonnement refusé pour limitation de débit (doute L6-06 §3) --
   // distinct de "aucun chauffeur à proximité" (nearbyDrivers vide), qui reste un état légitime.
@@ -336,7 +337,12 @@ export function HomeScreen({ navigation }: Props) {
           </Text>
         </Pressable>
 
-        {/* Trajets habituels : un geste au lieu d'une recherche. */}
+        {/* Adresses enregistrées (20 décembre) puis trajets habituels : un geste au lieu d'une recherche. */}
+        <FavoritePlaces
+          reloadSignal={focusCount}
+          onSelect={pickRecent}
+          onAdd={(kind) => navigation.navigate('EditPlace', { kind, center: departure?.position ?? region })}
+        />
         <RecentDestinations onSelect={pickRecent} />
 
         <View style={styles.driversSection}>

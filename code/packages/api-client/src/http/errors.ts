@@ -95,6 +95,8 @@ export const USER_MESSAGES = {
   PROFILE_PHOTO_REQUIRED: 'Ajoutez votre photo de profil pour recevoir des courses.',
   ACCOUNT_HAS_ACTIVE_RIDE: 'Une course est en cours : terminez-la ou annulez-la avant de supprimer votre compte.',
   NO_MOTORCYCLE_ASSIGNED: "Aucune moto ne vous est affectée. Contactez l'agence.",
+  PLACES_LIMIT_REACHED: "Vous avez atteint le nombre maximal d'adresses. Supprimez-en une pour en ajouter une autre.",
+  PLACE_NOT_FOUND: 'Cette adresse n’existe plus.',
 } satisfies Record<http.ErrorCode, string>;
 
 const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

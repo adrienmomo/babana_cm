@@ -347,6 +347,38 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     );
   },
 
+  // 20 décembre : adresses enregistrées -- enregistrer, modifier, relire, effacer ; celle d'un autre n'existe pas.
+  clientPlaces: async () => {
+    const session = await freshSession('client', 'places-list');
+    const result = (await clientFor(session.accessToken).request('clientPlaces')) as http.ClientPlacesResponse;
+    assert.deepEqual(result.places, []);
+  },
+
+  saveClientPlace: async () => {
+    const session = await freshSession('client', 'places-save');
+    const client = clientFor(session.accessToken);
+    const body = { kind: 'home' as const, label: 'Bonamoussadi', latitude: 4.0921, longitude: 9.7455, landmark: 'Portail bleu' };
+    const { place } = (await client.request('saveClientPlace', { body })) as http.SaveClientPlaceResponse;
+    assert.equal(place.name, 'Maison');
+    const edited = (await client.request('saveClientPlace', { body: { ...body, id: place.id, label: 'Logpom' } })) as http.SaveClientPlaceResponse;
+    assert.equal(edited.place.id, place.id);
+    assert.equal(edited.place.label, 'Logpom');
+  },
+
+  deleteClientPlace: async () => {
+    const owner = await freshSession('client', 'places-delete');
+    const other = await freshSession('client', 'places-delete-other');
+    const { place } = (await clientFor(owner.accessToken).request('saveClientPlace', {
+      body: { kind: 'other', name: 'Marché', label: 'Marché Central', latitude: 4.05, longitude: 9.7 },
+    })) as http.SaveClientPlaceResponse;
+    await assert.rejects(
+      clientFor(other.accessToken).request('deleteClientPlace', { pathParams: { id: String(place.id) } }),
+      (error: { code?: string }) => error.code === 'PLACE_NOT_FOUND'
+    );
+    const result = (await clientFor(owner.accessToken).request('deleteClientPlace', { pathParams: { id: String(place.id) } })) as http.ClientPlacesResponse;
+    assert.deepEqual(result.places, []);
+  },
+
   support: async () => {
     const session = await freshSession('client', 'support');
     const result = (await clientFor(session.accessToken).request('support')) as http.SupportResponse;

@@ -137,6 +137,14 @@ describe('AccountScreen -- profil du client', () => {
     expect(texts(root)).toContain('Code de parrainage');
   });
 
+  it('« Mes adresses » ouvre les adresses enregistrées (FAVORITE-PLACES, 20 décembre)', async () => {
+    const { root, navigation } = await renderAccount();
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-places' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Places');
+  });
+
   it('« Aide » ouvre l’aide (HELP, 20 décembre)', async () => {
     const { root, navigation } = await renderAccount();
     await act(async () => {

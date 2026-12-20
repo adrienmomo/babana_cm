@@ -20,6 +20,8 @@ export const SCREEN_TITLES: Record<keyof ClientParamList, string> = {
   DeleteAccount: 'Supprimer mon compte',
   Help: 'Aide',
   RideReport: 'Signaler un problème',
+  Places: 'Mes adresses',
+  EditPlace: 'Adresse',
   History: 'Mes courses',
   Invoice: 'Facture',
   Referral: 'Code de parrainage',

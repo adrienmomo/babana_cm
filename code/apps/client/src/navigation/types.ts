@@ -98,6 +98,10 @@ export type ClientParamList = {
   Help: undefined;
   /** « Signaler un problème » sur une course passée (20 décembre), depuis « Mes courses ». */
   RideReport: { rideId: string; rideLabel?: string };
+  /** « Mes adresses » (20 décembre) : Maison, Travail et lieux nommés, depuis le profil. */
+  Places: undefined;
+  /** Enregistrer ou modifier une adresse : la carte s'ouvre sur `center` (ou sur le lieu modifié). */
+  EditPlace: { kind: http.ClientPlaceKind; center: LatLng; place?: http.ClientPlace };
   History: undefined;
   Invoice: { rideId: RideId };
   /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */

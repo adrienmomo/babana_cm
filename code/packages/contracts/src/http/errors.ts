@@ -113,6 +113,10 @@ export const ErrorCode = z.enum([
 
   // Ma moto (20 décembre)
   'NO_MOTORCYCLE_ASSIGNED',
+
+  // Adresses enregistrées (20 décembre)
+  'PLACES_LIMIT_REACHED',
+  'PLACE_NOT_FOUND',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -187,6 +191,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
 
   ACCOUNT_HAS_ACTIVE_RIDE: 409,
   NO_MOTORCYCLE_ASSIGNED: 409,
+  PLACES_LIMIT_REACHED: 409,
+  PLACE_NOT_FOUND: 404,
 
   PHOTO_NOT_EDITABLE: 403,
   PROFILE_PHOTO_REQUIRED: 403,
@@ -266,6 +272,8 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
   ACCOUNT_HAS_ACTIVE_RIDE:
     "Une course est en cours (ou attend un chauffeur) : la terminer ou l'annuler avant de supprimer le compte.",
   NO_MOTORCYCLE_ASSIGNED: "Aucune moto n'est affectée au chauffeur : il n'y a rien à signaler.",
+  PLACES_LIMIT_REACHED: "Le client a déjà autant d'adresses nommées que le permet babana.client_places_max.",
+  PLACE_NOT_FOUND: "Aucune adresse enregistrée du client pour cet identifiant.",
 
   PHOTO_NOT_EDITABLE:
     "La photo d'un chauffeur se dépose comme une pièce (POST /driver/documents, profile_photo) : l'agence la valide avant que ses clients ne la voient.",

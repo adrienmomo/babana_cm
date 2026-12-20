@@ -73,6 +73,9 @@ class ResUsersDeletion(models.Model):
         if rides:
             self.env["babana.ride.track"].sudo().search([("ride_id", "in", rides.ids)]).unlink()
 
+        # Adresses enregistrées (FAVORITE-PLACES) : des lieux de vie, effacés avec le compte.
+        self.env["babana.client.place"].sudo().search([("partner_id", "=", partner.id)]).unlink()
+
         if partner.babana_photo_key:
             storage_keys.append(partner.babana_photo_key)
         partner.write(

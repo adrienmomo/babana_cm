@@ -73,3 +73,4 @@ from . import test_account_deletion
 from . import test_my_motorcycle
 from . import test_support
 from . import test_ride_report
+from . import test_client_places

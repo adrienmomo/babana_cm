@@ -21,3 +21,4 @@ from . import audio_recording
 from . import motorcycle
 from . import support
 from . import ride_report
+from . import places

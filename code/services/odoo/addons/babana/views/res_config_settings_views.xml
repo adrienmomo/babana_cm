@@ -222,6 +222,15 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Adresses du client" name="babana_places_settings">
+                        <setting id="babana_client_places_max" string="Adresses enregistrées"
+                                 help="Lieux nommés qu'un client peut garder, en plus de « Maison » et « Travail ».">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="babana_client_places_max" style="width: 6rem"/>
+                                <span>par client</span>
+                            </div>
+                        </setting>
+                    </block>
                     <block title="Assistance" name="babana_support_settings">
                         <setting id="babana_support_phone" string="Téléphone de l'agence"
                                  help="Composé par « Appeler l'agence » dans l'aide des deux apps. Vide : le bouton n'apparaît pas.">

@@ -25,6 +25,7 @@ export * from './audio';
 export * from './motorcycle';
 export * from './support';
 export * from './rideReport';
+export * from './places';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -43,6 +44,7 @@ import * as priority from './priority';
 import * as motorcycle from './motorcycle';
 import * as support from './support';
 import * as rideReport from './rideReport';
+import * as places from './places';
 import * as stops from './stops';
 import * as track from './track';
 import * as direct from './direct';
@@ -589,6 +591,37 @@ export const HTTP_ENDPOINTS = {
     errors: priority.StarPointsErrors,
     requestExample: null,
     responseExample: priority.driverStarPointsResponseExample,
+  },
+  clientPlaces: {
+    method: 'GET',
+    path: '/api/v1/me/places',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: places.ClientPlacesResponseSchema,
+    errors: places.ClientPlacesErrors,
+    requestExample: null,
+    responseExample: places.clientPlacesResponseExample,
+  },
+  saveClientPlace: {
+    method: 'POST',
+    path: '/api/v1/me/places',
+    requiresAuth: true,
+    requestSchema: places.SaveClientPlaceRequestSchema,
+    responseSchema: places.SaveClientPlaceResponseSchema,
+    errors: places.SaveClientPlaceErrors,
+    requestExample: places.saveClientPlaceRequestExample,
+    responseExample: places.saveClientPlaceResponseExample,
+  },
+  deleteClientPlace: {
+    // Le catalogue ne connaît que GET et POST (comme le client HTTP) : l'effacement est un POST.
+    method: 'POST',
+    path: '/api/v1/me/places/{id}/delete',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: places.ClientPlacesResponseSchema,
+    errors: places.DeleteClientPlaceErrors,
+    requestExample: null,
+    responseExample: places.clientPlacesResponseExample,
   },
   reportRideProblem: {
     method: 'POST',

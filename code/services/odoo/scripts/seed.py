@@ -1122,6 +1122,20 @@ def make_ride_reports_demo(client):
     info("+ signalements de course : %s", ride.public_id)
 
 
+def make_client_places_demo(client):
+    """Adresses enregistrées du client de démonstration (FAVORITE-PLACES, 20 décembre) : Maison avec
+    son repère et un lieu nommé -- Travail reste à ajouter, pour que l'accueil montre aussi la
+    pastille « Ajouter Travail ». Idempotent : rien si le client a déjà des adresses."""
+    Place = env["babana.client.place"].sudo()
+    if Place.search_count([("partner_id", "=", client.partner_id.id)]):
+        return
+    Place._babana_save(client.partner_id, kind="home", name=None, label="Bonamoussadi, Douala",
+                       latitude=4.0921, longitude=9.7455, landmark="Portail bleu après la boulangerie")
+    Place._babana_save(client.partner_id, kind="other", name="Marché Sandaga", label="Marché Sandaga, Douala",
+                       latitude=4.0476, longitude=9.7059, landmark="Entrée côté pharmacie")
+    info("+ adresses du client : Maison, Marché Sandaga")
+
+
 def ensure_support_contact_demo():
     """Contacts de l'agence pour l'aide des apps (HELP, 20 décembre) -- valeurs de démonstration,
     posées seulement si l'agence n'en a pas mis : jamais d'écrasement d'un vrai numéro."""
@@ -1178,6 +1192,7 @@ def main():
     make_motorcycle_reports_demo(drivers)
     ensure_support_contact_demo()
     make_ride_reports_demo(client)
+    make_client_places_demo(client)
 
     env["ir.config_parameter"].sudo().set_param(
         "babana.seed_done", datetime.now().isoformat(timespec="seconds")
