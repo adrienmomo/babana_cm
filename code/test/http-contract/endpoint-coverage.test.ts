@@ -310,6 +310,14 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.ok(me.photoUrl?.includes('/clients/'), me.photoUrl ?? 'pas de photo');
   },
 
+  // 20 décembre : suppression du compte -- un client est anonymisé tout de suite, sa session ne vaut plus rien.
+  deleteMyAccount: async () => {
+    const session = await freshSession('client', 'delete-my-account');
+    const result = (await clientFor(session.accessToken).request('deleteMyAccount')) as http.DeleteMyAccountResponse;
+    assert.equal(result.status, 'deleted');
+    await assert.rejects(clientFor(session.accessToken).request('me'));
+  },
+
   quote: async () => {
     const session = await freshSession('client', 'quote');
     const quote = (await clientFor(session.accessToken).request('quote', {

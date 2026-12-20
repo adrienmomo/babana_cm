@@ -18,6 +18,7 @@ SOURCES = [
     ("website", "Site vitrine"),
     ("standard_contact", "Contact Odoo"),
     ("crm", "CRM historique"),
+    ("app", "Application"),
 ]
 
 
@@ -113,6 +114,9 @@ class AccountDeletion(models.Model):
         ("refused", "Refus motivé"),
     ], required=True, default="new", tracking=True)
     identity_verified = fields.Boolean(string="Identité vérifiée", tracking=True)
+    # Demande faite depuis Babana Pro (20 décembre) : le chauffeur était connecté, son identité est
+    # celle du compte. Le dossier est lié : « Supprimer le compte » agit sur lui.
+    driver_id = fields.Many2one("babana.driver", string="Dossier chauffeur", readonly=True, ondelete="set null")
     decision_notes = fields.Text(
         string="Motif ou compte rendu de traitement",
         help="Documenter les actions d’effacement, les exceptions motivées et la réponse au demandeur.",
@@ -125,3 +129,20 @@ class AccountDeletion(models.Model):
                 raise ValidationError("Vérifier l’identité avant de traiter la demande.")
             if item.state in ("done", "refused") and not (item.decision_notes or "").strip():
                 raise ValidationError("Documenter le traitement ou le motif du refus.")
+
+    def action_delete_driver_account(self):
+        """« Supprimer le compte » depuis la file : mêmes gardes que sur le dossier (moto rendue,
+        solde à zéro, aucune course en cours), puis la demande est close avec son compte rendu."""
+        self.ensure_one()
+        if not self.driver_id:
+            raise ValidationError("Aucun dossier chauffeur n'est lié à cette demande.")
+        self.driver_id.action_babana_delete_account()
+        self.write(
+            {
+                "identity_verified": True,
+                "state": "done",
+                "decision_notes": (self.decision_notes or "").strip()
+                or "Compte anonymisé ; pièces, selfies, jetons et tracés effacés ; courses et paiements gardés.",
+            }
+        )
+        return True

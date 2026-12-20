@@ -92,6 +92,8 @@ export type ClientParamList = {
   Account: undefined;
   /** Paramètres (20 décembre) : apparence, cache de la carte, pages légales, version. */
   Settings: undefined;
+  /** « Supprimer mon compte » (20 décembre), ouvert depuis les Paramètres. */
+  DeleteAccount: undefined;
   History: undefined;
   Invoice: { rideId: RideId };
   /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */

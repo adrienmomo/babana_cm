@@ -19,6 +19,7 @@ from ..models.babana_driver import DriverCandidacyRateLimited
 from ..models.babana_driver_document import PROFILE_PHOTO_MIME_TYPES
 from ..models.babana_token import TokenExpired, TokenNotFound, TokenReused
 from ..models.res_users import AccountIsClient
+from ..models.res_users_deletion import AccountHasActiveRide
 from ..services import priority, storage
 from ..services.google_identity import InvalidGoogleToken, verify_google_id_token
 
@@ -230,6 +231,34 @@ class AuthController(http.Controller):
             return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
 
 
+    # POST /me/delete-account (ACCOUNT-DELETION, 20 décembre) -- exigée par Google Play pour tout
+    # compte créé dans l'app. Client : anonymisé et archivé tout de suite (res_users_deletion.py),
+    # sa session ne vaut plus rien. Chauffeur : une demande, que l'agence traite (une moto, un
+    # solde peuvent encore lui être rattachés). Une course en cours refuse, dans les deux cas.
+    @http.route("/api/v1/me/delete-account", type="http", auth="none", methods=["POST"], csrf=False, readonly=False)
+    def delete_my_account(self, **_kwargs):
+        try:
+            _env, user = _common.authenticated_user()
+            if user._babana_active_ride_count():
+                return _common.error_response(
+                    "ACCOUNT_HAS_ACTIVE_RIDE", "terminer ou annuler la course en cours d'abord", 409
+                )
+            if user._babana_role() == "driver":
+                requested_at = user._babana_driver()._babana_request_deletion()
+                return _common.json_response({"status": "requested", "requestedAt": _iso(requested_at)}, 200)
+            user._babana_delete_account()
+            return _common.json_response({"status": "deleted", "requestedAt": None}, 200)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except AccountHasActiveRide:
+            return _common.error_response(
+                "ACCOUNT_HAS_ACTIVE_RIDE", "terminer ou annuler la course en cours d'abord", 409
+            )
+        except Exception:
+            _logger.exception("erreur interne dans POST /api/v1/me/delete-account")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
+
 def _parse_json_body():
     try:
         body = json.loads(request.httprequest.get_data(as_text=True) or "{}")
@@ -304,7 +333,13 @@ def _build_user_payload(user, *, picture=None) -> dict:
         else:
             payload["driverRejectionReason"] = None
         payload["driverPriority"] = _priority_payload(driver)
+        # Suppression demandée (20 décembre) : l'app le dit au lieu de reproposer la demande.
+        payload["deletionRequestedAt"] = _iso(driver.deletion_requested_at)
     return payload
+
+
+def _iso(value):
+    return value.replace(microsecond=0).isoformat() + "Z" if value else None
 
 
 def _priority_payload(driver) -> dict:

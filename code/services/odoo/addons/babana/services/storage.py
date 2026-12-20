@@ -103,6 +103,12 @@ def upload(key: str, data: bytes, content_type: str) -> None:
     _client().put_object(Bucket=_bucket(), Key=key, Body=data, ContentType=content_type)
 
 
+def delete(key: str) -> None:
+    """Supprime l'objet (suppression de compte, 20 décembre). À appeler après le commit : une
+    transaction annulée ne doit pas avoir déjà effacé le fichier qu'elle référence encore."""
+    _client().delete_object(Bucket=_bucket(), Key=key)
+
+
 def generate_signed_url(key: str, *, ttl_seconds: int) -> str:
     # _public_client(), pas _client() : cette URL part vers un navigateur (D64).
     return _public_client().generate_presigned_url(

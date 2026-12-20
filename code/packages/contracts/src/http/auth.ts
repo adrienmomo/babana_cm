@@ -96,6 +96,12 @@ export const AuthenticatedUserSchema = z.object({
    * nom vient du dossier. Absent (serveur antérieur) : faux.
    */
   nameRequired: z.boolean().optional(),
+  /**
+   * Suppression du compte demandée (20 décembre), ISO 8601 -- chauffeur seulement : sa demande
+   * attend l'agence (une moto, un solde peuvent encore lui être rattachés). `null` sans demande ;
+   * absent pour un client, dont le compte est supprimé tout de suite.
+   */
+  deletionRequestedAt: z.string().datetime().nullable().optional(),
 });
 export type AuthenticatedUser = z.infer<typeof AuthenticatedUserSchema>;
 
@@ -248,3 +254,24 @@ export const setMyPhotoResponseExample: SetMyPhotoResponse = {
   ...setMyNameResponseExample,
   photoUrl: 'https://storage.babana.cm/babana-documents/clients/42/profile_photo/3f2a.jpg?X-Amz-Expires=3600',
 };
+
+/**
+ * POST /me/delete-account (20 décembre) -- exigée par Google Play pour tout compte créé dans l'app.
+ * Sans corps. Client : le compte est anonymisé et archivé tout de suite (`status: 'deleted'`) ; sa
+ * session ne vaut plus rien, l'app se déconnecte. Chauffeur : une demande, traitée par l'agence
+ * (`status: 'requested'`, `requestedAt` -- la même date à chaque nouvel appel).
+ *
+ * Supprimés : profil, numéro, nom, photos et documents, selfies, jetons de notification, tracés GPS
+ * détaillés. Gardés : courses et paiements, et ce qui touche un incident ouvert
+ * (https://babana.dev/suppression-compte).
+ */
+export const DeleteMyAccountResponseSchema = z.object({
+  status: z.enum(['deleted', 'requested']),
+  requestedAt: z.string().datetime().nullable(),
+});
+export type DeleteMyAccountResponse = z.infer<typeof DeleteMyAccountResponseSchema>;
+
+// ACCOUNT_HAS_ACTIVE_RIDE : une course en cours, ou qui attend un chauffeur.
+export const DeleteMyAccountErrors = ['ACCOUNT_HAS_ACTIVE_RIDE'] as const;
+
+export const deleteMyAccountResponseExample: DeleteMyAccountResponse = { status: 'deleted', requestedAt: null };

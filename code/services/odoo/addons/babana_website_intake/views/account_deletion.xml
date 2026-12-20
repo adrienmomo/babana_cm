@@ -20,6 +20,10 @@
         <field name="arch" type="xml">
             <form create="false" delete="false">
                 <header>
+                    <button name="action_delete_driver_account" type="object" string="Supprimer le compte"
+                        class="oe_highlight"
+                        confirm="Anonymiser ce compte et effacer ses pièces, selfies et tracés ? C'est définitif."
+                        invisible="not driver_id or state in ('done', 'refused')"/>
                     <field name="state" widget="statusbar" options="{'clickable': True}"/>
                 </header>
                 <sheet>
@@ -28,6 +32,8 @@
                             <field name="reference"/>
                             <field name="submitted_at"/>
                             <field name="app"/>
+                            <field name="source" readonly="True"/>
+                            <field name="driver_id" invisible="not driver_id"/>
                             <field name="full_name" readonly="True"/>
                             <field name="phone" readonly="True"/>
                             <field name="email" readonly="True"/>

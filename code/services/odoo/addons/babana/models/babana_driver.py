@@ -124,6 +124,10 @@ class BabanaDriver(models.Model):
         "dise pourquoi. Effacé à l'approbation et à la réactivation.",
     )
     is_online = fields.Boolean(string="En ligne", default=False)
+    # Suppression du compte (ACCOUNT-DELETION, 20 décembre) : le chauffeur la demande depuis l'app,
+    # l'agence la fait (« Supprimer le compte ») une fois la moto rendue et le solde à zéro.
+    deletion_requested_at = fields.Datetime(string="Suppression demandée le", readonly=True, copy=False, tracking=True)
+    deleted_at = fields.Datetime(string="Compte supprimé le", readonly=True, copy=False)
 
     # Comptés depuis babana.rating (L4-09). rating_count est le nombre d'avis reçus ; c'est à
     # l'affichage (internal_profiles.py) que le seuil babana.rating_min_count décide si la
@@ -969,3 +973,56 @@ class BabanaDriver(models.Model):
         self.write({"state": "approved", "rejection_reason": False})
         self.message_post(body="Chauffeur réactivé.")
         return self
+
+    # --- Suppression du compte (ACCOUNT-DELETION, 20 décembre) ---------------------------------
+
+    def _babana_request_deletion(self):
+        """Demande du chauffeur, depuis l'app. Idempotente : une seconde demande garde la date de
+        la première. L'agence est prévenue au fil du dossier (et dans la file des demandes du site,
+        si le module du site est installé : `_babana_on_deletion_requested`)."""
+        self.ensure_one()
+        if self.deletion_requested_at:
+            return self.deletion_requested_at
+        self.sudo().write({"deletion_requested_at": fields.Datetime.now()})
+        self.sudo().message_post(body="Le chauffeur demande la suppression de son compte, depuis l'application.")
+        self.sudo()._babana_on_deletion_requested()
+        return self.deletion_requested_at
+
+    def _babana_on_deletion_requested(self):
+        """Point d'extension : le module du site y range la demande dans sa file
+        (`babana.account.deletion`). Rien ici."""
+
+    def _babana_deletion_blockers(self) -> list[str]:
+        """Ce qui empêche encore la suppression -- une phrase par motif, pour l'agence."""
+        self.ensure_one()
+        blockers = []
+        if self.motorcycle_id:
+            blockers.append(f"La moto {self.motorcycle_id.license_plate} lui est encore affectée.")
+        if self.wallet_balance:
+            blockers.append(f"Son solde n'est pas à zéro ({self.wallet_balance:,.0f} FCFA).".replace(",", " "))
+        if self.user_id and self.user_id._babana_active_ride_count():
+            blockers.append("Une course est en cours.")
+        return blockers
+
+    def action_babana_delete_account(self):
+        """« Supprimer le compte » (agence) : anonymise le compte de connexion, efface pièces,
+        selfies et tracés, archive le compte ; le dossier reste, marqué supprimé, pour les courses
+        et le journal de caisse qui le référencent."""
+        self.ensure_one()
+        if self.deleted_at:
+            raise UserError("Ce compte est déjà supprimé.")
+        blockers = self._babana_deletion_blockers()
+        if blockers:
+            raise UserError("Suppression impossible pour l'instant :\n- " + "\n- ".join(blockers))
+        user = self.user_id
+        self.write(
+            {
+                "state": "rejected",
+                "rejection_reason": "Compte supprimé à la demande du chauffeur.",
+                "deleted_at": fields.Datetime.now(),
+            }
+        )
+        if user:
+            user._babana_delete_account(actor=self.env.user, reason="agency")
+        self.message_post(body="Compte supprimé : identité anonymisée, pièces, selfies et tracés effacés.")
+        return True

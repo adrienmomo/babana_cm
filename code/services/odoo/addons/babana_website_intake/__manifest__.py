@@ -1,6 +1,6 @@
 {
     "name": "Babana — Candidatures et assistance",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.2.0",
     "category": "Babana",
     "summary": "Traitement des candidatures et des demandes du site vitrine Babana",
     "description": "Collecte et suivi des demandes Babana depuis le site Website.",

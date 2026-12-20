@@ -145,6 +145,21 @@ chauffeur de sa course la voient (`GET /rides/{id}/client-photo`).
   (type réel différent du type déclaré) ; `VALIDATION_ERROR` (fichier manquant, trop volumineux —
   `babana.document_max_upload_bytes` —, ni JPEG ni PNG)
 
+### `POST /me/delete-account`
+
+Suppression du compte (20 décembre), exigée par Google Play pour tout compte créé dans l'app. Sans
+corps.
+
+- Client : le compte est anonymisé (« Compte supprimé ») et archivé tout de suite ; numéro, photo,
+  identifiant Google, jetons de session et de notification, tracés GPS de ses courses sont effacés.
+  Ses courses restent, sans identité. Réponse `{ "status": "deleted", "requestedAt": null }` ; sa
+  session ne vaut plus rien.
+- Chauffeur : une **demande**, que l'agence traite dans le back-office (« Supprimer le compte »,
+  refusé tant qu'une moto lui est affectée ou que son solde n'est pas à zéro). Réponse
+  `{ "status": "requested", "requestedAt": "<ISO>" }`, la même date à chaque nouvel appel ; la
+  session porte aussi `deletionRequestedAt`.
+- Erreurs : `ACCOUNT_HAS_ACTIVE_RIDE` (409) — une course en cours ou qui attend un chauffeur.
+
 ---
 
 ## Connexion par téléphone (OTP) — `phone.ts`

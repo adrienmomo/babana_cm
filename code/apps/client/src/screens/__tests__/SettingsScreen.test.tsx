@@ -38,10 +38,12 @@ afterEach(async () => {
   mockConfig.TERMS_URL = 'https://babana.dev/cgu';
 });
 
+const mockNavigate = jest.fn();
+
 async function render() {
   let root!: ReactTestRenderer;
   await act(async () => {
-    root = create(<SettingsScreen navigation={{ navigate: jest.fn() } as never} route={{ key: 'Settings', name: 'Settings' } as never} />);
+    root = create(<SettingsScreen navigation={{ navigate: mockNavigate } as never} route={{ key: 'Settings', name: 'Settings' } as never} />);
   });
   roots.push(root);
   return root;
@@ -80,4 +82,11 @@ test('pages légales ouvertes à l’adresse configurée ; absentes sans adresse
 test('la version du binaire, sélectionnable pour être copiée', async () => {
   const root = await render();
   expect(root.root.find((node) => node.props.testID === 'app-version' && node.props.selectable === true).props.children).toBe('1.9 (10)');
+});
+
+// 20 décembre : « Supprimer mon compte », section « Compte » (exigé par Google Play).
+test('« Supprimer mon compte » ouvre l’écran de suppression', async () => {
+  const root = await render();
+  await act(async () => byId(root, 'settings-delete-account').props.onPress());
+  expect(mockNavigate).toHaveBeenCalledWith('DeleteAccount');
 });

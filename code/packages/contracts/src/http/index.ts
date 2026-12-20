@@ -156,6 +156,16 @@ export const HTTP_ENDPOINTS = {
     requestExample: null,
     responseExample: auth.setMyPhotoResponseExample,
   },
+  deleteMyAccount: {
+    method: 'POST',
+    path: '/api/v1/me/delete-account',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: auth.DeleteMyAccountResponseSchema,
+    errors: auth.DeleteMyAccountErrors,
+    requestExample: null,
+    responseExample: auth.deleteMyAccountResponseExample,
+  },
   authOtpRequest: {
     method: 'POST',
     path: '/api/v1/auth/otp/request',

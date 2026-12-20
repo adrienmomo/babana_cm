@@ -141,6 +141,8 @@ export type DriverParamList = {
   Settings: undefined;
   /** « Mes documents » (20 décembre) : les pièces et leur état, ouvert depuis le profil. */
   MyDocuments: undefined;
+  /** « Supprimer mon compte » (20 décembre) : une demande, traitée par l'agence. */
+  DeleteAccount: undefined;
 };
 
 /**

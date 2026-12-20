@@ -146,3 +146,10 @@ test('un appui sur la ligne entière bascule l’interrupteur', async () => {
   await act(async () => byId(root, 'settings-hide-earnings-row').props.onPress());
   expect(getPreferences().hideEarnings).toBe(false);
 });
+
+// 20 décembre : « Supprimer mon compte », section « Compte » (exigé par Google Play).
+test('« Supprimer mon compte » ouvre l’écran de suppression', async () => {
+  const { root, navigation } = await render();
+  await act(async () => byId(root, 'settings-delete-account').props.onPress());
+  expect(navigation.navigate).toHaveBeenCalledWith('DeleteAccount');
+});

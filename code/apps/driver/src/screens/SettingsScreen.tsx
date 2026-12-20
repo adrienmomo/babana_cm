@@ -23,6 +23,7 @@ import type { DriverParamList } from '../navigation/types';
  * - Confidentialité : masquer le montant du jour sur la carte.
  * - Autre : bulle flottante, vider le cache de la carte.
  * - Informations : politique de confidentialité, conditions d'utilisation, version.
+ * - Compte : demander la suppression du compte.
  *
  * Les pages légales s'ouvrent dans le navigateur du téléphone : `react-native-webview` est réservé
  * à `@babana/maps` par la frontière de lint (D13) -- voir le rapport SETTINGS.
@@ -35,7 +36,7 @@ function openPage(url: string): void {
 
 const VOLUMES: readonly RingtoneVolume[] = ['high', 'medium', 'low'];
 
-export function SettingsScreen(_props: Props) {
+export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles();
   const preferences = usePreferences();
   const [cacheCleared, setCacheCleared] = useState(false);
@@ -127,6 +128,11 @@ export function SettingsScreen(_props: Props) {
           />
         ) : null}
         <AppVersion name={APP_VERSION_NAME} code={APP_VERSION_CODE} />
+      </SettingsSection>
+
+      {/* Suppression du compte (20 décembre) -- exigée par Google Play ; une demande à l'agence. */}
+      <SettingsSection title="Compte">
+        <SettingsRow testID="settings-delete-account" label="Supprimer mon compte" destructive onPress={() => navigation.navigate('DeleteAccount')} />
       </SettingsSection>
     </ScrollView>
   );

@@ -11,3 +11,4 @@ export * from './PlaceSearchField';
 export * from './theme';
 export * from './kit';
 export * from './Settings';
+export * from './AccountDeletion';

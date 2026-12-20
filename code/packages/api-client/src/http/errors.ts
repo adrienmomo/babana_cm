@@ -93,6 +93,7 @@ export const USER_MESSAGES = {
   NAME_NOT_EDITABLE: "Le nom d'un chauffeur se change à l'agence, pas dans l'app.",
   PHOTO_NOT_EDITABLE: "La photo d'un chauffeur se change depuis son profil : l'agence la valide.",
   PROFILE_PHOTO_REQUIRED: 'Ajoutez votre photo de profil pour recevoir des courses.',
+  ACCOUNT_HAS_ACTIVE_RIDE: 'Une course est en cours : terminez-la ou annulez-la avant de supprimer votre compte.',
 } satisfies Record<http.ErrorCode, string>;
 
 const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

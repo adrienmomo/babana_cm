@@ -8,7 +8,7 @@ import type { ClientParamList } from '../navigation/types';
 
 /**
  * Paramètres du client (SETTINGS, 20 décembre), ouverts depuis le profil : apparence (déplacée du
- * profil), cache de la carte, pages légales et version. Tout y est rangé sur ce téléphone.
+ * profil), cache de la carte, pages légales, version et suppression du compte. Tout y est rangé sur ce téléphone.
  *
  * Les pages légales s'ouvrent dans le navigateur : `react-native-webview` est réservé à
  * `@babana/maps` par la frontière de lint (D13) -- voir le rapport SETTINGS. Même chemin sur
@@ -20,7 +20,7 @@ function openPage(url: string): void {
   Linking.openURL(url).catch(() => undefined);
 }
 
-export function SettingsScreen(_props: Props) {
+export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles();
   const [cacheCleared, setCacheCleared] = useState(false);
   const privacyUrl = PRIVACY_URL;
@@ -50,6 +50,11 @@ export function SettingsScreen(_props: Props) {
         {privacyUrl ? <SettingsRow testID="settings-privacy" label="Politique de confidentialité" onPress={() => openPage(privacyUrl)} /> : null}
         {termsUrl ? <SettingsRow testID="settings-terms" label="Conditions d'utilisation" onPress={() => openPage(termsUrl)} /> : null}
         <AppVersion name={APP_VERSION_NAME} code={APP_VERSION_CODE} />
+      </SettingsSection>
+
+      {/* Suppression du compte (20 décembre) -- exigée par Google Play. */}
+      <SettingsSection title="Compte">
+        <SettingsRow testID="settings-delete-account" label="Supprimer mon compte" destructive onPress={() => navigation.navigate('DeleteAccount')} />
       </SettingsSection>
     </ScrollView>
   );
