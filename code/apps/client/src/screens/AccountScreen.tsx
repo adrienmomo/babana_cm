@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ApiError } from '@babana/api-client';
-import { AccountMenu, Avatar, Chip, IconTile, ThemePicker, formatRatingSummary, makeStyles } from '@babana/ui';
+import { AccountMenu, Avatar, Chip, IconTile, formatRatingSummary, makeStyles } from '@babana/ui';
 import { PROFILE_PHOTO_MAX_BYTES } from '../../config';
 import { Card } from '../components/kit';
 import { apiClient, authClient, signOut } from '../auth';
@@ -143,9 +143,10 @@ export function AccountScreen({ navigation }: Props) {
         </View>
       </Card>
 
-      {/* 15 novembre : clair, sombre, noir ou celui du téléphone -- gardé sur ce téléphone. */}
-      <Card>
-        <ThemePicker />
+      {/* Paramètres (20 décembre) : l'apparence y est passée, avec le cache de la carte et les pages
+          légales. */}
+      <Card style={styles.menu}>
+        <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} />
       </Card>
     </ScrollView>
   );

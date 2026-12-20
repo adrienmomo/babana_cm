@@ -14,7 +14,8 @@
  * Deux fonctions de page, sans dépendance :
  * - `babanaTileLoader(store, fetch, now, maxAgeMs, maxTiles)` : la règle (testée seule, sous Node) ;
  * - `babanaIdbStore(indexedDB)` : le magasin réel. S'il ne s'ouvre pas, chaque lecture échoue et
- *   la tuile part sur le réseau, comme avant.
+ *   la tuile part sur le réseau, comme avant. `clear()` le vide (« Vider le cache de la carte »,
+ *   Paramètres, 20 décembre).
  */
 export function tileCacheScript(): string {
   return `
@@ -76,6 +77,9 @@ function babanaIdbStore(idb) {
     },
     put: function (url, blob, savedAt) {
       return run('readwrite', function (tiles) { tiles.put({ url: url, blob: blob, savedAt: savedAt }); });
+    },
+    clear: function () {
+      return run('readwrite', function (tiles) { tiles.clear(); });
     },
     // Les plus anciennement gardées partent d'abord.
     trim: function (maxTiles) {

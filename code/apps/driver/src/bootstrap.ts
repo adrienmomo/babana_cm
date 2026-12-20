@@ -6,6 +6,7 @@ import { startRideTrace } from './location/rideTraceSetup';
 import { startProposalWatch } from './proposalWatch';
 import { startSessionReplacedWatch } from './sessionReplaced';
 import { startFloatingBubble } from './floatingBubble';
+import { loadPreferences } from './preferences';
 import { routeOpenedNotifications } from './push/firebase';
 
 /**
@@ -30,6 +31,9 @@ export function bootstrap(): void {
     placesCacheTtlMinutes: PLACES_CACHE_TTL_MINUTES,
     placesCacheMaxEntries: PLACES_CACHE_MAX_ENTRIES,
   });
+  // Paramètres du chauffeur (20 décembre) : lus du téléphone, sans attendre -- d'ici là, les valeurs
+  // par défaut (celles d'avant les Paramètres) valent.
+  loadPreferences().catch(() => undefined);
   configureProposalAlerts();
   locationTracker.start();
   startRideTrace();

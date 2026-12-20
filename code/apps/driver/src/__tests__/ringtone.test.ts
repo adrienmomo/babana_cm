@@ -7,7 +7,19 @@ const start = jest.fn();
 const stop = jest.fn();
 (NativeModules as Record<string, unknown>).BabanaRingtone = { start, stop };
 
-import { RINGTONE_DEFAULT_MAX_MS, ringDurationMs, startProposalRingtone, stopProposalRingtone } from '../ringtone';
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => undefined),
+}));
+
+import { RINGTONE_DEFAULT_MAX_MS, RINGTONE_TEST_MS, ringDurationMs, startProposalRingtone, stopProposalRingtone, testProposalRingtone } from '../ringtone';
+import { _resetPreferencesForTests, setPreference } from '../preferences';
+
+beforeEach(() => {
+  _resetPreferencesForTests();
+  start.mockReset();
+  stop.mockReset();
+});
 
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 
@@ -25,9 +37,27 @@ test('sans échéance connue : la durée par défaut', () => {
   expect(ringDurationMs('pas une date', NOW)).toBe(RINGTONE_DEFAULT_MAX_MS);
 });
 
+// 20 décembre : volume et vibrations viennent des Paramètres ; par défaut, ceux d'avant (plein
+// volume des alarmes, vibrations).
 test('démarre et s’arrête par le module natif', () => {
   startProposalRingtone(null);
-  expect(start).toHaveBeenCalledWith(RINGTONE_DEFAULT_MAX_MS);
+  expect(start).toHaveBeenCalledWith(RINGTONE_DEFAULT_MAX_MS, 1, true);
   stopProposalRingtone();
   expect(stop).toHaveBeenCalledTimes(1);
+});
+
+test('volume et vibrations choisis dans les Paramètres', async () => {
+  await setPreference('ringtoneVolume', 'low');
+  await setPreference('ringtoneVibrate', false);
+  startProposalRingtone(null);
+  expect(start).toHaveBeenCalledWith(RINGTONE_DEFAULT_MAX_MS, 0.3, false);
+  await setPreference('ringtoneVolume', 'medium');
+  startProposalRingtone(null);
+  expect(start).toHaveBeenLastCalledWith(RINGTONE_DEFAULT_MAX_MS, 0.6, false);
+});
+
+test('« Tester la sonnerie » : quelques secondes, au volume choisi', async () => {
+  await setPreference('ringtoneVolume', 'medium');
+  testProposalRingtone();
+  expect(start).toHaveBeenCalledWith(RINGTONE_TEST_MS, 0.6, true);
 });

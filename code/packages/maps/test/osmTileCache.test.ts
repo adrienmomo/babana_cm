@@ -161,3 +161,23 @@ describe('page Leaflet et cache des tuiles', () => {
     expect(html).not.toContain('tileLayer.createTile');
   });
 });
+
+// 20 décembre : « Vider le cache de la carte » (Paramètres). La page expose de quoi vider son
+// magasin, et le magasin réel sait se vider.
+describe('vider le cache des tuiles', () => {
+  it('le magasin réel sait se vider', () => {
+    expect(tileCacheScript()).toMatch(/clear: function \(\) \{\s*return run\('readwrite', function \(tiles\) \{ tiles\.clear\(\); \}\);/);
+  });
+
+  it('la page expose babanaClearTiles, qui vide le magasin de tuiles', () => {
+    const html = buildLeafletHtml({
+      tileUrlTemplate: 'https://tiles.example/{z}/{x}/{y}.png',
+      tileAttribution: '© OSM',
+      center: { latitude: 4.05, longitude: 9.7 },
+      markers: [],
+      tileCache: { maxAgeDays: 30, maxTiles: 1500 },
+    });
+    expect(html).toContain('window.babanaClearTiles = function () {');
+    expect(html).toContain('tileStore.clear()');
+  });
+});

@@ -47,6 +47,8 @@ build_web_bundle() {
   # c'est aussi l'ancrage que tools/config-coherence/scan.ts (scanDeliveredByShellExport)
   # reconnaît pour vérifier mécaniquement que ces trois variables sont "livrées" quelque part.
   export BABANA_MAPS_SEARCH_URL BABANA_MAPS_GEOCODE_URL BABANA_GOOGLE_MAPS_API_KEY
+  # Paramètres (SETTINGS, 20 décembre) : pages légales ouvertes depuis l'app.
+  export BABANA_PRIVACY_URL BABANA_TERMS_URL
   # NODE_ENV (D65, amoa/questions/L0-10.md) : `set -a` dans deploy.sh l'exporte déjà vers ce
   # processus quand cette fonction est appelée depuis deploy.sh -- mais tools/config-coherence
   # ne reconnaît que des `export NOM` explicites (jamais `set -a`, indétectable mécaniquement).

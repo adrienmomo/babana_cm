@@ -28,6 +28,11 @@ export function setPlacesCache(next: PlacesCacheSettings | undefined): void {
   entries.clear();
 }
 
+/** « Vider le cache de la carte » (Paramètres, 20 décembre) : le réglage reste, les réponses partent. */
+export function clearPlacesCache(): void {
+  entries.clear();
+}
+
 export function cachedPlaceLookup<T>(key: string, lookup: () => Promise<T>): Promise<T> {
   if (!settings) return lookup();
   const now = Date.now();

@@ -7,6 +7,9 @@
 #   BABANA_API_URL              https:// obligatoire -- un bundle Play ne parle jamais en clair
 #   BABANA_REALTIME_WS_URL      wss:// obligatoire
 #   BABANA_VERSION_CODE         entier strictement croissant à chaque envoi sur Play
+#   BABANA_VERSION_NAME         version lisible (1.9), affichée en bas des Paramètres
+#   BABANA_PRIVACY_URL          politique de confidentialité (Paramètres ; exigée par Play)
+#   BABANA_TERMS_URL            conditions d'utilisation (Paramètres)
 #   et les variables de carte de chaque app (tableau de infra/devserver/README.md).
 set -eu
 
@@ -19,6 +22,10 @@ fail() { echo "android-bundles: $*" >&2; exit 1; }
 case "${BABANA_API_URL:-}" in https://*) ;; *) fail "BABANA_API_URL doit être en https:// (reçu : '${BABANA_API_URL:-}')" ;; esac
 case "${BABANA_REALTIME_WS_URL:-}" in wss://*) ;; *) fail "BABANA_REALTIME_WS_URL doit être en wss:// (reçu : '${BABANA_REALTIME_WS_URL:-}')" ;; esac
 [ -n "${BABANA_VERSION_CODE:-}" ] || fail "BABANA_VERSION_CODE absent (Play refuse un versionCode déjà envoyé)"
+[ -n "${BABANA_VERSION_NAME:-}" ] || fail "BABANA_VERSION_NAME absent (affichée dans les Paramètres)"
+case "${BABANA_PRIVACY_URL:-}" in https://*) ;; *) fail "BABANA_PRIVACY_URL doit être en https:// (reçu : '${BABANA_PRIVACY_URL:-}')" ;; esac
+case "${BABANA_TERMS_URL:-}" in https://*) ;; *) fail "BABANA_TERMS_URL doit être en https:// (reçu : '${BABANA_TERMS_URL:-}')" ;; esac
+export BABANA_VERSION_NAME BABANA_VERSION_CODE BABANA_PRIVACY_URL BABANA_TERMS_URL
 api_host="$(printf '%s' "$BABANA_API_URL" | sed 's#^https://##; s#/.*##')"
 
 # JDK 17.0.6 d'Android Studio sur arm64 : plantage de la JVM pendant le Lint de release

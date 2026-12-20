@@ -1,0 +1,62 @@
+import React, { useState } from 'react';
+import { Linking, ScrollView, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AppVersion, SettingsRow, SettingsSection, ThemePicker, makeStyles } from '@babana/ui';
+import { clearMapCache } from '@babana/maps';
+import { APP_VERSION_CODE, APP_VERSION_NAME, PRIVACY_URL, TERMS_URL } from '../../config';
+import type { ClientParamList } from '../navigation/types';
+
+/**
+ * Paramètres du client (SETTINGS, 20 décembre), ouverts depuis le profil : apparence (déplacée du
+ * profil), cache de la carte, pages légales et version. Tout y est rangé sur ce téléphone.
+ *
+ * Les pages légales s'ouvrent dans le navigateur : `react-native-webview` est réservé à
+ * `@babana/maps` par la frontière de lint (D13) -- voir le rapport SETTINGS. Même chemin sur
+ * l'export web (un nouvel onglet), sans différence de plateforme dans l'écran.
+ */
+type Props = NativeStackScreenProps<ClientParamList, 'Settings'>;
+
+function openPage(url: string): void {
+  Linking.openURL(url).catch(() => undefined);
+}
+
+export function SettingsScreen(_props: Props) {
+  const styles = useStyles();
+  const [cacheCleared, setCacheCleared] = useState(false);
+  const privacyUrl = PRIVACY_URL;
+  const termsUrl = TERMS_URL;
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="settings">
+      <SettingsSection title="Général">
+        <View style={styles.padded}>
+          <ThemePicker />
+        </View>
+      </SettingsSection>
+
+      <SettingsSection title="Autre">
+        <SettingsRow
+          testID="settings-clear-map-cache"
+          label="Vider le cache de la carte"
+          detail={cacheCleared ? 'Cache vidé' : 'Libère de la place ; la carte se retélécharge au besoin'}
+          onPress={() => {
+            clearMapCache();
+            setCacheCleared(true);
+          }}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Informations">
+        {privacyUrl ? <SettingsRow testID="settings-privacy" label="Politique de confidentialité" onPress={() => openPage(privacyUrl)} /> : null}
+        {termsUrl ? <SettingsRow testID="settings-terms" label="Conditions d'utilisation" onPress={() => openPage(termsUrl)} /> : null}
+        <AppVersion name={APP_VERSION_NAME} code={APP_VERSION_CODE} />
+      </SettingsSection>
+    </ScrollView>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  container: { flex: 1, backgroundColor: c.canvas },
+  content: { padding: 16, paddingBottom: 32, gap: 20 },
+  padded: { paddingVertical: 14 },
+}));

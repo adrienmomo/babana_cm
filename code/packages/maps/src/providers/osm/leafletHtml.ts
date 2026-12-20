@@ -126,7 +126,12 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
   // Tuiles gardées dans la page (tileCache.ts) : une ouverture de l'app ne retélécharge pas la
   // carte. En cas d'échec du cache et du réseau, la tuile part par son adresse, comme avant.
   if (window.indexedDB && window.fetch && window.URL && URL.createObjectURL) {
-    var loadTile = babanaTileLoader(babanaIdbStore(window.indexedDB), window.fetch.bind(window), Date.now, ${cached.maxAgeDays * DAY_MS}, ${Math.round(cached.maxTiles)});
+    var tileStore = babanaIdbStore(window.indexedDB);
+    var loadTile = babanaTileLoader(tileStore, window.fetch.bind(window), Date.now, ${cached.maxAgeDays * DAY_MS}, ${Math.round(cached.maxTiles)});
+    // « Vider le cache de la carte » (Paramètres) : appelée par l'app (clearMapCache, mapCache.ts).
+    window.babanaClearTiles = function () {
+      tileStore.clear().catch(function () {});
+    };
     tileLayer.createTile = function (coords, done) {
       var tile = document.createElement('img');
       tile.alt = '';

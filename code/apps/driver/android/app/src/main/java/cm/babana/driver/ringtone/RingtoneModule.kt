@@ -20,6 +20,9 @@ import com.facebook.react.bridge.ReactMethod
  * jusqu'à la réponse du chauffeur ou l'expiration de la proposition. L'arrêt automatique est côté
  * natif (`maxDurationMs`) : un téléphone dans une poche, app fermée, ne sonne jamais sans fin.
  *
+ * Volume (fraction du volume des alarmes) et vibrations : choisis par le chauffeur dans les
+ * Paramètres (20 décembre).
+ *
  * JS : `NativeModules.BabanaRingtone` (src/ringtone.ts).
  */
 class RingtoneModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
@@ -30,7 +33,7 @@ class RingtoneModule(private val context: ReactApplicationContext) : ReactContex
   override fun getName(): String = "BabanaRingtone"
 
   @ReactMethod
-  fun start(maxDurationMs: Double) {
+  fun start(maxDurationMs: Double, volume: Double, vibrate: Boolean) {
     handler.post {
       stopNow()
       val attributes =
@@ -45,10 +48,12 @@ class RingtoneModule(private val context: ReactApplicationContext) : ReactContex
             setDataSource(descriptor.fileDescriptor, descriptor.startOffset, descriptor.length)
             descriptor.close()
             isLooping = true
+            val level = volume.toFloat().coerceIn(0f, 1f)
+            setVolume(level, level)
             prepare()
             start()
           }
-      vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0))
+      if (vibrate) vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0))
       handler.postDelayed(stopRunnable, maxDurationMs.toLong().coerceIn(1_000L, 120_000L))
     }
   }

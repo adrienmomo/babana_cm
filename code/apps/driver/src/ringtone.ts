@@ -1,4 +1,5 @@
 import { NativeModules } from 'react-native';
+import { getPreferences, RINGTONE_VOLUME_LEVELS } from './preferences';
 
 /**
  * Sonnerie d'une proposition (15 novembre) : le mp3 fourni par le maître d'ouvrage
@@ -7,7 +8,8 @@ import { NativeModules } from 'react-native';
  * (iOS, tests) rien ne sonne, sans erreur.
  */
 interface RingtoneNativeModule {
-  start(maxDurationMs: number): void;
+  /** `volume` : fraction du volume des alarmes (0..1) ; `vibrate` : vibrations avec le son. */
+  start(maxDurationMs: number, volume: number, vibrate: boolean): void;
   stop(): void;
 }
 
@@ -27,8 +29,18 @@ export function ringDurationMs(expiresAt: string | null | undefined, nowMs: numb
   return Math.min(RINGTONE_MAX_MS, Math.max(RINGTONE_MIN_MS, at - nowMs));
 }
 
+/** Volume et vibrations : ceux choisis dans les Paramètres (20 décembre, `preferences.ts`). */
 export function startProposalRingtone(expiresAt?: string | null): void {
-  native()?.start(ringDurationMs(expiresAt));
+  const { ringtoneVolume, ringtoneVibrate } = getPreferences();
+  native()?.start(ringDurationMs(expiresAt), RINGTONE_VOLUME_LEVELS[ringtoneVolume], ringtoneVibrate);
+}
+
+/** « Tester la sonnerie » (Paramètres) : quelques secondes, au volume choisi. */
+export const RINGTONE_TEST_MS = 3_000;
+
+export function testProposalRingtone(): void {
+  const { ringtoneVolume, ringtoneVibrate } = getPreferences();
+  native()?.start(RINGTONE_TEST_MS, RINGTONE_VOLUME_LEVELS[ringtoneVolume], ringtoneVibrate);
 }
 
 export function stopProposalRingtone(): void {

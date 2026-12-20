@@ -114,7 +114,8 @@ jest.mock('../../navigation/transitions', () => ({
   replaceWithSettlement: (...args: unknown[]) => mockReplaceWithSettlement(...args),
 }));
 
-import { HomeScreen } from '../HomeScreen';
+import { HIDDEN_AMOUNT, HomeScreen } from '../HomeScreen';
+import { _resetPreferencesForTests, setPreference } from '../../preferences';
 import { formatMoney } from '../../format';
 import { resetProposalDedup } from '../../proposalDedup';
 import { _resetOnlineReadinessForTests } from '../../onlineReadiness';
@@ -690,6 +691,22 @@ describe('HomeScreen (L6-11)', () => {
       expect(StyleSheet.flatten(amount.props.style).fontWeight).toBe('700');
       expect(texts(root)).not.toContain('Encaissé');
       expect(texts(root)).not.toContain('Aujourd’hui');
+    });
+
+    // 20 décembre : « Masquer mes revenus » (Paramètres) -- la carte se voit dans la rue.
+    it('revenus masqués dans les Paramètres : « •••• » à la place du montant, le nombre reste', async () => {
+      mockFetchActivity.mockResolvedValue(activityWith(2, 1500));
+      await setPreference('hideEarnings', true);
+      try {
+        const { root } = await renderHome();
+        expect(host(root, 'home-today-rides')[0]!.props.children).toBe('2 commandes');
+        expect(host(root, 'home-today-amount')[0]!.props.children).toBe(HIDDEN_AMOUNT);
+        expect(texts(root)).not.toContain(formatMoney(1500));
+        await act(async () => setPreference('hideEarnings', false));
+        expect(host(root, 'home-today-amount')[0]!.props.children).toBe(formatMoney(1500));
+      } finally {
+        _resetPreferencesForTests();
+      }
     });
 
     it('singulier jusqu’à 1, pluriel au-delà', async () => {

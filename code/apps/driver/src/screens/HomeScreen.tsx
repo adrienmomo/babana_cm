@@ -48,6 +48,7 @@ import {
 } from '../rideFlow/ActiveRidePanel';
 import { replaceWithSettlement } from '../navigation/transitions';
 import { cardsOf, makeStyles, radius, shadow, useColors } from '../theme';
+import { usePreferences } from '../preferences';
 import { fetchActivity, fetchWallet } from '../api/cash';
 import { formatMoney, ridesLabel } from '../format';
 import { apiClient, authClient } from '../auth';
@@ -175,8 +176,12 @@ const RIDE_SETTINGS: RideFlowSettings = {
   routeRefreshMs: ROUTE_REFRESH_MS,
 };
 
+/** Montant du jour quand le chauffeur l'a masqué (Paramètres). */
+export const HIDDEN_AMOUNT = '•••• FCFA';
+
 export function HomeScreen({ navigation, route }: Props) {
   const styles = useStyles();
+  const preferences = usePreferences();
   const colors = useColors();
   const user = authClient.getUser();
   const [connectionState, setConnectionState] = useState<ConnectionState>(() =>
@@ -692,10 +697,18 @@ export function HomeScreen({ navigation, route }: Props) {
                     </Text>
                     <Text style={styles.chevron}>›</Text>
                   </View>
-                  <Text style={styles.todayAmount} testID="home-today-amount">
+                  {/* « Masquer mes revenus » (Paramètres, 20 décembre) : la carte se voit dans la
+                      rue ; le montant reste lisible dans « Ma caisse ». */}
+                  <Text
+                    style={styles.todayAmount}
+                    testID="home-today-amount"
+                    accessibilityLabel={preferences.hideEarnings ? 'Montant masqué' : undefined}
+                  >
                     {collectedToday === null
                       ? '—'
-                      : formatMoney(collectedToday)}
+                      : preferences.hideEarnings
+                        ? HIDDEN_AMOUNT
+                        : formatMoney(collectedToday)}
                   </Text>
                 </View>
               </Pressable>

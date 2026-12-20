@@ -1,6 +1,7 @@
 import { AppState, NativeModules, type AppStateStatus } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { locationTracker } from './location';
+import { getPreferences, subscribePreferences } from './preferences';
 
 /**
  * Icône flottante du chauffeur en ligne (15 novembre, point 9) : app en arrière-plan et chauffeur
@@ -21,9 +22,10 @@ function native(): BubbleNativeModule | undefined {
   return (NativeModules as { BabanaFloatingBubble?: BubbleNativeModule }).BabanaFloatingBubble;
 }
 
-/** La bulle se montre exactement quand le chauffeur est en ligne et que l'app n'est pas à l'écran. */
-export function shouldShowBubble(appState: AppStateStatus, online: boolean): boolean {
-  return online && appState !== 'active';
+/** La bulle se montre exactement quand le chauffeur est en ligne et que l'app n'est pas à l'écran
+ * -- et qu'il ne l'a pas coupée dans les Paramètres (20 décembre). */
+export function shouldShowBubble(appState: AppStateStatus, online: boolean, enabled: boolean = true): boolean {
+  return enabled && online && appState !== 'active';
 }
 
 let started = false;
@@ -35,7 +37,7 @@ export function startFloatingBubble(): void {
   let appState: AppStateStatus = AppState.currentState ?? 'active';
   let online = locationTracker.isOnline();
   const apply = () => {
-    if (shouldShowBubble(appState, online)) native()?.show();
+    if (shouldShowBubble(appState, online, getPreferences().floatingBubble)) native()?.show();
     else native()?.hide();
   };
   AppState.addEventListener('change', (next) => {
@@ -46,6 +48,7 @@ export function startFloatingBubble(): void {
     online = next;
     apply();
   });
+  subscribePreferences(apply);
 }
 
 /** Proposition reçue app cachée : l'app revient au premier plan, sur la proposition. */

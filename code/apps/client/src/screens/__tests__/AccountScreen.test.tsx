@@ -149,6 +149,16 @@ describe('AccountScreen -- profil du client', () => {
     expect(texts(root)).toContain('Code de parrainage');
   });
 
+  // 20 décembre : l'apparence est passée dans les Paramètres, ouverts d'ici.
+  it('« Paramètres » ouvre les Paramètres ; l’apparence n’est plus sur le profil', async () => {
+    const { root, navigation } = await renderAccount();
+    expect(root.root.findAll((node) => node.props.testID === 'theme-picker')).toHaveLength(0);
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-settings' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Settings');
+  });
+
   it('le moyen de paiement est dit : espèces au chauffeur', async () => {
     const { root } = await renderAccount();
     expect(texts(root)).toContain('Paiement');

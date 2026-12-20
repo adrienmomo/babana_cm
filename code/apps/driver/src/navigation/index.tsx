@@ -21,6 +21,7 @@ import { StarPointsScreen } from '../screens/StarPointsScreen';
 import { CashScreen } from '../screens/CashScreen';
 import { MoneyScreen } from '../screens/MoneyScreen';
 import { OnlineChecklistScreen } from '../screens/OnlineChecklistScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
 import { WalletScreen } from '../screens/WalletScreen';
 import { DirectRideScreen } from '../screens/DirectRideScreen';
 import { ProfileScreen } from '../screens/onboarding/ProfileScreen';
@@ -234,6 +235,7 @@ function DriverNavigator() {
       <DriverStack.Screen name="Money" component={MoneyScreen} options={{ title: 'Argent' }} />
       <DriverStack.Screen name="Wallet" component={WalletScreen} options={{ title: '' }} />
       <DriverStack.Screen name="OnlineChecklist" component={OnlineChecklistScreen} options={{ title: 'Pour passer en ligne' }} />
+      <DriverStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres' }} />
     </DriverStack.Navigator>
   );
 }

@@ -246,3 +246,15 @@ export const POLICE_PHONE_NUMBER = process.env.BABANA_POLICE_PHONE_NUMBER || '11
  * s'arrête de lui-même et part au back-office. Dix minutes font environ 2,4 Mo en AAC 32 kbit/s.
  */
 export const AUDIO_RECORDING_MAX_MS = Number(process.env.BABANA_AUDIO_RECORDING_MAX_MS) || 10 * 60_000;
+
+/**
+ * Paramètres (SETTINGS, 20 décembre) : pages publiques ouvertes dans l'app -- politique de
+ * confidentialité et conditions d'utilisation. Absentes, leurs lignes n'apparaissent pas (D43 :
+ * aucune adresse par défaut). `make driver` pose celles de babana.dev.
+ */
+export const PRIVACY_URL = process.env.BABANA_PRIVACY_URL || undefined;
+export const TERMS_URL = process.env.BABANA_TERMS_URL || undefined;
+
+/** Version du binaire, posée au build comme celle de Gradle ; absente en développement. */
+export const APP_VERSION_NAME = process.env.BABANA_VERSION_NAME || undefined;
+export const APP_VERSION_CODE = process.env.BABANA_VERSION_CODE || undefined;

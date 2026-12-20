@@ -5,6 +5,7 @@ import type { WebViewMessageEvent } from 'react-native-webview';
 import type { MapViewProps } from '../../types';
 import { buildLeafletHtml, updateScript, type TileCacheSettings } from './leafletHtml';
 import { zoomToReveal } from '../../reveal';
+import { subscribeMapCacheClear } from '../../mapCache';
 
 /**
  * Carte Leaflet / OpenStreetMap dans une WebView -- aucun SDK Google Maps, donc aucune clé pour la
@@ -58,6 +59,15 @@ export function OsmMapView({ center, markers = [], route, onRegionChange, frameR
     }
     push();
   }, [push]);
+
+  // « Vider le cache de la carte » (Paramètres) : la page vide son magasin de tuiles.
+  useEffect(
+    () =>
+      subscribeMapCacheClear(() => {
+        webViewRef.current?.injectJavaScript('window.babanaClearTiles && window.babanaClearTiles(); true;');
+      }),
+    []
+  );
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {

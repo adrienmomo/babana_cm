@@ -16,6 +16,7 @@ export const SCREEN_TITLES: Record<keyof ClientParamList, string> = {
   AddStop: 'Ajouter un arrêt',
   RideSummary: 'Course terminée',
   Account: 'Mon profil',
+  Settings: 'Paramètres',
   History: 'Mes courses',
   Invoice: 'Facture',
   Referral: 'Code de parrainage',

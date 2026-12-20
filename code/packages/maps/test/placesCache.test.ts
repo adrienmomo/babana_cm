@@ -14,6 +14,7 @@ jest.mock('../src/activeProvider', () => ({
 
 import { reverseGeocode, searchPlace } from '../src/places';
 import { setPlacesCache } from '../src/placesCache';
+import { clearMapCache, subscribeMapCacheClear } from '../src/mapCache';
 
 const AKWA = [{ label: 'Akwa, Douala', position: { latitude: 4.05, longitude: 9.7 } }];
 const MINUTE = 60_000;
@@ -85,5 +86,27 @@ describe('géocodage inverse', () => {
     await reverseGeocode({ latitude: 4.0511, longitude: 9.7679 });
     await reverseGeocode({ latitude: 4.0531, longitude: 9.7679 });
     expect(mockReverse).toHaveBeenCalledTimes(2);
+  });
+});
+
+// 20 décembre : « Vider le cache de la carte » (Paramètres) vide aussi les réponses gardées.
+describe('clearMapCache', () => {
+  it('une recherche déjà gardée repart vers le fournisseur après le vidage', async () => {
+    await searchPlace('akwa');
+    await searchPlace('akwa');
+    expect(mockSearch).toHaveBeenCalledTimes(1);
+    clearMapCache();
+    await searchPlace('akwa');
+    expect(mockSearch).toHaveBeenCalledTimes(2);
+  });
+
+  it('chaque carte inscrite est prévenue, une carte désinscrite ne l’est plus', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeMapCacheClear(listener);
+    clearMapCache();
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    clearMapCache();
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

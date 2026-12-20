@@ -35,6 +35,12 @@ test('la bulle se montre en ligne, app hors de l’écran -- jamais hors ligne, 
   expect(shouldShowBubble('background', false)).toBe(false);
 });
 
+// 20 décembre : le chauffeur peut couper la bulle dans les Paramètres.
+test('bulle coupée dans les Paramètres : jamais montrée, même en ligne app cachée', () => {
+  expect(shouldShowBubble('background', true, false)).toBe(false);
+  expect(shouldShowBubble('background', true, true)).toBe(true);
+});
+
 test('l’autorisation est demandée une seule fois, et jamais si elle est déjà accordée', async () => {
   bubble.canDrawOverlays.mockResolvedValue(false);
   await askOverlayPermissionOnce();

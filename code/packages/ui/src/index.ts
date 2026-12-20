@@ -10,3 +10,4 @@ export * from './CancelRideSheet';
 export * from './PlaceSearchField';
 export * from './theme';
 export * from './kit';
+export * from './Settings';

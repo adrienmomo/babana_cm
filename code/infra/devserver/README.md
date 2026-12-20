@@ -91,6 +91,9 @@ construction, depuis `code/apps/<app>/android`, après `npm run build` des paque
 | `BABANA_MAP_TILE_URL` | vide (carte Google) | vide (carte Google) |
 | `BABANA_OSM_PLACES_URL` | vide (recherche Google) | vide |
 | `BABANA_ROUTING_URL` | — | `https://router.project-osrm.org` (comme `make driver`) |
+| `BABANA_PRIVACY_URL` | `https://babana.dev/politique-de-confidentialite` | idem |
+| `BABANA_TERMS_URL` | `https://babana.dev/cgu` | idem |
+| `BABANA_VERSION_NAME` / `BABANA_VERSION_CODE` | celles du binaire (affichées dans les Paramètres) | idem |
 
 Builds Play depuis la version 3 : OpenStreetMap seul (tuiles, recherche Photon), voir
 `docs/play-store.md`.

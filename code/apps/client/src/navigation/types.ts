@@ -90,6 +90,8 @@ export type ClientParamList = {
   };
   /** Profil (2 novembre) : ouvert par l'avatar de l'accueil, mène à « Mes courses ». */
   Account: undefined;
+  /** Paramètres (20 décembre) : apparence, cache de la carte, pages légales, version. */
+  Settings: undefined;
   History: undefined;
   Invoice: { rideId: RideId };
   /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */

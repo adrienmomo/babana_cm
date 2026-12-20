@@ -11,6 +11,7 @@ import RNMapView from 'react-native-maps';
 import WebView, { mockInjectJavaScript } from 'react-native-webview';
 import { configureMapsProvider } from '../src/configure';
 import { OsmMapView } from '../src/providers/osm/MapView';
+import { clearMapCache } from '../src/mapCache';
 import { buildLeafletHtml } from '../src/providers/osm/leafletHtml';
 import { MAP_MARKER_COLORS } from '../src/markerColors';
 import { _resetMapTileUrlForTests, _resetOsmPlacesUrlForTests } from '../src/providers/osm/config';
@@ -140,6 +141,18 @@ describe('buildLeafletHtml', () => {
 });
 
 describe('OsmMapView', () => {
+  // 20 décembre : « Vider le cache de la carte » (Paramètres) atteint la page de chaque carte ouverte.
+  test('vider le cache de la carte demande à la page de vider ses tuiles, plus après démontage', async () => {
+    const root = await render(<OsmMapView center={CENTER} tileUrlTemplate={TILES} tileAttribution={ATTRIBUTION} tileCache={{ maxAgeDays: 30, maxTiles: 1500 }} />);
+    mockInjectJavaScript.mockClear();
+    clearMapCache();
+    expect(mockInjectJavaScript).toHaveBeenCalledWith(expect.stringContaining('window.babanaClearTiles()'));
+    await ReactTestRenderer.act(async () => root.unmount());
+    mockInjectJavaScript.mockClear();
+    clearMapCache();
+    expect(mockInjectJavaScript).not.toHaveBeenCalled();
+  });
+
   test('rend une WebView Leaflet avec les tuiles configurées', async () => {
     const root = await render(<OsmMapView center={CENTER} tileUrlTemplate={TILES} tileAttribution={ATTRIBUTION} />);
     const web = root.root.findByType(WebView);

@@ -165,6 +165,17 @@ describe('AccountScreen -- profil du chauffeur', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Cash');
   });
 
+  // 20 décembre : l'apparence est passée dans les Paramètres, ouverts d'ici.
+  it('« Paramètres » ouvre les Paramètres ; l’apparence n’est plus sur le profil', async () => {
+    mockRequest.mockResolvedValue({ documents: [] });
+    const { root, navigation } = await renderAccount();
+    expect(root.root.findAll((node) => node.props.testID === 'theme-picker')).toHaveLength(0);
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-settings' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Settings');
+  });
+
   it('« Parrainer un client » ouvre le code et le QR code (parrainage, 28 novembre)', async () => {
     mockRequest.mockResolvedValue({ documents: [] });
     const { root, navigation } = await renderAccount();

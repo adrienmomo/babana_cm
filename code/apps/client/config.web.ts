@@ -61,3 +61,15 @@ export const ROAD_SNAP_METERS = Number(process.env.BABANA_ROAD_SNAP_METERS) || 3
  * (invariant 5).
  */
 export const PROFILE_PHOTO_MAX_BYTES = Number(process.env.BABANA_PROFILE_PHOTO_MAX_BYTES) || 2 * 1024 * 1024;
+
+/**
+ * Paramètres (SETTINGS, 20 décembre) : pages publiques ouvertes depuis l'app -- politique de
+ * confidentialité et conditions d'utilisation. Absentes, leurs lignes n'apparaissent pas (D43 :
+ * aucune adresse par défaut). `make client` pose celles de babana.dev.
+ */
+export const PRIVACY_URL = process.env.BABANA_PRIVACY_URL || undefined;
+export const TERMS_URL = process.env.BABANA_TERMS_URL || undefined;
+
+/** L'export web n'a pas de numéro de binaire : il dit « web » (la version d'un APK n'y a pas de sens). */
+export const APP_VERSION_NAME = process.env.BABANA_VERSION_NAME || 'web';
+export const APP_VERSION_CODE = process.env.BABANA_VERSION_CODE || undefined;
