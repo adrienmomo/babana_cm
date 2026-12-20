@@ -18,8 +18,8 @@ import type { DriverParamList } from '../navigation/types';
 
 /**
  * Profil du chauffeur (2 novembre), ouvert par l'avatar en haut à droite de la carte : photo, nom,
- * sa note reçue des clients. Réordonné le 20 décembre (PROFILE-DRIVER) : « Résolution de
- * problèmes » d'abord, avec le nombre de ce qui bloque le passage en ligne ; puis « Priorité »,
+ * sa note reçue des clients. Réordonné le 20 décembre (PROFILE-DRIVER) : « Ma moto » (MY-BIKE, sa
+ * plaque), « Résolution de problèmes » avec le nombre de ce qui bloque le passage en ligne ; puis « Priorité »,
  * « Ma caisse », « Mes courses » (où il corrige les notes données à ses clients), « Mes documents »
  * (écran à part, l'état résumé ici), « Parrainer un client » ; « Paramètres » ; et « Se
  * déconnecter » en dernière ligne, visible -- jusque-là caché derrière un ⋮. La déconnexion passe
@@ -57,6 +57,21 @@ export function AccountScreen({ navigation }: Props) {
   }, []);
   const [documents, setDocuments] = useState<DocumentsState>({ status: 'loading' });
   const { blockers } = useOnlineReadiness(navigation);
+
+  // « Ma moto » (20 décembre) : la plaque sur la ligne, comme le véhicule chez Yango.
+  const [plate, setPlate] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    (apiClient.request('myMotorcycle') as Promise<http.MyMotorcycleResponse>).then(
+      (response) => {
+        if (!cancelled) setPlate(response.motorcycle?.licensePlate ?? null);
+      },
+      () => undefined
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loadDocuments = useCallback(async () => {
     setDocuments({ status: 'loading' });
@@ -138,6 +153,18 @@ export function AccountScreen({ navigation }: Props) {
           </Text>
         ) : null}
         <Chip label="✓ Compte chauffeur validé" tone="brand" style={styles.centered} />
+      </Card>
+
+      <Card style={styles.menu}>
+        <MenuRow
+          testID="account-row-bike"
+          glyph="◎"
+          label="Ma moto"
+          value={plate === undefined ? undefined : plate ?? 'Aucune'}
+          valueTestID="account-bike-plate"
+          onPress={() => navigation.navigate('MyBike')}
+          last
+        />
       </Card>
 
       <Card style={styles.menu}>

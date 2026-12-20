@@ -318,6 +318,22 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     await assert.rejects(clientFor(session.accessToken).request('me'));
   },
 
+  // 20 décembre : « Ma moto ». Un chauffeur tout juste inscrit n'a pas de moto : la réponse le dit,
+  // et un signalement est refusé (NO_MOTORCYCLE_ASSIGNED).
+  myMotorcycle: async () => {
+    const session = await freshSession('driver', 'my-motorcycle');
+    const result = (await clientFor(session.accessToken).request('myMotorcycle')) as http.MyMotorcycleResponse;
+    assert.deepEqual(result, { motorcycle: null, reports: [] });
+  },
+
+  reportMotorcycleProblem: async () => {
+    const session = await freshSession('driver', 'report-motorcycle');
+    await assert.rejects(
+      clientFor(session.accessToken).request('reportMotorcycleProblem', { body: { kind: 'flat_tyre', cannotRide: false } }),
+      (error: { code?: string }) => error.code === 'NO_MOTORCYCLE_ASSIGNED'
+    );
+  },
+
   quote: async () => {
     const session = await freshSession('client', 'quote');
     const quote = (await clientFor(session.accessToken).request('quote', {

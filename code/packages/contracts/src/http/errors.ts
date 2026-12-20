@@ -110,6 +110,9 @@ export const ErrorCode = z.enum([
 
   // Suppression du compte (20 décembre)
   'ACCOUNT_HAS_ACTIVE_RIDE',
+
+  // Ma moto (20 décembre)
+  'NO_MOTORCYCLE_ASSIGNED',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -183,6 +186,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   NAME_NOT_EDITABLE: 403,
 
   ACCOUNT_HAS_ACTIVE_RIDE: 409,
+  NO_MOTORCYCLE_ASSIGNED: 409,
 
   PHOTO_NOT_EDITABLE: 403,
   PROFILE_PHOTO_REQUIRED: 403,
@@ -261,6 +265,7 @@ export const ERROR_DESCRIPTION: Record<ErrorCode, string> = {
 
   ACCOUNT_HAS_ACTIVE_RIDE:
     "Une course est en cours (ou attend un chauffeur) : la terminer ou l'annuler avant de supprimer le compte.",
+  NO_MOTORCYCLE_ASSIGNED: "Aucune moto n'est affectée au chauffeur : il n'y a rien à signaler.",
 
   PHOTO_NOT_EDITABLE:
     "La photo d'un chauffeur se dépose comme une pièce (POST /driver/documents, profile_photo) : l'agence la valide avant que ses clients ne la voient.",

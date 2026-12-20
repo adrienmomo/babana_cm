@@ -36,3 +36,4 @@ from . import babana_driver_wallet_request
 from . import babana_driver_audio_recording
 from . import babana_referral
 from . import res_users_deletion
+from . import babana_motorcycle_report

@@ -22,6 +22,7 @@ export * from './priority';
 export * from './direct';
 export * from './referral';
 export * from './audio';
+export * from './motorcycle';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -37,6 +38,7 @@ import * as incident from './incident';
 import * as share from './share';
 import * as history from './history';
 import * as priority from './priority';
+import * as motorcycle from './motorcycle';
 import * as stops from './stops';
 import * as track from './track';
 import * as direct from './direct';
@@ -583,6 +585,26 @@ export const HTTP_ENDPOINTS = {
     errors: priority.StarPointsErrors,
     requestExample: null,
     responseExample: priority.driverStarPointsResponseExample,
+  },
+  myMotorcycle: {
+    method: 'GET',
+    path: '/api/v1/drivers/me/motorcycle',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: motorcycle.MyMotorcycleResponseSchema,
+    errors: motorcycle.MyMotorcycleErrors,
+    requestExample: null,
+    responseExample: motorcycle.myMotorcycleResponseExample,
+  },
+  reportMotorcycleProblem: {
+    method: 'POST',
+    path: '/api/v1/drivers/me/motorcycle/reports',
+    requiresAuth: true,
+    requestSchema: motorcycle.ReportMotorcycleProblemRequestSchema,
+    responseSchema: motorcycle.ReportMotorcycleProblemResponseSchema,
+    errors: motorcycle.ReportMotorcycleProblemErrors,
+    requestExample: motorcycle.reportMotorcycleProblemRequestExample,
+    responseExample: motorcycle.reportMotorcycleProblemResponseExample,
   },
   rideOutcome: {
     method: 'GET',

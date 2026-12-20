@@ -94,6 +94,7 @@ export const USER_MESSAGES = {
   PHOTO_NOT_EDITABLE: "La photo d'un chauffeur se change depuis son profil : l'agence la valide.",
   PROFILE_PHOTO_REQUIRED: 'Ajoutez votre photo de profil pour recevoir des courses.',
   ACCOUNT_HAS_ACTIVE_RIDE: 'Une course est en cours : terminez-la ou annulez-la avant de supprimer votre compte.',
+  NO_MOTORCYCLE_ASSIGNED: "Aucune moto ne vous est affectée. Contactez l'agence.",
 } satisfies Record<http.ErrorCode, string>;
 
 const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

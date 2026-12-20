@@ -143,6 +143,10 @@ export type DriverParamList = {
   MyDocuments: undefined;
   /** « Supprimer mon compte » (20 décembre) : une demande, traitée par l'agence. */
   DeleteAccount: undefined;
+  /** « Ma moto » (20 décembre) : la moto affectée, son assurance, ses signalements. */
+  MyBike: undefined;
+  /** « Signaler un problème » sur la moto (20 décembre). */
+  ReportBikeProblem: undefined;
 };
 
 /**

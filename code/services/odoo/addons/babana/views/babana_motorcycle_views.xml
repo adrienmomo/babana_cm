@@ -117,6 +117,17 @@
                         <field name="insurance_expired"/>
                     </group>
                     <notebook>
+                        <page string="Problèmes signalés" name="reports">
+                            <field name="report_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" string="Signalé le"/>
+                                    <field name="driver_id"/>
+                                    <field name="kind"/>
+                                    <field name="cannot_ride"/>
+                                    <field name="status" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Historique d'affectations" name="assignments">
                             <field name="assignment_ids" readonly="1">
                                 <list>

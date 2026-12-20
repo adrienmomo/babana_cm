@@ -552,6 +552,26 @@ route quand l'app revient au premier plan et à chaque connexion rétablie.
 
 ---
 
+## Ma moto — `motorcycle.ts` (20 décembre)
+
+### `GET /drivers/me/motorcycle`
+
+La moto de la flotte affectée au chauffeur (D6) : plaque, marque, modèle, année, gamme, état,
+assureur, date d'expiration de l'assurance, et `insuranceStatus` (`valid`, `expiring`, `expired`,
+`unknown`) décidé par le serveur avec `babana.expiry_alert_window_days`, la fenêtre d'alerte du
+back-office. `motorcycle: null` sans moto affectée. `reports` : les 5 derniers signalements du
+chauffeur sur cette moto.
+
+### `POST /drivers/me/motorcycle/reports`
+
+Signaler un problème sur la moto affectée : `{ kind: 'breakdown' | 'flat_tyre' | 'accident' |
+'other', note?, cannotRide }`. Le gestionnaire de flotte le reçoit (Flotte › Problèmes signalés) ;
+l'état de la moto ne change pas tout seul. Réponse 201 `{ report }`.
+
+- Erreurs : `NO_MOTORCYCLE_ASSIGNED` (409) ; `VALIDATION_ERROR` (type inconnu, note non texte).
+
+---
+
 ## Catalogue d'erreurs
 
 Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici pour lecture rapide.

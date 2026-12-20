@@ -81,3 +81,6 @@ access_babana_driver_wallet_request_wizard_manager,babana.driver.wallet.request.
 access_babana_driver_audio_recording_supervisor,babana.driver.audio.recording supervisor read-only,model_babana_driver_audio_recording,group_babana_supervisor,1,0,0,0
 access_babana_driver_audio_recording_manager,babana.driver.audio.recording manager read-only,model_babana_driver_audio_recording,group_babana_manager,1,0,0,0
 access_babana_driver_audio_recording_admin,babana.driver.audio.recording admin read-only,model_babana_driver_audio_recording,group_babana_admin,1,0,0,0
+access_babana_motorcycle_report_supervisor,babana.motorcycle.report supervisor,model_babana_motorcycle_report,group_babana_supervisor,1,1,0,0
+access_babana_motorcycle_report_manager,babana.motorcycle.report manager,model_babana_motorcycle_report,group_babana_manager,1,1,0,0
+access_babana_motorcycle_report_admin,babana.motorcycle.report admin,model_babana_motorcycle_report,group_babana_admin,1,1,1,1

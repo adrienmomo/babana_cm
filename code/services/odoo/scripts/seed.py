@@ -1105,6 +1105,31 @@ def make_audio_recording_demo(drivers):
     info("enregistrement audio de démonstration : #%s pour %s" % (record.id, drivers[0].display_name))
 
 
+def make_motorcycle_reports_demo(drivers):
+    """Problèmes signalés sur les motos (BIKE-REPORT, 20 décembre) : de quoi peupler « Ma moto »
+    (derniers signalements) et la liste « Flotte > Problèmes signalés » -- un résolu, un pris en
+    charge, un ouvert « ne peut plus rouler ». Idempotent : un signalement de ce type existe déjà
+    pour ce chauffeur, rien n'est recréé."""
+    Report = env["babana.motorcycle.report"].sudo()
+    plans = [
+        (0, "flat_tyre", "Pneu arrière à plat, devant la pharmacie de Bonamoussadi.", False, "resolved"),
+        (0, "other", "Le rétroviseur gauche est desserré.", False, "in_progress"),
+        (1, "breakdown", "Le moteur cale au ralenti, impossible de redémarrer.", True, "open"),
+    ]
+    for index, kind, note, cannot_ride, status in plans:
+        if index >= len(drivers) or not drivers[index].motorcycle_id:
+            continue
+        driver = drivers[index]
+        if Report.search_count([("driver_id", "=", driver.id), ("kind", "=", kind)]):
+            continue
+        report = Report._babana_report(driver=driver, kind=kind, note=note, cannot_ride=cannot_ride)
+        if status == "in_progress":
+            report.action_take_charge()
+        elif status == "resolved":
+            report.write({"status": "resolved", "resolution_notes": "Pneu remplacé à l'agence."})
+        info("+ signalement moto : %s [%s, %s]", driver.motorcycle_id.license_plate, kind, status)
+
+
 def main():
     info("== seed babana : début ==")
     ensure_currency()
@@ -1119,6 +1144,7 @@ def main():
     make_wallet_requests_demo(drivers)
     make_audio_recording_demo(drivers)
     make_priority_demo(client, drivers, zones_by_name)
+    make_motorcycle_reports_demo(drivers)
 
     env["ir.config_parameter"].sudo().set_param(
         "babana.seed_done", datetime.now().isoformat(timespec="seconds")

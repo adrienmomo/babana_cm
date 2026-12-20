@@ -134,9 +134,10 @@ describe('AccountScreen -- profil du chauffeur', () => {
       .findAll((node) => typeof node.props.testID === 'string' && node.props.testID.startsWith('account-row-'))
       .map((node) => node.props.testID as string)
       .filter((id, index, all) => all.indexOf(id) === index);
-    // 20 décembre : « Résolution de problèmes » passe devant (PROFILE-DRIVER).
-    expect(rows[0]).toBe('account-row-troubleshooting');
-    expect(rows[1]).toBe('account-row-priority');
+    // 20 décembre : « Ma moto » puis « Résolution de problèmes » passent devant (PROFILE-DRIVER, MY-BIKE).
+    expect(rows[0]).toBe('account-row-bike');
+    expect(rows[1]).toBe('account-row-troubleshooting');
+    expect(rows[2]).toBe('account-row-priority');
     await act(async () => {
       root.root.findByProps({ testID: 'account-row-priority' }).props.onPress();
     });
@@ -188,6 +189,7 @@ describe('AccountScreen -- profil du chauffeur', () => {
       .map((node) => node.props.testID as string)
       .filter((id, index, all) => all.indexOf(id) === index);
     expect(order).toEqual([
+      'account-row-bike',
       'account-row-troubleshooting',
       'account-row-priority',
       'account-row-cash',
@@ -197,6 +199,23 @@ describe('AccountScreen -- profil du chauffeur', () => {
       'account-row-settings',
       'sign-out-row',
     ]);
+  });
+
+  // MY-BIKE (20 décembre) : la plaque de la moto affectée sur la ligne « Ma moto ».
+  it('« Ma moto » porte la plaque et ouvre l’écran de la moto ; « Aucune » sans moto', async () => {
+    mockRequest.mockImplementation(async (name: string) =>
+      name === 'myMotorcycle' ? { motorcycle: { licensePlate: 'LT 4821 AC' }, reports: [] } : { documents: [] }
+    );
+    const { root, navigation } = await renderAccount();
+    expect(root.root.findByProps({ testID: 'account-bike-plate' }).props.children).toBe('LT 4821 AC');
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-bike' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('MyBike');
+
+    mockRequest.mockImplementation(async (name: string) => (name === 'myMotorcycle' ? { motorcycle: null, reports: [] } : { documents: [] }));
+    const { root: none } = await renderAccount();
+    expect(none.root.findByProps({ testID: 'account-bike-plate' }).props.children).toBe('Aucune');
   });
 
   it('« Mes documents » ouvre la liste des pièces, et résume ce qui demande une action', async () => {
@@ -244,7 +263,8 @@ describe('AccountScreen -- profil du chauffeur', () => {
 
     expect(mockPick).toHaveBeenCalledWith(expect.objectContaining({ source: 'camera', cameraFacing: 'front' }));
     expect(mockUpload).toHaveBeenCalledWith({ documentType: 'profile_photo', file: { uri: 'file:///moi.jpg', name: 'moi.jpg', mimeType: 'image/jpeg' } });
-    expect(mockRequest).toHaveBeenCalledTimes(2);
+    // Les pièces sont relues après l'envoi (20 décembre : compté sur ce seul appel, le profil lit aussi la moto).
+    expect(mockRequest.mock.calls.filter(([name]) => name === 'listDriverDocuments')).toHaveLength(2);
   });
 
   it('13 décembre : la photo du profil est celle que voient ses clients, et elle se change sous la photo', async () => {
