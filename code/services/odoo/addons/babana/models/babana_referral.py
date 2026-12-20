@@ -17,7 +17,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..services import push
+from ..services import i18n, push
 from ..services import referral as referral_rules
 
 STATES = [
@@ -256,12 +256,16 @@ class BabanaDriverReferral(models.Model):
         if not self.user_id:
             return
         # Aucun montant dans le texte : l'écran verrouillé est lisible par un tiers (L7-02).
+        language = i18n.language_of_user(self.user_id)
         push.notify_users_async(
             self.env,
             self.user_id,
             push.PushMessage(
-                title="Prime de parrainage",
-                body="Un client que vous avez parrainé a fait sa première course : votre prime est sur votre solde.",
+                title=i18n.tr(language, "Prime de parrainage"),
+                body=i18n.tr(
+                    language,
+                    "Un client que vous avez parrainé a fait sa première course : votre prime est sur votre solde.",
+                ),
                 data={"type": "referral", "event": "rewarded"},
                 collapse_key="babana-referral-%s" % referral.id,
             ),

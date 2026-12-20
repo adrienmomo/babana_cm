@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 
 from odoo import fields, models
 
-from ..services import push, realtime_client, routing, stops as stops_service
+from ..services import i18n, push, realtime_client, routing, stops as stops_service
 from ..services import pricing
 from ..services.pricing import FareBreakdown, compute_fare, round_breakdown_for_wire
 from .babana_quote import QUOTE_VALIDITY_DEFAULT, QUOTE_VALIDITY_PARAM
@@ -430,12 +430,13 @@ class BabanaRide(models.Model):
         users = self.driver_id.user_id
         if not users:
             return
+        language = i18n.language_of_user(users)
         push.notify_users_async(
             self.env,
             users,
             push.PushMessage(
-                title=title,
-                body=body,
+                title=i18n.tr(language, title),
+                body=i18n.tr(language, body),
                 data={"type": "ride", "rideId": self.public_id, "event": kind},
                 collapse_key="babana-ride-%s" % self.public_id,
             ),

@@ -55,6 +55,15 @@ export const DriverPrioritySchema = z.object({
 });
 export type DriverPriority = z.infer<typeof DriverPrioritySchema>;
 
+/**
+ * Langue de l'utilisateur (I18N-EN, 20 décembre) : celle de ses écrans, de ses notifications et
+ * de ses SMS. Gardée sur son profil, côté serveur, pour que les textes que le serveur compose
+ * (notification push, SMS, motif d'un refus) soient dans sa langue ; le téléphone n'en garde
+ * qu'une copie. Le français reste la langue par défaut.
+ */
+export const LanguageSchema = z.enum(['fr', 'en']);
+export type Language = z.infer<typeof LanguageSchema>;
+
 export const AuthenticatedUserSchema = z.object({
   id: UserIdSchema,
   role: z.enum(['client', 'driver']),
@@ -96,6 +105,8 @@ export const AuthenticatedUserSchema = z.object({
    * nom vient du dossier. Absent (serveur antérieur) : faux.
    */
   nameRequired: z.boolean().optional(),
+  /** Langue du profil (I18N-EN). Absente (serveur antérieur) : le téléphone garde la sienne. */
+  language: LanguageSchema.optional(),
   /**
    * Suppression du compte demandée (20 décembre), ISO 8601 -- chauffeur seulement : sa demande
    * attend l'agence (une moto, un solde peuvent encore lui être rattachés). `null` sans demande ;
@@ -235,6 +246,26 @@ export const setMyNameResponseExample: SetMyNameResponse = {
   displayName: 'Amina Ndjock',
   phoneVerified: true,
   nameRequired: false,
+};
+
+/**
+ * POST /me/language (I18N-EN, 20 décembre)
+ * L'utilisateur choisit sa langue (Paramètres > Langue), client comme chauffeur. Réponse : le
+ * profil à jour (même objet que GET /me).
+ */
+export const SetMyLanguageRequestSchema = z.object({ language: LanguageSchema });
+export type SetMyLanguageRequest = z.infer<typeof SetMyLanguageRequestSchema>;
+
+export const SetMyLanguageResponseSchema = AuthenticatedUserSchema;
+export type SetMyLanguageResponse = z.infer<typeof SetMyLanguageResponseSchema>;
+
+export const SetMyLanguageErrors = [] as const;
+
+export const setMyLanguageRequestExample: SetMyLanguageRequest = { language: 'en' };
+
+export const setMyLanguageResponseExample: SetMyLanguageResponse = {
+  ...googleAuthResponseExample.user,
+  language: 'en',
 };
 
 /**

@@ -1,4 +1,5 @@
 import { realtime } from '@babana/contracts';
+import { t } from '@babana/i18n';
 
 type QuickMessageCode = realtime.QuickMessageCode;
 
@@ -21,4 +22,11 @@ export const QUICK_MESSAGE_LABELS: Record<QuickMessageCode, string> = {
 /** Les messages qu'un rôle peut envoyer, dans l'ordre d'affichage. */
 export function quickMessagesFor(role: 'driver' | 'client'): QuickMessageCode[] {
   return realtime.QuickMessageCodeSchema.options.filter((code) => code.startsWith(`${role}_`));
+}
+
+/** Les libellés dans la langue courante (I18N-EN) -- ce que les écrans affichent. */
+export function quickMessageLabels(): Record<QuickMessageCode, string> {
+  const labels = {} as Record<QuickMessageCode, string>;
+  for (const code of realtime.QuickMessageCodeSchema.options) labels[code] = t(QUICK_MESSAGE_LABELS[code]);
+  return labels;
 }

@@ -75,3 +75,4 @@ from . import test_support
 from . import test_ride_report
 from . import test_client_places
 from . import test_trusted_contacts
+from . import test_i18n

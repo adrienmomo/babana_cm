@@ -26,7 +26,7 @@ from .auth import (
 from ..models.babana_driver import DriverCandidacyRateLimited
 from ..models.babana_phone_verification import OTP_CODE_LENGTH, OtpRateLimited
 from ..models.res_users import AccountIsClient
-from ..services import sms
+from ..services import i18n, sms
 
 _logger = logging.getLogger(__name__)
 
@@ -37,9 +37,13 @@ _CODE_PATTERN = re.compile(rf"^\d{{{OTP_CODE_LENGTH}}}$")
 _UUID_PATTERN = re.compile(r"^[0-9a-fA-F-]{36}$")
 
 
-def sms_body(code: str, ttl_seconds: int) -> str:
-    minutes = max(1, ttl_seconds // 60)
-    return f"Babana : votre code est {code}. Il expire dans {minutes} min. Ne le partagez avec personne."
+def sms_body(code: str, ttl_seconds: int, language=None) -> str:
+    return i18n.tr(
+        language,
+        "Babana : votre code est {code}. Il expire dans {minutes} min. Ne le partagez avec personne.",
+        code=code,
+        minutes=max(1, ttl_seconds // 60),
+    )
 
 
 class OtpController(Controller):
@@ -63,17 +67,21 @@ class OtpController(Controller):
             )
         if role not in ("client", "driver"):
             return _error_response("VALIDATION_ERROR", "role doit valoir 'client' ou 'driver'", 400)
+        # I18N-EN : facultative -- une app antérieure ne l'envoie pas (français).
+        language = body.get("language")
+        if language is not None and language not in i18n.LANGUAGES:
+            return _error_response("VALIDATION_ERROR", "language doit valoir 'fr' ou 'en'", 400)
 
         env = _superuser_env()
         try:
             verification, code, ttl = env["babana.phone.verification"]._issue(
-                phone=phone, role=role, ip_address=request.httprequest.remote_addr
+                phone=phone, role=role, ip_address=request.httprequest.remote_addr, language=language
             )
         except OtpRateLimited as exc:
             return _error_response("RATE_LIMITED", str(exc), 429)
 
         try:
-            deliveries = sms.get_sms_provider().send([phone], sms_body(code, ttl))
+            deliveries = sms.get_sms_provider().send([phone], sms_body(code, ttl, language))
         except sms.SmsAccountError as exc:
             # Clé ou compte refusé : tout envoi échouera pareil. Une ligne claire, pas de détail
             # au client (il ne peut rien y faire).
@@ -118,6 +126,7 @@ class OtpController(Controller):
                 phone=verification.phone,
                 role=verification.role,
                 ip_address=request.httprequest.remote_addr,
+                language=verification.language,
             )
         except DriverCandidacyRateLimited as exc:
             return _error_response("RATE_LIMITED", str(exc), 429)

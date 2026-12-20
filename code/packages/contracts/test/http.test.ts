@@ -204,6 +204,33 @@ describe('11 décembre — le nom du client (POST /me/name)', () => {
   });
 });
 
+describe('I18N-EN — la langue du profil', () => {
+  test('POST /me/language : fr ou en, répond le profil à jour', () => {
+    const endpoint = HTTP_ENDPOINTS.setMyLanguage;
+    assert.equal(endpoint.method, 'POST');
+    assert.equal(endpoint.path, '/api/v1/me/language');
+    assert.equal(endpoint.responseSchema, HTTP_ENDPOINTS.me.responseSchema);
+    assert.deepEqual(endpoint.requestSchema.parse({ language: 'en' }), { language: 'en' });
+    for (const language of ['de', 'EN', '', null]) {
+      assert.equal(endpoint.requestSchema.safeParse({ language }).success, false, String(language));
+    }
+  });
+
+  test('le profil porte la langue ; un serveur antérieur qui ne la donne pas reste lisible', () => {
+    const schema = HTTP_ENDPOINTS.me.responseSchema;
+    assert.equal(schema.parse({ ...HTTP_ENDPOINTS.me.responseExample, language: 'en' }).language, 'en');
+    assert.equal(schema.parse(HTTP_ENDPOINTS.me.responseExample).language, undefined);
+  });
+
+  test('la demande de code peut dire la langue du téléphone, sans y être obligée', () => {
+    const schema = HTTP_ENDPOINTS.authOtpRequest.requestSchema;
+    const base = { phoneNumber: '+237691234567', role: 'client' };
+    assert.equal(schema.safeParse(base).success, true);
+    assert.equal(schema.safeParse({ ...base, language: 'en' }).success, true);
+    assert.equal(schema.safeParse({ ...base, language: 'es' }).success, false);
+  });
+});
+
 describe('13 décembre — la photo de profil', () => {
   test('le client change sa photo : POST /me/photo, multipart, répond le profil à jour', () => {
     const endpoint = HTTP_ENDPOINTS.setMyPhoto;

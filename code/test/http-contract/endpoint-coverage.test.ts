@@ -303,6 +303,15 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     assert.equal(me.nameRequired, false);
   },
 
+  // I18N-EN : la langue du profil, client comme chauffeur ; GET /me la relit.
+  setMyLanguage: async () => {
+    const session = await freshSession('client', 'set-my-language');
+    const api = clientFor(session.accessToken);
+    const me = (await api.request('setMyLanguage', { body: { language: 'en' } })) as http.SetMyLanguageResponse;
+    assert.equal(me.language, 'en');
+    assert.equal(((await api.request('me')) as http.MeResponse).language, 'en');
+  },
+
   // 13 décembre : la photo du client, multipart comme les pièces, elle vaut tout de suite.
   setMyPhoto: async () => {
     const session = await freshSession('client', 'set-my-photo');

@@ -15,7 +15,7 @@ import pytz
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..services import priority, realtime_client, storage
+from ..services import i18n, priority, realtime_client, storage
 from .res_users import DEFAULT_ACCOUNT_TZ_FALLBACK, DEFAULT_ACCOUNT_TZ_PARAM
 
 # Durée de vie de l'URL signée de la photo de profil (15 novembre). Le service temps réel relit les
@@ -642,16 +642,18 @@ class BabanaDriver(models.Model):
         contraintes ci-dessus (défense en profondeur contre une écriture directe qui
         contournerait le contrôleur)."""
         self.ensure_one()
+        # I18N-EN : dans la langue du chauffeur, qui lit ces motifs dans son app.
+        language = i18n.language_of_user(self.user_id)
         blockers = []
         if self.state != "approved":
-            blockers.append(("DRIVER_NOT_APPROVED", "Le dossier n'est pas approuvé."))
+            blockers.append(("DRIVER_NOT_APPROVED", i18n.tr(language, "Le dossier n'est pas approuvé.")))
         if not self.motorcycle_id:
-            blockers.append(("MOTORCYCLE_NOT_ASSIGNED", "Aucune moto n'est affectée à ce chauffeur."))
+            blockers.append(("MOTORCYCLE_NOT_ASSIGNED", i18n.tr(language, "Aucune moto n'est affectée à ce chauffeur.")))
         elif self.motorcycle_id._insurance_is_expired():
-            blockers.append(("INSURANCE_EXPIRED", "L'assurance de la moto a expiré."))
+            blockers.append(("INSURANCE_EXPIRED", i18n.tr(language, "L'assurance de la moto a expiré.")))
         expires_on = self._current_license_expires_on()
         if expires_on and expires_on < fields.Date.today():
-            blockers.append(("LICENSE_EXPIRED", "Le permis a expiré."))
+            blockers.append(("LICENSE_EXPIRED", i18n.tr(language, "Le permis a expiré.")))
         # 13 décembre (maître d'ouvrage) : pas de course sans photo de profil -- le client voit celle
         # de son chauffeur pendant la course, et seule une photo validée lui est montrée. Une
         # nouvelle photo en attente ne retire pas la précédente, déjà validée.
@@ -662,22 +664,27 @@ class BabanaDriver(models.Model):
             blockers.append(
                 (
                     "PROFILE_PHOTO_REQUIRED",
-                    "Votre photo de profil attend sa validation par l'agence."
+                    i18n.tr(language, "Votre photo de profil attend sa validation par l'agence.")
                     if pending
-                    else "Ajoutez votre photo de profil : le client la voit pendant la course.",
+                    else i18n.tr(language, "Ajoutez votre photo de profil : le client la voit pendant la course."),
                 )
             )
         # 15 novembre : solde prépayé épuisé (recharge en espèces à l'agence).
         if self.wallet_balance <= self.env["babana.driver.wallet.movement"]._min_balance():
-            blockers.append(("INSUFFICIENT_BALANCE", "Votre solde est épuisé : rechargez-le à l'agence."))
+            blockers.append(("INSUFFICIENT_BALANCE", i18n.tr(language, "Votre solde est épuisé : rechargez-le à l'agence.")))
         # 15 novembre : un selfie récent (en attente ou validé) ; le dernier refusé en exige un autre.
         selfie = self.env["babana.driver.selfie"]._status_for(self)
         if selfie["due"]:
             # HELMET (20 décembre) : casque sur la tête ; un refus dit son motif (« casque absent »),
             # sans quoi le chauffeur reprendrait la même photo.
-            message = "Prenez un selfie avec votre casque pour passer en ligne."
+            message = i18n.tr(language, "Prenez un selfie avec votre casque pour passer en ligne.")
             if selfie["lastState"] == "rejected" and selfie["rejectionReason"]:
-                message = "Selfie refusé — %s. %s" % (selfie["rejectionReason"].strip().rstrip("."), message)
+                message = i18n.tr(
+                    language,
+                    "Selfie refusé — {reason}. {message}",
+                    reason=selfie["rejectionReason"].strip().rstrip("."),
+                    message=message,
+                )
             blockers.append(("SELFIE_REQUIRED", message))
         return blockers
 

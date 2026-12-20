@@ -1,4 +1,5 @@
 import { http } from '@babana/contracts';
+import { getLocale } from '@babana/i18n';
 import { ApiError, type HttpClient } from '../http';
 import type { StoredSession, TokenStorage } from './tokenStorage';
 
@@ -75,10 +76,11 @@ export class AuthClient {
   }
 
   /** Demande l'envoi d'un code par SMS (`POST /auth/otp/request`). Renvoie l'identifiant de la
-   * demande, à représenter avec le code. */
+   * demande, à représenter avec le code. La langue des écrans part avec (I18N-EN) : celle du SMS,
+   * et celle du compte s'il est créé. */
   async requestOtp(phoneNumber: string, role: 'client' | 'driver'): Promise<http.OtpRequestResponse> {
     return (await this.config.httpClient.request('authOtpRequest', {
-      body: { phoneNumber, role } satisfies http.OtpRequestRequest,
+      body: { phoneNumber, role, language: getLocale() } satisfies http.OtpRequestRequest,
     })) as http.OtpRequestResponse;
   }
 

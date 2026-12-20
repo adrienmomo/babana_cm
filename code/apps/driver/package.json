@@ -13,6 +13,7 @@
   "dependencies": {
     "@babana/api-client": "*",
     "@babana/contracts": "*",
+    "@babana/i18n": "*",
     "@babana/maps": "*",
     "@babana/navigation": "*",
     "@babana/ui": "*",

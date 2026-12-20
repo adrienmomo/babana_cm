@@ -4,7 +4,7 @@ from uuid import UUID
 from odoo import fields, http
 
 from . import _common
-from ..services import push, realtime_client
+from ..services import i18n, push, realtime_client
 
 QUICK_LABELS = {
     "driver_on_my_way": "J’arrive",
@@ -144,11 +144,14 @@ class RideChatController(http.Controller):
         if recipient:
             sender = ride.client_id.name if role == "client" else ride.driver_id.user_id.partner_id.name
             app_name = "Babana Pro" if role == "client" else "Babana Client"
-            preview = " ".join((value or QUICK_LABELS[code]).split())
+            # I18N-EN : dans la langue du destinataire -- un message rapide est un code, son libellé
+            # se traduit ; un texte libre part tel qu'il a été écrit.
+            language = i18n.language_of_user(recipient)
+            preview = " ".join((value or i18n.tr(language, QUICK_LABELS[code])).split())
             if len(preview) > 120:
                 preview = preview[:119] + "…"
             push.notify_users_async(env, recipient, push.PushMessage(
-                title=f"{sender or ('Client' if role == 'client' else 'Chauffeur')} · {app_name}",
+                title=f"{sender or (i18n.tr(language, 'Client') if role == 'client' else i18n.tr(language, 'Chauffeur'))} · {app_name}",
                 body=preview,
                 data={"type": "ride-chat", "rideId": ride.public_id, "messageId": str(message.id)},
                 high_priority=True,

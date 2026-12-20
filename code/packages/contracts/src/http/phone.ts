@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AuthSessionSchema } from './auth';
+import { AuthSessionSchema, LanguageSchema } from './auth';
 
 /**
  * Connexion par numéro de téléphone et code SMS (OTP) -- remplace Google Sign-In comme porte
@@ -23,6 +23,9 @@ export const OtpRequestRequestSchema = z.object({
   /** Décide, à la création du compte seulement, s'il devient client ou candidat chauffeur. Un
    * compte existant garde son rôle d'origine (L1-03R). */
   role: z.enum(['client', 'driver']),
+  /** Langue du téléphone (I18N-EN) : celle du SMS envoyé, et celle d'un compte créé par ce code.
+   * Un compte existant garde la sienne. Absente : français. */
+  language: LanguageSchema.optional(),
 });
 export type OtpRequestRequest = z.infer<typeof OtpRequestRequestSchema>;
 

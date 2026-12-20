@@ -155,6 +155,16 @@ export const HTTP_ENDPOINTS = {
     requestExample: auth.setMyNameRequestExample,
     responseExample: auth.setMyNameResponseExample,
   },
+  setMyLanguage: {
+    method: 'POST',
+    path: '/api/v1/me/language',
+    requiresAuth: true,
+    requestSchema: auth.SetMyLanguageRequestSchema,
+    responseSchema: auth.SetMyLanguageResponseSchema,
+    errors: auth.SetMyLanguageErrors,
+    requestExample: auth.setMyLanguageRequestExample,
+    responseExample: auth.setMyLanguageResponseExample,
+  },
   setMyPhoto: {
     method: 'POST',
     path: '/api/v1/me/photo',

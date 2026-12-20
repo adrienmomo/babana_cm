@@ -17,7 +17,7 @@ from odoo.http import request
 from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from . import _common
-from ..services import dispatch, push
+from ..services import i18n, dispatch, push
 from ..models.babana_ride import CLIENT_ACTIVE_STATES, DRIVER_ACTIVE_STATES
 from ..models.babana_ride_state import RideInvalidTransition
 from ..models.babana_ride_share import (
@@ -243,11 +243,11 @@ class InternalController(http.Controller):
             # sans compte `res.users`. Le message WebSocket reste le canal principal.
             return {"ok": True, "notified": False}, 200
 
+        language = i18n.language_of_user(driver.user_id)
         message = push.PushMessage(
-            # L7-02 déplacera ces libellés dans des modèles traduisibles (règle du lot) ; d'ici là,
-            # français en clair.
-            title="Nouvelle course proposée",
-            body="Ouvrez l'application pour répondre.",
+            # Dans la langue du chauffeur (I18N-EN, services/i18n.py).
+            title=i18n.tr(language, "Nouvelle course proposée"),
+            body=i18n.tr(language, "Ouvrez l'application pour répondre."),
             # Données de routage : ouvrent l'app sur l'écran de proposition (L6-12), qui revalide
             # ensuite auprès du serveur. `expiresAt` porte la véritable échéance pour un premier
             # compte à rebours avant même que la revalidation aboutisse.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { getLocale, setLocale } from '@babana/i18n';
 
 jest.mock('../../bootstrap', () => ({ bootstrap: jest.fn() }));
 
@@ -119,6 +120,19 @@ describe('AppNavigator Client (L6-00)', () => {
 
     const texts = root.root.findAllByType(Text).map((n) => JSON.stringify(n.props.children));
     expect(texts.join(' ')).toContain('Accueil');
+  });
+
+  it('I18N-EN : la langue du profil reçu au démarrage devient celle des écrans', async () => {
+    mockRestore.mockResolvedValue({ accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 3600_000 });
+    mockRefreshUser.mockResolvedValue({
+      user: { id: 'u1', role: 'client', displayName: 'Amina', photoUrl: null, phoneVerified: true, rating: { average: null, count: 0 }, language: 'en' },
+    });
+    try {
+      await renderApp();
+      expect(getLocale()).toBe('en');
+    } finally {
+      setLocale('fr');
+    }
   });
 
   it('la connexion fait apparaître les écrans métier', async () => {

@@ -6,7 +6,7 @@ from __future__ import annotations
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
-from ..services import storage
+from ..services import i18n, storage
 
 # États d'une course où client et chauffeur sont réellement réunis -- doit rester aligné sur
 # babana_ride.py::TOGETHER_STATES (le chauffeur joint son passager pendant la course, plus
@@ -72,6 +72,14 @@ class ResPartner(models.Model):
         copy=False,
         help="Vrai si et seulement si babana_phone est renseigné (L1-09, OTP unique dans la vie "
         "du compte). Seule porte d'écriture : babana.phone.verification.",
+    )
+    babana_language = fields.Selection(
+        i18n.LANGUAGE_SELECTION,
+        string="Langue de l'app",
+        default=i18n.DEFAULT_LANGUAGE,
+        copy=False,
+        help="Langue choisie dans l'app (I18N-EN) : celle de ses écrans, de ses notifications et de "
+        "ses SMS. Le back-office reste en français.",
     )
     babana_phone_verified_at = fields.Datetime(
         string="Numéro vérifié le",

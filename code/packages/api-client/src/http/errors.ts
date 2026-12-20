@@ -1,4 +1,5 @@
 import { http } from '@babana/contracts';
+import { t } from '@babana/i18n';
 import { reportMetric } from '../metrics';
 
 export class ApiError extends Error {
@@ -14,7 +15,8 @@ export class ApiError extends Error {
 }
 
 /**
- * Une phrase en français par code du catalogue C-01 (L6-03, critère d'acceptation 4 ; D20 --
+ * Une phrase en français par code du catalogue C-01 -- la clé de sa traduction (I18N-EN,
+ * `i18n/en.ts` ; `translateApiError` rend la phrase dans la langue courante) (L6-03, critère d'acceptation 4 ; D20 --
  * exigence non esthétique). Écrite une seule fois ici, pas dans chaque écran qui l'affiche :
  * quinze écrans qui traduisent chacun `DRIVER_ALREADY_TAKEN` à leur façon donnent quinze phrases
  * différentes. Compréhensible par quelqu'un qui n'a jamais utilisé d'application de transport --
@@ -101,7 +103,7 @@ export const USER_MESSAGES = {
   TRUSTED_CONTACT_NOT_FOUND: 'Ce contact n’existe plus.',
 } satisfies Record<http.ErrorCode, string>;
 
-const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";
+export const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";
 
 /**
  * Traduit une `ApiError` en message affichable (critères 4 et 5). Un code absent du catalogue
@@ -111,7 +113,13 @@ const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou co
  */
 export function translateApiError(error: ApiError): string {
   const message = (USER_MESSAGES as Record<string, string | undefined>)[error.code];
-  if (message) return message;
+  if (message) return t(message);
   reportMetric('api_client.unknown_error_code', { code: error.code });
-  return GENERIC_MESSAGE;
+  return t(GENERIC_MESSAGE);
+}
+
+/** La phrase d'un code, dans la langue courante (I18N-EN) -- pour un écran qui affiche un code
+ * sans avoir reçu d'`ApiError` (une estimation expirée sur place, aucun chauffeur trouvé). */
+export function userMessage(code: http.ErrorCode): string {
+  return t(USER_MESSAGES[code]);
 }

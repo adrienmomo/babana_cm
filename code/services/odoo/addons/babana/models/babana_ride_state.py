@@ -18,7 +18,7 @@ import psycopg2
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import priority, push, realtime_client, ride_check
+from ..services import i18n, priority, push, realtime_client, ride_check
 from ..services.pricing import FareBreakdown, round_breakdown_for_wire
 from .babana_ride import TOGETHER_STATES
 
@@ -419,12 +419,14 @@ class BabanaRideState(models.Model):
         users = self.client_id.user_ids[:1]
         if not users:
             return
+        # I18N-EN : dans la langue du client ; `title` et `body` sont les textes sources français.
+        language = i18n.language_of_user(users)
         push.notify_users_async(
             self.env,
             users,
             push.PushMessage(
-                title=title,
-                body=body,
+                title=i18n.tr(language, title),
+                body=i18n.tr(language, body),
                 data={"type": "ride", "rideId": self.public_id, "event": kind},
                 collapse_key="babana-ride-%s" % self.public_id,
             ),

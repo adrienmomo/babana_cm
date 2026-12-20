@@ -107,7 +107,7 @@ cookie ou par identifiants explicites. Toutes les lectures mobiles passent déso
 contrôleurs `/api/v1` explicites, celle-ci comprise.
 
 - Requête : aucune
-- Réponse : `{ id, role, displayName, photoUrl, phoneVerified, driverStatus?, nameRequired? }` —
+- Réponse : `{ id, role, displayName, photoUrl, phoneVerified, driverStatus?, nameRequired?, language? }` —
   le même objet que le champ `user` d'une session (`AuthenticatedUserSchema`, une seule
   définition)
 - Erreurs : aucune au-delà des erreurs implicites (`UNAUTHORIZED`, `TOKEN_EXPIRED`)
@@ -116,6 +116,19 @@ contrôleurs `/api/v1` explicites, celle-ci comprise.
 téléphone porte son numéro pour nom. L'app Client ne montre alors que l'écran « Votre nom », à
 chaque ouverture, jusqu'à `POST /me/name`. Toujours faux pour un chauffeur. Absent d'un serveur
 antérieur : faux.
+
+`language` (I18N-EN, 20 décembre) : `fr` ou `en`, la langue de ses écrans et des textes que le
+serveur compose pour lui (notifications push, SMS, motifs qui empêchent un chauffeur de passer en
+ligne — `services/i18n.py`). Français par défaut. Absente d'un serveur antérieur : le téléphone
+garde la sienne.
+
+### `POST /me/language`
+
+L'utilisateur choisit sa langue (I18N-EN, 20 décembre), client comme chauffeur.
+
+- Requête : `{ language }` — `fr` ou `en`
+- Réponse : le profil à jour (même objet que `GET /me`)
+- Erreurs : `VALIDATION_ERROR` pour une autre valeur
 
 ### `POST /me/name`
 
@@ -171,9 +184,10 @@ mais plus aucune app ne l'appelle.
 
 ### `POST /auth/otp/request`
 
-- Requête : `{ phoneNumber, role }` — `phoneNumber` E.164 camerounais (`+237[6-9]XXXXXXXX`),
+- Requête : `{ phoneNumber, role, language? }` — `phoneNumber` E.164 camerounais (`+237[6-9]XXXXXXXX`),
   `role` `client` ou `driver` (fixe le rôle d'un compte créé ; pour un compte existant, voir
-  `ACCOUNT_IS_CLIENT` à la vérification)
+  `ACCOUNT_IS_CLIENT` à la vérification), `language` `fr` ou `en` (I18N-EN : la langue du SMS, et
+  celle d'un compte créé par ce code ; un compte existant garde la sienne ; absente : français)
 - Réponse : `{ verificationId, expiresIn }` — identique que le numéro ait déjà un compte ou non
 - Erreurs : `RATE_LIMITED` (par numéro et par adresse, par heure), `SMS_UNAVAILABLE`
 

@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthGate, PlaceholderScreen, type SessionState } from '@babana/navigation';
 import { ApiError, type AuthState, type AuthUser } from '@babana/api-client';
 import { apiClient, authClient, dismissClientAccount, onSessionLost } from '../auth';
+import { languagePreference } from '../language';
 import { APP_NAME } from '../brand';
 import { bootstrap } from '../bootstrap';
 import { ConnectionBanner } from '../components/ConnectionBanner';
@@ -80,11 +81,20 @@ function useSession() {
     if (session.status === 'authenticated') pushRegistrar.register().catch(() => undefined);
   }, [session.status]);
 
+  // I18N-EN : la langue du profil reçu du serveur fait foi -- sauf un choix fait ici hors
+  // connexion, qui lui est alors renvoyé.
+  const serverLanguage = session.status === 'authenticated' ? session.user.language : undefined;
+  useEffect(() => {
+    if (session.status === 'authenticated') languagePreference.fromServer(serverLanguage).catch(() => undefined);
+  }, [session.status, serverLanguage]);
+
   useEffect(() => {
     bootstrap();
     let cancelled = false;
 
     (async () => {
+      // I18N-EN : la langue gardée sur ce téléphone, avant le premier écran (le splash le couvre).
+      await languagePreference.restore();
       const restored = await authClient.restore();
       if (cancelled) return;
       if (!restored) {

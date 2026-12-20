@@ -6,6 +6,8 @@ import uuid
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..services import i18n
+
 # D45 (amoa/questions/REPONSES-2026-08-29.md §1) : sans ceci, tout compte hérite du fuseau par
 # défaut d'Odoo (Europe/Brussels, donnée de démo) -- pour la base de données, chaque chauffeur de
 # Douala habite Bruxelles, et toute fenêtre "aujourd'hui" calculée depuis son fuseau (context_today,
@@ -85,7 +87,7 @@ class ResUsers(models.Model):
         )
 
     @api.model
-    def _babana_find_or_create_from_phone(self, *, phone, role, ip_address=None):
+    def _babana_find_or_create_from_phone(self, *, phone, role, ip_address=None, language=None):
         """Retrouve le compte dont `phone` est le numéro vérifié, ou en crée un. Appelé
         uniquement après une confirmation OTP réussie : le numéro est donc déjà vérifié, et il est
         posé sur le partenaire dès la création (clients comme chauffeurs -- `res.users` crée
@@ -110,6 +112,9 @@ class ResUsers(models.Model):
                 "babana_phone": phone,
                 "babana_phone_verified": True,
                 "babana_phone_verified_at": fields.Datetime.now(),
+                # I18N-EN : la langue du téléphone qui a créé le compte. Un compte existant garde
+                # la sienne (retour plus haut).
+                "babana_language": i18n.normalize(language),
             }
         )
         return user

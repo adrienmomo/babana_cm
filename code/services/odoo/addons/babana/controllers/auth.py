@@ -20,7 +20,7 @@ from ..models.babana_driver_document import PROFILE_PHOTO_MIME_TYPES
 from ..models.babana_token import TokenExpired, TokenNotFound, TokenReused
 from ..models.res_users import AccountIsClient
 from ..models.res_users_deletion import AccountHasActiveRide
-from ..services import priority, storage
+from ..services import i18n, priority, storage
 from ..services.google_identity import InvalidGoogleToken, verify_google_id_token
 
 _logger = logging.getLogger(__name__)
@@ -198,6 +198,23 @@ class AuthController(http.Controller):
             _logger.exception("erreur interne dans POST /api/v1/me/name")
             return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
 
+    # POST /me/language (I18N-EN, 20 décembre) : client comme chauffeur choisit sa langue.
+    @http.route("/api/v1/me/language", type="http", auth="none", methods=["POST"], csrf=False, readonly=False)
+    def set_my_language(self, **_kwargs):
+        try:
+            _env, user = _common.authenticated_user()
+            body = _common.parse_json_body()
+            language = body.get("language") if isinstance(body, dict) else None
+            if language not in i18n.LANGUAGES:
+                return _common.error_response("VALIDATION_ERROR", "language doit valoir 'fr' ou 'en'", 400)
+            user.partner_id.sudo().babana_language = language
+            return _common.json_response(_build_user_payload(user), 200)
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+        except Exception:
+            _logger.exception("erreur interne dans POST /api/v1/me/language")
+            return _common.error_response("INTERNAL_ERROR", "erreur interne", 500)
+
     # POST /me/photo (13 décembre) : le client change sa photo de profil -- elle vaut tout de suite.
     # Un chauffeur la dépose comme une pièce (POST /driver/documents) : le client la voit pendant
     # la course, l'agence la valide d'abord. Mêmes contrôles du fichier que les pièces (L1-05).
@@ -312,6 +329,8 @@ def _build_user_payload(user, *, picture=None) -> dict:
         "phoneVerified": user.partner_id.babana_phone_verified,
         # 11 décembre : l'app ne montre que « Votre nom » tant que c'est vrai (POST /me/name).
         "nameRequired": user._babana_name_required(),
+        # I18N-EN : la langue de ses écrans, de ses notifications et de ses SMS.
+        "language": i18n.language_of_user(user),
     }
     # Note reçue, dans les deux sens (2 novembre) : le chauffeur par ses clients (L4-09), le
     # client par ses chauffeurs -- « nouveau » (`average: None`) sous babana.rating_min_count.

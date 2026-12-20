@@ -17,7 +17,7 @@ from __future__ import annotations
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..services import push
+from ..services import i18n, push
 
 
 def _iso(value):
@@ -256,12 +256,17 @@ class BabanaDriverWalletRequest(models.Model):
         user = self.driver_id.user_id
         if not user:
             return
+        language = i18n.language_of_user(user)
         if self.state == "done":
-            title = "Recharge effectuée" if self.request_type == "topup" else "Retrait effectué"
-            body = "Votre solde est à jour."
+            title = (
+                i18n.tr(language, "Recharge effectuée")
+                if self.request_type == "topup"
+                else i18n.tr(language, "Retrait effectué")
+            )
+            body = i18n.tr(language, "Votre solde est à jour.")
         else:
-            title = "Demande refusée"
-            body = "Ouvrez Solde pour voir le motif."
+            title = i18n.tr(language, "Demande refusée")
+            body = i18n.tr(language, "Ouvrez Solde pour voir le motif.")
         # Aucun montant dans le texte : l'écran verrouillé est lisible par un tiers (L7-02).
         push.notify_users_async(
             self.env,

@@ -16,7 +16,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
-from ..services import sms
+from ..services import i18n, sms
 
 # Valeurs métier paramétrables (invariant 5) : le repli ci-dessous n'est qu'un défaut, la valeur
 # vit dans ir.config_parameter.
@@ -63,6 +63,11 @@ class BabanaPhoneVerification(models.Model):
         required=True,
         help="Sert uniquement si la vérification crée le compte (premier passage).",
     )
+    language = fields.Selection(
+        i18n.LANGUAGE_SELECTION,
+        string="Langue du téléphone",
+        help="Langue du SMS envoyé, et celle du compte s'il est créé par ce code (I18N-EN).",
+    )
     ip_address = fields.Char(string="Adresse IP", index=True)
     code_hash = fields.Char(
         string="Empreinte du code",
@@ -99,7 +104,7 @@ class BabanaPhoneVerification(models.Model):
     # --- Demande --------------------------------------------------------------------------
 
     @api.model
-    def _issue(self, *, phone: str, role: str, ip_address):
+    def _issue(self, *, phone: str, role: str, ip_address, language=None):
         """Applique les limites, crée la demande et renvoie (demande, code en clair). Le code en
         clair ne sort d'ici que pour l'envoi SMS."""
         self = self.sudo()
@@ -124,6 +129,7 @@ class BabanaPhoneVerification(models.Model):
                 "public_id": public_id,
                 "phone": phone,
                 "role": role,
+                "language": i18n.normalize(language),
                 "ip_address": ip_address,
                 "code_hash": self._hash_code(public_id, phone, code),
                 "expires_at": fields.Datetime.now() + timedelta(seconds=ttl),

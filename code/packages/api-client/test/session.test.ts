@@ -1,3 +1,4 @@
+import { setLocale } from '@babana/i18n';
 import { ApiError, type HttpClient } from '../src/http';
 import { AuthClient, withTransparentRefresh } from '../src/auth/session';
 import type { StoredSession, TokenStorage } from '../src/auth/tokenStorage';
@@ -187,8 +188,22 @@ describe('AuthClient.requestOtp / verifyOtp (connexion par SMS)', () => {
 
     const response = await client.requestOtp('+237691234567', 'driver');
 
-    expect(request).toHaveBeenCalledWith('authOtpRequest', { body: { phoneNumber: '+237691234567', role: 'driver' } });
+    expect(request).toHaveBeenCalledWith('authOtpRequest', {
+      body: { phoneNumber: '+237691234567', role: 'driver', language: 'fr' },
+    });
     expect(response.verificationId).toBe('v-1');
+  });
+
+  it('I18N-EN : la langue des écrans part avec la demande (langue du SMS et du compte créé)', async () => {
+    const request = jest.fn().mockResolvedValue({ verificationId: 'v-1', expiresIn: 300 });
+    const client = new AuthClient({ httpClient: { request }, storage: fakeStorage() });
+    setLocale('en');
+    try {
+      await client.requestOtp('+237691234567', 'client');
+    } finally {
+      setLocale('fr');
+    }
+    expect(request.mock.calls[0][1].body.language).toBe('en');
   });
 
   it('verifyOtp échange le code et persiste la session', async () => {
