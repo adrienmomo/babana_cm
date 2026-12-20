@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ApiError } from '@babana/api-client';
-import { AccountMenu, Avatar, Chip, IconTile, formatRatingSummary, makeStyles } from '@babana/ui';
+import { Avatar, Chip, IconTile, SignOutRow, formatRatingSummary, makeStyles } from '@babana/ui';
 import { PROFILE_PHOTO_MAX_BYTES } from '../../config';
 import { Card } from '../components/kit';
 import { apiClient, authClient, signOut } from '../auth';
@@ -15,7 +15,7 @@ import { pushRegistrar } from '../push';
 /**
  * Profil du client (2 novembre), ouvert par l'avatar en haut à droite de l'accueil : photo, nom,
  * la note reçue de ses chauffeurs, puis la liste de ce qui le concerne -- « Mes courses » (L6-10) y a pris place, et le moyen de
- * paiement est dit. Le ⋮ de la barre porte la déconnexion.
+ * paiement est dit. « Se déconnecter » est la dernière ligne (20 décembre ; avant, un ⋮ de la barre).
  *
  * Rien n'y est calculé (invariant 3) : le profil, note comprise, est celui de `GET /me` (D35).
  *
@@ -31,8 +31,6 @@ async function signOutClient(): Promise<null> {
   return null;
 }
 
-/** Le ⋮ de la barre (`headerRight`) -- hors du composant, pour ne pas recréer le menu à chaque rendu. */
-const renderAccountMenu = () => <AccountMenu appName={APP_NAME} onSignOut={signOutClient} />;
 
 export function AccountScreen({ navigation }: Props) {
   const styles = useStyles();
@@ -53,9 +51,6 @@ export function AccountScreen({ navigation }: Props) {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerRight: renderAccountMenu });
-  }, [navigation]);
 
   const [choosingSource, setChoosingSource] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -146,8 +141,11 @@ export function AccountScreen({ navigation }: Props) {
       {/* Paramètres (20 décembre) : l'apparence y est passée, avec le cache de la carte et les pages
           légales. */}
       <Card style={styles.menu}>
-        <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} />
+        <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} last />
       </Card>
+
+      {/* 20 décembre : la déconnexion, dernière ligne visible -- jusque-là seule entrée d'un ⋮. */}
+      <SignOutRow appName={APP_NAME} onSignOut={signOutClient} />
     </ScrollView>
   );
 }
@@ -159,14 +157,14 @@ const REFUSED_MESSAGE = 'Cette image ne peut pas servir de photo : choisissez un
 // Le fichier lui-même est refusé : le renvoyer ne changera rien.
 const REFUSED_CODES = new Set(['DOCUMENT_TYPE_MISMATCH', 'VALIDATION_ERROR']);
 
-function MenuRow({ testID, glyph, label, onPress }: { testID: string; glyph: string; label: string; onPress: () => void }) {
+function MenuRow({ testID, glyph, label, onPress, last }: { testID: string; glyph: string; label: string; onPress: () => void; last?: boolean }) {
   const styles = useStyles();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, styles.rowDivider, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.row, last ? null : styles.rowDivider, pressed ? styles.pressed : null]}
     >
       <IconTile glyph={glyph} tone="neutral" size={36} />
       <Text style={styles.rowLabel}>{label}</Text>

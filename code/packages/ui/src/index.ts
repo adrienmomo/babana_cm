@@ -3,7 +3,7 @@ export * from './PhoneSignIn';
 export * from './QuickMessages';
 export * from './RideConversation';
 export * from './UnreadMessageBadge';
-export * from './AccountMenu';
+export * from './SignOutRow';
 export * from './Avatar';
 export * from './StarRating';
 export * from './CancelRideSheet';

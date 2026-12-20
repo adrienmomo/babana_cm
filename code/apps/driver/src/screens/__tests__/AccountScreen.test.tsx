@@ -28,6 +28,10 @@ jest.mock('../../signOut', () => ({
   signOutDriver: () => mockSignOutDriver(),
 }));
 
+// « Résolution de problèmes » (20 décembre) : le nombre de ce qui bloque le passage en ligne.
+let mockBlockers: unknown[] = [];
+jest.mock('../../useOnlineReadiness', () => ({ useOnlineReadiness: () => ({ blockers: mockBlockers }) }));
+
 import { AccountScreen } from '../AccountScreen';
 
 const EMMANUEL: AuthUser = {
@@ -77,6 +81,7 @@ afterEach(async () => {
   mockRequest.mockReset();
   mockSignOutDriver.mockReset();
   mockUser = null;
+  mockBlockers = [];
   mockRefreshUser.mockReset();
   mockPick.mockReset();
   mockUpload.mockReset();
@@ -96,23 +101,9 @@ async function renderAccount(user: AuthUser | null = EMMANUEL, fresh: AuthUser |
   return { root, navigation };
 }
 
-async function renderHeaderRight(navigation: ReturnType<typeof fakeNavigation>) {
-  const headerRight = navigation.options.headerRight;
-  expect(headerRight).toBeDefined();
-  let header!: ReactTestRenderer;
+async function openSignOutConfirmation(root: ReactTestRenderer) {
   await act(async () => {
-    header = create(headerRight!());
-  });
-  roots.push(header);
-  return header;
-}
-
-async function openSignOutConfirmation(header: ReactTestRenderer) {
-  await act(async () => {
-    header.root.findByProps({ testID: 'account-menu-button' }).props.onPress();
-  });
-  await act(async () => {
-    header.root.findByProps({ testID: 'account-menu-sign-out' }).props.onPress();
+    root.root.findByProps({ testID: 'sign-out-row' }).props.onPress();
   });
 }
 
@@ -134,15 +125,18 @@ describe('AccountScreen -- profil du chauffeur', () => {
   });
 
   // 19 novembre : la priorité est une ligne de menu, « Priorité   112/120 », qui ouvre « Ma priorité ».
-  it('« Priorité » est en tête de la liste, avec le total du serveur, et ouvre « Ma priorité »', async () => {
+  it('« Priorité » suit « Résolution de problèmes », avec le total du serveur, et ouvre « Ma priorité »', async () => {
     mockRequest.mockResolvedValue({ documents: [] });
     const { root, navigation } = await renderAccount({ ...EMMANUEL, driverPriority: PRIORITY });
 
     expect(root.root.findByProps({ testID: 'account-priority-value' }).props.children).toBe('112/120');
     const rows = root.root
       .findAll((node) => typeof node.props.testID === 'string' && node.props.testID.startsWith('account-row-'))
-      .map((node) => node.props.testID as string);
-    expect(rows[0]).toBe('account-row-priority');
+      .map((node) => node.props.testID as string)
+      .filter((id, index, all) => all.indexOf(id) === index);
+    // 20 décembre : « Résolution de problèmes » passe devant (PROFILE-DRIVER).
+    expect(rows[0]).toBe('account-row-troubleshooting');
+    expect(rows[1]).toBe('account-row-priority');
     await act(async () => {
       root.root.findByProps({ testID: 'account-row-priority' }).props.onPress();
     });
@@ -165,6 +159,56 @@ describe('AccountScreen -- profil du chauffeur', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Cash');
   });
 
+  // PROFILE-DRIVER (20 décembre) : « Résolution de problèmes » en tête, avec le nombre de blocages.
+  it('« Résolution de problèmes » compte ce qui bloque le passage en ligne et ouvre la liste', async () => {
+    mockRequest.mockResolvedValue({ documents: [] });
+    mockBlockers = [{ code: 'SELFIE_REQUIRED' }, { code: 'LOCATION_DISABLED' }];
+    const { root, navigation } = await renderAccount();
+    expect(root.root.findByProps({ testID: 'account-row-troubleshooting-badge' }).findByType(Text).props.children).toBe('2');
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-troubleshooting' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('OnlineChecklist');
+  });
+
+  it('rien ne bloque : pas de pastille, « Tout est en ordre »', async () => {
+    mockRequest.mockResolvedValue({ documents: [] });
+    mockBlockers = [];
+    const { root } = await renderAccount();
+    expect(root.root.findAllByProps({ testID: 'account-row-troubleshooting-badge' })).toHaveLength(0);
+    expect(texts(root)).toContain('Tout est en ordre');
+  });
+
+  it('ordre du profil : résolution, priorité, caisse, courses, documents, parrainage, paramètres, déconnexion', async () => {
+    mockRequest.mockResolvedValue({ documents: [] });
+    mockUser = null;
+    const { root } = await renderAccount({ ...EMMANUEL, driverPriority: PRIORITY });
+    const order = root.root
+      .findAll((node) => typeof node.props.testID === 'string' && /^(account-row-[a-z]+|sign-out-row)$/.test(node.props.testID) && typeof node.type !== 'string')
+      .map((node) => node.props.testID as string)
+      .filter((id, index, all) => all.indexOf(id) === index);
+    expect(order).toEqual([
+      'account-row-troubleshooting',
+      'account-row-priority',
+      'account-row-cash',
+      'account-row-history',
+      'account-row-documents',
+      'account-row-referral',
+      'account-row-settings',
+      'sign-out-row',
+    ]);
+  });
+
+  it('« Mes documents » ouvre la liste des pièces, et résume ce qui demande une action', async () => {
+    mockRequest.mockResolvedValue({ documents: [doc({ verificationStatus: 'rejected', rejectionReason: 'Photo illisible' })] });
+    const { root, navigation } = await renderAccount();
+    expect(root.root.findByProps({ testID: 'account-documents-summary' }).props.children).toBe('À compléter');
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-documents' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('MyDocuments');
+  });
+
   // 20 décembre : l'apparence est passée dans les Paramètres, ouverts d'ici.
   it('« Paramètres » ouvre les Paramètres ; l’apparence n’est plus sur le profil', async () => {
     mockRequest.mockResolvedValue({ documents: [] });
@@ -184,25 +228,6 @@ describe('AccountScreen -- profil du chauffeur', () => {
       root.root.findByProps({ testID: 'account-row-referral' }).props.onPress();
     });
     expect(navigation.navigate).toHaveBeenCalledWith('Referral');
-  });
-
-  it('« Mes documents » : chaque pièce avec son état et, pour le permis, sa date d’expiration', async () => {
-    mockRequest.mockResolvedValue({
-      documents: [doc({}), doc({ id: 2, documentType: 'id_card', expiresOn: null })],
-    });
-    const { root } = await renderAccount();
-
-    expect(mockRequest).toHaveBeenCalledWith('listDriverDocuments');
-    const license = root.root.findByProps({ testID: 'account-document-license' });
-    const idCard = root.root.findByProps({ testID: 'account-document-id_card' });
-    const textsOf = (node: typeof license) =>
-      node.findAllByType(Text).map((n) => JSON.stringify(n.props.children)).join(' ');
-    expect(textsOf(license)).toContain('Permis de conduire');
-    expect(textsOf(license)).toContain('Validé');
-    expect(textsOf(license)).toContain('expire le 12/03/2027');
-    expect(textsOf(idCard)).toContain("Pièce d'identité");
-    expect(textsOf(idCard)).toContain('Validé');
-    expect(textsOf(idCard)).not.toContain('expire');
   });
 
   it('15 novembre : approuvé avant la photo de profil, il l’ajoute ici (appareil photo avant), et la liste se relit', async () => {
@@ -230,7 +255,8 @@ describe('AccountScreen -- profil du chauffeur', () => {
     expect(identity.findByProps({ testID: 'account-avatar' }).props.photoUrl).toBe('https://storage.test/validee.jpg');
     const button = identity.findByProps({ testID: 'account-profile-photo' });
     expect(button.findAllByType(Text).map((n) => n.props.children)).toContain('Changer ma photo');
-    expect(root.root.findByProps({ testID: 'account-document-profile_photo' }).findAllByProps({ testID: 'account-profile-photo' })).toHaveLength(0);
+    // 20 décembre : les pièces sont dans « Mes documents », le bouton de la photo reste sous l'avatar.
+    expect(root.root.findAllByProps({ testID: 'account-document-profile_photo' })).toHaveLength(0);
   });
 
   it('une nouvelle photo attend sa validation : la précédente reste, et le profil le dit', async () => {
@@ -265,51 +291,33 @@ describe('AccountScreen -- profil du chauffeur', () => {
     expect(root.root.findByProps({ testID: 'account-profile-photo-error' }).props.children).toBe("La photo n'a pas pu être envoyée. Réessayez.");
   });
 
-  it('un document refusé dit son motif', async () => {
-    mockRequest.mockResolvedValue({
-      documents: [doc({ verificationStatus: 'rejected', rejectionReason: 'Photo illisible' })],
-    });
-    const { root } = await renderAccount();
-
-    expect(texts(root)).toContain('Refusé');
-    expect(texts(root)).toContain('Photo illisible');
-  });
-
-  it('hors connexion, la section des documents le dit au lieu de rester vide', async () => {
-    mockRequest.mockRejectedValue(new TypeError('Network request failed'));
-    const { root } = await renderAccount();
-
-    expect(root.root.findAllByProps({ testID: 'account-documents-error' }).length).toBeGreaterThan(0);
-    expect(texts(root)).toContain('Documents indisponibles pour le moment');
-  });
-
-  it('⋮ puis « Se déconnecter », confirmé : la déconnexion du chauffeur part', async () => {
+  // 20 décembre : « Se déconnecter » est la dernière ligne du profil (plus de ⋮ dans la barre).
+  it('« Se déconnecter » en dernière ligne, confirmé : la déconnexion du chauffeur part', async () => {
     mockRequest.mockResolvedValue({ documents: [] });
     mockSignOutDriver.mockResolvedValue({ signedOut: true });
-    const { navigation } = await renderAccount();
-    const header = await renderHeaderRight(navigation);
+    const { root, navigation } = await renderAccount();
+    expect(navigation.setOptions).not.toHaveBeenCalledWith(expect.objectContaining({ headerRight: expect.anything() }));
 
-    await openSignOutConfirmation(header);
+    await openSignOutConfirmation(root);
     expect(mockSignOutDriver).not.toHaveBeenCalled();
     await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-confirm-sign-out' }).props.onPress();
+      root.root.findByProps({ testID: 'sign-out-confirm' }).props.onPress();
     });
 
     expect(mockSignOutDriver).toHaveBeenCalledTimes(1);
   });
 
-  it('une déconnexion refusée par le serveur (course en cours) affiche son motif, le menu reste ouvert', async () => {
+  it('une déconnexion refusée par le serveur (course en cours) affiche son motif, la fenêtre reste ouverte', async () => {
     mockRequest.mockResolvedValue({ documents: [] });
     mockSignOutDriver.mockResolvedValue({ signedOut: false, message: 'Terminez la course en cours avant de passer hors ligne.' });
-    const { navigation } = await renderAccount();
-    const header = await renderHeaderRight(navigation);
+    const { root } = await renderAccount();
 
-    await openSignOutConfirmation(header);
+    await openSignOutConfirmation(root);
     await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-confirm-sign-out' }).props.onPress();
+      root.root.findByProps({ testID: 'sign-out-confirm' }).props.onPress();
     });
 
-    expect(header.root.findByProps({ testID: 'account-menu-error' }).props.children).toBe(
+    expect(root.root.findByProps({ testID: 'sign-out-error' }).props.children).toBe(
       'Terminez la course en cours avant de passer hors ligne.'
     );
   });

@@ -139,6 +139,8 @@ export type DriverParamList = {
   /** Paramètres (20 décembre) : apparence, sonnerie, revenus masqués, bulle, cache de la carte,
    * pages légales, version. Ouverts depuis le profil. */
   Settings: undefined;
+  /** « Mes documents » (20 décembre) : les pièces et leur état, ouvert depuis le profil. */
+  MyDocuments: undefined;
 };
 
 /**

@@ -79,18 +79,6 @@ async function renderAccount(user: AuthUser | null = AMINA, fresh: AuthUser | nu
   return { root, navigation };
 }
 
-/** Le bouton ⋮ vit dans la barre de navigation (`headerRight`) : rendu à part, comme la barre le ferait. */
-async function renderHeaderRight(navigation: ReturnType<typeof fakeNavigation>) {
-  const headerRight = navigation.options.headerRight;
-  expect(headerRight).toBeDefined();
-  let header!: ReactTestRenderer;
-  await act(async () => {
-    header = create(headerRight!());
-  });
-  roots.push(header);
-  return header;
-}
-
 function texts(root: ReactTestRenderer): string {
   return root.root
     .findAllByType(Text)
@@ -165,41 +153,35 @@ describe('AccountScreen -- profil du client', () => {
     expect(texts(root)).toContain('Espèces');
   });
 
-  it('⋮ puis « Se déconnecter » demande confirmation avant de déconnecter', async () => {
-    const { navigation } = await renderAccount();
-    const header = await renderHeaderRight(navigation);
+  // 20 décembre : « Se déconnecter » est la dernière ligne du profil (plus de ⋮ dans la barre).
+  it('« Se déconnecter » en dernière ligne demande confirmation avant de déconnecter', async () => {
+    const { root, navigation } = await renderAccount();
+    expect(navigation.options.headerRight).toBeUndefined();
 
     await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-button' }).props.onPress();
-    });
-    await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-sign-out' }).props.onPress();
+      root.root.findByProps({ testID: 'sign-out-row' }).props.onPress();
     });
     expect(mockSignOut).not.toHaveBeenCalled();
-    expect(texts(header)).toContain('Se déconnecter de Babana ?');
+    expect(texts(root)).toContain('Se déconnecter de Babana ?');
 
     await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-confirm-sign-out' }).props.onPress();
+      root.root.findByProps({ testID: 'sign-out-confirm' }).props.onPress();
     });
     expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 
   it('« Annuler » referme la confirmation sans déconnecter', async () => {
-    const { navigation } = await renderAccount();
-    const header = await renderHeaderRight(navigation);
+    const { root } = await renderAccount();
 
     await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-button' }).props.onPress();
+      root.root.findByProps({ testID: 'sign-out-row' }).props.onPress();
     });
     await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-sign-out' }).props.onPress();
-    });
-    await act(async () => {
-      header.root.findByProps({ testID: 'account-menu-cancel' }).props.onPress();
+      root.root.findByProps({ testID: 'sign-out-cancel' }).props.onPress();
     });
 
     expect(mockSignOut).not.toHaveBeenCalled();
-    expect(header.root.findAllByProps({ testID: 'account-menu-confirm-sign-out' })).toHaveLength(0);
+    expect(root.root.findAllByProps({ testID: 'sign-out-confirm' })).toHaveLength(0);
   });
 
   describe('sa note (2 novembre)', () => {

@@ -1,15 +1,16 @@
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AccountMenu, Avatar, formatRatingSummary } from '@babana/ui';
+import { Avatar, SignOutRow, formatRatingSummary } from '@babana/ui';
 import type { http } from '@babana/contracts';
 import { apiClient, authClient } from '../auth';
 import { APP_NAME } from '../brand';
-import { formatDay } from '../format';
 import { signOutDriver } from '../signOut';
 import { makeStyles } from '../theme';
-import { Card, Chip, IconTile, SectionLabel, type Tone } from '../components/kit';
-import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, documentSlots, type DocumentSlot } from './onboarding/state';
+import { Card, Chip, IconTile } from '../components/kit';
+import { documentSlots, type DocumentSlot } from './onboarding/state';
+import { documentsSummary } from './MyDocumentsScreen';
+import { useOnlineReadiness } from '../useOnlineReadiness';
 import { defaultImageSource } from './onboarding/imageSource';
 import { documentUploader } from '../onboarding';
 import { ONBOARDING_MAX_DOCUMENT_BYTES } from '../../config';
@@ -17,10 +18,12 @@ import type { DriverParamList } from '../navigation/types';
 
 /**
  * Profil du chauffeur (2 novembre), ouvert par l'avatar en haut à droite de la carte : photo, nom,
- * sa note reçue des clients, puis « Ma priorité » (19 novembre), « Ma caisse », « Mes courses » (où il corrige les notes données
- * à ses clients) et « Mes documents » -- chaque pièce avec son état et, pour le permis, sa date
- * d'expiration, telle qu'Odoo la connaît (`GET /driver/documents`). Le ⋮ de la barre porte la
- * déconnexion, qui passe d'abord hors ligne (`signOut.ts`).
+ * sa note reçue des clients. Réordonné le 20 décembre (PROFILE-DRIVER) : « Résolution de
+ * problèmes » d'abord, avec le nombre de ce qui bloque le passage en ligne ; puis « Priorité »,
+ * « Ma caisse », « Mes courses » (où il corrige les notes données à ses clients), « Mes documents »
+ * (écran à part, l'état résumé ici), « Parrainer un client » ; « Paramètres » ; et « Se
+ * déconnecter » en dernière ligne, visible -- jusque-là caché derrière un ⋮. La déconnexion passe
+ * d'abord hors ligne (`signOut.ts`).
  *
  * Seul un chauffeur `approved` atteint cet écran (`DriverAppSwitch`) : les autres sont dans le
  * parcours de dossier, qui a son propre écran des pièces.
@@ -29,13 +32,10 @@ type Props = NativeStackScreenProps<DriverParamList, 'Account'>;
 
 type DocumentsState = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; slots: DocumentSlot[] };
 
-async function signOutFromMenu(): Promise<string | null> {
+async function signOutFromProfile(): Promise<string | null> {
   const outcome = await signOutDriver();
   return outcome.signedOut ? null : outcome.message;
 }
-
-/** Le ⋮ de la barre (`headerRight`) -- hors du composant, pour ne pas recréer le menu à chaque rendu. */
-const renderAccountMenu = () => <AccountMenu appName={APP_NAME} onSignOut={signOutFromMenu} />;
 
 export function AccountScreen({ navigation }: Props) {
   const styles = useStyles();
@@ -56,10 +56,7 @@ export function AccountScreen({ navigation }: Props) {
     };
   }, []);
   const [documents, setDocuments] = useState<DocumentsState>({ status: 'loading' });
-
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerRight: renderAccountMenu });
-  }, [navigation]);
+  const { blockers } = useOnlineReadiness(navigation);
 
   const loadDocuments = useCallback(async () => {
     setDocuments({ status: 'loading' });
@@ -144,6 +141,20 @@ export function AccountScreen({ navigation }: Props) {
       </Card>
 
       <Card style={styles.menu}>
+        {/* « Résolution de problèmes » (20 décembre) : ce qui bloque le passage en ligne, compté ici ;
+            ouvre la liste où chaque ligne mène à ce qui la règle. */}
+        <MenuRow
+          testID="account-row-troubleshooting"
+          glyph="!"
+          label="Résolution de problèmes"
+          badge={blockers.length > 0 ? String(blockers.length) : undefined}
+          value={blockers.length === 0 ? 'Tout est en ordre' : undefined}
+          onPress={() => navigation.navigate('OnlineChecklist')}
+          last
+        />
+      </Card>
+
+      <Card style={styles.menu}>
         {user?.driverPriority ? (
           <MenuRow
             testID="account-row-priority"
@@ -155,52 +166,28 @@ export function AccountScreen({ navigation }: Props) {
           />
         ) : null}
         <MenuRow testID="account-row-cash" glyph="▤" label="Ma caisse" onPress={() => navigation.navigate('Cash')} />
-        <MenuRow testID="account-row-referral" glyph="★" label="Parrainer un client" onPress={() => navigation.navigate('Referral')} />
-        <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('RideHistory')} last />
+        <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('RideHistory')} />
+        <MenuRow
+          testID="account-row-documents"
+          glyph="▣"
+          label="Mes documents"
+          value={documents.status === 'loaded' ? documentsSummary(documents.slots) ?? undefined : undefined}
+          valueTestID="account-documents-summary"
+          onPress={() => navigation.navigate('MyDocuments')}
+        />
+        <MenuRow testID="account-row-referral" glyph="★" label="Parrainer un client" onPress={() => navigation.navigate('Referral')} last />
       </Card>
 
-      <SectionLabel>Mes documents</SectionLabel>
-      {documents.status === 'loading' ? <ActivityIndicator style={styles.loading} /> : null}
-      {documents.status === 'error' ? (
-        <Pressable testID="account-documents-error" accessibilityRole="button" onPress={loadDocuments}>
-          <Card>
-            <Text style={styles.muted}>Documents indisponibles pour le moment. Toucher pour réessayer.</Text>
-          </Card>
-        </Pressable>
-      ) : null}
-      {documents.status === 'loaded'
-        ? documents.slots.map((slot) => (
-            <Card key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
-              <View style={styles.documentHead}>
-                <IconTile glyph={DOCUMENT_GLYPHS[slot.status]} tone={DOCUMENT_TONES[slot.status]} size={36} />
-                <Text style={styles.rowLabel}>{DOCUMENT_LABELS[slot.type]}</Text>
-              </View>
-              <Text style={[styles.documentStatus, slot.status === 'rejected' ? styles.rejected : null]}>
-                {slot.expiresOn && slot.status !== 'missing'
-                  ? `${DOCUMENT_STATUS_LABELS[slot.status]} · expire le ${formatDay(slot.expiresOn)}`
-                  : DOCUMENT_STATUS_LABELS[slot.status]}
-              </Text>
-              {slot.rejectionReason ? <Text style={styles.rejected}>{slot.rejectionReason}</Text> : null}
-            </Card>
-          ))
-        : null}
-
-      {/* Paramètres (20 décembre) : l'apparence y est passée, avec la sonnerie, les revenus masqués,
-          la bulle, le cache de la carte et les pages légales. */}
+      {/* Paramètres (20 décembre) : apparence, sonnerie, revenus masqués, bulle, cache de la carte,
+          pages légales, version. */}
       <Card style={styles.menu}>
         <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} last />
       </Card>
+
+      <SignOutRow appName={APP_NAME} onSignOut={signOutFromProfile} />
     </ScrollView>
   );
 }
-
-const DOCUMENT_GLYPHS: Record<DocumentSlot['status'], string> = { missing: '+', pending: '…', verified: '✓', rejected: '!' };
-const DOCUMENT_TONES: Record<DocumentSlot['status'], Tone> = {
-  missing: 'neutral',
-  pending: 'warning',
-  verified: 'brand',
-  rejected: 'danger',
-};
 
 function MenuRow({
   testID,
@@ -208,6 +195,7 @@ function MenuRow({
   label,
   value,
   valueTestID,
+  badge,
   onPress,
   last,
 }: {
@@ -216,6 +204,8 @@ function MenuRow({
   label: string;
   value?: string;
   valueTestID?: string;
+  /** Pastille rouge (nombre de problèmes). */
+  badge?: string;
   onPress: () => void;
   last?: boolean;
 }) {
@@ -233,6 +223,11 @@ function MenuRow({
         <Text testID={valueTestID} style={styles.rowValue}>
           {value}
         </Text>
+      ) : null}
+      {badge ? (
+        <View style={styles.badge} testID={`${testID}-badge`}>
+          <Text style={styles.badgeLabel}>{badge}</Text>
+        </View>
       ) : null}
       <Text style={styles.chevron}>›</Text>
     </Pressable>
@@ -253,7 +248,9 @@ const useStyles = makeStyles((c) => ({
   pressed: { opacity: 0.7 },
   rowLabel: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
   chevron: { color: c.subtle, fontSize: 22 },
-  rowValue: { color: c.ink, fontSize: 16, fontWeight: '800' },
+  rowValue: { color: c.inkSoft, fontSize: 15, fontWeight: '700' },
+  badge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center' },
+  badgeLabel: { color: c.onBrand, fontSize: 13, fontWeight: '800' },
   photoButton: {
     alignSelf: 'center',
     minHeight: 44,
@@ -269,10 +266,5 @@ const useStyles = makeStyles((c) => ({
     fontWeight: '600',
   },
   photoNote: { color: c.inkSoft, fontSize: 14, textAlign: 'center' },
-  documentRow: { gap: 6 },
-  documentHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  documentStatus: { color: c.inkSoft, fontSize: 15 },
   rejected: { color: c.dangerText },
-  muted: { color: c.muted, flexShrink: 1 },
-  loading: { paddingVertical: 18 },
 }));
