@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { makeStyles } from './theme';
+import { useT } from '@babana/i18n';
 
 /**
  * Aide et assistance (HELP, 20 décembre), commune aux deux apps : joindre l'agence (appel,
@@ -34,24 +35,25 @@ function open(url: string): void {
 
 export function SupportContactCard({ contact }: { contact: SupportContact }) {
   const styles = useStyles();
+  const t = useT();
   if (!contact.phone && !contact.whatsapp) {
     return (
       <View style={styles.card} testID="support-contact-none">
-        <Text style={styles.muted}>Les coordonnées de l’agence ne sont pas encore disponibles.</Text>
+        <Text style={styles.muted}>{t('Les coordonnées de l’agence ne sont pas encore disponibles.')}</Text>
       </View>
     );
   }
   return (
     <View style={styles.card} testID="support-contact">
-      <Text style={styles.title}>Joindre l’agence</Text>
+      <Text style={styles.title}>{t('Joindre l’agence')}</Text>
       {contact.phone ? (
         <Pressable testID="support-call" accessibilityRole="button" onPress={() => open(telUrl(contact.phone ?? ''))} style={[styles.button, styles.primary]}>
-          <Text style={styles.primaryLabel}>Appeler l’agence</Text>
+          <Text style={styles.primaryLabel}>{t('Appeler l’agence')}</Text>
         </Pressable>
       ) : null}
       {contact.whatsapp ? (
         <Pressable testID="support-whatsapp" accessibilityRole="button" onPress={() => open(whatsappUrl(contact.whatsapp ?? ''))} style={[styles.button, styles.secondary]}>
-          <Text style={styles.secondaryLabel}>Écrire sur WhatsApp</Text>
+          <Text style={styles.secondaryLabel}>{t('Écrire sur WhatsApp')}</Text>
         </Pressable>
       ) : null}
       {contact.hours ? (
@@ -65,11 +67,12 @@ export function SupportContactCard({ contact }: { contact: SupportContact }) {
 
 export function FaqList({ items }: { items: readonly FaqItem[] }) {
   const styles = useStyles();
+  const t = useT();
   const [openId, setOpenId] = useState<number | null>(null);
   if (items.length === 0) return null;
   return (
     <View style={styles.card} testID="faq">
-      <Text style={styles.title}>Questions fréquentes</Text>
+      <Text style={styles.title}>{t('Questions fréquentes')}</Text>
       {items.map((item, index) => {
         const expanded = item.id === openId;
         return (

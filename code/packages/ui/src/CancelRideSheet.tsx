@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { tl, useT } from '@babana/i18n';
 import { makeStyles, TextField } from './theme';
 
 /**
@@ -12,6 +13,10 @@ import { makeStyles, TextField } from './theme';
  *
  * Le motif envoyé est le libellé choisi, ou le texte saisi après « Autre ». Sans motif (client
  * qui n'en choisit pas) : `null`.
+ *
+ * I18N-EN : les motifs arrivent en français (marqués `tl()` par l'app) et s'affichent traduits,
+ * mais c'est le libellé **français** qui part au serveur -- l'agence les lit au back-office, en
+ * français, quelle que soit la langue de l'app.
  */
 
 /** Longueur maximale d'un motif -- celle du contrat (`CancelRideRequestSchema`, 280). */
@@ -41,7 +46,7 @@ export function CancelRideSheet({
   reasons,
   reasonRequired,
   askReason = true,
-  otherLabel = 'Autre',
+  otherLabel = tl('Autre'),
   busy = false,
   error = null,
   onConfirm,
@@ -49,6 +54,7 @@ export function CancelRideSheet({
   testID = 'cancel-sheet',
 }: CancelRideSheetProps) {
   const styles = useStyles();
+  const t = useT();
   const [selected, setSelected] = useState<string | null>(null);
   const [otherText, setOtherText] = useState('');
 
@@ -75,11 +81,11 @@ export function CancelRideSheet({
         <View style={styles.sheet} testID={testID}>
           <Text style={styles.title}>{title}</Text>
           {askReason ? (
-            <Text style={styles.subtitle}>{reasonRequired ? 'Pourquoi ? (obligatoire)' : 'Pourquoi ? (facultatif)'}</Text>
+            <Text style={styles.subtitle}>{reasonRequired ? t('Pourquoi ? (obligatoire)') : t('Pourquoi ? (facultatif)')}</Text>
           ) : null}
 
           {(askReason ? [...reasons, OTHER] : []).map((option) => {
-            const label = option === OTHER ? otherLabel : option;
+            const label = t(option === OTHER ? otherLabel : option);
             const active = selected === option;
             return (
               <Pressable
@@ -102,7 +108,7 @@ export function CancelRideSheet({
               testID={`${testID}-other-text`}
               value={otherText}
               onChangeText={setOtherText}
-              placeholder="Précisez…"
+              placeholder={t('Précisez…')}
               maxLength={CANCEL_REASON_MAX_LENGTH}
               multiline
               autoFocus
@@ -120,7 +126,7 @@ export function CancelRideSheet({
             onPress={() => onConfirm(askReason ? reason : null)}
             style={({ pressed }) => [styles.confirm, !canConfirm ? styles.disabled : null, pressed ? styles.pressed : null]}
           >
-            <Text style={styles.confirmLabel}>{busy ? 'Annulation…' : "Confirmer l'annulation"}</Text>
+            <Text style={styles.confirmLabel}>{busy ? t('Annulation…') : t("Confirmer l'annulation")}</Text>
           </Pressable>
           <Pressable
             testID={`${testID}-dismiss`}
@@ -129,7 +135,7 @@ export function CancelRideSheet({
             onPress={onDismiss}
             style={({ pressed }) => [styles.dismiss, pressed ? styles.pressed : null]}
           >
-            <Text style={styles.dismissLabel}>Ne pas annuler</Text>
+            <Text style={styles.dismissLabel}>{t('Ne pas annuler')}</Text>
           </Pressable>
         </View>
         </SafeAreaView>

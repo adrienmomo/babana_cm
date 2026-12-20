@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, Pressable, StyleSheet, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
+import { tl, useT } from '@babana/i18n';
 
 /**
  * Thèmes des deux apps (15 novembre) : clair, sombre, noir, ou celui du téléphone. Le choix est
@@ -146,10 +147,10 @@ export const PALETTES: Record<ColorScheme, Palette> = { light: LIGHT, dark: DARK
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark', 'black'];
 
 export const THEME_MODE_LABELS: Record<ThemeMode, string> = {
-  system: 'Téléphone',
-  light: 'Clair',
-  dark: 'Sombre',
-  black: 'Noir',
+  system: tl('Téléphone'),
+  light: tl('Clair'),
+  dark: tl('Sombre'),
+  black: tl('Noir'),
 };
 
 /** Où l'app garde le choix (AsyncStorage dans les deux apps). Un échec ne fait jamais tomber l'écran. */
@@ -248,9 +249,10 @@ export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (colors
 export function ThemePicker({ testID = 'theme-picker' }: { testID?: string }) {
   const { mode, setMode } = useTheme();
   const styles = usePickerStyles();
+  const t = useT();
   return (
     <View testID={testID}>
-      <Text style={styles.title}>Apparence</Text>
+      <Text style={styles.title}>{t('Apparence')}</Text>
       <View style={styles.row} accessibilityRole="radiogroup">
         {THEME_MODES.map((option) => {
           const selected = option === mode;
@@ -263,7 +265,7 @@ export function ThemePicker({ testID = 'theme-picker' }: { testID?: string }) {
               onPress={() => setMode(option)}
               style={[styles.option, selected ? styles.optionSelected : null]}
             >
-              <Text style={[styles.optionLabel, selected ? styles.optionLabelSelected : null]}>{THEME_MODE_LABELS[option]}</Text>
+              <Text style={[styles.optionLabel, selected ? styles.optionLabelSelected : null]}>{t(THEME_MODE_LABELS[option])}</Text>
             </Pressable>
           );
         })}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { makeStyles } from './theme';
+import { useT } from '@babana/i18n';
 
 /**
  * Messages rapides pendant une course (chauffeur <-> client) : une rangée de pastilles à toucher,
@@ -24,6 +25,7 @@ export interface QuickMessageChipsProps<Code extends string> {
 
 export function QuickMessageChips<Code extends string>({ options, onSend, disabled = false, testID, appearance = 'default' }: QuickMessageChipsProps<Code>) {
   const styles = useStyles();
+  const t = useT();
   return (
     // flexGrow: 0 -- dans une colonne, une ScrollView horizontale prend toute la hauteur libre et
     // étire chaque pastille en ovale géant (vu sur l'écran de suivi du client, 30 octobre).
@@ -39,7 +41,7 @@ export function QuickMessageChips<Code extends string>({ options, onSend, disabl
           key={option.code}
           testID={`quick-message-${option.code}`}
           accessibilityRole="button"
-          accessibilityLabel={`Envoyer : ${option.label}`}
+          accessibilityLabel={t('Envoyer : {label}', { label: option.label })}
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={() => onSend(option.code)}
@@ -62,6 +64,7 @@ export interface MessageBubbleProps {
 
 export function MessageBubble({ author, text, onDismiss, testID }: MessageBubbleProps) {
   const styles = useStyles();
+  const t = useT();
   return (
     <View style={styles.bubble} testID={testID} accessibilityLiveRegion="polite">
       <View style={styles.bubbleBody}>
@@ -71,7 +74,7 @@ export function MessageBubble({ author, text, onDismiss, testID }: MessageBubble
       <Pressable
         testID={testID ? `${testID}-dismiss` : undefined}
         accessibilityRole="button"
-        accessibilityLabel="Fermer le message"
+        accessibilityLabel={t('Fermer le message')}
         hitSlop={12}
         onPress={onDismiss}
         style={styles.close}

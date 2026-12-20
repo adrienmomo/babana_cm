@@ -19,6 +19,7 @@ addTranslations('en', {
   'Bonjour {name}': 'Hello {name}',
   '{count} course': '{count} ride',
   '{count} courses': '{count} rides',
+  '{count} avis': '{count} review||{count} reviews',
 });
 
 afterEach(() => setLocale('fr'));
@@ -58,6 +59,13 @@ describe('plural', () => {
     expect(plural(0, '{count} course', '{count} courses')).toBe('0 rides');
     expect(plural(1, '{count} course', '{count} courses')).toBe('1 ride');
     expect(plural(3, '{count} course', '{count} courses')).toBe('3 rides');
+  });
+
+  test('un mot invariable en français : la traduction porte les deux formes', () => {
+    expect(plural(3, '{count} avis', '{count} avis')).toBe('3 avis');
+    setLocale('en');
+    expect(plural(1, '{count} avis', '{count} avis')).toBe('1 review');
+    expect(plural(3, '{count} avis', '{count} avis')).toBe('3 reviews');
   });
 });
 
@@ -161,15 +169,17 @@ describe('testing : relevé des textes', () => {
         "tr.plural(items.length, '{count} arrêt', '{count} arrêts');",
         "foo.t('pas moi'); format('pas moi non plus');",
         "t('C\\'est parti');",
+        "const LABELS = { a: tl('Clair') };",
       ].join('\n')
     );
     expect([...collectSourceTexts([dir]).keys()].sort()).toEqual(
-      ["C'est parti", 'Paramètres', "Votre chauffeur l'attend", '{count} arrêt', '{count} arrêts'].sort()
+      ["C'est parti", 'Clair', 'Paramètres', "Votre chauffeur l'attend", '{count} arrêt', '{count} arrêts'].sort()
     );
   });
 
   test('un paramètre perdu ou inventé par une traduction est signalé', () => {
     expect(placeholderMismatches({ '{amount} FCFA': 'FCFA' })).toHaveLength(1);
     expect(placeholderMismatches({ '{amount} FCFA': '{amount} CFA francs' })).toHaveLength(0);
+    expect(placeholderMismatches({ '{count} avis': '{count} review||{count} reviews' })).toHaveLength(0);
   });
 });

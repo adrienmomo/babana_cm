@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { makeStyles, useTheme } from './theme';
+import { localeTag, plural, t, useT } from '@babana/i18n';
 
 /**
  * Cinq étoiles : affichage seul, ou saisie quand `onChange` est fourni. Chaque étoile fait 44 dp
@@ -21,6 +22,7 @@ export const STAR_FILLED = '#F59E0B';
 export function StarRating({ value, onChange, disabled = false, size = 32, testIDPrefix }: StarRatingProps) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const t = useT();
   return (
     <View style={styles.row}>
       {VALUES.map((star) => {
@@ -38,7 +40,7 @@ export function StarRating({ value, onChange, disabled = false, size = 32, testI
             key={star}
             testID={testIDPrefix ? `${testIDPrefix}-star-${star}` : undefined}
             accessibilityRole="button"
-            accessibilityLabel={`${star} sur 5`}
+            accessibilityLabel={t('{star} sur 5', { star })}
             accessibilityState={{ selected: value === star, disabled }}
             disabled={disabled}
             hitSlop={4}
@@ -58,10 +60,10 @@ export function StarRating({ value, onChange, disabled = false, size = 32, testI
  * moyenne arrive `null` du serveur, L4-09), « Pas encore d'avis » sans aucun avis.
  */
 export function formatRatingSummary(summary: { average: number | null; count: number }): string {
-  if (summary.count === 0) return 'Pas encore d’avis';
-  const reviews = `${summary.count} avis`;
-  if (summary.average === null) return `Nouveau · ${reviews}`;
-  return `★ ${summary.average.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${reviews}`;
+  if (summary.count === 0) return t('Pas encore d’avis');
+  const reviews = plural(summary.count, '{count} avis', '{count} avis');
+  if (summary.average === null) return t('Nouveau · {reviews}', { reviews });
+  return `★ ${summary.average.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${reviews}`;
 }
 
 const useStyles = makeStyles((c) => ({

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { QuickMessageChips, type QuickMessageOption } from './QuickMessages';
 import { makeStyles } from './theme';
 import { Avatar } from './Avatar';
+import { useT } from '@babana/i18n';
 
 type Role = 'driver' | 'client';
 
@@ -44,6 +45,7 @@ export function RideConversation<Code extends string>({
   role, close, load, send, subscribe, typing, options, labels, readOnly, stopRequired, markRead,
 }: Props<Code>) {
   const styles = useStyles();
+  const t = useT();
   const [page, setPage] = useState<Page<Code> | null>(null);
   const [messages, setMessages] = useState<ConversationMessage<Code>[]>([]);
   const [before, setBefore] = useState<number | null>(null);
@@ -80,7 +82,7 @@ export function RideConversation<Code extends string>({
         setError('');
       }
     } catch {
-      if (mounted.current && request === version.current) setError('Impossible de charger la conversation.');
+      if (mounted.current && request === version.current) setError(t('Impossible de charger la conversation.'));
     }
   }, [load, merge]);
 
@@ -164,7 +166,7 @@ export function RideConversation<Code extends string>({
       merge([message]);
       if ('text' in body) setDraft((current) => current.trim() === body.text ? '' : current);
     } catch {
-      if (mounted.current) setError('Envoi non confirmé. Vérifiez votre connexion ou réessayez.');
+      if (mounted.current) setError(t('Envoi non confirmé. Vérifiez votre connexion ou réessayez.'));
     } finally {
       sending.current = false;
       if (mounted.current) setBusy(false);
@@ -182,13 +184,13 @@ export function RideConversation<Code extends string>({
       setBefore(older.nextBefore);
       setHistoryEnd(older.nextBefore === null);
     } catch {
-      if (mounted.current) setError('Impossible de charger les anciens messages.');
+      if (mounted.current) setError(t('Impossible de charger les anciens messages.'));
     } finally {
       if (mounted.current) setLoadingOlder(false);
     }
   }
 
-  const name = page?.interlocutor || (role === 'driver' ? 'Client' : 'Chauffeur');
+  const name = page?.interlocutor || (role === 'driver' ? t('Client') : t('Chauffeur'));
   const sendingDisabled = busy || !draft.trim();
   return (
     <Modal visible animationType="slide" onRequestClose={close}>
@@ -198,13 +200,13 @@ export function RideConversation<Code extends string>({
       {/* `padding` sur Android aussi : en edge-to-edge, la fenêtre ne rétrécit plus sous le clavier. */}
       <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={close} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Retour')} onPress={close} style={styles.back}>
             <Text style={styles.backLabel}>‹</Text>
           </Pressable>
           <Avatar name={name} photoUrl={null} size={42} />
           <View style={styles.headerText}>
             <Text numberOfLines={1} style={styles.title}>{name}</Text>
-            <Text style={styles.subtitle}>Conversation de course</Text>
+            <Text style={styles.subtitle}>{t('Conversation de course')}</Text>
           </View>
         </View>
         {page === null && !error ? <ActivityIndicator /> : null}
@@ -221,37 +223,37 @@ export function RideConversation<Code extends string>({
               <Text style={styles.time}>{new Date(item.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
             </View>
           )}
-          ListEmptyComponent={page ? <Text style={styles.hint}>Aucun message pour le moment</Text> : null}
+          ListEmptyComponent={page ? <Text style={styles.hint}>{t('Aucun message pour le moment')}</Text> : null}
           ListFooterComponent={olderCursor !== null && !historyEnd ? (
             <Pressable accessibilityRole="button" onPress={loadOlder} disabled={loadingOlder} style={styles.action}>
-              <Text style={styles.brandLabel}>{loadingOlder ? 'Chargement…' : 'Messages précédents'}</Text>
+              <Text style={styles.brandLabel}>{loadingOlder ? t('Chargement…') : t('Messages précédents')}</Text>
             </Pressable>
           ) : null}
         />
         {peerTyping && page?.writable && !readOnly ? (
-          <View style={styles.typing} accessibilityLabel="Votre interlocuteur écrit…" accessibilityLiveRegion="polite">
+          <View style={styles.typing} accessibilityLabel={t('Votre interlocuteur écrit…')} accessibilityLiveRegion="polite">
             {[0, 1, 2].map((i) => <View key={i} style={[styles.dot, i === dot && styles.dotActive]} />)}
           </View>
         ) : null}
         {error ? (
           <Pressable accessibilityRole="button" onPress={refresh} style={styles.action}>
-            <Text style={styles.error}>{error} Actualiser</Text>
+            <Text style={styles.error}>{error} {t('Actualiser')}</Text>
           </Pressable>
         ) : null}
         {writable ? (
           <View style={styles.composer}>
             <QuickMessageChips options={options} appearance="conversation" disabled={busy} onSend={(code) => submit({ code })} />
             <View style={styles.inputRow}>
-              <TextInput value={draft} onChangeText={changeDraft} multiline maxLength={1000} accessibilityLabel="Votre message"
-                placeholder="Votre message…" placeholderTextColor={styles.hint.color} style={styles.input} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Envoyer"
+              <TextInput value={draft} onChangeText={changeDraft} multiline maxLength={1000} accessibilityLabel={t('Votre message')}
+                placeholder={t('Votre message…')} placeholderTextColor={styles.hint.color} style={styles.input} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Envoyer')}
                 disabled={sendingDisabled} style={[styles.send, sendingDisabled && styles.sendDisabled]}
                 onPress={() => submit({ text: draft.trim() })}>
                 <Text style={sendingDisabled ? styles.sendDisabledLabel : styles.sendLabel}>↑</Text>
               </Pressable>
             </View>
           </View>
-        ) : page ? <Text style={styles.hint}>{page.writable && stopRequired ? 'Arrêtez-vous pour écrire.' : 'Conversation en lecture seule'}</Text> : null}
+        ) : page ? <Text style={styles.hint}>{page.writable && stopRequired ? t('Arrêtez-vous pour écrire.') : t('Conversation en lecture seule')}</Text> : null}
       </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>

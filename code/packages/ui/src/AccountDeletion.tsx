@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { t, tl, useT } from '@babana/i18n';
 import { makeStyles, useTheme } from './theme';
 
 /**
@@ -9,30 +10,31 @@ import { makeStyles, useTheme } from './theme';
  */
 export function deletedData(role: 'client' | 'driver'): readonly string[] {
   return [
-    'Votre profil : nom, numéro de téléphone, photo',
+    t('Votre profil : nom, numéro de téléphone, photo'),
     // Un passager n'a ni pièces ni selfies (vu sur émulateur : la ligne ne le concernait pas).
-    ...(role === 'driver' ? ['Vos documents et vos selfies'] : []),
-    'Les tracés GPS détaillés de vos courses',
-    'Vos jetons de notification et vos sessions',
+    ...(role === 'driver' ? [t('Vos documents et vos selfies')] : []),
+    t('Les tracés GPS détaillés de vos courses'),
+    t('Vos jetons de notification et vos sessions'),
   ];
 }
 
 export const KEPT_DATA: readonly string[] = [
-  'Les courses et les paiements, sans votre identité, pour la comptabilité et les impôts',
-  "Ce qui touche un incident ou un litige en cours, jusqu'à sa clôture",
+  tl('Les courses et les paiements, sans votre identité, pour la comptabilité et les impôts'),
+  tl("Ce qui touche un incident ou un litige en cours, jusqu'à sa clôture"),
 ];
 
 export function AccountDeletionSummary({ role }: { role: 'client' | 'driver' }) {
   const styles = useStyles();
+  const t = useT();
   return (
     <View style={styles.summary} testID="account-deletion-summary">
-      <Text style={styles.heading}>Ce qui est supprimé</Text>
+      <Text style={styles.heading}>{t('Ce qui est supprimé')}</Text>
       {deletedData(role).map((line) => (
         <Text key={line} style={styles.item}>{`•  ${line}`}</Text>
       ))}
-      <Text style={[styles.heading, styles.spaced]}>Ce qui est gardé</Text>
+      <Text style={[styles.heading, styles.spaced]}>{t('Ce qui est gardé')}</Text>
       {KEPT_DATA.map((line) => (
-        <Text key={line} style={styles.item}>{`•  ${line}`}</Text>
+        <Text key={line} style={styles.item}>{`•  ${t(line)}`}</Text>
       ))}
     </View>
   );
@@ -65,6 +67,7 @@ export function ConfirmDialog({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const t = useT();
   const close = () => {
     if (!busy) onCancel();
   };
@@ -90,7 +93,7 @@ export function ConfirmDialog({
               {busy ? <ActivityIndicator color={colors.dangerText} /> : <Text style={styles.dangerLabel}>{confirmLabel}</Text>}
             </Pressable>
             <Pressable testID={`${testID}-cancel`} accessibilityRole="button" disabled={busy} onPress={close} style={[styles.action, styles.secondary]}>
-              <Text style={styles.secondaryLabel}>Annuler</Text>
+              <Text style={styles.secondaryLabel}>{t('Annuler')}</Text>
             </Pressable>
           </Pressable>
         ) : null}

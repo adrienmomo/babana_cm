@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from './Button';
 import { makeStyles, TextField } from './theme';
+import { useT } from '@babana/i18n';
 
 /**
  * Écran de connexion par numéro de téléphone et code SMS (OTP), partagé par les deux apps.
@@ -42,6 +43,7 @@ export function PhoneSignIn({
   describeError,
 }: PhoneSignInProps) {
   const styles = useStyles();
+  const t = useT();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -81,7 +83,7 @@ export function PhoneSignIn({
       ) : null}
       {step === 'phone' ? (
         <>
-          <Text style={styles.label}>Votre numéro de téléphone</Text>
+          <Text style={styles.label}>{t('Votre numéro de téléphone')}</Text>
           <View style={styles.row}>
             <Text style={styles.prefix}>{phonePrefix}</Text>
             <TextField
@@ -98,14 +100,14 @@ export function PhoneSignIn({
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button
             testID="send-code"
-            label={pending ? 'Envoi…' : 'Recevoir le code par SMS'}
+            label={pending ? t('Envoi…') : t('Recevoir le code par SMS')}
             onPress={sendCode}
             disabled={pending || phone.length !== phoneDigits}
           />
         </>
       ) : (
         <>
-          <Text style={styles.label}>Code reçu par SMS au {fullNumber}</Text>
+          <Text style={styles.label}>{t('Code reçu par SMS au {number}', { number: fullNumber })}</Text>
           <TextField
             testID="code-input"
             style={[styles.input, styles.code]}
@@ -120,14 +122,14 @@ export function PhoneSignIn({
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button
             testID="verify-code"
-            label={pending ? 'Vérification…' : 'Se connecter'}
+            label={pending ? t('Vérification…') : t('Se connecter')}
             onPress={confirmCode}
             disabled={pending || code.length !== codeLength}
           />
-          <Button testID="resend-code" label="Renvoyer le code" variant="secondary" onPress={sendCode} disabled={pending} />
+          <Button testID="resend-code" label={t('Renvoyer le code')} variant="secondary" onPress={sendCode} disabled={pending} />
           <Button
             testID="change-number"
-            label="Changer de numéro"
+            label={t('Changer de numéro')}
             variant="secondary"
             onPress={() => {
               setError(null);

@@ -68,6 +68,15 @@ function interpolate(text: string, params?: TranslationParams): string {
   );
 }
 
+/**
+ * Marque un texte gardé dans une constante (une table de libellés, une liste) : rendu tel quel, il
+ * sera traduit à l'affichage par `t(libellé)`. Le relevé des textes le compte comme `t()` -- sans
+ * cette marque, un libellé de constante échapperait au test de complétude (le `N_()` de gettext).
+ */
+export function tl<T extends string>(source: T): T {
+  return source;
+}
+
 /** Le texte dans la langue courante, `{nom}` remplacé par `params.nom`. */
 export function t(source: string, params?: TranslationParams): string {
   const translated = current === SOURCE_LOCALE ? source : catalogs[current][source] ?? source;
@@ -77,11 +86,16 @@ export function t(source: string, params?: TranslationParams): string {
 /**
  * Accord en nombre. Les deux formes s'écrivent en français, chacune traduite comme un texte à
  * part ; la langue courante choisit laquelle : en français, 0 et 1 sont au singulier ; en
- * anglais, seul 1 l'est (« 0 course », mais « 0 rides »). `{count}` vaut `count`.
+ * anglais, seul 1 l'est (« 0 course », mais « 0 rides »). `{count}` vaut `count`. Quand les deux
+ * formes françaises sont identiques, la traduction porte les deux formes : `un||plusieurs`.
  */
 export function plural(count: number, one: string, other: string, params?: TranslationParams): string {
   const singular = current === 'fr' ? Math.abs(count) < 2 : Math.abs(count) === 1;
-  return t(singular ? one : other, { count, ...params });
+  const translated = t(singular ? one : other, { count, ...params });
+  // Un mot invariable en français (« 3 avis ») n'a qu'une clé pour deux formes anglaises : sa
+  // traduction les porte toutes deux, séparées par `||` (« {count} review||{count} reviews »).
+  const forms = translated.split('||');
+  return forms.length === 2 ? forms[singular ? 0 : 1]! : translated;
 }
 
 /** Étiquette BCP 47 pour `toLocaleString` et `Intl` : nombres et dates dans la langue courante. */

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { makeStyles, TextField } from './theme';
+import { tl, useT } from '@babana/i18n';
 
 /**
  * « Signaler un problème » sur une course passée (RIDE-REPORT, 20 décembre), commun aux deux apps :
@@ -11,18 +12,18 @@ export type RideReportRole = 'client' | 'driver';
 
 export const RIDE_REPORT_KINDS: Record<RideReportRole, ReadonlyArray<{ kind: string; label: string }>> = {
   client: [
-    { kind: 'lost_item', label: 'Objet oublié' },
-    { kind: 'price', label: 'Prix contesté' },
-    { kind: 'driver_behaviour', label: 'Comportement du chauffeur' },
-    { kind: 'route', label: 'Trajet ou détour' },
-    { kind: 'no_helmet', label: 'Pas de casque passager' },
-    { kind: 'other', label: 'Autre problème' },
+    { kind: 'lost_item', label: tl('Objet oublié') },
+    { kind: 'price', label: tl('Prix contesté') },
+    { kind: 'driver_behaviour', label: tl('Comportement du chauffeur') },
+    { kind: 'route', label: tl('Trajet ou détour') },
+    { kind: 'no_helmet', label: tl('Pas de casque passager') },
+    { kind: 'other', label: tl('Autre problème') },
   ],
   driver: [
-    { kind: 'found_item', label: 'Objet trouvé' },
-    { kind: 'client_behaviour', label: 'Comportement du client' },
-    { kind: 'payment', label: 'Paiement non reçu' },
-    { kind: 'other', label: 'Autre problème' },
+    { kind: 'found_item', label: tl('Objet trouvé') },
+    { kind: 'client_behaviour', label: tl('Comportement du client') },
+    { kind: 'payment', label: tl('Paiement non reçu') },
+    { kind: 'other', label: tl('Autre problème') },
   ],
 };
 
@@ -41,6 +42,7 @@ export function RideReportForm({
   onDone: () => void;
 }) {
   const styles = useStyles();
+  const t = useT();
   const [kind, setKind] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,10 +62,10 @@ export function RideReportForm({
   if (sent) {
     return (
       <View style={[styles.container, styles.done]} testID="ride-report-sent">
-        <Text style={styles.doneTitle}>Signalement envoyé</Text>
-        <Text style={styles.doneText}>L’agence l’examine et vous contactera si nécessaire.</Text>
+        <Text style={styles.doneTitle}>{t('Signalement envoyé')}</Text>
+        <Text style={styles.doneText}>{t('L’agence l’examine et vous contactera si nécessaire.')}</Text>
         <Pressable testID="ride-report-back" accessibilityRole="button" onPress={onDone} style={styles.submit}>
-          <Text style={styles.submitLabel}>Retour à mes courses</Text>
+          <Text style={styles.submitLabel}>{t('Retour à mes courses')}</Text>
         </Pressable>
       </View>
     );
@@ -72,7 +74,7 @@ export function RideReportForm({
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="ride-report" keyboardShouldPersistTaps="handled">
       {rideLabel ? <Text style={styles.ride}>{rideLabel}</Text> : null}
-      <Text style={styles.question}>Quel est le problème ?</Text>
+      <Text style={styles.question}>{t('Quel est le problème ?')}</Text>
       <View style={styles.kinds} accessibilityRole="radiogroup">
         {RIDE_REPORT_KINDS[role].map((option) => {
           const selected = option.kind === kind;
@@ -85,7 +87,7 @@ export function RideReportForm({
               onPress={() => setKind(option.kind)}
               style={[styles.kind, selected ? styles.kindSelected : null]}
             >
-              <Text style={[styles.kindLabel, selected ? styles.kindLabelSelected : null]}>{option.label}</Text>
+              <Text style={[styles.kindLabel, selected ? styles.kindLabelSelected : null]}>{t(option.label)}</Text>
             </Pressable>
           );
         })}
@@ -93,7 +95,7 @@ export function RideReportForm({
       <View style={styles.card}>
         <TextField
           testID="ride-report-note"
-          placeholder="Quelques mots (facultatif) : ce qui s'est passé"
+          placeholder={t("Quelques mots (facultatif) : ce qui s'est passé")}
           value={note}
           onChangeText={(text) => setNote(text.slice(0, NOTE_MAX))}
           multiline
@@ -113,7 +115,7 @@ export function RideReportForm({
         onPress={send}
         style={[styles.submit, !kind ? styles.submitDisabled : null]}
       >
-        {busy ? <ActivityIndicator /> : <Text style={styles.submitLabel}>Envoyer le signalement</Text>}
+        {busy ? <ActivityIndicator /> : <Text style={styles.submitLabel}>{t('Envoyer le signalement')}</Text>}
       </Pressable>
     </ScrollView>
   );

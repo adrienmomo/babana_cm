@@ -3,7 +3,7 @@ import * as path from 'path';
 import type { Catalog } from './translate';
 
 /**
- * Filet contre l'oubli (CLAUDE.md) : relève dans le code chaque texte passé à `t()` ou à
+ * Filet contre l'oubli (CLAUDE.md) : relève dans le code chaque texte passé à `t()`, `tl()` ou à
  * `plural()` sous forme littérale, pour qu'un test d'espace de travail échoue quand l'un d'eux n'a
  * pas sa traduction. Hors bundle (Node seulement) : `@babana/i18n/dist/testing`.
  *
@@ -11,7 +11,7 @@ import type { Catalog } from './translate';
  * messages d'erreur, une table de libellés) se vérifie par un test sur la constante elle-même.
  */
 const STRING = String.raw`'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\x60(?:\\.|[^\x60\\$])*\x60`;
-const T_CALL = new RegExp(String.raw`(?<![\w.$])t\(\s*(${STRING})`, 'g');
+const T_CALL = new RegExp(String.raw`(?<![\w.$])tl?\(\s*(${STRING})`, 'g');
 const PLURAL_CALL = new RegExp(String.raw`\bplural\(`, 'g');
 const LITERAL = new RegExp(STRING, 'g');
 
@@ -79,8 +79,21 @@ export function unusedTranslations(roots: readonly string[], catalog: Catalog, a
  * affiche un montant vide ; une qui en invente un affiche « {amount} » tel quel.
  */
 export function placeholderMismatches(catalog: Catalog): string[] {
-  const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+  const names = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort().join(',');
   return Object.entries(catalog)
     .filter(([source, translation]) => names(source) !== names(translation))
     .map(([source, translation]) => `« ${source} » -> « ${translation} »`);
+}
+
+/** Racine du monorepo (`code/`), depuis ce fichier (`packages/i18n/dist/testing.js`). */
+const MONOREPO_ROOT = path.resolve(__dirname, '../../..');
+
+/** Le dossier source d'un paquet partagé (`ui` -> `code/packages/ui/src`) -- pour les tests des apps. */
+export function packageSource(name: string): string {
+  return path.join(MONOREPO_ROOT, 'packages', name, 'src');
+}
+
+/** Le dossier source d'une app (`client` -> `code/apps/client/src`). */
+export function appSource(name: string): string {
+  return path.join(MONOREPO_ROOT, 'apps', name, 'src');
 }

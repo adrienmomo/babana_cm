@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { makeStyles, useTheme } from './theme';
+import { useT } from '@babana/i18n';
 
 /**
  * « Se déconnecter », dernière ligne du profil (20 décembre ; jusque-là seule entrée d'un ⋮ en haut
@@ -19,6 +20,7 @@ type DialogState = { open: false } | { open: true; busy: boolean; error: string 
 
 export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
   const styles = useStyles();
+  const t = useT();
   const { colors } = useTheme();
   const [dialog, setDialog] = useState<DialogState>({ open: false });
 
@@ -33,7 +35,7 @@ export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
     try {
       error = (await onSignOut()) ?? null;
     } catch {
-      error = 'La déconnexion a échoué. Réessayez.';
+      error = t('La déconnexion a échoué. Réessayez.');
     }
     // Déconnecté : l'écran (et cette fenêtre) est démonté par la garde d'authentification.
     if (error) setDialog({ open: true, busy: false, error });
@@ -47,7 +49,7 @@ export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
         onPress={() => setDialog({ open: true, busy: false, error: null })}
         style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
       >
-        <Text style={styles.rowLabel}>Se déconnecter</Text>
+        <Text style={styles.rowLabel}>{t('Se déconnecter')}</Text>
       </Pressable>
 
       <Modal visible={dialog.open} transparent animationType="fade" onRequestClose={close}>
@@ -55,7 +57,7 @@ export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
           {dialog.open ? (
             // Un appui dans la fenêtre ne doit pas la refermer.
             <Pressable style={styles.card} onPress={() => undefined}>
-              <Text style={styles.question}>{`Se déconnecter de ${appName} ?`}</Text>
+              <Text style={styles.question}>{t('Se déconnecter de {appName} ?', { appName })}</Text>
               {dialog.error ? (
                 <Text testID="sign-out-error" style={styles.error}>
                   {dialog.error}
@@ -69,7 +71,7 @@ export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
                   onPress={confirm}
                   style={[styles.action, styles.actionDanger]}
                 >
-                  {dialog.busy ? <ActivityIndicator color={colors.dangerText} /> : <Text style={styles.actionDangerLabel}>Se déconnecter</Text>}
+                  {dialog.busy ? <ActivityIndicator color={colors.dangerText} /> : <Text style={styles.actionDangerLabel}>{t('Se déconnecter')}</Text>}
                 </Pressable>
                 <Pressable
                   testID="sign-out-cancel"
@@ -78,7 +80,7 @@ export function SignOutRow({ appName, onSignOut }: SignOutRowProps) {
                   onPress={() => setDialog({ open: false })}
                   style={[styles.action, styles.actionSecondary]}
                 >
-                  <Text style={styles.actionSecondaryLabel}>Annuler</Text>
+                  <Text style={styles.actionSecondaryLabel}>{t('Annuler')}</Text>
                 </Pressable>
               </View>
             </Pressable>

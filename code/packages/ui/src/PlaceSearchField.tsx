@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { makeStyles, TextField } from './theme';
+import { useT } from '@babana/i18n';
 
 /**
  * Recherche de lieu par texte (L6-06, second des deux moyens de désignation -- complément du
@@ -111,6 +112,7 @@ export function usePlaceSearch(
 
 export function PlaceSearchField({ placeholder, search, onSelect, wait = defaultWait }: PlaceSearchFieldProps) {
   const styles = useStyles();
+  const t = useT();
   const [query, setQuery] = useState('');
   const { results, searching, outcome } = usePlaceSearch(query, search, wait);
 
@@ -144,12 +146,12 @@ export function PlaceSearchField({ placeholder, search, onSelect, wait = default
       ) : null}
       {!searching && outcome === 'failed' ? (
         <Text testID="place-search-error" style={styles.notice}>
-          Recherche indisponible pour l’instant. Désignez le point sur la carte.
+          {t('Recherche indisponible pour l’instant. Désignez le point sur la carte.')}
         </Text>
       ) : null}
       {!searching && outcome === 'empty' ? (
         <Text testID="place-search-empty" style={styles.notice}>
-          Aucun lieu trouvé. Essayez un repère proche, ou désignez le point sur la carte.
+          {t('Aucun lieu trouvé. Essayez un repère proche, ou désignez le point sur la carte.')}
         </Text>
       ) : null}
     </View>

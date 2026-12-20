@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { makeStyles, useTheme } from './theme';
+import { t, useT } from '@babana/i18n';
 
 /**
  * Paramètres des deux apps (SETTINGS, 20 décembre) : des groupes titrés, chacun une carte de lignes
@@ -9,6 +10,7 @@ import { makeStyles, useTheme } from './theme';
  */
 export function SettingsSection({ title, children, testID }: { title: string; children: React.ReactNode; testID?: string }) {
   const styles = useStyles();
+  const t = useT();
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.section} testID={testID}>
@@ -43,6 +45,7 @@ export function SettingsRow({
   destructive?: boolean;
 }) {
   const styles = useStyles();
+  const t = useT();
   return (
     <Pressable
       testID={testID}
@@ -80,6 +83,7 @@ export function SettingsSwitch({
   onValueChange: (next: boolean) => void;
 }) {
   const styles = useStyles();
+  const t = useT();
   const { colors } = useTheme();
   // Toute la ligne bascule (vu sur émulateur : un appui sur le libellé ne faisait rien).
   return (
@@ -111,7 +115,7 @@ export function SettingsSwitch({
 
 /** « 1.9 (10) » ; sans version posée au build (développement, Metro) : « développement ». */
 export function formatAppVersion(name: string | undefined, code: string | undefined): string {
-  if (!name) return 'développement';
+  if (!name) return t('développement');
   return code ? `${name} (${code})` : name;
 }
 
@@ -121,13 +125,14 @@ export function formatAppVersion(name: string | undefined, code: string | undefi
  */
 export function AppVersion({ name, code, testID = 'app-version' }: { name?: string; code?: string; testID?: string }) {
   const styles = useStyles();
+  const t = useT();
   return (
     <View style={styles.version}>
-      <Text style={styles.versionLabel}>Version de l’application</Text>
+      <Text style={styles.versionLabel}>{t('Version de l’application')}</Text>
       <Text selectable style={styles.versionValue} testID={testID}>
         {formatAppVersion(name, code)}
       </Text>
-      <Text style={styles.versionHint}>Appui long sur le numéro pour le copier</Text>
+      <Text style={styles.versionHint}>{t('Appui long sur le numéro pour le copier')}</Text>
     </View>
   );
 }

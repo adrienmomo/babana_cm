@@ -11,6 +11,7 @@ export {
   setLocale,
   subscribeLocale,
   t,
+  tl,
   translationsOf,
   type Catalog,
   type Locale,
