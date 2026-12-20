@@ -322,6 +322,17 @@ class TestRealtimeCommitHook(HttpCase):
             {"rideId": "ride-1", "clientUserId": "client-1", "driverId": "driver-1", "securityNotice": ""},
         )
 
+    def test_notify_ride_started_carries_the_ride_check_settings_when_there_are_some(self):
+        # RIDE-CHECK (20 décembre) : les seuils d'Odoo voyagent avec ride.started.
+        env = _FakeEnv()
+        settings = {"stopSeconds": 600, "detourMeters": 2000, "answerSeconds": 120, "question": "Tout va bien ?", "destination": {"latitude": 4.06, "longitude": 9.77}}
+        with patch.object(realtime_client, "_post") as mock_post:
+            realtime_client.notify_ride_started(
+                env, ride_public_id="ride-1", client_user_public_id="client-1", driver_public_id="driver-1", ride_check=settings
+            )
+            env.cr.commit()
+        self.assertEqual(mock_post.call_args.args[1]["rideCheck"], settings)
+
     def test_notify_ride_completed_does_not_call_out_if_the_transaction_rolls_back(self):
         env = _FakeEnv()
         breakdown = {

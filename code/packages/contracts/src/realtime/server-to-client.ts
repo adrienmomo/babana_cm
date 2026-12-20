@@ -328,6 +328,24 @@ export const RideStartedMessageSchema = envelopeSchema('ride.started', RideStart
 export type RideStartedMessage = z.infer<typeof RideStartedMessageSchema>;
 
 /**
+ * Destinataire : client. « Tout va bien ? » (RIDE-CHECK, 20 décembre) : pendant la course, le
+ * service temps réel a vu un arrêt prolongé (`long_stop`) ou un éloignement de la destination
+ * (`detour`), aux seuils réglés dans Odoo. Le client répond par `ride.check.answer` ; sans réponse
+ * dans `answerWithinSeconds`, l'agence reçoit une alerte (incident). Une fois par motif et par
+ * course. `question` : texte du serveur, jamais écrit dans l'app.
+ */
+export const RideCheckReasonSchema = z.enum(['long_stop', 'detour']);
+export type RideCheckReason = z.infer<typeof RideCheckReasonSchema>;
+export const RideCheckPayloadSchema = z.object({
+  rideId: RideIdSchema,
+  reason: RideCheckReasonSchema,
+  question: z.string().min(1),
+  answerWithinSeconds: z.number().int().nonnegative(),
+});
+export const RideCheckMessageSchema = envelopeSchema('ride.check', RideCheckPayloadSchema);
+export type RideCheckMessage = z.infer<typeof RideCheckMessageSchema>;
+
+/**
  * Destinataire : chauffeur seul. Le client a ajouté un arrêt en cours de course (L4-14) et
  * confirmé le nouveau prix ; le chauffeur ne peut pas refuser. Porte la liste à jour des arrêts
  * PRÉVUS, dans l'ordre -- l'app redessine l'itinéraire depuis elle (D83). Aucun montant : le prix
@@ -500,6 +518,7 @@ export const ServerToClientMessageSchema = z.discriminatedUnion('type', [
   ChatUpdatedMessageSchema,
   ChatPeerTypingMessageSchema,
   RideStartedMessageSchema,
+  RideCheckMessageSchema,
   RideStopAddedMessageSchema,
   RideCompletedMessageSchema,
   SessionSyncedMessageSchema,

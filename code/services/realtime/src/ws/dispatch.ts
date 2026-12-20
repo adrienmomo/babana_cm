@@ -12,6 +12,7 @@ import { proposalDeliveryMetrics } from '../proposal/delivery-metrics';
 import type { TrackingManager } from '../tracking/broadcast';
 import type { RideRouteRelay } from '../tracking/route';
 import { handleSessionResync } from './resync';
+import type { RideCheckRelay } from '../tracking/ride-check';
 
 /**
  * Routage des messages entrants (C-02) vers leur gestionnaire, par `type`. Un seul point
@@ -37,7 +38,8 @@ export function createMessageDispatcher(
   nearby: NearbyManager,
   proposals: ProposalLifecycle,
   tracking: TrackingManager,
-  routes?: RideRouteRelay
+  routes?: RideRouteRelay,
+  rideChecks?: RideCheckRelay
 ): MessageDispatcher {
   const plausibility = plausibilityConfigFrom(config);
   const accumulation = accumulationConfigFrom(config);
@@ -58,7 +60,12 @@ export function createMessageDispatcher(
       case 'position.update': {
         const outcome = await ingestPosition(redis, context, message, plausibility, config.POSITION_TTL_SECONDS, Date.now(), accumulation);
         // 14 novembre : le client qui suit la course reçoit la position dès qu'elle est acceptée.
-        if (outcome.accepted && context.driverId) await tracking.onDriverPosition(context.driverId);
+        if (outcome.accepted && context.driverId) {
+          await tracking.onDriverPosition(context.driverId);
+          // RIDE-CHECK (20 décembre) : filet, comme l'accumulation -- une panne ici ne doit jamais
+          // faire tomber une position.
+          await rideChecks?.onDriverPosition(context.driverId).catch(() => undefined);
+        }
         return;
       }
       case 'availability.set':
@@ -128,6 +135,11 @@ export function createMessageDispatcher(
         // Émetteur : chauffeur OU client (C-02) -- le relais vérifie la participation à la course
         // et la correspondance code/rôle ; pas de garde de rôle ici.
         await routes?.chat(context, message.payload);
+        return;
+      case 'ride.check.answer':
+        // Émetteur : client (C-02). Identité de la connexion ; la course est vérifiée par le relais.
+        if (context.role !== 'client') return;
+        await rideChecks?.onClientAnswer(context.userId, message.payload.rideId);
         return;
       case 'ride.track':
         // Émetteur : client (C-02). L'identité vient du contexte de connexion (invariant L3-01) ;

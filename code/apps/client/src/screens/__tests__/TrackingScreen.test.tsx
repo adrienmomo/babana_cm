@@ -244,6 +244,45 @@ describe('TrackingScreen (L6-09)', () => {
     share.mockRestore();
   });
 
+  describe('RIDE-CHECK (20 décembre) : « Tout va bien ? »', () => {
+    const check = (reason: 'long_stop' | 'detour', rideId: string = RIDE_ID) =>
+      act(async () => {
+        realtimeListener?.({
+          type: 'ride.check',
+          id: 'm-c',
+          emittedAt: new Date().toISOString(),
+          payload: { rideId, reason, question: 'Tout va bien pendant votre course ?', answerWithinSeconds: 120 },
+        });
+      });
+    const has = (root: ReactTestRenderer, id: string) => root.root.findAll((n) => n.props.testID === id).length > 0;
+
+    it('la question du serveur et son motif ; « Tout va bien » répond au service et ferme', async () => {
+      const { root } = await renderTracking();
+      await check('long_stop', 'other-ride');
+      expect(has(root, 'ride-check')).toBe(false);
+      await check('long_stop');
+      expect(texts(root)).toContain('Tout va bien pendant votre course ?');
+      expect(texts(root)).toContain('La moto est arrêtée depuis un moment.');
+      await act(async () => root.root.findByProps({ testID: 'ride-check-safe' }).props.onPress());
+      expect(mockSend).toHaveBeenCalledWith('ride.check.answer', { rideId: RIDE_ID, safe: true });
+      expect(has(root, 'ride-check')).toBe(false);
+    });
+
+    it('« J’ai besoin d’aide » répond au service et alerte l’agence comme le bouton Urgence', async () => {
+      const { root } = await renderTracking();
+      await check('detour');
+      expect(texts(root)).toContain('Le trajet s’éloigne de votre destination.');
+      mockRequest.mockClear();
+      await act(async () => root.root.findByProps({ testID: 'ride-check-help' }).props.onPress());
+      expect(mockSend).toHaveBeenCalledWith('ride.check.answer', { rideId: RIDE_ID, safe: false });
+      expect(mockRequest).toHaveBeenCalledWith(
+        'triggerIncident',
+        expect.objectContaining({ pathParams: { id: RIDE_ID }, body: expect.objectContaining({ latitude: 4.05, longitude: 9.7 }) })
+      );
+      expect(texts(root)).toContain('L’agence est alertée');
+    });
+  });
+
   describe('HELMET (20 décembre) : le casque passager, demandé au départ', () => {
     const start = () =>
       act(async () => {

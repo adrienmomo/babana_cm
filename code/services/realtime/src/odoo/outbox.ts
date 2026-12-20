@@ -63,7 +63,14 @@ function outboxEntryKey(id: string): string {
  * deux autres, mais c'est exactement le besoin que cette file résout : un appel vers Odoo qui ne
  * doit pas se perdre (sinon le client attendrait indéfiniment), rejoué sans double effet.
  */
-export const OUTBOX_ENTRY_TYPES = ['driver-accepted', 'driver-rejected', 'dispatch-widen'] as const;
+/*
+ * Quatrième type, `ride-check` (RIDE-CHECK, 20 décembre, demande du maître d'ouvrage) : l'alerte à
+ * l'agence quand le client n'a pas répondu à « Tout va bien ? » (tracking/ride-check.ts). Un appel
+ * vers Odoo qui ne doit pas se perdre -- c'est une alerte de sécurité --, au plus un par motif et
+ * par course (identifiant d'entrée `ride-check:<course>:<motif>`, et Odoo n'en crée qu'un), jamais
+ * par position : la borne de l'invariant 1 tient. Voir amoa/questions/RIDE-CHECK-2026-12-20.md.
+ */
+export const OUTBOX_ENTRY_TYPES = ['driver-accepted', 'driver-rejected', 'dispatch-widen', 'ride-check'] as const;
 export type OutboxEntryType = (typeof OUTBOX_ENTRY_TYPES)[number];
 
 export interface OutboxEntry {

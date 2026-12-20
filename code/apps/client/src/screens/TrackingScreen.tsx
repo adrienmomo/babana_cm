@@ -12,6 +12,7 @@ import { CallButton } from '../components/CallButton';
 import { EmergencyButton } from '../components/EmergencyButton';
 import { ShareTripButton } from '../components/ShareTripButton';
 import { HelmetCheck } from '../components/HelmetCheck';
+import { RideCheckPrompt } from '../components/RideCheckPrompt';
 import { TrustedContactShare } from '../components/TrustedContactShare';
 import { fetchTrustedContacts } from '../trustedContacts';
 import { formatEta } from '../format';
@@ -71,6 +72,10 @@ function isRideStartedMessage(message: realtime.ServerToClientMessage): message 
   return message.type === 'ride.started';
 }
 
+function isRideCheckMessage(message: realtime.ServerToClientMessage): message is realtime.RideCheckMessage {
+  return message.type === 'ride.check';
+}
+
 function isRideCancelledMessage(message: realtime.ServerToClientMessage): message is realtime.RideCancelledMessage {
   return message.type === 'ride.cancelled';
 }
@@ -114,6 +119,8 @@ export function TrackingScreen({ route, navigation }: Props) {
   const [securityNotice, setSecurityNotice] = useState<string | null>(null);
   // HELMET (20 décembre) : la question du casque, posée quand la course démarre.
   const [askHelmet, setAskHelmet] = useState(false);
+  // RIDE-CHECK (20 décembre) : « Tout va bien ? », posée par le service temps réel.
+  const [rideCheck, setRideCheck] = useState<realtime.RideCheckMessage['payload'] | null>(null);
   // TRUSTED-CONTACTS (20 décembre) : les proches à qui envoyer le lien de suivi d'un geste. Un
   // échec de lecture (hors connexion) laisse le partage par le sélecteur natif, comme avant.
   const [trustedContacts, setTrustedContacts] = useState<http.TrustedContact[]>([]);
@@ -275,6 +282,8 @@ export function TrackingScreen({ route, navigation }: Props) {
         // Le chemin vers le client n'a plus sa place sur la carte du trajet -- mais le tracé du
         // trajet a pu arriver AVANT ce message (rien ne les ordonne) : celui-là reste.
         setSharedRoute((current) => (current && current.phase === 'transit' ? current : null));
+      } else if (isRideCheckMessage(message) && message.payload.rideId === rideId) {
+        setRideCheck(message.payload);
       } else if (isRideCancelledMessage(message) && message.payload.rideId === rideId) {
         setCancelSheetOpen(false);
         setCancelledNotice(message.payload);
@@ -413,6 +422,14 @@ export function TrackingScreen({ route, navigation }: Props) {
       <Text style={styles.phaseTitle} testID="tracking-phase">
         {phase === 'course' ? 'Course en cours' : driverArrived ? 'Votre chauffeur est arrivé' : 'Votre chauffeur arrive'}
       </Text>
+
+      {rideCheck ? (
+        <RideCheckPrompt
+          check={rideCheck}
+          onAnswer={(safe) => realtimeClient.send('ride.check.answer', { rideId, safe })}
+          onDone={() => setRideCheck(null)}
+        />
+      ) : null}
 
       {phase === 'course' && askHelmet ? <HelmetCheck rideId={rideId} onDone={() => setAskHelmet(false)} /> : null}
 

@@ -351,7 +351,12 @@ def notify_driver_available(env, *, driver_public_id: str) -> None:
 
 
 def _notify_ride_started_now(
-    *, ride_public_id: str, client_user_public_id: str | None, driver_public_id: str, security_notice: str
+    *,
+    ride_public_id: str,
+    client_user_public_id: str | None,
+    driver_public_id: str,
+    security_notice: str,
+    ride_check: dict | None = None,
 ) -> None:
     try:
         _post(
@@ -361,6 +366,9 @@ def _notify_ride_started_now(
                 "clientUserId": client_user_public_id,
                 "driverId": driver_public_id,
                 "securityNotice": security_notice,
+                # RIDE-CHECK (20 décembre) : seuils et destination -- absent quand le contrôle est
+                # coupé ou sans passager (le service n'en pose alors aucun).
+                **({"rideCheck": ride_check} if ride_check else {}),
             },
         )
     except RealtimeUnavailable:
@@ -372,7 +380,13 @@ def _notify_ride_started_now(
 
 
 def notify_ride_started(
-    env, *, ride_public_id: str, client_user_public_id: str | None, driver_public_id: str, security_notice: str = ""
+    env,
+    *,
+    ride_public_id: str,
+    client_user_public_id: str | None,
+    driver_public_id: str,
+    security_notice: str = "",
+    ride_check: dict | None = None,
 ) -> None:
     """Démarrage de course (L3-19, assigned -> in_progress) : pousse `ride.started` (C-02) au
     client déjà abonné (`ride.track`, L3-09) et au chauffeur -- même message, deux destinataires
@@ -397,6 +411,7 @@ def notify_ride_started(
             client_user_public_id=client_user_public_id,
             driver_public_id=driver_public_id,
             security_notice=security_notice,
+            ride_check=ride_check,
         )
     )
 

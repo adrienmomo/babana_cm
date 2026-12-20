@@ -603,6 +603,38 @@ class TestInternalController(HttpCase):
         )
         self.assertEqual(response.status_code, 401)
 
+    # --- ride-check-alert (« Tout va bien ? » sans réponse, RIDE-CHECK 20 décembre) ----------------
+
+    def test_ride_check_alert_requires_the_shared_secret(self):
+        ride = self.env["babana.ride"].sudo().action_request(self._base_vals(self._make_partner()))
+        response = self._post(f"/rides/{ride.public_id}/ride-check-alert", {"reason": "long_stop", "latitude": 4.05, "longitude": 9.7})
+        self.assertEqual(response.status_code, 401)
+
+    def test_an_unanswered_ride_check_raises_one_alert_per_reason_without_touching_the_ride(self):
+        ride = self.env["babana.ride"].sudo().action_request(self._base_vals(self._make_partner()))
+        state = ride.state
+        body = {"reason": "long_stop", "latitude": 4.0512, "longitude": 9.7011}
+        first = self._post(f"/rides/{ride.public_id}/ride-check-alert", body, secret=self._real_secret())
+        again = self._post(f"/rides/{ride.public_id}/ride-check-alert", body, secret=self._real_secret())
+        self.assertEqual((first.status_code, again.status_code), (200, 200), first.text)
+        self.assertEqual(first.json(), again.json())
+        incidents = self.env["babana.incident"].sudo().search([("ride_id", "=", ride.id)])
+        self.assertEqual(len(incidents), 1)
+        self.assertEqual((incidents.incident_type, incidents.trigger_actor), ("ride_check_long_stop", "system"))
+        self.assertAlmostEqual(incidents.latitude, 4.0512, places=4)
+        detour = self._post(f"/rides/{ride.public_id}/ride-check-alert", {**body, "reason": "detour"}, secret=self._real_secret())
+        self.assertEqual(detour.status_code, 200)
+        self.assertEqual(self.env["babana.incident"].sudo().search_count([("ride_id", "=", ride.id)]), 2)
+        ride.invalidate_recordset()
+        self.assertEqual(ride.state, state)
+
+    def test_a_ride_check_alert_needs_a_known_reason_and_a_position(self):
+        ride = self.env["babana.ride"].sudo().action_request(self._base_vals(self._make_partner()))
+        for body in ({"reason": "speeding", "latitude": 4.05, "longitude": 9.7}, {"reason": "detour"}, {"reason": "detour", "latitude": "4", "longitude": 9.7}):
+            response = self._post(f"/rides/{ride.public_id}/ride-check-alert", body, secret=self._real_secret())
+            self.assertEqual(response.status_code, 400, body)
+        self.assertEqual(self._post("/rides/unknown/ride-check-alert", {"reason": "detour", "latitude": 4.05, "longitude": 9.7}, secret=self._real_secret()).status_code, 404)
+
     # --- widen-search (élargissement différé de la recherche, 31 octobre) -------------------------
 
     def test_widen_search_requires_the_shared_secret(self):

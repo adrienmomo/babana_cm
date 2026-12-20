@@ -17,6 +17,7 @@ import { TrackingManager } from '../tracking/broadcast';
 import { installLivenessHeartbeat } from './liveness';
 import { realtime } from '@babana/contracts';
 import { buildSessionReplacedMessage, isCurrentSession } from '../driver/session';
+import { RideCheckRelay } from '../tracking/ride-check';
 
 // Réexportés pour compatibilité : posés ici par L0-04, avant que ws/auth.ts (L3-01) n'existe.
 // test/ws.test.ts importe encore WS_CLOSE_UNAUTHENTICATED depuis ce module.
@@ -57,7 +58,8 @@ export function createConnectionHandler(config: Config, redis: Redis): Connectio
   const proposals = new ProposalLifecycle(config, redis, registry);
   const routes = new RideRouteRelay(config, redis, registry);
   const tracking = new TrackingManager(config, redis, routes);
-  const dispatch = createMessageDispatcher(config, redis, nearby, proposals, tracking, routes);
+  const rideChecks = new RideCheckRelay(config, redis, registry);
+  const dispatch = createMessageDispatcher(config, redis, nearby, proposals, tracking, routes, rideChecks);
   const disconnectGrace = new DisconnectGraceTimers();
   // L3-20, D47 -- détection d'une connexion à moitié fermée, symétrique de la surveillance par
   // abonnement côté application (nearby/handler.ts, tracking/broadcast.ts). Posé sur `wss`

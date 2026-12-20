@@ -20,6 +20,7 @@ import {
   broadcastStopAdded,
 } from '../tracking/broadcast';
 import { startAccumulation, getAccumulation, endAccumulation } from '../tracking/accumulator';
+import { endRideCheck, startRideCheck } from '../tracking/ride-check';
 import { recordDriverArrived } from '../tracking/route';
 import { scheduleOutboxWrite } from '../odoo/outbox';
 import { closeReplacedConnections, setDriverSession } from '../driver/session';
@@ -169,6 +170,18 @@ const RideStartedRequestSchema = z.object({
   driverId: z.string().min(1),
   // L4-16 : avis d'enregistrement du trajet, relayé tel quel au client.
   securityNotice: z.string().default(''),
+  // RIDE-CHECK (20 décembre) : les seuils d'Odoo et la destination ; absent (course directe, ou
+  // Odoo d'avant), aucun contrôle.
+  rideCheck: z
+    .object({
+      stopSeconds: z.number().int().nonnegative(),
+      detourMeters: z.number().int().nonnegative(),
+      answerSeconds: z.number().int().nonnegative(),
+      question: z.string().min(1),
+      destination: z.object({ latitude: z.number(), longitude: z.number() }),
+    })
+    .nullable()
+    .optional(),
 });
 
 const RideMeasurementRequestSchema = z.object({ driverId: z.string().min(1) });
@@ -352,6 +365,7 @@ async function handleClearEngagement(deps: InternalRouterDeps, rawBody: unknown,
   // transition) -- ici elle n'a plus de raison d'être. Même signal pour fin de course ET
   // annulation : dans les deux cas le trajet est clos.
   await endAccumulation(deps.redis, driverId);
+  await endRideCheck(deps.redis, driverId);
   await reintegrateIfEligible(deps.redis, driverId);
   sendJson(res, 200, { cleared: true });
 }
@@ -424,6 +438,15 @@ async function handleRideStarted(deps: InternalRouterDeps, rawBody: unknown, res
   // L3-10 : « Depuis ride.start, accumuler dans Redis » -- l'accumulation distance/durée/tracé
   // commence ici, au commit de action_start (D32). Restart-safe : tout l'état vit dans Redis.
   await startAccumulation(deps.redis, parsed.data.driverId, deps.config.ACCUMULATION_TTL_SECONDS);
+  const { rideCheck, clientUserId } = parsed.data;
+  if (rideCheck && clientUserId) {
+    await startRideCheck(
+      deps.redis,
+      parsed.data.driverId,
+      { rideId: parsed.data.rideId, clientUserId, settings: rideCheck },
+      deps.config.ACCUMULATION_TTL_SECONDS
+    );
+  }
   sendJson(res, 200, { notified: true });
 }
 

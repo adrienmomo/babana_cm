@@ -238,6 +238,29 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Sécurité en course" name="babana_ride_check_settings">
+                        <setting id="babana_ride_check_stop_seconds" string="Arrêt prolongé"
+                                 help="La moto immobile depuis ce délai : le passager reçoit « Tout va bien ? ». 0 : jamais.">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="babana_ride_check_stop_seconds" style="width: 6rem"/>
+                                <span>secondes</span>
+                            </div>
+                        </setting>
+                        <setting id="babana_ride_check_detour_meters" string="Détour"
+                                 help="La moto s'éloigne de la destination de cette distance au-delà du plus près atteint. 0 : jamais.">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="babana_ride_check_detour_meters" style="width: 6rem"/>
+                                <span>mètres</span>
+                            </div>
+                        </setting>
+                        <setting id="babana_ride_check_answer_seconds" string="Délai de réponse"
+                                 help="Sans réponse du passager dans ce délai, une alerte arrive dans Incidents.">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="babana_ride_check_answer_seconds" style="width: 6rem"/>
+                                <span>secondes</span>
+                            </div>
+                        </setting>
+                    </block>
                     <block title="Assistance" name="babana_support_settings">
                         <setting id="babana_support_phone" string="Téléphone de l'agence"
                                  help="Composé par « Appeler l'agence » dans l'aide des deux apps. Vide : le bouton n'apparaît pas.">

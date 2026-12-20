@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from odoo import SUPERUSER_ID, http
+from odoo import SUPERUSER_ID, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
@@ -143,6 +143,43 @@ class InternalController(http.Controller):
             return _common.error_payload("VALIDATION_ERROR", "ring (entier >= 1) et chain attendus"), 400
         driver = dispatch.continue_search(env, ride, ring=ring, chain=chain, new_round=bool(body.get("newRound")))
         return {"proposed": bool(driver)}, 200
+
+    # --- POST /internal/rides/{id}/ride-check-alert (RIDE-CHECK, 20 décembre) ------------------
+
+    @http.route("/api/internal/rides/<string:ride_id>/ride-check-alert", **_WRITE_ROUTE)
+    def ride_check_alert(self, ride_id, **_kwargs):
+        return self._dispatch("rideCheckAlert", lambda: self._ride_check_alert(ride_id))
+
+    def _ride_check_alert(self, ride_id):
+        """« Tout va bien ? » resté sans réponse : une alerte pour l'agence, comme le bouton Urgence
+        (même liste, même contact d'urgence prévenu), déclenchée par le contrôle automatique. Une
+        seule par motif et par course : rejouée par la file du service temps réel, elle rend la
+        même. Rien n'est écrit sur la course (invariant 2)."""
+        env = request.env(user=SUPERUSER_ID)
+        ride = self._find_ride(env, ride_id)
+        if not ride:
+            return _common.error_payload("RIDE_NOT_FOUND", "course inconnue"), 404
+        body = _common.parse_json_body() or {}
+        reason, latitude, longitude = body.get("reason"), body.get("latitude"), body.get("longitude")
+        coordinates_ok = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (latitude, longitude))
+        if reason not in ("long_stop", "detour") or not coordinates_ok:
+            return _common.error_payload("VALIDATION_ERROR", "reason et position attendus"), 400
+        incident_type = f"ride_check_{reason}"
+        Incident = env["babana.incident"].sudo()
+        incident = Incident.search([("ride_id", "=", ride.id), ("incident_type", "=", incident_type)], limit=1)
+        if not incident:
+            incident = Incident.create(
+                {
+                    "ride_id": ride.id,
+                    "trigger_actor": "system",
+                    "trigger_user_id": SUPERUSER_ID,
+                    "incident_type": incident_type,
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "triggered_at": fields.Datetime.now(),
+                }
+            )
+        return {"incidentId": incident.public_id}, 200
 
     # --- POST /internal/drivers/engaged (réconciliation, L3-17 critère 7) ---------------------
 

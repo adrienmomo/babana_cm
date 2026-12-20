@@ -13,6 +13,9 @@ _logger = logging.getLogger(__name__)
 
 INCIDENT_TYPES = [
     ("emergency", "Urgence"),
+    # RIDE-CHECK (20 décembre) : « Tout va bien ? » resté sans réponse du client.
+    ("ride_check_long_stop", "Arrêt prolongé, client sans réponse"),
+    ("ride_check_detour", "Détour, client sans réponse"),
 ]
 
 INCIDENT_STATUSES = [
@@ -42,7 +45,7 @@ class BabanaIncident(models.Model):
         "séquentiel et devinable (même discipline que babana.ride.public_id).",
     )
     trigger_actor = fields.Selection(
-        [("client", "Client"), ("driver", "Chauffeur")],
+        [("client", "Client"), ("driver", "Chauffeur"), ("system", "Contrôle automatique")],
         string="Déclenché par",
         required=True,
         readonly=True,

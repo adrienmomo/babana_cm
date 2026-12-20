@@ -16,6 +16,7 @@ from ..services.approach import (
 from ..services import priority, referral, stops, support
 from .babana_client_place import PLACES_MAX_DEFAULT, PLACES_MAX_PARAM
 from .babana_trusted_contact import TRUSTED_CONTACTS_MAX_DEFAULT, TRUSTED_CONTACTS_MAX_PARAM
+from ..services import ride_check
 from ..services.dispatch import (
     PROPOSAL_WINDOW_DEFAULT,
     PROPOSAL_WINDOW_PARAM,
@@ -184,6 +185,25 @@ class ResConfigSettings(models.TransientModel):
         default=PLACES_MAX_DEFAULT,
         help="Lieux nommés qu'un client peut garder, en plus de « Maison » et « Travail ».",
     )
+    # « Tout va bien ? » (RIDE-CHECK, 20 décembre) : zéro coupe le signal.
+    babana_ride_check_stop_seconds = fields.Integer(
+        string="Arrêt prolongé",
+        config_parameter=ride_check.STOP_SECONDS_PARAM,
+        default=ride_check.STOP_SECONDS_DEFAULT,
+        help="Pendant une course, la moto immobile depuis ce délai : le passager reçoit « Tout va bien ? ». 0 : jamais.",
+    )
+    babana_ride_check_detour_meters = fields.Integer(
+        string="Détour",
+        config_parameter=ride_check.DETOUR_METERS_PARAM,
+        default=ride_check.DETOUR_METERS_DEFAULT,
+        help="La moto s'éloigne de la destination de cette distance au-delà du plus près atteint : même question. 0 : jamais.",
+    )
+    babana_ride_check_answer_seconds = fields.Integer(
+        string="Délai de réponse",
+        config_parameter=ride_check.ANSWER_SECONDS_PARAM,
+        default=ride_check.ANSWER_SECONDS_DEFAULT,
+        help="Sans réponse du passager dans ce délai, une alerte arrive dans Incidents.",
+    )
     # Contacts de confiance (TRUSTED-CONTACTS, 20 décembre).
     babana_trusted_contacts_max = fields.Integer(
         string="Contacts de confiance par client",
@@ -338,6 +358,9 @@ class ResConfigSettings(models.TransientModel):
     _BABANA_NON_NEGATIVE_FIELDS = (
         "babana_client_places_max",
         "babana_trusted_contacts_max",
+        "babana_ride_check_stop_seconds",
+        "babana_ride_check_detour_meters",
+        "babana_ride_check_answer_seconds",
         "babana_referral_reward_amount",
         "babana_referral_link_window_days",
         "babana_priority_miss_penalty",

@@ -197,6 +197,19 @@ export const NearbyUnsubscribePayloadSchema = z.object({});
 export const NearbyUnsubscribeMessageSchema = envelopeSchema('nearby.unsubscribe', NearbyUnsubscribePayloadSchema);
 export type NearbyUnsubscribeMessage = z.infer<typeof NearbyUnsubscribeMessageSchema>;
 
+/**
+ * Émetteur : client. Réponse à `ride.check` (RIDE-CHECK, 20 décembre) : `safe` vrai, « Tout va
+ * bien » ; faux, le client demande de l'aide -- l'app déclenche alors l'alerte elle-même
+ * (`POST /rides/{id}/incidents`, comme le bouton Urgence). Dans les deux cas, l'alerte automatique
+ * prévue sans réponse n'a plus lieu. Seul le client de la course est écouté.
+ */
+export const RideCheckAnswerPayloadSchema = z.object({
+  rideId: RideIdSchema,
+  safe: z.boolean(),
+});
+export const RideCheckAnswerMessageSchema = envelopeSchema('ride.check.answer', RideCheckAnswerPayloadSchema);
+export type RideCheckAnswerMessage = z.infer<typeof RideCheckAnswerMessageSchema>;
+
 /** Émetteur : client. S'abonne au suivi de position d'une course affectée ou en cours. */
 export const RideTrackPayloadSchema = z.object({
   rideId: RideIdSchema,
@@ -228,6 +241,7 @@ export const ClientToServerMessageSchema = z.discriminatedUnion('type', [
   NearbySubscribeMessageSchema,
   NearbyUnsubscribeMessageSchema,
   RideTrackMessageSchema,
+  RideCheckAnswerMessageSchema,
   SessionResyncMessageSchema,
 ]);
 export type ClientToServerMessage = z.infer<typeof ClientToServerMessageSchema>;

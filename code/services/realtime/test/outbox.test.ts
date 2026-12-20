@@ -123,7 +123,9 @@ async function makeEntry(type: 'driver-accepted' | 'driver-rejected', suffix: st
 describe('OUTBOX_ENTRY_TYPES (L3-12, critère 1 corrigé -- amoa/questions/L3-12.md)', () => {
   test('porte exactement les deux écritures sorties du service temps réel, plus l’élargissement différé de la recherche', () => {
     // dispatch-widen ajouté le 31 octobre, en connaissance de cause : amoa/questions/DISPATCH-2026-10-31.md.
-    assert.deepEqual([...OUTBOX_ENTRY_TYPES].sort(), ['dispatch-widen', 'driver-accepted', 'driver-rejected']);
+    // ride-check ajouté le 20 décembre, en connaissance de cause : amoa/questions/RIDE-CHECK-2026-12-20.md
+    // (alerte de sécurité sans réponse du client, au plus une par motif et par course).
+    assert.deepEqual([...OUTBOX_ENTRY_TYPES].sort(), ['dispatch-widen', 'driver-accepted', 'driver-rejected', 'ride-check']);
   });
 
   test('enqueueOutboxEntry refuse un type inconnu plutôt que de le mettre en file en silence', async () => {

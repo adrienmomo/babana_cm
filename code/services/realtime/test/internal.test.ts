@@ -8,6 +8,7 @@
 // exerce CET endpoint depuis un vrai rejeu Odoo. Ici : que le mécanisme d'idempotence lui-même
 // -- rejouer la réponse d'une clé déjà vue plutôt que de recalculer -- fonctionne bien, isolé de
 // tout ce qui pourrait le déclencher en production.
+import { rideCheckKey } from '../src/tracking/ride-check';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID, createHmac } from 'node:crypto';
@@ -312,6 +313,26 @@ describe('POST /internal/rides/started + /internal/rides/measurement (accumulati
     assert.equal(cleared.status, 200);
     const after = await post('/internal/rides/measurement', { driverId });
     assert.equal(after.body.measured, false);
+  });
+});
+
+describe('POST /internal/rides/started : « Tout va bien ? » (RIDE-CHECK, 20 décembre)', () => {
+  test('les seuils d’Odoo posent le contrôle ; la fin de course l’efface ; sans client, aucun', async () => {
+    const driverId = randomUUID();
+    usedDriverIds.add(driverId);
+    const rideCheck = { stopSeconds: 600, detourMeters: 2000, answerSeconds: 120, question: 'Tout va bien ?', destination: { latitude: 4.09, longitude: 9.76 } };
+    const started = await post('/internal/rides/started', { rideId: randomUUID(), clientUserId: randomUUID(), driverId, rideCheck });
+    assert.equal(started.status, 200);
+    const stored = await redis.hgetall(rideCheckKey(driverId));
+    assert.equal(stored.stopSeconds, '600');
+    assert.equal(stored.question, 'Tout va bien ?');
+    await post('/internal/engagement/clear', { driverId });
+    assert.equal(await redis.exists(rideCheckKey(driverId)), 0);
+
+    const direct = randomUUID();
+    usedDriverIds.add(direct);
+    await post('/internal/rides/started', { rideId: randomUUID(), clientUserId: null, driverId: direct, rideCheck });
+    assert.equal(await redis.exists(rideCheckKey(direct)), 0);
   });
 });
 

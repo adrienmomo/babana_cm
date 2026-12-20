@@ -170,6 +170,9 @@ const ConfigSchema = z.object({
    * course orpheline (notification de fin perdue, service tué avant `clear_engagement`) ne fuit
    * pas indéfiniment. Volontairement plus long que n'importe quelle course plausible. */
   ACCUMULATION_TTL_SECONDS: z.coerce.number().int().positive().default(21_600),
+  /** RIDE-CHECK (20 décembre) : en deçà, la moto n'a pas bougé (bruit du GPS à l'arrêt). Les
+   * seuils métier -- durée d'arrêt, détour, délai de réponse -- viennent d'Odoo avec `ride.started`. */
+  RIDE_CHECK_STATIONARY_RADIUS_METERS: z.coerce.number().positive().default(50),
 
   /** Cadence du battement de cœur WebSocket (L3-20, ws/liveness.ts) -- détecte une connexion à
    * moitié fermée (le cas courant sur un réseau mobile), symétrique de la surveillance par

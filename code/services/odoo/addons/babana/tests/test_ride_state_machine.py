@@ -430,7 +430,30 @@ class TestRideStateMachine(TransactionCase):
             driver_public_id=driver.public_id,
             # L4-16 : l'avis d'enregistrement du trajet voyage avec ride.started.
             security_notice="Votre trajet est enregistré pour votre sécurité.",
+            # RIDE-CHECK (20 décembre) : les seuils par défaut et la destination de la course.
+            ride_check={
+                "stopSeconds": 600,
+                "detourMeters": 2000,
+                "answerSeconds": 120,
+                "question": "Tout va bien pendant votre course ?",
+                "destination": {"latitude": ride.dropoff_latitude, "longitude": ride.dropoff_longitude},
+            },
         )
+
+    def test_ride_check_is_off_when_both_signals_are_set_to_zero(self):
+        # RIDE-CHECK (20 décembre) : zéro coupe chaque signal ; les deux coupés, rien n'est envoyé.
+        Param = self.env["ir.config_parameter"].sudo()
+        Param.set_param("babana.ride_check_stop_seconds", "0")
+        Param.set_param("babana.ride_check_detour_meters", "0")
+        client = self._make_partner()
+        self._link_user_to_partner(client, "start-no-check")
+        driver = self._make_driver()
+        ride = self.env["babana.ride"].action_request(self._base_vals(client))
+        ride.action_propose(by_partner=client, driver=driver)
+        ride.action_accept(by_driver=driver)
+        with patch.object(realtime_client, "notify_ride_started") as mock_notify:
+            ride.action_start(by_driver=driver)
+        self.assertIsNone(mock_notify.call_args.kwargs["ride_check"])
 
     def test_action_start_does_not_notify_without_a_linked_user(self):
         # Dégradation silencieuse (babana_ride.py::_babana_client_public_id) plutôt qu'une

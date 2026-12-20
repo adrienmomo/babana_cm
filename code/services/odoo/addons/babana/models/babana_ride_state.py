@@ -18,7 +18,7 @@ import psycopg2
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import priority, push, realtime_client
+from ..services import priority, push, realtime_client, ride_check
 from ..services.pricing import FareBreakdown, round_breakdown_for_wire
 from .babana_ride import TOGETHER_STATES
 
@@ -489,6 +489,8 @@ class BabanaRideState(models.Model):
                 client_user_public_id=client_public_id,
                 driver_public_id=by_driver.public_id,
                 security_notice=self._babana_security_notice(),
+                # RIDE-CHECK (20 décembre) : « Tout va bien ? » ne concerne qu'un passager.
+                ride_check=ride_check.settings_for(self) if client_public_id else None,
             )
         # L4-16 : pas de push au démarrage -- la décision du 15 novembre limite les push client à
         # « affecté, arrivé, terminé » (test_client_push.py). L'avis passe par ride.started, écran
