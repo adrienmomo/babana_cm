@@ -21,6 +21,7 @@ racine du dépôt pour le contexte complet.
         'views/babana_motorcycle_views.xml',
         'views/babana_motorcycle_report_views.xml',
         'views/babana_faq_views.xml',
+        'views/babana_ride_report_views.xml',
         'data/babana_faq_data.xml',
         'views/babana_driver_views.xml',
         'views/babana_referral_views.xml',

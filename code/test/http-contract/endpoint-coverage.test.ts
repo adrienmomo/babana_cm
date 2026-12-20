@@ -335,6 +335,18 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
   },
 
   // 20 décembre : l'aide -- un passager lit ses questions fréquentes (installées avec le module).
+  // 20 décembre : « Signaler un problème » -- la course d'un autre (ou inexistante) ne se distingue pas.
+  reportRideProblem: async () => {
+    const session = await freshSession('client', 'report-ride');
+    await assert.rejects(
+      clientFor(session.accessToken).request('reportRideProblem', {
+        pathParams: { id: '00000000-0000-4000-8000-000000000000' },
+        body: { kind: 'lost_item' },
+      }),
+      (error: { code?: string }) => error.code === 'RIDE_NOT_FOUND'
+    );
+  },
+
   support: async () => {
     const session = await freshSession('client', 'support');
     const result = (await clientFor(session.accessToken).request('support')) as http.SupportResponse;

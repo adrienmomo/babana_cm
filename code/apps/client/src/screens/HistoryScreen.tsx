@@ -144,6 +144,20 @@ export function HistoryScreen({ navigation }: Props) {
             {item.invoiceAvailable ? <Text style={styles.invoiceLink}>Voir la facture ›</Text> : null}
           </Pressable>
           {item.chatAvailable ? <Button label="Conversation" variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
+          {/* RIDE-REPORT (20 décembre) : objet oublié, prix contesté, comportement, détour. */}
+          <Pressable
+            testID={`history-${item.id}-report`}
+            accessibilityRole="button"
+            onPress={() =>
+              navigation.navigate('RideReport', {
+                rideId: item.id,
+                rideLabel: `${formatRideDate(item.requestedAt)} · ${item.pickupLabel ?? 'Départ'} → ${item.dropoffLabel ?? 'Arrivée'}`,
+              })
+            }
+            style={styles.reportLink}
+          >
+            <Text style={styles.reportLabel}>Signaler un problème</Text>
+          </Pressable>
         </Animated.View>
       )}
     />
@@ -152,6 +166,8 @@ export function HistoryScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  reportLink: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 },
+  reportLabel: { color: c.muted, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   container: { flex: 1, backgroundColor: c.canvas },
   content: { padding: 16, gap: 12 },
   centered: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },

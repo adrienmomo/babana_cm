@@ -582,6 +582,21 @@ l'appelant (`babana.faq`, audience passagers, chauffeurs ou tous, dans l'ordre d
 
 ---
 
+## Signalements de course — `rideReport.ts` (20 décembre)
+
+### `POST /rides/{id}/reports`
+
+« Signaler un problème » sur une course, depuis « Mes courses » : `{ kind, note? }`. Le client
+choisit parmi `lost_item`, `price`, `driver_behaviour`, `route`, `other` ; le chauffeur parmi
+`found_item`, `client_behaviour`, `payment`, `other`. Seuls le client et le chauffeur de la
+course le peuvent. L'agence le traite (Babana › Signalements) ; la course n'est pas modifiée.
+Réponse 201 `{ report }`.
+
+- Erreurs : `RIDE_NOT_FOUND` (404, course inconnue ou d'un autre) ; `VALIDATION_ERROR` (problème
+  inconnu pour ce rôle).
+
+---
+
 ## Catalogue d'erreurs
 
 Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici pour lecture rapide.

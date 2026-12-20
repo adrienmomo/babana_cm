@@ -86,3 +86,6 @@ access_babana_motorcycle_report_manager,babana.motorcycle.report manager,model_b
 access_babana_motorcycle_report_admin,babana.motorcycle.report admin,model_babana_motorcycle_report,group_babana_admin,1,1,1,1
 access_babana_faq_supervisor,babana.faq supervisor,model_babana_faq,group_babana_supervisor,1,0,0,0
 access_babana_faq_manager,babana.faq manager,model_babana_faq,group_babana_manager,1,1,1,1
+access_babana_ride_report_supervisor,babana.ride.report supervisor,model_babana_ride_report,group_babana_supervisor,1,1,0,0
+access_babana_ride_report_manager,babana.ride.report manager,model_babana_ride_report,group_babana_manager,1,1,0,0
+access_babana_ride_report_admin,babana.ride.report admin,model_babana_ride_report,group_babana_admin,1,1,1,1

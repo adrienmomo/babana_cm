@@ -1105,6 +1105,23 @@ def make_audio_recording_demo(drivers):
     info("enregistrement audio de démonstration : #%s pour %s" % (record.id, drivers[0].display_name))
 
 
+def make_ride_reports_demo(client):
+    """Signalements de course (RIDE-REPORT, 20 décembre) : de quoi peupler la liste « Signalements »
+    du back-office -- un objet oublié par le client de démonstration, un paiement non reçu signalé
+    par le chauffeur de la même course. Idempotent."""
+    Report = env["babana.ride.report"].sudo()
+    ride = env["babana.ride"].sudo().search(
+        [("client_id", "=", client.partner_id.id), ("state", "=", "settled"), ("driver_id", "!=", False)],
+        order="id desc", limit=1,
+    )
+    if not ride or Report.search_count([("ride_id", "=", ride.id)]):
+        return
+    Report._babana_report(ride=ride, user=client, role="client", kind="lost_item", note="Un sac noir oublié sous le siège.")
+    if ride.driver_id.user_id:
+        Report._babana_report(ride=ride, user=ride.driver_id.user_id, role="driver", kind="payment", note="Le client devait revenir payer.")
+    info("+ signalements de course : %s", ride.public_id)
+
+
 def ensure_support_contact_demo():
     """Contacts de l'agence pour l'aide des apps (HELP, 20 décembre) -- valeurs de démonstration,
     posées seulement si l'agence n'en a pas mis : jamais d'écrasement d'un vrai numéro."""
@@ -1160,6 +1177,7 @@ def main():
     make_priority_demo(client, drivers, zones_by_name)
     make_motorcycle_reports_demo(drivers)
     ensure_support_contact_demo()
+    make_ride_reports_demo(client)
 
     env["ir.config_parameter"].sudo().set_param(
         "babana.seed_done", datetime.now().isoformat(timespec="seconds")

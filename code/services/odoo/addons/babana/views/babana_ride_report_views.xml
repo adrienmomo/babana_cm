@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Problèmes signalés sur une course passée (RIDE-REPORT, 20 décembre), depuis « Mes courses »
+         des deux apps : objet oublié ou trouvé, prix contesté, comportement, paiement. -->
+    <record id="babana_ride_report_list" model="ir.ui.view">
+        <field name="name">babana.ride.report.list</field>
+        <field name="model">babana.ride.report</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-muted="status == 'resolved'">
+                <field name="create_date" string="Signalé le"/>
+                <field name="ride_id"/>
+                <field name="reporter_role"/>
+                <field name="reporter_id"/>
+                <field name="kind"/>
+                <field name="status" widget="badge"
+                    decoration-danger="status == 'open'" decoration-warning="status == 'in_progress'" decoration-success="status == 'resolved'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="babana_ride_report_form" model="ir.ui.view">
+        <field name="name">babana.ride.report.form</field>
+        <field name="model">babana.ride.report</field>
+        <field name="arch" type="xml">
+            <form create="false" delete="false">
+                <header>
+                    <button name="action_take_charge" type="object" string="Prendre en charge" class="oe_highlight"
+                        invisible="status != 'open'"/>
+                    <button name="action_resolve" type="object" string="Marquer résolu"
+                        invisible="status == 'resolved'"/>
+                    <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Signalement">
+                            <field name="create_date" string="Signalé le"/>
+                            <field name="ride_id"/>
+                            <field name="reporter_role"/>
+                            <field name="reporter_id"/>
+                            <field name="kind"/>
+                            <field name="note"/>
+                        </group>
+                        <group string="Suite">
+                            <field name="handled_by_id"/>
+                            <field name="resolution_notes"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="babana_ride_report_search" model="ir.ui.view">
+        <field name="name">babana.ride.report.search</field>
+        <field name="model">babana.ride.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="ride_id"/>
+                <field name="reporter_id"/>
+                <filter name="filter_open" string="À traiter" domain="[('status', '!=', 'resolved')]"/>
+                <filter name="filter_lost" string="Objets oubliés ou trouvés" domain="[('kind', 'in', ['lost_item', 'found_item'])]"/>
+                <group>
+                    <filter name="group_by_kind" string="Problème" context="{'group_by': 'kind'}"/>
+                    <filter name="group_by_role" string="Signalé par" context="{'group_by': 'reporter_role'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="babana_ride_report_action" model="ir.actions.act_window">
+        <field name="name">Signalements de course</field>
+        <field name="res_model">babana.ride.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="babana_ride_report_search"/>
+        <field name="context">{'search_default_filter_open': 1}</field>
+    </record>
+
+    <menuitem id="babana_menu_ride_report" name="Signalements" parent="babana_menu_root"
+        action="babana_ride_report_action" sequence="19" groups="babana.group_babana_supervisor"/>
+</odoo>

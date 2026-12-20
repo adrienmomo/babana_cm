@@ -96,6 +96,8 @@ export type ClientParamList = {
   DeleteAccount: undefined;
   /** « Aide » (20 décembre) : joindre l'agence, questions fréquentes. */
   Help: undefined;
+  /** « Signaler un problème » sur une course passée (20 décembre), depuis « Mes courses ». */
+  RideReport: { rideId: string; rideLabel?: string };
   History: undefined;
   Invoice: { rideId: RideId };
   /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */

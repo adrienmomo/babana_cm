@@ -27,6 +27,7 @@ import { DeleteAccountScreen } from '../screens/DeleteAccountScreen';
 import { MyBikeScreen } from '../screens/MyBikeScreen';
 import { ReportBikeProblemScreen } from '../screens/ReportBikeProblemScreen';
 import { HelpScreen } from '../screens/HelpScreen';
+import { RideReportScreen } from '../screens/RideReportScreen';
 import { WalletScreen } from '../screens/WalletScreen';
 import { DirectRideScreen } from '../screens/DirectRideScreen';
 import { ProfileScreen } from '../screens/onboarding/ProfileScreen';
@@ -245,6 +246,7 @@ function DriverNavigator() {
       <DriverStack.Screen name="MyBike" component={MyBikeScreen} options={{ title: 'Ma moto' }} />
       <DriverStack.Screen name="ReportBikeProblem" component={ReportBikeProblemScreen} options={{ title: 'Signaler un problème' }} />
       <DriverStack.Screen name="Help" component={HelpScreen} options={{ title: 'Aide' }} />
+      <DriverStack.Screen name="RideReport" component={RideReportScreen} options={{ title: 'Signaler un problème' }} />
       <DriverStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres' }} />
     </DriverStack.Navigator>
   );

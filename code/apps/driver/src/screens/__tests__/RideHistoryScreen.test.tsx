@@ -45,8 +45,11 @@ afterEach(async () => {
   mockOfflineRequest.mockReset();
 });
 
+let lastNavigation = { navigate: jest.fn() };
+
 async function renderHistory() {
   const navigation = { navigate: jest.fn() };
+  lastNavigation = navigation;
   let root!: ReactTestRenderer;
   await act(async () => {
     // @ts-expect-error -- fausse navigation minimale, suffisante pour cet écran
@@ -70,6 +73,19 @@ function starColor(root: ReactTestRenderer, rideId: string, value: number): stri
 }
 
 describe('RideHistoryScreen -- « Mes courses » du chauffeur', () => {
+  // RIDE-REPORT (20 décembre) : chaque course a son « Signaler un problème ».
+  it('« Signaler un problème » ouvre le signalement de cette course, avec sa date et son trajet', async () => {
+    mockRequest.mockResolvedValue({ rides: [RATED], nextCursor: null });
+    const root = await renderHistory();
+    await act(async () => {
+      root.root.findByProps({ testID: `history-${RATED.id}-report` }).props.onPress();
+    });
+    expect(lastNavigation.navigate).toHaveBeenCalledWith('RideReport', {
+      rideId: RATED.id,
+      rideLabel: expect.stringContaining(RATED.pickupLabel ?? 'Départ'),
+    });
+  });
+
   it('ouvre la conversation de la course en lecture seule', async () => {
     mockRequest.mockResolvedValue({ rides: [{ ...CANCELLED, chatAvailable: true }], nextCursor: null });
     const root = await renderHistory();

@@ -49,6 +49,17 @@ function texts(root: ReactTestRenderer): string {
 }
 
 describe('HistoryScreen (L6-10)', () => {
+  // RIDE-REPORT (20 décembre) : chaque course a son « Signaler un problème ».
+  it('« Signaler un problème » ouvre le signalement de cette course, avec sa date et son trajet', async () => {
+    mockRequest.mockResolvedValue({ rides: [entry({})], nextCursor: null });
+    const navigation = fakeNavigation();
+    const { root } = await renderHistory(navigation);
+    await act(async () => {
+      root.root.findByProps({ testID: `history-${ENTRY.id}-report` }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('RideReport', { rideId: ENTRY.id, rideLabel: expect.any(String) });
+  });
+
   it('ouvre la conversation de la course en lecture seule', async () => {
     mockRequest.mockResolvedValue({ rides: [entry({ chatAvailable: true })], nextCursor: null });
     const { root } = await renderHistory();

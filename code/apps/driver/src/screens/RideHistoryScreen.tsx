@@ -35,7 +35,7 @@ const STATUS_TONES: Record<http.RideHistoryStatus, Tone> = { settled: 'brand', c
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'loaded' };
 
-export function RideHistoryScreen(_props: Props) {
+export function RideHistoryScreen({ navigation }: Props) {
   const styles = useStyles();
   const [chatRide, setChatRide] = useState<string | null>(null);
   const [rides, setRides] = useState<http.DriverRideHistoryEntry[]>([]);
@@ -169,6 +169,20 @@ export function RideHistoryScreen(_props: Props) {
               ) : null}
             </View>
           ) : null}
+          {/* RIDE-REPORT (20 décembre) : objet trouvé, comportement du client, paiement non reçu. */}
+          <Pressable
+            testID={`history-${item.id}-report`}
+            accessibilityRole="button"
+            onPress={() =>
+              navigation.navigate('RideReport', {
+                rideId: item.id,
+                rideLabel: `${formatRideDate(item.requestedAt)} · ${item.pickupLabel ?? 'Départ'} → ${item.dropoffLabel ?? 'Arrivée'}`,
+              })
+            }
+            style={styles.reportLink}
+          >
+            <Text style={styles.reportLabel}>Signaler un problème</Text>
+          </Pressable>
         </Animated.View>
       )}
     />
@@ -177,6 +191,8 @@ export function RideHistoryScreen(_props: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  reportLink: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 },
+  reportLabel: { color: c.muted, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   container: { flex: 1, backgroundColor: c.canvas },
   content: { padding: 16, gap: 12 },
   centered: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },

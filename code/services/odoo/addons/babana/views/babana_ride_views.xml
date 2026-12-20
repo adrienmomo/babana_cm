@@ -138,6 +138,16 @@
                         <field name="cancel_reason"/>
                     </group>
                     <notebook>
+                        <page string="Signalements" name="reports" invisible="not report_ids">
+                            <field name="report_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" string="Signalé le"/>
+                                    <field name="reporter_role"/>
+                                    <field name="kind"/>
+                                    <field name="status" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Arrêts" name="stops">
                             <group>
                                 <field name="pickup_departed_at" readonly="1"/>
