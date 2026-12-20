@@ -8,6 +8,7 @@ import { formatLocalDay, formatMoney } from '../format';
 import { makeStyles } from '../theme';
 import { Card, IconTile, SectionLabel, type Tone } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Parrainer un client » (28 novembre) : le chauffeur fait scanner son QR code ou donne son code à
@@ -20,9 +21,9 @@ type Props = NativeStackScreenProps<DriverParamList, 'Referral'>;
 type State = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; referral: http.DriverReferralResponse };
 
 const STATE_LABELS: Record<http.ReferralState, string> = {
-  pending: 'En attente de sa première course',
-  rewarded: 'Prime reçue',
-  cancelled: 'Annulé',
+  pending: tl('En attente de sa première course'),
+  rewarded: tl('Prime reçue'),
+  cancelled: tl('Annulé'),
 };
 
 const STATE_TONES: Record<http.ReferralState, Tone> = { pending: 'warning', rewarded: 'brand', cancelled: 'neutral' };
@@ -33,11 +34,12 @@ function initial(label: string): string {
 }
 
 export function shareMessage(referral: Pick<http.DriverReferralResponse, 'code' | 'link'>): string {
-  return `Inscrivez-vous sur Babana avec mon code de parrainage ${referral.code} : ${referral.link}`;
+  return t('Inscrivez-vous sur Babana avec mon code de parrainage {code} : {link}', { code: referral.code, link: referral.link });
 }
 
 export function ReferralScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<State>({ status: 'loading' });
 
   const load = useCallback(async () => {
@@ -63,8 +65,8 @@ export function ReferralScreen(_props: Props) {
   if (state.status === 'error') {
     return (
       <View style={[styles.container, styles.centered]}>
-        <Text style={styles.muted}>Parrainage indisponible pour le moment.</Text>
-        <Button label="Réessayer" onPress={load} testID="referral-retry" />
+        <Text style={styles.muted}>{t('Parrainage indisponible pour le moment.')}</Text>
+        <Button label={t('Réessayer')} onPress={load} testID="referral-retry" />
       </View>
     );
   }
@@ -75,49 +77,51 @@ export function ReferralScreen(_props: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text testID="referral-offer" style={styles.offer}>
         {referral.rewardAmount > 0
-          ? `${formatMoney(referral.rewardAmount)} sur votre solde pour chaque client parrainé`
-          : 'Le parrainage est en pause : aucune prime pour le moment.'}
+          ? t('{amount} sur votre solde pour chaque client parrainé', { amount: formatMoney(referral.rewardAmount) })
+          : t('Le parrainage est en pause : aucune prime pour le moment.')}
       </Text>
-      <Text style={styles.body}>La prime est versée quand le client règle sa première course avec un autre chauffeur que vous.</Text>
+      <Text style={styles.body}>{t('La prime est versée quand le client règle sa première course avec un autre chauffeur que vous.')}</Text>
 
       <View style={styles.qrCard}>
         <Image
           testID="referral-qr"
-          accessibilityLabel={`QR code du code de parrainage ${referral.code}`}
+          accessibilityLabel={t('QR code du code de parrainage {code}', { code: referral.code })}
           source={{ uri: `data:image/png;base64,${referral.qrCodePng}` }}
           style={styles.qr}
           resizeMode="contain"
         />
-        <Text style={styles.qrCaption}>Mon code</Text>
+        <Text style={styles.qrCaption}>{t('Mon code')}</Text>
         <Text testID="referral-code" selectable style={styles.code}>
           {referral.code}
         </Text>
       </View>
 
       <Text style={styles.body}>
-        Le client scanne le QR code avec l'appareil photo de son téléphone, ou saisit le code dans Babana (Profil › Code de parrainage) dans
-        les {referral.linkWindowDays} jours qui suivent son inscription.
+        {t(
+          "Le client scanne le QR code avec l'appareil photo de son téléphone, ou saisit le code dans Babana (Profil › Code de parrainage) dans les {days} jours qui suivent son inscription.",
+          { days: referral.linkWindowDays }
+        )}
       </Text>
 
       <Button
         testID="referral-share"
-        label="Partager mon lien"
+        label={t('Partager mon lien')}
         onPress={() => {
           Share.share({ message: shareMessage(referral) }).catch(() => undefined);
         }}
       />
 
       <View style={styles.tiles}>
-        <Tile label="Clients parrainés" value={String(summary.referredCount)} testID="referral-count" />
-        <Tile label="En attente" value={String(summary.pendingCount)} testID="referral-pending" />
-        <Tile label="Primes reçues" value={String(summary.rewardedCount)} testID="referral-rewarded" />
-        <Tile label="Gagné" value={formatMoney(summary.earnedTotal)} testID="referral-earned" />
+        <Tile label={t('Clients parrainés')} value={String(summary.referredCount)} testID="referral-count" />
+        <Tile label={t('En attente')} value={String(summary.pendingCount)} testID="referral-pending" />
+        <Tile label={t('Primes reçues')} value={String(summary.rewardedCount)} testID="referral-rewarded" />
+        <Tile label={t('Gagné')} value={formatMoney(summary.earnedTotal)} testID="referral-earned" />
       </View>
 
-      <SectionLabel>Mes filleuls</SectionLabel>
+      <SectionLabel>{t('Mes filleuls')}</SectionLabel>
       {referral.referrals.length === 0 ? (
         <Text testID="referral-empty" style={styles.muted}>
-          Aucun client parrainé pour l'instant.
+          {t("Aucun client parrainé pour l'instant.")}
         </Text>
       ) : (
         <View style={styles.list}>
@@ -128,10 +132,10 @@ export function ReferralScreen(_props: Props) {
                 <Text style={styles.rowLabel}>{entry.clientLabel}</Text>
                 <Text style={[styles.rowState, entry.state === 'rewarded' ? styles.rewarded : null]}>
                   {entry.state === 'rewarded' && entry.rewardedAt
-                    ? `${STATE_LABELS.rewarded} le ${formatLocalDay(entry.rewardedAt)}`
-                    : STATE_LABELS[entry.state]}
+                    ? t('{state} le {date}', { state: t(STATE_LABELS.rewarded), date: formatLocalDay(entry.rewardedAt) })
+                    : t(STATE_LABELS[entry.state])}
                 </Text>
-                <Text style={styles.rowDate}>Inscrit le {formatLocalDay(entry.linkedAt)}</Text>
+                <Text style={styles.rowDate}>{t('Inscrit le {date}', { date: formatLocalDay(entry.linkedAt) })}</Text>
               </View>
               {entry.rewardAmount !== null ? <Text style={styles.amount}>+{formatMoney(entry.rewardAmount)}</Text> : null}
             </Card>
@@ -144,6 +148,7 @@ export function ReferralScreen(_props: Props) {
 
 function Tile({ label, value, testID }: { label: string; value: string; testID: string }) {
   const styles = useStyles();
+  useLocale();
   return (
     <View style={styles.tile}>
       <Text testID={testID} style={styles.tileValue}>

@@ -9,6 +9,7 @@ import { locationTracker } from '../location';
 import { takeSelfie } from '../selfie';
 import { applyAvailability } from '../availability';
 import Animated from 'react-native-reanimated';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Bascule en ligne / hors ligne (L6-11, D7). Un curseur à glisser sur toute la largeur (D20,
@@ -53,6 +54,7 @@ export interface AvailabilityToggleProps {
 
 export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = false, onOpenChecklist, onRefused }: AvailabilityToggleProps) {
   const styles = useStyles();
+  useLocale();
   // Repart de l'état réellement appliqué (la capture GPS suit la disponibilité, L6-05), jamais
   // de « hors ligne » par défaut : l'accueil est remonté après l'encaissement, et un chauffeur
   // toujours en ligne se croyait alors hors service.
@@ -77,10 +79,10 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
     setSelfieBusy(true);
     try {
       const outcome = await takeSelfie();
-      if (outcome.kind === 'too-heavy') setSelfieError('La photo est trop lourde. Reprenez-la.');
+      if (outcome.kind === 'too-heavy') setSelfieError(t('La photo est trop lourde. Reprenez-la.'));
       if (outcome.kind !== 'sent') return;
     } catch {
-      setSelfieError("Le selfie n'a pas pu être envoyé. Réessayez.");
+      setSelfieError(t("Le selfie n'a pas pu être envoyé. Réessayez."));
       return;
     } finally {
       setSelfieBusy(false);
@@ -126,7 +128,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
         <Pressable
           testID="availability-blocked"
           accessibilityRole="button"
-          accessibilityLabel="Commandes de courses indisponibles -- ouvrir la liste des problèmes à corriger"
+          accessibilityLabel={t('Commandes de courses indisponibles -- ouvrir la liste des problèmes à corriger')}
           onPress={onOpenChecklist}
           style={({ pressed }) => [styles.blockedTrack, pressed ? styles.blockedPressed : null]}
         >
@@ -135,10 +137,10 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
           </View>
           <View style={styles.blockedText}>
             <Text style={styles.blockedTitle} numberOfLines={1}>
-              Commandes de courses indisponibles
+              {t('Commandes de courses indisponibles')}
             </Text>
             <Text style={styles.blockedAction} numberOfLines={1}>
-              Corrigez les problèmes
+              {t('Corrigez les problèmes')}
             </Text>
           </View>
         </Pressable>
@@ -155,8 +157,8 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
         testID="availability-toggle"
         labelTestID="availability-status"
         variant={online ? 'soft' : 'primary'}
-        label={pending ? 'Mise à jour…' : online ? 'En ligne · glisser pour arrêter' : 'Hors ligne · glisser pour démarrer'}
-        accessibilityLabel={online ? 'En ligne -- glisser pour se mettre hors ligne' : 'Hors ligne -- glisser pour se mettre en ligne'}
+        label={pending ? t('Mise à jour…') : online ? t('En ligne · glisser pour arrêter') : t('Hors ligne · glisser pour démarrer')}
+        accessibilityLabel={online ? t('En ligne -- glisser pour se mettre hors ligne') : t('Hors ligne -- glisser pour se mettre en ligne')}
         disabled={disabled}
         onConfirm={toggle}
       />
@@ -172,7 +174,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
               onPress={takeSelfieThenGoOnline}
               style={styles.actionButton}
             >
-              <Text style={styles.actionButtonLabel}>{selfieBusy ? 'Envoi du selfie…' : 'Prendre mon selfie'}</Text>
+              <Text style={styles.actionButtonLabel}>{selfieBusy ? t('Envoi du selfie…') : t('Prendre mon selfie')}</Text>
             </Pressable>
           ) : null}
           {selfieError ? (
@@ -187,7 +189,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
               onPress={onNavigateToWallet}
               style={styles.actionButton}
             >
-              <Text style={styles.actionButtonLabel}>Recharger mon solde</Text>
+              <Text style={styles.actionButtonLabel}>{t('Recharger mon solde')}</Text>
             </Pressable>
           ) : null}
         </Animated.View>
@@ -195,7 +197,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
 
       {networkError ? (
         <Animated.Text style={styles.explanation} testID="availability-network-error">
-          La mise à jour a échoué. Réessayez.
+          {t('La mise à jour a échoué. Réessayez.')}
         </Animated.Text>
       ) : null}
     </Animated.View>

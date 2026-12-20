@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { tl } from '@babana/i18n';
 
 /**
  * Préférences du chauffeur sur ce téléphone (Paramètres, SETTINGS, 20 décembre) -- comme
@@ -29,7 +30,7 @@ export const DEFAULT_PREFERENCES: DriverPreferences = {
 
 /** Fraction du volume des alarmes jouée par la sonnerie (`MediaPlayer.setVolume`). */
 export const RINGTONE_VOLUME_LEVELS: Record<RingtoneVolume, number> = { high: 1, medium: 0.6, low: 0.3 };
-export const RINGTONE_VOLUME_LABELS: Record<RingtoneVolume, string> = { high: 'Fort', medium: 'Moyen', low: 'Faible' };
+export const RINGTONE_VOLUME_LABELS: Record<RingtoneVolume, string> = { high: tl('Fort'), medium: tl('Moyen'), low: tl('Faible') };
 
 const STORAGE_KEY = 'babana.driver.preferences';
 

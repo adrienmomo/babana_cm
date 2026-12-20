@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
-import { ApiError, QUICK_MESSAGE_LABELS, translateApiError } from '@babana/api-client';
+import { ApiError, quickMessageLabels, translateApiError } from '@babana/api-client';
 import { Avatar, CancelRideSheet, MessageBubble, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
 import { RideChat, useRideChatUnread } from '../components/RideChat';
 import {
@@ -25,6 +25,7 @@ import { distanceToRouteMeters, isWithinRadius, remainingRouteFraction } from '.
 import { useRideStops } from './useRideStops';
 import type { ActiveRideParams, DriverParamList } from '../navigation/types';
 import { cardsOf, makeStyles, useButtonLabels, useButtons } from '../theme';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Course en cours, côté chauffeur (L6-13, D12) -- un panneau posé sur la carte de Home, qui ne la
@@ -157,10 +158,17 @@ function formatTripSummary(route: SharedRoute | null, position: LatLng | null): 
   return minutes === null ? formatDistance(distance) : `${formatDistance(distance)} · ≈ ${minutes} min`;
 }
 
+/** « · fait », « · sur place », « · prochain » après un arrêt prévu -- rien sinon. */
+function stopStatus(stop: { id: string | number; left?: unknown; reached?: unknown }, nextStopId: unknown): string {
+  const status = stop.left ? t('fait') : stop.reached ? t('sur place') : stop.id === nextStopId ? t('prochain') : null;
+  return status ? ` · ${status}` : '';
+}
+
 export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle, onEnded, onRecenter, resume }: ActiveRidePanelProps) {
   const buttonLabels = useButtonLabels();
   const buttons = useButtons();
   const styles = useStyles();
+  useLocale();
   const { rideId, origin, destination, amount, clientPhoneNumber } = ride;
   // Course directe (27 novembre) : client pris dans la rue, sans l'application -- il est déjà là,
   // ne lit aucun message, ne peut pas être « absent ».
@@ -403,8 +411,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         setEndedReason(message.payload.reason ?? null);
         setEndedNotice(
           message.payload.cancelledBy === 'client'
-            ? 'Le client a annulé la course.'
-            : 'La course a été annulée.'
+            ? t('Le client a annulé la course.')
+            : t('La course a été annulée.')
         );
       } else if (
         isSessionSyncedMessage(message) &&
@@ -452,7 +460,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       setErrorMessage(
         error instanceof ApiError
           ? translateApiError(error)
-          : 'Hors connexion — « Sur place » non enregistré. Réessayez dès que le réseau revient.'
+          : t('Hors connexion — « Sur place » non enregistré. Réessayez dès que le réseau revient.')
       );
     } finally {
       setBusy(null);
@@ -469,7 +477,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       await apiClient.request('cancelRide', { pathParams: { id: rideId }, body: { reason: http.NO_SHOW_CANCEL_REASON } });
       onEnded();
     } catch (error) {
-      setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'Hors connexion — réessayez dès que le réseau revient.');
+      setErrorMessage(error instanceof ApiError ? translateApiError(error) : t('Hors connexion — réessayez dès que le réseau revient.'));
       setNoShowConfirm(false);
     } finally {
       setBusy(null);
@@ -487,7 +495,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       setCancelSheetOpen(false);
       onEnded();
     } catch (error) {
-      setCancelError(error instanceof ApiError ? translateApiError(error) : 'Hors connexion — réessayez dès que le réseau revient.');
+      setCancelError(error instanceof ApiError ? translateApiError(error) : t('Hors connexion — réessayez dès que le réseau revient.'));
     } finally {
       setBusy(null);
     }
@@ -501,7 +509,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       await apiClient.request('startRide', { pathParams: { id: rideId }, body: {} });
       enterTransit();
     } catch (error) {
-      setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'Impossible de démarrer la course. Réessayez.');
+      setErrorMessage(error instanceof ApiError ? translateApiError(error) : t('Impossible de démarrer la course. Réessayez.'));
     } finally {
       setBusy(null);
     }
@@ -535,7 +543,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
     } catch (error) {
       // Une erreur réseau ne fait jamais rejeter cette promesse (mise en file à la place,
       // ci-dessus) -- seule reste une erreur métier.
-      setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'Impossible de terminer la course. Réessayez.');
+      setErrorMessage(error instanceof ApiError ? translateApiError(error) : t('Impossible de terminer la course. Réessayez.'));
       setBusy(null);
       setFinishQueued(false);
     }
@@ -555,7 +563,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       <View style={styles.overlay} pointerEvents="box-none" testID="active-ride-screen">
         <View style={[styles.card, styles.endedFloating, styles.endedBanner]} testID="active-ride-cancelled">
           <Text style={styles.endedText}>{endedNotice}</Text>
-          {endedReason ? <Text style={styles.endedReason}>Motif : « {endedReason} »</Text> : null}
+          {endedReason ? <Text style={styles.endedReason}>{t('Motif : « {reason} »', { reason: endedReason })}</Text> : null}
         </View>
       </View>
     );
@@ -571,12 +579,12 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         <View style={styles.phaseRow}>
           {clientPhotoUrl ? <Avatar name="" photoUrl={clientPhotoUrl} size={44} testID="active-ride-client-photo" /> : null}
           <Animated.Text key={stage} style={[styles.phaseTitle, styles.phaseTitleInRow]} testID="active-ride-phase">
-            {stage === 'approach' ? 'En route vers le client' : stage === 'arrived' ? (directClientName ? 'Course directe' : 'Sur place') : 'Course en cours'}
+            {stage === 'approach' ? t('En route vers le client') : stage === 'arrived' ? (directClientName ? t('Course directe') : t('Sur place')) : t('Course en cours')}
           </Animated.Text>
         </View>
         {directClientName ? (
           <Text style={styles.summary} testID="active-ride-direct-client">
-            Client : {directClientName}
+            {t('Client : {name}', { name: directClientName })}
           </Text>
         ) : null}
         {tripSummary && stage !== 'arrived' ? (
@@ -586,7 +594,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         ) : null}
         {stage === 'arrived' && arrival && !directClientName ? (
           <Text style={styles.waiting} testID="active-ride-waiting">
-            En attente du client · {formatWait((Date.now() - arrival.arrivedAtMs) / 1000)}
+            {t('En attente du client · {duration}', { duration: formatWait((Date.now() - arrival.arrivedAtMs) / 1000) })}
           </Text>
         ) : null}
         {/* « Client absent » : seulement une fois le délai de grâce écoulé (le serveur tranche). */}
@@ -600,17 +608,17 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
                   onPress={() => setNoShowConfirm(false)}
                   style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
                 >
-                  <Text style={[buttonLabels.base, buttonLabels.secondary]}>Attendre encore</Text>
+                  <Text style={[buttonLabels.base, buttonLabels.secondary]}>{t('Attendre encore')}</Text>
                 </Pressable>
                 <Pressable
                   testID="active-ride-no-show-confirm"
                   accessibilityRole="button"
-                  accessibilityLabel="Confirmer : le client est absent, annuler la course"
+                  accessibilityLabel={t('Confirmer : le client est absent, annuler la course')}
                   disabled={busy !== null}
                   onPress={handleNoShow}
                   style={({ pressed }) => [buttons.base, buttons.md, buttons.dangerSoft, buttons.floating, pressed ? buttons.pressed : null]}
                 >
-                  <Text style={[buttonLabels.base, buttonLabels.danger]}>{busy === 'cancelling' ? 'Annulation…' : 'Confirmer : client absent'}</Text>
+                  <Text style={[buttonLabels.base, buttonLabels.danger]}>{busy === 'cancelling' ? 'Annulation…' : t('Confirmer : client absent')}</Text>
                 </Pressable>
               </>
             ) : (
@@ -620,7 +628,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
                 onPress={() => setNoShowConfirm(true)}
                 style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
               >
-                <Text style={[buttonLabels.base, buttonLabels.danger]}>Client absent</Text>
+                <Text style={[buttonLabels.base, buttonLabels.danger]}>{t('Client absent')}</Text>
               </Pressable>
             )}
           </View>
@@ -637,7 +645,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
               .filter((stop) => stop.kind === 'planned')
               .map((stop, index) => (
                 <Text key={stop.id} style={[styles.stopLine, stop.left ? styles.stopLineDone : null]} numberOfLines={1}>
-                  {`Arrêt ${index + 1} · ${stop.label ?? 'sans repère'}${stop.left ? ' · fait' : stop.reached ? ' · sur place' : stop.id === rideStops.nextStop?.id ? ' · prochain' : ''}`}
+                  {`${t('Arrêt {number} · {label}', { number: index + 1, label: stop.label ?? t('sans repère') })}${stopStatus(stop, rideStops.nextStop?.id)}`}
                 </Text>
               ))}
           </View>
@@ -650,8 +658,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
               <View style={styles.stopDepart}>
                 <SwipeButton
                   testID="active-ride-stop-depart"
-                  label="Repartir"
-                  accessibilityLabel="Je repars de cet arrêt"
+                  label={t('Repartir')}
+                  accessibilityLabel={t('Je repars de cet arrêt')}
                   onConfirm={rideStops.depart}
                 />
               </View>
@@ -664,7 +672,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
                     onPress={rideStops.arrive}
                     style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
                   >
-                    <Text style={[buttonLabels.base, buttonLabels.secondary]}>Arrivé à l’arrêt</Text>
+                    <Text style={[buttonLabels.base, buttonLabels.secondary]}>{t('Arrivé à l’arrêt')}</Text>
                   </Pressable>
                 ) : null}
                 <Pressable
@@ -673,7 +681,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
                   onPress={rideStops.unplanned}
                   style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
                 >
-                  <Text style={[buttonLabels.base, buttonLabels.secondary]}>Arrêt client</Text>
+                  <Text style={[buttonLabels.base, buttonLabels.secondary]}>{t('Arrêt client')}</Text>
                 </Pressable>
               </>
             )}
@@ -682,19 +690,19 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         {/* Le repère du client sert à le trouver : montré jusqu'au départ, pas pendant le trajet. */}
         {ride.pickupNote && stage !== 'transit' ? (
           <Text style={styles.pickupNote} numberOfLines={2} testID="active-ride-pickup-note">
-            Repère : « {ride.pickupNote} »
+            {t('Repère : « {note} »', { note: ride.pickupNote })}
           </Text>
         ) : null}
         {/* Une adresse inconnue (géocodage indisponible) ne laisse pas de ligne vide « … » :
             la carte montre déjà les points. */}
         {originLabel ? (
           <Text style={styles.pointText} numberOfLines={1} testID="active-ride-origin">
-            Client : {originLabel}
+            {t('Client : {name}', { name: originLabel })}
           </Text>
         ) : null}
         {destinationLabel ? (
           <Text style={styles.pointText} numberOfLines={1} testID="active-ride-destination">
-            Arrivée : {destinationLabel}
+            {t('Arrivée : {place}', { place: destinationLabel })}
           </Text>
         ) : null}
         {errorMessage ? (
@@ -707,8 +715,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         <Animated.View>
           <MessageBubble
             testID="active-ride-incoming-message"
-            author="Client"
-            text={QUICK_MESSAGE_LABELS[incomingMessage]}
+            author={t('Client')}
+            text={quickMessageLabels()[incomingMessage]}
             onDismiss={() => setIncomingMessage(null)}
           />
         </Animated.View>
@@ -725,14 +733,14 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
           <Pressable
             testID="active-ride-messages-toggle"
             accessibilityRole="button"
-            accessibilityLabel={unreadChat ? `Messages, ${unreadChat} non lus` : 'Ouvrir la conversation avec le client'}
+            accessibilityLabel={unreadChat ? t('Messages, {count} non lus', { count: unreadChat }) : t('Ouvrir la conversation avec le client')}
             accessibilityState={{ expanded: messagesOpen }}
             onPress={() => setMessagesOpen((open) => !open)}
             style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <MessageGlyph />
-              <Text style={[buttonLabels.base, buttonLabels.secondary]}>Message</Text>
+              <Text style={[buttonLabels.base, buttonLabels.secondary]}>{t('Message')}</Text>
             </View>
             <UnreadMessageBadge count={unreadChat} />
           </Pressable>
@@ -741,7 +749,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
         <Pressable
           testID="active-ride-cancel"
           accessibilityRole="button"
-          accessibilityLabel="Annuler la course"
+          accessibilityLabel={t('Annuler la course')}
           disabled={busy !== null}
           onPress={() => {
             setCancelError(null);
@@ -749,13 +757,13 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
           }}
           style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
         >
-          <Text style={[buttonLabels.base, buttonLabels.danger]}>Annuler</Text>
+          <Text style={[buttonLabels.base, buttonLabels.danger]}>{t('Annuler')}</Text>
         </Pressable>
       </View>
 
       <CancelRideSheet
         visible={cancelSheetOpen}
-        title={stage === 'transit' ? 'Interrompre la course ?' : 'Annuler la course ?'}
+        title={stage === 'transit' ? t('Interrompre la course ?') : t('Annuler la course ?')}
         reasons={
           stage === 'transit'
             ? DRIVER_CANCEL_REASONS_IN_RIDE
@@ -779,13 +787,13 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
           sur le bouton suivant. */}
       <View style={styles.mainAction}>
         {stage === 'approach' && nearPickup ? (
-          <SwipeButton testID="active-ride-arrived" label="Sur place" accessibilityLabel="Je suis sur place" onConfirm={handleArrived} />
+          <SwipeButton testID="active-ride-arrived" label={t('Sur place')} accessibilityLabel={t('Je suis sur place')} onConfirm={handleArrived} />
         ) : null}
 
         {stage === 'arrived' ? (
           <SwipeButton
             testID="active-ride-start"
-            label={busy === 'starting' ? 'Démarrage…' : 'Commencer la course'}
+            label={busy === 'starting' ? t('Démarrage…') : t('Commencer la course')}
             disabled={busy !== null}
             onConfirm={handleStart}
           />
@@ -795,16 +803,16 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
           finishQueued ? (
             <View style={styles.finishQueued} testID="active-ride-finish-queued">
               <Text style={styles.finishQueuedText}>
-                Fin de course en attente — elle sera confirmée automatiquement au retour du réseau.
+                {t('Fin de course en attente — elle sera confirmée automatiquement au retour du réseau.')}
               </Text>
               <Pressable testID="active-ride-finish-retry" accessibilityRole="button" onPress={handleFinishRetryNow}>
-                <Text style={styles.finishQueuedRetry}>Réessayer maintenant</Text>
+                <Text style={styles.finishQueuedRetry}>{t('Réessayer maintenant')}</Text>
               </Pressable>
             </View>
           ) : (
             <SwipeButton
               testID="active-ride-finish"
-              label={busy === 'finishing' ? 'Fin de course…' : 'Terminer la course'}
+              label={busy === 'finishing' ? t('Fin de course…') : t('Terminer la course')}
               disabled={busy !== null}
               onConfirm={handleFinish}
             />

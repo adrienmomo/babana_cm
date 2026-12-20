@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, Text } from 'react-native';
 import { useButtonLabels, useButtons } from '../theme';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Bouton d'appel du client (D42, L6-13) : « coordonnées du client accessibles pour l'appeler
@@ -16,6 +17,7 @@ export interface CallButtonProps {
 }
 
 export function CallButton({ clientPhoneNumber }: CallButtonProps) {
+  useLocale();
   const buttonLabels = useButtonLabels();
   const buttons = useButtons();
   if (!clientPhoneNumber) return null;
@@ -24,7 +26,7 @@ export function CallButton({ clientPhoneNumber }: CallButtonProps) {
     <Pressable
       testID="call-client-button"
       accessibilityRole="button"
-      accessibilityLabel="Appeler le client"
+      accessibilityLabel={t('Appeler le client')}
       onPress={() => {
         Linking.openURL(`tel:${clientPhoneNumber}`).catch(() => {
           // Aucun composeur disponible -- rien de plus à faire ici (même filet que côté Client).
@@ -32,7 +34,7 @@ export function CallButton({ clientPhoneNumber }: CallButtonProps) {
       }}
       style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
     >
-      <Text style={[buttonLabels.base, buttonLabels.brand]}>Appeler le client</Text>
+      <Text style={[buttonLabels.base, buttonLabels.brand]}>{t('Appeler le client')}</Text>
     </Pressable>
   );
 }

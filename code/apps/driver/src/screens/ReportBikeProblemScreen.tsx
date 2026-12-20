@@ -10,6 +10,7 @@ import { makeStyles, useColors } from '../theme';
 import { Card } from '../components/kit';
 import { REPORT_KIND_LABELS } from './MyBikeScreen';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Signaler un problème » sur la moto (BIKE-REPORT, 20 décembre) : le type (panne, crevaison,
@@ -26,6 +27,7 @@ type Outcome = { offlineRefusal: string | null; cannotRide: boolean };
 
 export function ReportBikeProblemScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const colors = useColors();
   const [kind, setKind] = useState<http.MotorcycleReportKind | null>(null);
   const [note, setNote] = useState('');
@@ -44,7 +46,7 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
       const offlineRefusal = cannotRide ? await goOffline() : null;
       setSent({ offlineRefusal, cannotRide });
     } catch (cause) {
-      setError(cause instanceof ApiError ? translateApiError(cause) : "Le signalement n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.");
+      setError(cause instanceof ApiError ? translateApiError(cause) : t("Le signalement n'a pas pu être envoyé. Vérifiez votre connexion et réessayez."));
     } finally {
       setBusy(false);
     }
@@ -53,16 +55,16 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
   if (sent) {
     return (
       <View style={[styles.container, styles.done]} testID="report-bike-sent">
-        <Text style={styles.doneTitle}>Signalement envoyé</Text>
-        <Text style={styles.doneText}>Le gestionnaire de flotte est prévenu et vous contactera.</Text>
-        {sent.cannotRide && !sent.offlineRefusal ? <Text style={styles.doneText}>Vous êtes hors ligne : vous ne recevrez plus de courses.</Text> : null}
+        <Text style={styles.doneTitle}>{t('Signalement envoyé')}</Text>
+        <Text style={styles.doneText}>{t('Le gestionnaire de flotte est prévenu et vous contactera.')}</Text>
+        {sent.cannotRide && !sent.offlineRefusal ? <Text style={styles.doneText}>{t('Vous êtes hors ligne : vous ne recevrez plus de courses.')}</Text> : null}
         {sent.offlineRefusal ? (
           <Text style={styles.warning} testID="report-bike-offline-refused">
             {sent.offlineRefusal}
           </Text>
         ) : null}
         <Pressable testID="report-bike-back" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.submit}>
-          <Text style={styles.submitLabel}>Retour à ma moto</Text>
+          <Text style={styles.submitLabel}>{t('Retour à ma moto')}</Text>
         </Pressable>
       </View>
     );
@@ -70,7 +72,7 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="report-bike" keyboardShouldPersistTaps="handled">
-      <Text style={styles.question}>Quel est le problème ?</Text>
+      <Text style={styles.question}>{t('Quel est le problème ?')}</Text>
       <View style={styles.kinds} accessibilityRole="radiogroup">
         {KINDS.map((option) => {
           const selected = option === kind;
@@ -83,7 +85,7 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
               onPress={() => setKind(option)}
               style={[styles.kind, selected ? styles.kindSelected : null]}
             >
-              <Text style={[styles.kindLabel, selected ? styles.kindLabelSelected : null]}>{REPORT_KIND_LABELS[option]}</Text>
+              <Text style={[styles.kindLabel, selected ? styles.kindLabelSelected : null]}>{t(REPORT_KIND_LABELS[option])}</Text>
             </Pressable>
           );
         })}
@@ -92,7 +94,7 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
       <Card>
         <TextField
           testID="report-bike-note"
-          placeholder="Quelques mots (facultatif) : ce qui se passe, où vous êtes"
+          placeholder={t('Quelques mots (facultatif) : ce qui se passe, où vous êtes')}
           value={note}
           onChangeText={(text) => setNote(text.slice(0, NOTE_MAX))}
           multiline
@@ -103,8 +105,8 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
       <Card>
         <SettingsSwitch
           testID="report-bike-cannot-ride"
-          label="Je ne peux plus rouler"
-          detail="Vous passerez hors ligne et ne recevrez plus de courses."
+          label={t('Je ne peux plus rouler')}
+          detail={t('Vous passerez hors ligne et ne recevrez plus de courses.')}
           value={cannotRide}
           onValueChange={setCannotRide}
         />
@@ -124,7 +126,7 @@ export function ReportBikeProblemScreen({ navigation }: Props) {
         onPress={send}
         style={[styles.submit, !kind ? styles.submitDisabled : null]}
       >
-        {busy ? <ActivityIndicator color={colors.onBrand} /> : <Text style={styles.submitLabel}>Envoyer le signalement</Text>}
+        {busy ? <ActivityIndicator color={colors.onBrand} /> : <Text style={styles.submitLabel}>{t('Envoyer le signalement')}</Text>}
       </Pressable>
     </ScrollView>
   );

@@ -4,6 +4,7 @@ import { buttonLabelsOf, buttonsOf, makeStyles } from '../theme';
 import { ApiError, translateApiError, flushPendingIncidentTriggers, type PendingIncidentTrigger } from '@babana/api-client';
 import { apiClient } from '../auth';
 import { pendingIncidentQueue } from '../incidentQueue';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Bouton d'urgence, côté chauffeur (L8-04). Même logique que `apps/client/src/components/
@@ -34,6 +35,7 @@ export interface EmergencyButtonProps {
 
 export function EmergencyButton({ rideId, getPosition }: EmergencyButtonProps) {
   const styles = useStyles();
+  useLocale();
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -78,7 +80,7 @@ export function EmergencyButton({ rideId, getPosition }: EmergencyButtonProps) {
     const position = await getPosition();
     if (!position) {
       if (mountedRef.current) {
-        setErrorMessage('Position indisponible -- réessayez.');
+        setErrorMessage(t('Position indisponible -- réessayez.'));
         setStatus('error');
       }
       return;
@@ -104,21 +106,21 @@ export function EmergencyButton({ rideId, getPosition }: EmergencyButtonProps) {
 
   const label =
     status === 'sent'
-      ? 'Alerte envoyée'
+      ? t('Alerte envoyée')
       : status === 'queued'
-        ? 'Alerte en file -- envoi dès que possible'
+        ? t('Alerte en file -- envoi dès que possible')
         : status === 'sending'
           ? 'Envoi…'
           : status === 'holding'
             ? 'Maintenez…'
-            : 'Urgence';
+            : t('Urgence');
 
   return (
     <View style={styles.container}>
       <Pressable
         testID="emergency-button"
         accessibilityRole="button"
-        accessibilityLabel="Bouton d'urgence -- maintenir pour alerter"
+        accessibilityLabel={t("Bouton d'urgence -- maintenir pour alerter")}
         disabled={status === 'sending'}
         onPressIn={() => setStatus((current) => (current === 'idle' || current === 'error' ? 'holding' : current))}
         onPressOut={() => setStatus((current) => (current === 'holding' ? 'idle' : current))}

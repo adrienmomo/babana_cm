@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { http } from '@babana/contracts';
+import { tl } from '@babana/i18n';
 
 /**
  * Logique d'inscription chauffeur (L6-15), séparée des écrans -- fonctions pures pour la
@@ -20,18 +21,18 @@ export type RequiredDocumentType = 'license' | 'id_card' | 'profile_photo';
 export const REQUIRED_DOCUMENT_TYPES: readonly RequiredDocumentType[] = ['license', 'id_card', 'profile_photo'];
 
 export const DOCUMENT_LABELS: Record<RequiredDocumentType, string> = {
-  license: 'Permis de conduire',
-  id_card: "Pièce d'identité",
-  profile_photo: 'Photo de profil',
+  license: tl('Permis de conduire'),
+  id_card: tl("Pièce d'identité"),
+  profile_photo: tl('Photo de profil'),
 };
 
 export type DocumentSlotStatus = 'missing' | 'pending' | 'verified' | 'rejected';
 
 export const DOCUMENT_STATUS_LABELS: Record<DocumentSlotStatus, string> = {
-  missing: 'Pas encore déposé',
-  pending: 'En cours de validation',
-  verified: 'Validé',
-  rejected: 'Refusé',
+  missing: tl('Pas encore déposé'),
+  pending: tl('En cours de validation'),
+  verified: tl('Validé'),
+  rejected: tl('Refusé'),
 };
 
 export interface DocumentSlot {

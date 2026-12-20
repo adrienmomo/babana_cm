@@ -5,6 +5,7 @@ import { makeStyles } from '../../theme';
 import { IconTile, type Tone } from '../../components/kit';
 import { Button } from '@babana/ui';
 import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, type DocumentSlot, type RequiredDocumentType } from './state';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Écran d'attente de validation (L6-15). Il dit **précisément** où en est le dossier -- pas
@@ -21,6 +22,7 @@ export interface PendingScreenProps {
 
 export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
   const styles = useStyles();
+  useLocale();
   const [refreshing, setRefreshing] = useState(false);
   const needsAction = slots.some((slot) => slot.status === 'rejected' || slot.status === 'missing');
 
@@ -39,30 +41,30 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
       <View style={[styles.hero, needsAction ? styles.heroAction : null]}>
         <Text style={styles.heroGlyph}>{needsAction ? '!' : '⏳'}</Text>
       </View>
-      <Text style={styles.title}>Dossier en cours de validation</Text>
+      <Text style={styles.title}>{t('Dossier en cours de validation')}</Text>
       <Text style={styles.intro} testID="pending-summary">
         {needsAction
-          ? 'Une pièce demande votre attention avant que le dossier puisse être validé.'
-          : 'Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu.'}
+          ? t('Une pièce demande votre attention avant que le dossier puisse être validé.')
+          : t('Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu.')}
       </Text>
 
       {slots.map((slot) => (
         <Animated.View key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
           <View style={styles.rowHead}>
             <IconTile glyph={STATUS_GLYPHS[slot.status]} tone={STATUS_TONES[slot.status]} size={36} />
-            <Text style={styles.rowTitle}>{DOCUMENT_LABELS[slot.type]}</Text>
+            <Text style={styles.rowTitle}>{t(DOCUMENT_LABELS[slot.type])}</Text>
           </View>
           <Text style={[styles.status, styles[`status_${slot.status}`]]} testID={`pending-status-${slot.type}`}>
-            {DOCUMENT_STATUS_LABELS[slot.status]}
+            {t(DOCUMENT_STATUS_LABELS[slot.status])}
           </Text>
           {slot.status === 'rejected' && slot.rejectionReason ? (
             <Text style={styles.reason} testID={`pending-reason-${slot.type}`}>
-              Motif : {slot.rejectionReason}
+              {t('Motif : {reason}', { reason: slot.rejectionReason })}
             </Text>
           ) : null}
           {slot.status === 'rejected' || slot.status === 'missing' ? (
             <Button
-              label={slot.status === 'missing' ? 'Déposer ce document' : 'Renvoyer ce document'}
+              label={slot.status === 'missing' ? t('Déposer ce document') : t('Renvoyer ce document')}
               onPress={() => onFix(slot.type)}
               testID={`pending-fix-${slot.type}`}
             />
@@ -71,7 +73,7 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
       ))}
 
       <Button
-        label={refreshing ? 'Actualisation…' : 'Actualiser'}
+        label={refreshing ? 'Actualisation…' : t('Actualiser')}
         onPress={handleRefresh}
         disabled={refreshing}
         variant="secondary"

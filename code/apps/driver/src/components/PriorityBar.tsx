@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import type { http } from '@babana/contracts';
 import { makeStyles, useColors } from '../theme';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Barre de priorité (19 novembre) : une piste par sorte de points -- courses, note, nouveau
@@ -20,11 +21,11 @@ type Segment = { key: string; label: string; points: number; max: number; color:
 
 export function prioritySegments(priority: http.DriverPriority, colors: ReturnType<typeof useColors>): Segment[] {
   return [
-    { key: 'rides', label: 'Courses', points: priority.ridePoints, max: priority.ridePointsMax, color: colors.brand },
-    { key: 'stars', label: 'Note', points: priority.starPoints, max: priority.starPointsMax, color: colors.warning },
+    { key: 'rides', label: t('Courses'), points: priority.ridePoints, max: priority.ridePointsMax, color: colors.brand },
+    { key: 'stars', label: t('Note'), points: priority.starPoints, max: priority.starPointsMax, color: colors.warning },
     {
       key: 'new',
-      label: 'Nouveau',
+      label: t('Nouveau'),
       points: priority.newDriverPoints,
       max: priority.newDriverPointsMax,
       color: colors.info,
@@ -34,6 +35,7 @@ export function prioritySegments(priority: http.DriverPriority, colors: ReturnTy
 }
 
 export function PriorityBar({ priority, showLegend = true }: { priority: http.DriverPriority; showLegend?: boolean }) {
+  useLocale();
   const styles = useStyles();
   const colors = useColors();
   const segments = prioritySegments(priority, colors);
@@ -42,7 +44,7 @@ export function PriorityBar({ priority, showLegend = true }: { priority: http.Dr
     <View
       testID="priority-bar"
       accessibilityRole="progressbar"
-      accessibilityLabel={`Priorité : ${priority.total} sur ${priority.max} points`}
+      accessibilityLabel={t('Priorité : {total} sur {max} points', { total: priority.total, max: priority.max })}
       accessibilityValue={{ min: 0, max: priority.max, now: priority.total }}
     >
       <View style={styles.track}>
@@ -71,7 +73,7 @@ export function PriorityBar({ priority, showLegend = true }: { priority: http.Dr
             <View key={segment.key} style={styles.legendItem}>
               <View style={[styles.dot, { backgroundColor: segment.locked ? colors.subtle : segment.color }]} />
               <Text style={[styles.legendText, segment.locked ? styles.legendLocked : null]}>
-                {segment.locked ? `${segment.label} · verrouillé` : `${segment.label} ${segment.points}/${segment.max}`}
+                {segment.locked ? t('{label} · verrouillé', { label: segment.label }) : `${segment.label} ${segment.points}/${segment.max}`}
               </Text>
             </View>
           ))}

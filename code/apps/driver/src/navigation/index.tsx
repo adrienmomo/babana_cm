@@ -44,6 +44,7 @@ import type { AuthParamList, DriverParamList, DriverOnboardingParamList } from '
 import { makeStyles } from '../theme';
 import { useNavigationTheme } from '../appearance';
 import { pushRegistrar } from '../push/firebase';
+import { t, useLocale } from '@babana/i18n';
 
 // Réexporté d'ici : posé à l'origine dans ce module, `navigation/__tests__/AppNavigator.test.tsx`
 // et d'anciens imports le prennent encore ici. La définition vit dans `./ref` (voir ce fichier).
@@ -232,6 +233,8 @@ function OnboardingNavigator({ user }: { user: AuthUser }) {
 }
 
 function DriverNavigator() {
+  // I18N-EN : redessiné au changement de langue, les titres des barres suivent.
+  useLocale();
   return (
     <DriverStack.Navigator initialRouteName="Home" screenOptions={STACK_MOTION}>
       <DriverStack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
@@ -240,24 +243,24 @@ function DriverNavigator() {
         component={SettlementScreen}
         options={{ headerShown: false, gestureEnabled: false, animation: 'fade_from_bottom' }}
       />
-      <DriverStack.Screen name="Cash" component={CashScreen} options={{ title: 'Ma caisse' }} />
-      <DriverStack.Screen name="Account" component={AccountScreen} options={{ title: 'Mon profil' }} />
-      <DriverStack.Screen name="RideHistory" component={RideHistoryScreen} options={{ title: 'Mes courses' }} />
-      <DriverStack.Screen name="Priority" component={PriorityScreen} options={{ title: 'Ma priorité' }} />
-      <DriverStack.Screen name="Referral" component={ReferralScreen} options={{ title: 'Parrainer un client' }} />
-      <DriverStack.Screen name="RidePoints" component={RidePointsScreen} options={{ title: 'Courses acceptées' }} />
-      <DriverStack.Screen name="StarPoints" component={StarPointsScreen} options={{ title: 'Note des clients' }} />
-      <DriverStack.Screen name="DirectRide" component={DirectRideScreen} options={{ title: 'Course directe' }} />
-      <DriverStack.Screen name="Money" component={MoneyScreen} options={{ title: 'Argent' }} />
+      <DriverStack.Screen name="Cash" component={CashScreen} options={{ title: t('Ma caisse') }} />
+      <DriverStack.Screen name="Account" component={AccountScreen} options={{ title: t('Mon profil') }} />
+      <DriverStack.Screen name="RideHistory" component={RideHistoryScreen} options={{ title: t('Mes courses') }} />
+      <DriverStack.Screen name="Priority" component={PriorityScreen} options={{ title: t('Ma priorité') }} />
+      <DriverStack.Screen name="Referral" component={ReferralScreen} options={{ title: t('Parrainer un client') }} />
+      <DriverStack.Screen name="RidePoints" component={RidePointsScreen} options={{ title: t('Courses acceptées') }} />
+      <DriverStack.Screen name="StarPoints" component={StarPointsScreen} options={{ title: t('Note des clients') }} />
+      <DriverStack.Screen name="DirectRide" component={DirectRideScreen} options={{ title: t('Course directe') }} />
+      <DriverStack.Screen name="Money" component={MoneyScreen} options={{ title: t('Argent') }} />
       <DriverStack.Screen name="Wallet" component={WalletScreen} options={{ title: '' }} />
-      <DriverStack.Screen name="OnlineChecklist" component={OnlineChecklistScreen} options={{ title: 'Résolution de problèmes' }} />
-      <DriverStack.Screen name="MyDocuments" component={MyDocumentsScreen} options={{ title: 'Mes documents' }} />
-      <DriverStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Supprimer mon compte' }} />
-      <DriverStack.Screen name="MyBike" component={MyBikeScreen} options={{ title: 'Ma moto' }} />
-      <DriverStack.Screen name="ReportBikeProblem" component={ReportBikeProblemScreen} options={{ title: 'Signaler un problème' }} />
-      <DriverStack.Screen name="Help" component={HelpScreen} options={{ title: 'Aide' }} />
-      <DriverStack.Screen name="RideReport" component={RideReportScreen} options={{ title: 'Signaler un problème' }} />
-      <DriverStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Paramètres' }} />
+      <DriverStack.Screen name="OnlineChecklist" component={OnlineChecklistScreen} options={{ title: t('Résolution de problèmes') }} />
+      <DriverStack.Screen name="MyDocuments" component={MyDocumentsScreen} options={{ title: t('Mes documents') }} />
+      <DriverStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: t('Supprimer mon compte') }} />
+      <DriverStack.Screen name="MyBike" component={MyBikeScreen} options={{ title: t('Ma moto') }} />
+      <DriverStack.Screen name="ReportBikeProblem" component={ReportBikeProblemScreen} options={{ title: t('Signaler un problème') }} />
+      <DriverStack.Screen name="Help" component={HelpScreen} options={{ title: t('Aide') }} />
+      <DriverStack.Screen name="RideReport" component={RideReportScreen} options={{ title: t('Signaler un problème') }} />
+      <DriverStack.Screen name="Settings" component={SettingsScreen} options={{ title: t('Paramètres') }} />
     </DriverStack.Navigator>
   );
 }

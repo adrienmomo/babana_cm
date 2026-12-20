@@ -9,6 +9,7 @@ import { formatLocalDay } from '../format';
 import { makeStyles } from '../theme';
 import { Card, IconTile, SectionLabel, type Tone } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Ma priorité » (19 novembre) : ouverte depuis la carte et depuis le profil. Le total, la barre
@@ -39,6 +40,7 @@ function share(points: number, max: number): number {
 
 export function PriorityScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [priority, setPriority] = useState<http.DriverPriority | undefined>(() => authClient.getUser()?.driverPriority);
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export function PriorityScreen({ navigation }: Props) {
   if (!priority) {
     return (
       <View style={[styles.container, styles.empty]} testID="priority-unavailable">
-        <Text style={styles.muted}>Votre priorité n'est pas disponible pour le moment.</Text>
+        <Text style={styles.muted}>{t("Votre priorité n'est pas disponible pour le moment.")}</Text>
       </View>
     );
   }
@@ -66,30 +68,30 @@ export function PriorityScreen({ navigation }: Props) {
   const allDetails: Detail[] = [
     {
       key: 'rides',
-      title: 'Courses acceptées',
+      title: t('Courses acceptées'),
       value: `${priority.ridePoints} / ${priority.ridePointsMax}`,
       ratio: share(priority.ridePoints, priority.ridePointsMax),
-      text: 'Une proposition laissée sans réponse ou une course acceptée puis annulée fait perdre des points. Chaque course terminée en rend.',
+      text: t('Une proposition laissée sans réponse ou une course acceptée puis annulée fait perdre des points. Chaque course terminée en rend.'),
       target: 'RidePoints',
     },
     {
       key: 'stars',
-      title: 'Note des clients',
+      title: t('Note des clients'),
       value: `${priority.starPoints} / ${priority.starPointsMax}`,
       ratio: share(priority.starPoints, priority.starPointsMax),
-      text: 'Une bonne note moyenne de vos clients vous rapporte des points.',
+      text: t('Une bonne note moyenne de vos clients vous rapporte des points.'),
       target: 'StarPoints',
     },
     {
       key: 'new',
-      title: 'Nouveau chauffeur',
+      title: t('Nouveau chauffeur'),
       value: `${priority.newDriverPoints} / ${priority.newDriverPointsMax}`,
       ratio: share(priority.newDriverPoints, priority.newDriverPointsMax),
       text: locked
-        ? 'Période de bienvenue terminée : ces points sont verrouillés.'
+        ? t('Période de bienvenue terminée : ces points sont verrouillés.')
         : priority.newDriverUntil
-        ? `Bonus de bienvenue jusqu'au ${formatLocalDay(priority.newDriverUntil)}.`
-        : 'Bonus de bienvenue.',
+        ? t("Bonus de bienvenue jusqu'au {date}.", { date: formatLocalDay(priority.newDriverUntil) })
+        : t('Bonus de bienvenue.'),
       locked,
     },
   ];
@@ -100,15 +102,16 @@ export function PriorityScreen({ navigation }: Props) {
       {/* Maquette Stitch (29 novembre) : le total en carte vedette, chaque sorte de points en
           carte avec sa tuile et sa propre jauge. */}
       <Card tone="brand">
-        <SectionLabel>Votre priorité</SectionLabel>
+        <SectionLabel>{t('Votre priorité')}</SectionLabel>
         <Text testID="priority-total" style={styles.total}>
           {priority.total}
-          <Text style={styles.totalMax}> / {priority.max} points</Text>
+          <Text style={styles.totalMax}>{t(' / {max} points', { max: priority.max })}</Text>
         </Text>
         <PriorityBar priority={priority} />
         <Text style={styles.muted}>
-          Un chauffeur tout près du client reçoit la course en premier. Sinon, elle est proposée d'abord au chauffeur qui a le plus de
-          points.
+          {t(
+            "Un chauffeur tout près du client reçoit la course en premier. Sinon, elle est proposée d'abord au chauffeur qui a le plus de points."
+          )}
         </Text>
       </Card>
 

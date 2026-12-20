@@ -9,6 +9,7 @@ import { refreshOnlineReadiness, resolveDeviceBlocker } from '../onlineReadiness
 import { useOnlineReadiness } from '../useOnlineReadiness';
 import { takeSelfie } from '../selfie';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Pour passer en ligne » (1er décembre) : ouvert par la barre rouge de l'accueil et par la
@@ -20,6 +21,7 @@ type Props = NativeStackScreenProps<DriverParamList, 'OnlineChecklist'>;
 
 export function OnlineChecklistScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { blockers } = useOnlineReadiness(navigation);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,10 +39,10 @@ export function OnlineChecklistScreen({ navigation }: Props) {
         await resolveDeviceBlocker(action.code);
       } else {
         const outcome = await takeSelfie();
-        if (outcome.kind === 'too-heavy') setError('La photo est trop lourde. Reprenez-la.');
+        if (outcome.kind === 'too-heavy') setError(t('La photo est trop lourde. Reprenez-la.'));
       }
     } catch {
-      setError("Le selfie n'a pas pu être envoyé. Réessayez.");
+      setError(t("Le selfie n'a pas pu être envoyé. Réessayez."));
     } finally {
       setBusy(null);
       await refreshOnlineReadiness();
@@ -51,10 +53,10 @@ export function OnlineChecklistScreen({ navigation }: Props) {
     return (
       <View style={[styles.container, styles.done]} testID="online-checklist-done">
         <IconTile glyph="✓" tone="brand" size={56} />
-        <Text style={styles.doneTitle}>Tout est en ordre</Text>
-        <Text style={styles.doneText}>Vous pouvez passer en ligne depuis la carte.</Text>
+        <Text style={styles.doneTitle}>{t('Tout est en ordre')}</Text>
+        <Text style={styles.doneText}>{t('Vous pouvez passer en ligne depuis la carte.')}</Text>
         <Pressable testID="online-checklist-back" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.backLabel}>Retour à la carte</Text>
+          <Text style={styles.backLabel}>{t('Retour à la carte')}</Text>
         </Pressable>
       </View>
     );
@@ -64,8 +66,8 @@ export function OnlineChecklistScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="online-checklist">
       <Text style={styles.intro}>
         {blockers.length === 1
-          ? 'Une action est nécessaire avant de recevoir des courses.'
-          : `${blockers.length} actions sont nécessaires avant de recevoir des courses.`}
+          ? t('Une action est nécessaire avant de recevoir des courses.')
+          : t('{count} actions sont nécessaires avant de recevoir des courses.', { count: blockers.length })}
       </Text>
       <Card style={styles.list}>
         {blockers.map((blocker, index) => {
@@ -83,7 +85,7 @@ export function OnlineChecklistScreen({ navigation }: Props) {
               >
                 <IconTile glyph={line.glyph} tone="danger" />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>{busy === line.key ? 'Un instant…' : line.title}</Text>
+                  <Text style={styles.rowTitle}>{busy === line.key ? t('Un instant…') : line.title}</Text>
                   <Text style={styles.rowDetail}>{line.detail}</Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>

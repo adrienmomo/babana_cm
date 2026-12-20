@@ -7,6 +7,7 @@ import { formatDay, formatLocalDay } from '../format';
 import { makeStyles } from '../theme';
 import { Card, Chip, type Tone } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Ma moto » (MY-BIKE, 20 décembre ; « Mes véhicules » chez Yango) : la moto de la flotte affectée
@@ -19,36 +20,37 @@ type Props = NativeStackScreenProps<DriverParamList, 'MyBike'>;
 type State = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; data: http.MyMotorcycleResponse };
 
 export const REPORT_KIND_LABELS: Record<http.MotorcycleReportKind, string> = {
-  breakdown: 'Panne',
-  flat_tyre: 'Crevaison',
-  accident: 'Accident',
-  other: 'Autre problème',
+  breakdown: tl('Panne'),
+  flat_tyre: tl('Crevaison'),
+  accident: tl('Accident'),
+  other: tl('Autre problème'),
 };
 
 const REPORT_STATUS_LABELS: Record<http.MotorcycleReport['status'], string> = {
-  open: 'Envoyé',
-  in_progress: 'Pris en charge',
-  resolved: 'Résolu',
+  open: tl('Envoyé'),
+  in_progress: tl('Pris en charge'),
+  resolved: tl('Résolu'),
 };
 
 const STATE_LABELS: Record<http.MyMotorcycle['state'], string> = {
-  available: 'Disponible',
-  assigned: 'En service',
-  maintenance: 'En maintenance',
-  retired: 'Retirée',
+  available: tl('Disponible'),
+  assigned: tl('En service'),
+  maintenance: tl('En maintenance'),
+  retired: tl('Retirée'),
 };
 
-const CLASS_LABELS: Record<http.MyMotorcycle['vehicleClass'], string> = { standard: 'Standard', premium: 'Premium' };
+const CLASS_LABELS: Record<http.MyMotorcycle['vehicleClass'], string> = { standard: tl('Standard'), premium: tl('Premium') };
 
 const INSURANCE: Record<http.MyMotorcycle['insuranceStatus'], { label: string; tone: Tone }> = {
-  valid: { label: 'Valide', tone: 'brand' },
-  expiring: { label: 'Expire bientôt', tone: 'warning' },
-  expired: { label: 'Expirée', tone: 'danger' },
-  unknown: { label: 'Non renseignée', tone: 'neutral' },
+  valid: { label: tl('Valide'), tone: 'brand' },
+  expiring: { label: tl('Expire bientôt'), tone: 'warning' },
+  expired: { label: tl('Expirée'), tone: 'danger' },
+  unknown: { label: tl('Non renseignée'), tone: 'neutral' },
 };
 
 export function MyBikeScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<State>({ status: 'loading' });
 
   const load = useCallback(async () => {
@@ -72,7 +74,7 @@ export function MyBikeScreen({ navigation }: Props) {
     return (
       <Pressable testID="my-bike-error" accessibilityRole="button" onPress={load} style={styles.container}>
         <Card style={styles.margin}>
-          <Text style={styles.muted}>Informations indisponibles pour le moment. Toucher pour réessayer.</Text>
+          <Text style={styles.muted}>{t('Informations indisponibles pour le moment. Toucher pour réessayer.')}</Text>
         </Card>
       </Pressable>
     );
@@ -82,8 +84,8 @@ export function MyBikeScreen({ navigation }: Props) {
   if (!motorcycle) {
     return (
       <View style={[styles.container, styles.empty]} testID="my-bike-none">
-        <Text style={styles.emptyTitle}>Aucune moto ne vous est affectée</Text>
-        <Text style={styles.muted}>Contactez l’agence pour qu’une moto vous soit attribuée.</Text>
+        <Text style={styles.emptyTitle}>{t('Aucune moto ne vous est affectée')}</Text>
+        <Text style={styles.muted}>{t('Contactez l’agence pour qu’une moto vous soit attribuée.')}</Text>
       </View>
     );
   }
@@ -99,26 +101,26 @@ export function MyBikeScreen({ navigation }: Props) {
         </View>
         {model ? <Text style={styles.model}>{model}</Text> : null}
         <View style={styles.chips}>
-          <Chip label={CLASS_LABELS[motorcycle.vehicleClass]} tone="neutral" />
-          <Chip label={STATE_LABELS[motorcycle.state]} tone={motorcycle.state === 'maintenance' ? 'warning' : 'brand'} />
+          <Chip label={t(CLASS_LABELS[motorcycle.vehicleClass])} tone="neutral" />
+          <Chip label={t(STATE_LABELS[motorcycle.state])} tone={motorcycle.state === 'maintenance' ? 'warning' : 'brand'} />
         </View>
       </Card>
 
       <Card>
-        <Text style={styles.sectionTitle}>Assurance</Text>
+        <Text style={styles.sectionTitle}>{t('Assurance')}</Text>
         <View style={styles.line}>
-          <Text style={styles.label}>État</Text>
-          <Chip label={insurance.label} tone={insurance.tone} />
+          <Text style={styles.label}>{t('État')}</Text>
+          <Chip label={t(insurance.label)} tone={insurance.tone} />
         </View>
         {motorcycle.insurer ? (
           <View style={styles.line}>
-            <Text style={styles.label}>Assureur</Text>
+            <Text style={styles.label}>{t('Assureur')}</Text>
             <Text style={styles.value}>{motorcycle.insurer}</Text>
           </View>
         ) : null}
         {motorcycle.insuranceExpiresOn ? (
           <View style={styles.line}>
-            <Text style={styles.label}>Expire le</Text>
+            <Text style={styles.label}>{t('Expire le')}</Text>
             <Text style={styles.value} testID="my-bike-insurance-expires">
               {formatDay(motorcycle.insuranceExpiresOn)}
             </Text>
@@ -127,19 +129,19 @@ export function MyBikeScreen({ navigation }: Props) {
       </Card>
 
       <Pressable testID="my-bike-report" accessibilityRole="button" onPress={() => navigation.navigate('ReportBikeProblem')} style={styles.reportButton}>
-        <Text style={styles.reportLabel}>Signaler un problème</Text>
+        <Text style={styles.reportLabel}>{t('Signaler un problème')}</Text>
       </Pressable>
 
       {reports.length > 0 ? (
         <Card>
-          <Text style={styles.sectionTitle}>Derniers signalements</Text>
+          <Text style={styles.sectionTitle}>{t('Derniers signalements')}</Text>
           {reports.map((report) => (
             <View key={report.id} style={styles.line} testID={`my-bike-report-${report.id}`}>
               <View style={styles.reportText}>
-                <Text style={styles.value}>{REPORT_KIND_LABELS[report.kind]}</Text>
+                <Text style={styles.value}>{t(REPORT_KIND_LABELS[report.kind])}</Text>
                 <Text style={styles.muted}>{formatLocalDay(report.createdAt)}</Text>
               </View>
-              <Chip label={REPORT_STATUS_LABELS[report.status]} tone={report.status === 'resolved' ? 'brand' : 'warning'} />
+              <Chip label={t(REPORT_STATUS_LABELS[report.status])} tone={report.status === 'resolved' ? 'brand' : 'warning'} />
             </View>
           ))}
         </Card>

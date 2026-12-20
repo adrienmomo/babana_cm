@@ -3,6 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import type { http } from '@babana/contracts';
 import { makeStyles, radius } from '../theme';
 import { formatMoney } from '../format';
+import { monthLong, monthShort, weekdayShort } from '../calendar';
+import { plural, t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Activité du chauffeur en barres (écran « Ma caisse ») : recette encaissée par jour, semaine ou
@@ -19,16 +21,9 @@ import { formatMoney } from '../format';
 export type ActivityView = 'day' | 'week' | 'month';
 
 const VIEWS: ReadonlyArray<{ key: ActivityView; label: string }> = [
-  { key: 'day', label: 'Jour' },
-  { key: 'week', label: 'Semaine' },
-  { key: 'month', label: 'Mois' },
-];
-
-const WEEKDAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const MONTHS_LONG = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+  { key: 'day', label: tl('Jour') },
+  { key: 'week', label: tl('Semaine') },
+  { key: 'month', label: tl('Mois') },
 ];
 
 const CHART_HEIGHT = 120;
@@ -47,25 +42,25 @@ function twoDigits(n: number): string {
 
 export function barLabel(view: ActivityView, start: string, isCurrent: boolean): string {
   const date = localDate(start);
-  if (view === 'day') return isCurrent ? 'Auj.' : WEEKDAYS[date.getDay()] ?? '';
+  if (view === 'day') return isCurrent ? t('Auj.') : weekdayShort(date);
   if (view === 'week') return `${twoDigits(date.getDate())}/${twoDigits(date.getMonth() + 1)}`;
-  return MONTHS[date.getMonth()] ?? '';
+  return monthShort(date);
 }
 
 export function periodTitle(view: ActivityView, start: string, isCurrent: boolean): string {
   const date = localDate(start);
   if (view === 'day') {
-    if (isCurrent) return 'Aujourd’hui';
-    return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS_LONG[date.getMonth()]}`;
+    if (isCurrent) return t('Aujourd’hui');
+    return `${weekdayShort(date)} ${date.getDate()} ${monthLong(date)}`;
   }
   if (view === 'week') {
-    return isCurrent ? 'Cette semaine' : `Semaine du ${date.getDate()} ${MONTHS_LONG[date.getMonth()]}`;
+    return isCurrent ? t('Cette semaine') : t('Semaine du {day}', { day: `${date.getDate()} ${monthLong(date)}` });
   }
-  return isCurrent ? 'Ce mois-ci' : `${MONTHS_LONG[date.getMonth()]} ${date.getFullYear()}`;
+  return isCurrent ? t('Ce mois-ci') : `${monthLong(date)} ${date.getFullYear()}`;
 }
 
 function ridesLabel(rides: number): string {
-  return `${rides} course${rides > 1 ? 's' : ''}`;
+  return plural(rides, '{count} course', '{count} courses');
 }
 
 export interface ActivityChartProps {
@@ -77,6 +72,7 @@ export interface ActivityChartProps {
 
 export function ActivityChart({ activity, onSelect }: ActivityChartProps) {
   const styles = useStyles();
+  useLocale();
   const [view, setView] = useState<ActivityView>('day');
   const buckets = activity[view];
   const [selected, setSelected] = useState(buckets.length - 1);
@@ -95,7 +91,7 @@ export function ActivityChart({ activity, onSelect }: ActivityChartProps) {
 
   return (
     <View style={styles.card} testID="activity-chart">
-      <Text style={styles.title}>Activité</Text>
+      <Text style={styles.title}>{t('Activité')}</Text>
 
       <View style={styles.switcher} accessibilityRole="tablist">
         {VIEWS.map(({ key, label }) => (
@@ -107,7 +103,7 @@ export function ActivityChart({ activity, onSelect }: ActivityChartProps) {
             onPress={() => setView(key)}
             style={[styles.switch, key === view && styles.switchActive]}
           >
-            <Text style={[styles.switchText, key === view && styles.switchTextActive]}>{label}</Text>
+            <Text style={[styles.switchText, key === view && styles.switchTextActive]}>{t(label)}</Text>
           </Pressable>
         ))}
       </View>
@@ -119,7 +115,7 @@ export function ActivityChart({ activity, onSelect }: ActivityChartProps) {
             {formatMoney(current.collected)}
           </Text>
           <Text style={styles.summaryRides} testID="activity-selected-rides">
-            Recette encaissée · {ridesLabel(current.rides)}
+            {t('Recette encaissée · {rides}', { rides: ridesLabel(current.rides) })}
           </Text>
         </View>
       ) : null}

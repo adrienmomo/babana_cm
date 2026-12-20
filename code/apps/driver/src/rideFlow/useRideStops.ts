@@ -6,6 +6,7 @@ import { offlineRunner } from '../offline';
 import { onRealtimeMessage } from '../realtime';
 import { locationTracker } from '../location';
 import { StopDetector, type DetectorTarget } from './stopDetector';
+import { t } from '@babana/i18n';
 
 /**
  * Arrêts de la course côté chauffeur (L6-21) : lus du serveur (à l'affectation, après
@@ -77,7 +78,7 @@ export function useRideStops({
     () =>
       onRealtimeMessage((message) => {
         if (message.type === 'ride.stop.added' && message.payload.rideId === rideId) {
-          setAlert('Le client a ajouté un arrêt. L’itinéraire est mis à jour.');
+          setAlert(t('Le client a ajouté un arrêt. L’itinéraire est mis à jour.'));
           setStops((current) => {
             // Les arrêts prévus du message, plus les arrêts imprévus déjà connus ici.
             const unplanned = current.filter((stop) => stop.kind === 'unplanned');

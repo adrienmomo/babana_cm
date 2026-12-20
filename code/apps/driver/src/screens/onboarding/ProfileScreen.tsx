@@ -3,6 +3,7 @@ import { Image, Text, View } from 'react-native';
 import { makeStyles } from '../../theme';
 import { SectionLabel } from '../../components/kit';
 import { Button } from '@babana/ui';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Première étape de l'inscription chauffeur (L6-15) : le chauffeur confirme l'identité issue de
@@ -20,6 +21,7 @@ export interface ProfileScreenProps {
 
 export function ProfileScreen({ user, onContinue }: ProfileScreenProps) {
   const styles = useStyles();
+  useLocale();
   const [busy, setBusy] = useState(false);
 
   async function handleContinue() {
@@ -35,14 +37,14 @@ export function ProfileScreen({ user, onContinue }: ProfileScreenProps) {
     <View style={styles.container}>
       {/* Maquette Stitch (29 novembre) : étape 1 sur 2, la photo dans un anneau teal. */}
       <View style={styles.steps}>
-        <SectionLabel>Étape 1 sur 2 · Profil</SectionLabel>
+        <SectionLabel>{t('Étape 1 sur 2 · Profil')}</SectionLabel>
         <View style={styles.progress}>
           <View style={styles.progressFill} />
         </View>
       </View>
-      <Text style={styles.title}>Votre inscription</Text>
+      <Text style={styles.title}>{t('Votre inscription')}</Text>
       <Text style={styles.intro}>
-        Vérifiez vos informations, puis déposez votre permis et votre pièce d'identité. Un gestionnaire validera votre dossier.
+        {t("Vérifiez vos informations, puis déposez votre permis et votre pièce d'identité. Un gestionnaire validera votre dossier.")}
       </Text>
 
       {user.photoUrl ? (
@@ -51,10 +53,10 @@ export function ProfileScreen({ user, onContinue }: ProfileScreenProps) {
         </View>
       ) : null}
       <Text style={styles.name} testID="profile-name">
-        {user.displayName || 'Compte sans nom'}
+        {user.displayName || t('Compte sans nom')}
       </Text>
 
-      <Button label={busy ? 'Un instant…' : 'Continuer'} onPress={handleContinue} disabled={busy} testID="profile-continue" />
+      <Button label={busy ? t('Un instant…') : t('Continuer')} onPress={handleContinue} disabled={busy} testID="profile-continue" />
     </View>
   );
 }

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { makeStyles } from '../../theme';
 import { Button } from '@babana/ui';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Dossier refusé globalement (amoa/questions/REPONSES-2026-09-04.md §2) : `driverStatus`
@@ -24,6 +25,7 @@ export interface RejectedScreenProps {
 
 export function RejectedScreen({ status, reason, onResubmit }: RejectedScreenProps) {
   const styles = useStyles();
+  useLocale();
   const [busy, setBusy] = useState(false);
   // Garde synchrone : deux appuis rapprochés (avant le re-rendu qui désactive le bouton) ne
   // doivent pas naviguer deux fois vers l'écran des documents.
@@ -43,24 +45,24 @@ export function RejectedScreen({ status, reason, onResubmit }: RejectedScreenPro
         <Text style={styles.heroGlyph}>{status === 'suspended' ? '⏸' : '!'}</Text>
       </View>
       <Text style={styles.title} testID="rejected-title">
-        {status === 'suspended' ? 'Votre compte est suspendu' : "Votre dossier n'a pas été retenu"}
+        {status === 'suspended' ? t('Votre compte est suspendu') : t("Votre dossier n'a pas été retenu")}
       </Text>
 
       <View style={styles.reasonBox}>
-        <Text style={styles.reasonLabel}>Motif</Text>
+        <Text style={styles.reasonLabel}>{t('Motif')}</Text>
         <Text style={styles.reason} testID="rejected-reason">
-          {reason && reason.trim() ? reason : "Aucun motif n'a été communiqué. Contactez le support pour en savoir plus."}
+          {reason && reason.trim() ? reason : t("Aucun motif n'a été communiqué. Contactez le support pour en savoir plus.")}
         </Text>
       </View>
 
       <Text style={styles.help} testID="rejected-help">
         {status === 'suspended'
-          ? 'Corrigez ce qui est signalé, renvoyez les pièces concernées, puis attendez un nouvel examen.'
-          : 'Vous pouvez corriger les pièces concernées et les renvoyer pour un nouvel examen.'}
+          ? t('Corrigez ce qui est signalé, renvoyez les pièces concernées, puis attendez un nouvel examen.')
+          : t('Vous pouvez corriger les pièces concernées et les renvoyer pour un nouvel examen.')}
       </Text>
 
       <Button
-        label={busy ? 'Un instant…' : 'Corriger et renvoyer mes pièces'}
+        label={busy ? t('Un instant…') : t('Corriger et renvoyer mes pièces')}
         onPress={handleResubmit}
         disabled={busy}
         testID="rejected-resubmit"

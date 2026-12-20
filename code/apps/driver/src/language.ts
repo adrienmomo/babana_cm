@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createLanguagePreference } from '@babana/i18n';
 import { apiClient } from './auth';
+import './i18n/en';
 
 /**
  * Langue de l'app (I18N-EN) : celle du profil, côté serveur ; ce téléphone en garde une copie pour

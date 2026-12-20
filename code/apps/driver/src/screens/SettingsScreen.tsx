@@ -13,6 +13,7 @@ import {
 import { testProposalRingtone } from '../ringtone';
 import { APP_VERSION_CODE, APP_VERSION_NAME, PRIVACY_URL, TERMS_URL } from '../../config';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Paramètres du chauffeur (SETTINGS, 20 décembre), ouverts depuis le profil. Tout y est rangé sur
@@ -38,6 +39,7 @@ const VOLUMES: readonly RingtoneVolume[] = ['high', 'medium', 'low'];
 
 export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const preferences = usePreferences();
   const [cacheCleared, setCacheCleared] = useState(false);
   const privacyUrl = PRIVACY_URL;
@@ -45,16 +47,16 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="settings">
-      <SettingsSection title="Général">
+      <SettingsSection title={t('Général')}>
         <View style={styles.padded}>
           <ThemePicker />
         </View>
       </SettingsSection>
 
-      <SettingsSection title="Sonnerie des courses" testID="settings-ringtone">
+      <SettingsSection title={t('Sonnerie des courses')} testID="settings-ringtone">
         <View style={styles.padded}>
-          <Text style={styles.label}>Volume</Text>
-          <Text style={styles.detail}>Par rapport au volume des alarmes du téléphone</Text>
+          <Text style={styles.label}>{t('Volume')}</Text>
+          <Text style={styles.detail}>{t('Par rapport au volume des alarmes du téléphone')}</Text>
           <View style={styles.options} accessibilityRole="radiogroup">
             {VOLUMES.map((volume) => {
               const selected = preferences.ringtoneVolume === volume;
@@ -67,7 +69,7 @@ export function SettingsScreen({ navigation }: Props) {
                   onPress={() => setPreference('ringtoneVolume', volume)}
                   style={[styles.option, selected ? styles.optionSelected : null]}
                 >
-                  <Text style={[styles.optionLabel, selected ? styles.optionLabelSelected : null]}>{RINGTONE_VOLUME_LABELS[volume]}</Text>
+                  <Text style={[styles.optionLabel, selected ? styles.optionLabelSelected : null]}>{t(RINGTONE_VOLUME_LABELS[volume])}</Text>
                 </Pressable>
               );
             })}
@@ -75,36 +77,36 @@ export function SettingsScreen({ navigation }: Props) {
         </View>
         <SettingsSwitch
           testID="settings-ringtone-vibrate"
-          label="Vibrations"
-          detail="Avec la sonnerie d'une nouvelle course"
+          label={t('Vibrations')}
+          detail={t("Avec la sonnerie d'une nouvelle course")}
           value={preferences.ringtoneVibrate}
           onValueChange={(next) => setPreference('ringtoneVibrate', next)}
         />
-        <SettingsRow testID="settings-ringtone-test" label="Tester la sonnerie" detail="Trois secondes, au volume choisi" onPress={testProposalRingtone} />
+        <SettingsRow testID="settings-ringtone-test" label={t('Tester la sonnerie')} detail={t('Trois secondes, au volume choisi')} onPress={testProposalRingtone} />
       </SettingsSection>
 
-      <SettingsSection title="Confidentialité">
+      <SettingsSection title={t('Confidentialité')}>
         <SettingsSwitch
           testID="settings-hide-earnings"
-          label="Masquer mes revenus"
-          detail="Sur la carte, le montant du jour est remplacé par ••••. Il reste dans « Ma caisse »."
+          label={t('Masquer mes revenus')}
+          detail={t('Sur la carte, le montant du jour est remplacé par ••••. Il reste dans « Ma caisse ».')}
           value={preferences.hideEarnings}
           onValueChange={(next) => setPreference('hideEarnings', next)}
         />
       </SettingsSection>
 
-      <SettingsSection title="Autre">
+      <SettingsSection title={t('Autre')}>
         <SettingsSwitch
           testID="settings-floating-bubble"
-          label="Bulle flottante"
-          detail="En ligne, l'icône Babana reste par-dessus les autres applis"
+          label={t('Bulle flottante')}
+          detail={t("En ligne, l'icône Babana reste par-dessus les autres applis")}
           value={preferences.floatingBubble}
           onValueChange={(next) => setPreference('floatingBubble', next)}
         />
         <SettingsRow
           testID="settings-clear-map-cache"
-          label="Vider le cache de la carte"
-          detail={cacheCleared ? 'Cache vidé' : 'Libère de la place ; la carte se retélécharge au besoin'}
+          label={t('Vider le cache de la carte')}
+          detail={cacheCleared ? t('Cache vidé') : t('Libère de la place ; la carte se retélécharge au besoin')}
           onPress={() => {
             clearMapCache();
             setCacheCleared(true);
@@ -112,18 +114,18 @@ export function SettingsScreen({ navigation }: Props) {
         />
       </SettingsSection>
 
-      <SettingsSection title="Informations">
+      <SettingsSection title={t('Informations')}>
         {privacyUrl ? (
           <SettingsRow
             testID="settings-privacy"
-            label="Politique de confidentialité"
+            label={t('Politique de confidentialité')}
             onPress={() => openPage(privacyUrl)}
           />
         ) : null}
         {termsUrl ? (
           <SettingsRow
             testID="settings-terms"
-            label="Conditions d'utilisation"
+            label={t("Conditions d'utilisation")}
             onPress={() => openPage(termsUrl)}
           />
         ) : null}
@@ -131,8 +133,8 @@ export function SettingsScreen({ navigation }: Props) {
       </SettingsSection>
 
       {/* Suppression du compte (20 décembre) -- exigée par Google Play ; une demande à l'agence. */}
-      <SettingsSection title="Compte">
-        <SettingsRow testID="settings-delete-account" label="Supprimer mon compte" destructive onPress={() => navigation.navigate('DeleteAccount')} />
+      <SettingsSection title={t('Compte')}>
+        <SettingsRow testID="settings-delete-account" label={t('Supprimer mon compte')} destructive onPress={() => navigation.navigate('DeleteAccount')} />
       </SettingsSection>
     </ScrollView>
   );

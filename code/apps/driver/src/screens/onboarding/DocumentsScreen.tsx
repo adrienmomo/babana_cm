@@ -6,6 +6,7 @@ import { Button, TextField } from '@babana/ui';
 import { ApiError, translateApiError, type DriverDocumentUploader } from '@babana/api-client';
 import { DOCUMENT_LABELS, allDocumentsSubmitted, type DocumentSlot, type PendingUpload, type RequiredDocumentType } from './state';
 import type { ImageSource } from './imageSource';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Dépôt des pièces (L6-15). Une ligne par document requis (permis, pièce d'identité -- jamais de
@@ -49,6 +50,7 @@ export function DocumentsScreen({
   onAllSubmitted,
 }: DocumentsScreenProps) {
   const styles = useStyles();
+  useLocale();
   const submittedRef = useRef(false);
 
   useEffect(() => {
@@ -64,14 +66,14 @@ export function DocumentsScreen({
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
-      <SectionLabel trailing={<Chip label={`${submitted}/${slots.length} déposées`} tone="brand" />}>
-        Étape 2 sur 2 · Documents
+      <SectionLabel trailing={<Chip label={t('{submitted}/{total} déposées', { submitted, total: slots.length })} tone="brand" />}>
+        {t('Étape 2 sur 2 · Documents')}
       </SectionLabel>
       <View style={styles.progress}>
         <View style={[styles.progressFill, { width: `${slots.length ? (submitted / slots.length) * 100 : 0}%` }]} />
       </View>
-      <Text style={styles.title}>Vos documents</Text>
-      <Text style={styles.intro}>Prenez une photo nette de chaque pièce. Elles ne sont jamais partagées publiquement.</Text>
+      <Text style={styles.title}>{t('Vos documents')}</Text>
+      <Text style={styles.intro}>{t('Prenez une photo nette de chaque pièce. Elles ne sont jamais partagées publiquement.')}</Text>
 
       {slots.map((slot) => (
         <DocumentRow
@@ -117,6 +119,7 @@ function DocumentRow({
   onRefresh,
 }: DocumentRowProps) {
   const styles = useStyles();
+  useLocale();
   const { type } = slot;
   const [expiresOn, setExpiresOn] = useState('');
   const [busy, setBusy] = useState(false);
@@ -144,7 +147,7 @@ function DocumentRow({
       } else {
         // Réseau : on garde le fichier, réessai possible sans reprendre la photo.
         setInterrupted(true);
-        setError("L'envoi a été interrompu. Réessayez, votre photo est conservée.");
+        setError(t("L'envoi a été interrompu. Réessayez, votre photo est conservée."));
       }
     }
   }
@@ -152,7 +155,7 @@ function DocumentRow({
   async function pick(source: 'camera' | 'gallery') {
     setError(null);
     if (type === 'license' && !ISO_DATE.test(expiresOn)) {
-      setError("Indiquez la date d'expiration du permis (AAAA-MM-JJ).");
+      setError(t("Indiquez la date d'expiration du permis (AAAA-MM-JJ)."));
       return;
     }
     setBusy(true);
@@ -161,7 +164,7 @@ function DocumentRow({
       const picked = await imageSource.pick({ source, maxBytes, ...(type === 'profile_photo' ? { cameraFacing: 'front' as const } : {}) });
       if (!picked) return; // annulé
       if (picked.sizeBytes > maxBytes) {
-        setError('La photo est encore trop lourde. Reprenez-la de plus loin.');
+        setError(t('La photo est encore trop lourde. Reprenez-la de plus loin.'));
         return;
       }
       const upload: PendingUpload = {
@@ -174,7 +177,7 @@ function DocumentRow({
       await onSavePending(upload);
       await send(upload);
     } catch {
-      setError('La prise de photo a échoué. Réessayez.');
+      setError(t('La prise de photo a échoué. Réessayez.'));
     } finally {
       setBusy(false);
     }
@@ -195,14 +198,14 @@ function DocumentRow({
     <View style={[styles.row, highlighted ? styles.rowHighlighted : null]} testID={`doc-row-${type}`}>
       <View style={styles.rowHead}>
         <IconTile glyph={STATUS_GLYPHS[slot.status]} tone={STATUS_TONES[slot.status]} size={36} />
-        <Text style={styles.rowTitle}>{DOCUMENT_LABELS[type]}</Text>
+        <Text style={styles.rowTitle}>{t(DOCUMENT_LABELS[type])}</Text>
       </View>
       <Text style={[styles.status, styles[`status_${slot.status}`]]} testID={`doc-status-${type}`}>
         {statusLabel(slot)}
       </Text>
       {slot.status === 'rejected' && slot.rejectionReason ? (
         <Text style={styles.reason} testID={`doc-reason-${type}`}>
-          Motif : {slot.rejectionReason}
+          {t('Motif : {reason}', { reason: slot.rejectionReason })}
         </Text>
       ) : null}
 
@@ -210,7 +213,7 @@ function DocumentRow({
         <TextField
           testID="doc-license-expiry"
           style={styles.input}
-          placeholder="Date d'expiration (AAAA-MM-JJ)"
+          placeholder={t("Date d'expiration (AAAA-MM-JJ)")}
           autoCapitalize="none"
           value={expiresOn}
           onChangeText={setExpiresOn}
@@ -224,11 +227,11 @@ function DocumentRow({
       ) : null}
 
       {interrupted && pending ? (
-        <Button label="Réessayer l'envoi" onPress={retry} disabled={busy} testID={`doc-retry-${type}`} />
+        <Button label={t("Réessayer l'envoi")} onPress={retry} disabled={busy} testID={`doc-retry-${type}`} />
       ) : (
         <View style={styles.actions}>
-          <Button label="Prendre une photo" onPress={() => pick('camera')} disabled={busy} testID={`doc-camera-${type}`} />
-          <Button label="Galerie" onPress={() => pick('gallery')} disabled={busy} variant="secondary" testID={`doc-gallery-${type}`} />
+          <Button label={t('Prendre une photo')} onPress={() => pick('camera')} disabled={busy} testID={`doc-camera-${type}`} />
+          <Button label={t('Galerie')} onPress={() => pick('gallery')} disabled={busy} variant="secondary" testID={`doc-gallery-${type}`} />
         </View>
       )}
     </View>
@@ -238,13 +241,13 @@ function DocumentRow({
 function statusLabel(slot: DocumentSlot): string {
   switch (slot.status) {
     case 'missing':
-      return 'À déposer';
+      return t('À déposer');
     case 'pending':
-      return 'En cours de validation';
+      return t('En cours de validation');
     case 'verified':
-      return 'Validé';
+      return t('Validé');
     case 'rejected':
-      return 'Refusé — à renvoyer';
+      return t('Refusé — à renvoyer');
   }
 }
 

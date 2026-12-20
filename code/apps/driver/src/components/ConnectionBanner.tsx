@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { makeStyles } from '../theme';
 import type { ConnectionState } from '@babana/api-client';
 import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * Indicateur de connexion permanent (L6-16, critère 1) : trois états distincts, jamais deux --
@@ -16,12 +17,13 @@ import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
  * jamais perdue, jamais doublée à son arrivée, mais pas encore confirmée non plus.
  */
 const LABELS: Record<ConnectionState, string> = {
-  connected: 'Connecté',
-  connecting: 'Connexion dégradée — vos actions sont mises en attente',
-  offline: 'Hors ligne — vos actions seront envoyées au retour du réseau',
+  connected: tl('Connecté'),
+  connecting: tl('Connexion dégradée — vos actions sont mises en attente'),
+  offline: tl('Hors ligne — vos actions seront envoyées au retour du réseau'),
 };
 
 export function ConnectionBanner() {
+  useLocale();
   const styles = useStyles();
   const [state, setState] = useState<ConnectionState>(() => realtimeClient.getState());
 
@@ -36,14 +38,14 @@ export function ConnectionBanner() {
       {state !== 'connected' ? (
         <View style={[styles.banner, state === 'offline' ? styles.offline : styles.connecting]}>
           <Text style={styles.text} testID="connection-banner-label">
-            {LABELS[state]}
+            {t(LABELS[state])}
           </Text>
         </View>
       ) : (
         // Toujours présent dans l'arbre (accessibilité : un lecteur d'écran qui interroge cette
         // zone trouve un état, jamais une absence) -- juste sans hauteur ni couleur.
         <Text testID="connection-banner-label" style={styles.hidden} accessibilityElementsHidden>
-          {LABELS.connected}
+          {t(LABELS.connected)}
         </Text>
       )}
     </View>

@@ -2,14 +2,15 @@
  * Mise en forme partagée par les écrans du parcours de course chauffeur -- même patron que
  * `apps/client/src/format.ts` (montant et distance affichés de façon identique des deux côtés).
  */
+import { formatNumber, plural } from '@babana/i18n';
 
 export function formatMoney(amount: number): string {
-  return `${amount.toLocaleString('fr-FR')} FCFA`;
+  return `${formatNumber(amount)} FCFA`;
 }
 
 /** « 0 commande », « 1 commande », « 12 commandes » (28 novembre) -- singulier jusqu'à 1. */
 export function ridesLabel(count: number): string {
-  return `${count} ${count <= 1 ? 'commande' : 'commandes'}`;
+  return plural(count, '{count} commande', '{count} commandes');
 }
 
 export function formatDistance(distanceMeters: number): string {

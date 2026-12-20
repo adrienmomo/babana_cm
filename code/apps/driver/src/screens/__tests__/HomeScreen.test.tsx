@@ -424,7 +424,8 @@ describe('HomeScreen (L6-11)', () => {
       await act(async () => emitResumedRide('assigned', '2026-11-06T13:46:00.000Z'));
       expect(phase(root)).toBe('Sur place');
       expect(texts(root)).toContain('En attente du client · ');
-      expect(texts(root)).toMatch(/"4:0\d"/);
+      // I18N-EN : la durée est dans la phrase traduite (« En attente du client · 4:00 »).
+      expect(texts(root)).toMatch(/ · 4:0\d"/);
     });
 
     it('en course : le panneau se rouvre sur le trajet vers l’arrivée', async () => {

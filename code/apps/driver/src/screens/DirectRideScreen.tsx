@@ -15,6 +15,7 @@ import { formatDistance, formatMoney } from '../format';
 import { buttonLabelsOf, buttonsOf, cardsOf, makeStyles, radius, useColors } from '../theme';
 import { Chip, IconTile } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
+import { plural, t, useLocale } from '@babana/i18n';
 
 /**
  * Course directe (27 novembre, amoa/questions/COURSE-DIRECTE-2026-11-27.md) : un client arrête le
@@ -39,15 +40,16 @@ const DOUALA_DEFAULT_CENTER: LatLng = { latitude: 4.0511, longitude: 9.7679 };
 function directErrorMessage(cause: unknown): string {
   if (cause instanceof ApiError) {
     if (cause.code === 'DRIVER_HAS_ACTIVE_RIDE' || cause.code === 'DRIVER_ALREADY_TAKEN') {
-      return 'Une course ou une proposition est déjà en cours.';
+      return t('Une course ou une proposition est déjà en cours.');
     }
     return translateApiError(cause);
   }
-  return 'Pas de réseau. La course directe a besoin d’une connexion pour obtenir le prix.';
+  return t('Pas de réseau. La course directe a besoin d’une connexion pour obtenir le prix.');
 }
 
 export function DirectRideScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const colors = useColors();
   const [me, setMe] = useState<LatLng | null>(null);
   const [center, setCenter] = useState<LatLng>(DOUALA_DEFAULT_CENTER);
@@ -106,7 +108,7 @@ export function DirectRideScreen({ navigation }: Props) {
         if (quoteRequest.current !== thisRequest) return;
         setError(
           cause instanceof Error && cause.message === 'NO_POSITION'
-            ? 'Position introuvable : vérifiez que le GPS est activé.'
+            ? t('Position introuvable : vérifiez que le GPS est activé.')
             : directErrorMessage(cause)
         );
       } finally {
@@ -170,7 +172,7 @@ export function DirectRideScreen({ navigation }: Props) {
       if (cause instanceof ApiError && (cause.code === 'QUOTE_EXPIRED' || cause.code === 'QUOTE_NOT_FOUND')) {
         // Le prix vu n'est plus valable : on en redemande un, que le client doit revoir.
         setStops((current) => [...current]);
-        setError('Le prix a été recalculé : montrez-le au client avant de confirmer.');
+        setError(t('Le prix a été recalculé : montrez-le au client avant de confirmer.'));
       } else {
         setError(directErrorMessage(cause));
       }
@@ -189,7 +191,7 @@ export function DirectRideScreen({ navigation }: Props) {
   return (
     <View style={styles.container} testID="direct-ride-screen">
       <View style={styles.search}>
-        <PlaceSearchField placeholder="Où va le client ?" search={searchPlace} onSelect={pickSearched} />
+        <PlaceSearchField placeholder={t('Où va le client ?')} search={searchPlace} onSelect={pickSearched} />
       </View>
 
       <View style={styles.mapWrap}>
@@ -206,7 +208,7 @@ export function DirectRideScreen({ navigation }: Props) {
         {/* Maquette Stitch (29 novembre) : poignée, titre, la destination en carte, le prix en carte. */}
         <View style={styles.handle} />
         <Text style={styles.sheetTitle} accessibilityRole="header">
-          Où va le client ?
+          {t('Où va le client ?')}
         </Text>
         <View style={styles.actions}>
           <Pressable
@@ -216,7 +218,7 @@ export function DirectRideScreen({ navigation }: Props) {
             onPress={setDestinationHere}
             style={({ pressed }) => [styles.action, styles.actionPrimary, pressed ? styles.pressed : null]}
           >
-            <Text style={styles.actionPrimaryLabel}>{destination ? 'Changer la destination' : 'Destination ici'}</Text>
+            <Text style={styles.actionPrimaryLabel}>{destination ? t('Changer la destination') : t('Destination ici')}</Text>
           </Pressable>
           <Pressable
             testID="direct-ride-add-stop"
@@ -225,21 +227,21 @@ export function DirectRideScreen({ navigation }: Props) {
             onPress={addStopHere}
             style={({ pressed }) => [styles.action, styles.actionSecondary, pressed ? styles.pressed : null]}
           >
-            <Text style={styles.actionSecondaryLabel}>+ Arrêt ici</Text>
+            <Text style={styles.actionSecondaryLabel}>{t('+ Arrêt ici')}</Text>
           </Pressable>
         </View>
 
         <View style={styles.points} testID="direct-ride-points">
           <IconTile glyph="⌖" tone={destination ? 'brand' : 'neutral'} />
           <View style={styles.pointsBody}>
-            <Text style={styles.pointsLabel}>DESTINATION</Text>
+            <Text style={styles.pointsLabel}>{t('DESTINATION')}</Text>
             {stops.map((stop, index) => (
               <View key={`${stop.label}-${index}`} style={styles.pointRow}>
-                <Text style={styles.pointText} numberOfLines={1}>{`Arrêt ${index + 1} · ${stop.label}`}</Text>
+                <Text style={styles.pointText} numberOfLines={1}>{t('Arrêt {number} · {label}', { number: index + 1, label: stop.label })}</Text>
                 <Pressable
                   testID={`direct-ride-remove-stop-${index}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`Retirer l’arrêt ${index + 1}`}
+                  accessibilityLabel={t('Retirer l’arrêt {number}', { number: index + 1 })}
                   hitSlop={12}
                   onPress={() => setStops((current) => current.filter((_, i) => i !== index))}
                 >
@@ -252,7 +254,7 @@ export function DirectRideScreen({ navigation }: Props) {
               numberOfLines={1}
               testID="direct-ride-destination"
             >
-              {destination ? `Destination · ${destination.label}` : 'Glissez la carte jusqu’à la destination du client'}
+              {destination ? t('Destination · {place}', { place: destination.label }) : t('Glissez la carte jusqu’à la destination du client')}
             </Text>
           </View>
         </View>
@@ -265,23 +267,25 @@ export function DirectRideScreen({ navigation }: Props) {
                 <Text style={styles.amount} testID="direct-ride-amount">
                   {formatMoney(quote.amount)}
                 </Text>
-                <Chip label="Prix fixe" tone="brand" />
+                <Chip label={t('Prix fixe')} tone="brand" />
               </View>
               <Text style={styles.priceHint}>
-                {`${formatDistance(quote.distanceMeters)}${
-                  quote.stopCount > 0 ? ` · ${quote.stopCount} arrêt${quote.stopCount > 1 ? 's' : ''}` : ''
-                } · à montrer au client`}
+                {[
+                  formatDistance(quote.distanceMeters),
+                  ...(quote.stopCount > 0 ? [plural(quote.stopCount, '{count} arrêt', '{count} arrêts')] : []),
+                  t('à montrer au client'),
+                ].join(' · ')}
               </Text>
             </>
           ) : null}
         </View>
 
-        <Text style={styles.fieldLabel}>NOM DU CLIENT</Text>
+        <Text style={styles.fieldLabel}>{t('NOM DU CLIENT')}</Text>
         <TextField
           testID="direct-ride-client-name"
           style={styles.input}
-          placeholder="Nom du client"
-          accessibilityLabel="Nom du client"
+          placeholder={t('Nom du client')}
+          accessibilityLabel={t('Nom du client')}
           value={clientName}
           onChangeText={setClientName}
           maxLength={http.DIRECT_CLIENT_NAME_MAX_LENGTH}
@@ -297,8 +301,8 @@ export function DirectRideScreen({ navigation }: Props) {
 
         <SwipeButton
           testID="direct-ride-confirm"
-          label={booking ? 'Création…' : 'Glisser pour prendre le client'}
-          accessibilityLabel="Confirmer la course directe"
+          label={booking ? t('Création…') : t('Glisser pour prendre le client')}
+          accessibilityLabel={t('Confirmer la course directe')}
           disabled={!canConfirm}
           onConfirm={handleConfirm}
         />

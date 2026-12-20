@@ -9,6 +9,7 @@ import { formatLocalDay } from '../format';
 import { makeStyles } from '../theme';
 import { Card } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Supprimer mon compte » (ACCOUNT-DELETION, 20 décembre), ouvert depuis les Paramètres -- exigé
@@ -20,6 +21,7 @@ type Props = NativeStackScreenProps<DriverParamList, 'DeleteAccount'>;
 
 export function DeleteAccountScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [requestedAt, setRequestedAt] = useState<string | null>(() => authClient.getUser()?.deletionRequestedAt ?? null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,8 +52,8 @@ export function DeleteAccountScreen(_props: Props) {
     } catch (cause) {
       setError(
         cause instanceof ApiError && cause.code === 'ACCOUNT_HAS_ACTIVE_RIDE'
-          ? 'Une course est en cours : terminez-la avant de demander la suppression.'
-          : "La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."
+          ? t('Une course est en cours : terminez-la avant de demander la suppression.')
+          : t("La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.")
       );
     } finally {
       setBusy(false);
@@ -62,12 +64,12 @@ export function DeleteAccountScreen(_props: Props) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="delete-account-requested">
         <Card tone="brand">
-          <Text style={styles.title}>Demande envoyée</Text>
+          <Text style={styles.title}>{t('Demande envoyée')}</Text>
           <Text style={styles.lead} testID="delete-account-requested-at">
-            {`Vous avez demandé la suppression de votre compte le ${formatLocalDay(requestedAt)}.`}
+            {t('Vous avez demandé la suppression de votre compte le {date}.', { date: formatLocalDay(requestedAt) })}
           </Text>
           <Text style={styles.lead}>
-            L’agence vous contactera pour récupérer la moto et solder votre compte, puis le supprimera. D’ici là, votre compte reste actif.
+            {t('L’agence vous contactera pour récupérer la moto et solder votre compte, puis le supprimera. D’ici là, votre compte reste actif.')}
           </Text>
         </Card>
         <Card>
@@ -80,7 +82,7 @@ export function DeleteAccountScreen(_props: Props) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="delete-account">
       <Text style={styles.lead}>
-        Votre demande part à l’agence : elle récupère la moto, solde votre compte, puis le supprime. D’ici là, votre compte reste actif.
+        {t('Votre demande part à l’agence : elle récupère la moto, solde votre compte, puis le supprime. D’ici là, votre compte reste actif.')}
       </Text>
       <Card>
         <AccountDeletionSummary role="driver" />
@@ -94,13 +96,13 @@ export function DeleteAccountScreen(_props: Props) {
         }}
         style={styles.button}
       >
-        <Text style={styles.buttonLabel}>Demander la suppression</Text>
+        <Text style={styles.buttonLabel}>{t('Demander la suppression')}</Text>
       </Pressable>
       <ConfirmDialog
         visible={confirming}
-        title="Demander la suppression de votre compte ?"
-        message="Une fois votre compte supprimé par l’agence, vous ne pourrez plus vous connecter à Babana Pro avec ce compte."
-        confirmLabel="Envoyer la demande"
+        title={t('Demander la suppression de votre compte ?')}
+        message={t('Une fois votre compte supprimé par l’agence, vous ne pourrez plus vous connecter à Babana Pro avec ce compte.')}
+        confirmLabel={t('Envoyer la demande')}
         busy={busy}
         error={error}
         onConfirm={confirm}

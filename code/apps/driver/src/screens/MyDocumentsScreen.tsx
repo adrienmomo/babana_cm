@@ -8,6 +8,7 @@ import { makeStyles } from '../theme';
 import { Card, IconTile, type Tone } from '../components/kit';
 import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, documentSlots, type DocumentSlot } from './onboarding/state';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Mes documents » (20 décembre ; jusque-là une section du profil, qui s'allongeait) : chaque pièce
@@ -20,6 +21,7 @@ type DocumentsState = { status: 'loading' } | { status: 'error' } | { status: 'l
 
 export function MyDocumentsScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [documents, setDocuments] = useState<DocumentsState>({ status: 'loading' });
 
   const load = useCallback(async () => {
@@ -42,7 +44,7 @@ export function MyDocumentsScreen(_props: Props) {
       {documents.status === 'error' ? (
         <Pressable testID="account-documents-error" accessibilityRole="button" onPress={load}>
           <Card>
-            <Text style={styles.muted}>Documents indisponibles pour le moment. Toucher pour réessayer.</Text>
+            <Text style={styles.muted}>{t('Documents indisponibles pour le moment. Toucher pour réessayer.')}</Text>
           </Card>
         </Pressable>
       ) : null}
@@ -51,12 +53,12 @@ export function MyDocumentsScreen(_props: Props) {
             <Card key={slot.type} testID={`account-document-${slot.type}`} style={styles.documentRow}>
               <View style={styles.documentHead}>
                 <IconTile glyph={DOCUMENT_GLYPHS[slot.status]} tone={DOCUMENT_TONES[slot.status]} size={36} />
-                <Text style={styles.rowLabel}>{DOCUMENT_LABELS[slot.type]}</Text>
+                <Text style={styles.rowLabel}>{t(DOCUMENT_LABELS[slot.type])}</Text>
               </View>
               <Text style={[styles.documentStatus, slot.status === 'rejected' ? styles.rejected : null]}>
                 {slot.expiresOn && slot.status !== 'missing'
-                  ? `${DOCUMENT_STATUS_LABELS[slot.status]} · expire le ${formatDay(slot.expiresOn)}`
-                  : DOCUMENT_STATUS_LABELS[slot.status]}
+                  ? t('{status} · expire le {date}', { status: t(DOCUMENT_STATUS_LABELS[slot.status]), date: formatDay(slot.expiresOn) })
+                  : t(DOCUMENT_STATUS_LABELS[slot.status])}
               </Text>
               {slot.rejectionReason ? <Text style={styles.rejected}>{slot.rejectionReason}</Text> : null}
             </Card>
@@ -76,8 +78,8 @@ const DOCUMENT_TONES: Record<DocumentSlot['status'], Tone> = {
 
 /** Résumé montré sur la ligne du profil : ce qui demande une action d'abord. */
 export function documentsSummary(slots: DocumentSlot[]): string | null {
-  if (slots.some((slot) => slot.status === 'rejected' || slot.status === 'missing')) return 'À compléter';
-  if (slots.some((slot) => slot.status === 'pending')) return 'En vérification';
+  if (slots.some((slot) => slot.status === 'rejected' || slot.status === 'missing')) return t('À compléter');
+  if (slots.some((slot) => slot.status === 'pending')) return t('En vérification');
   return null;
 }
 

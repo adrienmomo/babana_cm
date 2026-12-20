@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { POLICE_PHONE_NUMBER } from '../../config';
 import { makeStyles, radius, shadow } from '../theme';
 import { EmergencyButton } from './EmergencyButton';
+import { t, tl, useLocale } from '@babana/i18n';
 import {
   flushAudioQueue,
   getRecordingState,
@@ -40,10 +41,10 @@ function formatElapsed(ms: number): string {
 }
 
 const OUTCOME_TEXT: Record<'sent' | 'queued' | 'denied' | 'failed', string> = {
-  sent: 'Dernier enregistrement envoyé à Babana',
-  queued: 'Dernier enregistrement en attente du réseau',
-  denied: 'Micro refusé : autorisez-le dans les réglages du téléphone',
-  failed: "L'enregistrement n'a pas pu se faire",
+  sent: tl('Dernier enregistrement envoyé à Babana'),
+  queued: tl('Dernier enregistrement en attente du réseau'),
+  denied: tl('Micro refusé : autorisez-le dans les réglages du téléphone'),
+  failed: tl("L'enregistrement n'a pas pu se faire"),
 };
 
 export interface SecurityCenterProps {
@@ -54,6 +55,7 @@ export interface SecurityCenterProps {
 
 export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
   const styles = useStyles();
+  useLocale();
   const [open, setOpen] = useState(false);
   const [recording, setRecording] = useState<RecordingState>(getRecordingState);
   const [, tick] = useState(0);
@@ -92,7 +94,7 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
       <Pressable
         testID="security-button"
         accessibilityRole="button"
-        accessibilityLabel={recording.status === 'recording' ? 'Centre de sécurité -- enregistrement en cours' : 'Centre de sécurité'}
+        accessibilityLabel={recording.status === 'recording' ? t('Centre de sécurité -- enregistrement en cours') : t('Centre de sécurité')}
         hitSlop={8}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
@@ -117,11 +119,11 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
           <SafeAreaView edges={['bottom']} style={styles.sheetArea}>
           <Pressable style={styles.sheet} testID="security-sheet" onPress={() => undefined}>
             <View style={styles.header}>
-              <Text style={styles.title}>Centre de sécurité</Text>
+              <Text style={styles.title}>{t('Centre de sécurité')}</Text>
               <Pressable
                 testID="security-close"
                 accessibilityRole="button"
-                accessibilityLabel="Fermer"
+                accessibilityLabel={t('Fermer')}
                 hitSlop={10}
                 onPress={() => setOpen(false)}
               >
@@ -136,8 +138,8 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
               style={({ pressed }) => [styles.row, pressed ? styles.rowPressed : null]}
             >
               <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{`Appeler le ${POLICE_PHONE_NUMBER}`}</Text>
-                <Text style={styles.rowSubtitle}>Contactez la police</Text>
+                <Text style={styles.rowTitle}>{t('Appeler le {number}', { number: POLICE_PHONE_NUMBER })}</Text>
+                <Text style={styles.rowSubtitle}>{t('Contactez la police')}</Text>
               </View>
               <Text style={styles.chevron}>›</Text>
             </Pressable>
@@ -152,15 +154,15 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
                 <View style={styles.rowText}>
                   <Text style={[styles.rowTitle, recording.status === 'recording' ? styles.recordingText : null]}>
                     {recording.status === 'recording'
-                      ? `Arrêter l'enregistrement · ${formatElapsed(Date.now() - recording.startedAtMs)}`
-                      : 'Conflit'}
+                      ? t("Arrêter l'enregistrement · {duration}", { duration: formatElapsed(Date.now() - recording.startedAtMs) })
+                      : t('Conflit')}
                   </Text>
                   <Text style={styles.rowSubtitle} testID="security-record-audio-subtitle">
                     {recording.status === 'recording'
-                      ? "L'audio part à Babana dès l'arrêt"
+                      ? t("L'audio part à Babana dès l'arrêt")
                       : recording.lastOutcome
-                        ? OUTCOME_TEXT[recording.lastOutcome]
-                        : "Lancer l'enregistrement audio"}
+                        ? t(OUTCOME_TEXT[recording.lastOutcome])
+                        : t("Lancer l'enregistrement audio")}
                   </Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>
@@ -170,8 +172,8 @@ export function SecurityCenter({ rideId, getPosition }: SecurityCenterProps) {
             {rideId ? (
               <View style={styles.row} testID="security-alert-babana">
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>Alerter Babana</Text>
-                  <Text style={styles.rowSubtitle}>Maintenez le bouton : la supervision reçoit votre position</Text>
+                  <Text style={styles.rowTitle}>{t('Alerter Babana')}</Text>
+                  <Text style={styles.rowSubtitle}>{t('Maintenez le bouton : la supervision reçoit votre position')}</Text>
                 </View>
                 <EmergencyButton rideId={rideId} getPosition={getPosition} />
               </View>

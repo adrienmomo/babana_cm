@@ -4,6 +4,7 @@ import { ApiError, translateApiError } from '@babana/api-client';
 import { RideReportForm } from '@babana/ui';
 import { apiClient } from '../auth';
 import type { DriverParamList } from '../navigation/types';
+import { t } from '@babana/i18n';
 
 /**
  * « Signaler un problème » sur une course passée (RIDE-REPORT, 20 décembre), ouvert depuis
@@ -19,7 +20,7 @@ export function RideReportScreen({ navigation, route }: Props) {
       await apiClient.request('reportRideProblem', { pathParams: { id: rideId }, body: { kind, ...(note ? { note } : {}) } });
       return null;
     } catch (error) {
-      return error instanceof ApiError ? translateApiError(error) : "Le signalement n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.";
+      return error instanceof ApiError ? translateApiError(error) : t("Le signalement n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.");
     }
   }
   return <RideReportForm role="driver" rideLabel={rideLabel} onSubmit={submit} onDone={() => navigation.goBack()} />;

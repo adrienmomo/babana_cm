@@ -97,7 +97,8 @@ describe('PriorityScreen', () => {
     const { root } = await renderPriority(ACTIVE);
     const [total, max] = byId(root, 'priority-total')[0]!.props.children;
     expect(total).toBe(112);
-    expect(max.props.children.join('')).toBe(' / 120 points');
+    // I18N-EN : une seule phrase traduite, plus des morceaux.
+    expect([max.props.children].flat().join('')).toBe(' / 120 points');
     expect(byId(root, 'priority-bar').length).toBeGreaterThan(0);
     expect(texts(root)).toContain('92 / 100');
     expect(texts(root)).toContain("Bonus de bienvenue jusqu'au");

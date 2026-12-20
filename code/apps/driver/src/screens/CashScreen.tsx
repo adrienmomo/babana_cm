@@ -9,6 +9,7 @@ import { fetchActivity, fetchActivityRides } from '../api/cash';
 import { ActivityChart, type ActivityView } from '../components/ActivityChart';
 import { formatMoney, formatRideDate } from '../format';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Écran de recette « Ma caisse » (L5-07). **« Recette encaissée », jamais « revenus »** (É6) --
@@ -37,6 +38,7 @@ type RidesState =
 
 export function CashScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [period, setPeriod] = useState<http.ActivityRidesQuery | null>(null);
   const [rides, setRides] = useState<RidesState>({ status: 'loading' });
@@ -84,7 +86,7 @@ export function CashScreen({ navigation }: Props) {
   if (state.status === 'loading') {
     return (
       <View style={styles.container} testID="cash-screen">
-        <Text testID="cash-loading">Chargement…</Text>
+        <Text testID="cash-loading">{t('Chargement…')}</Text>
       </View>
     );
   }
@@ -93,9 +95,9 @@ export function CashScreen({ navigation }: Props) {
     return (
       <View style={styles.container} testID="cash-screen">
         <Text style={styles.error} testID="cash-error">
-          Impossible de charger votre caisse pour le moment.
+          {t('Impossible de charger votre caisse pour le moment.')}
         </Text>
-        <Button label="Réessayer" onPress={load} testID="cash-retry" />
+        <Button label={t('Réessayer')} onPress={load} testID="cash-retry" />
       </View>
     );
   }
@@ -107,7 +109,7 @@ export function CashScreen({ navigation }: Props) {
     <ScrollView style={styles.container} testID="cash-screen" contentContainerStyle={styles.content}>
       {/* Le titre « Ma caisse » est déjà dans la barre de navigation : pas de second titre. */}
       <View style={styles.block}>
-        <Text style={styles.label}>Recette encaissée aujourd’hui</Text>
+        <Text style={styles.label}>{t('Recette encaissée aujourd’hui')}</Text>
         <Text style={styles.amount} testID="cash-collected-today">
           {today ? formatMoney(today.collected) : '—'}
         </Text>
@@ -116,16 +118,16 @@ export function CashScreen({ navigation }: Props) {
       <ActivityChart activity={activity} onSelect={handleSelect} />
 
       <View style={styles.historyBlock} testID="cash-period-rides">
-        <Text style={styles.historyTitle}>Courses de la période</Text>
+        <Text style={styles.historyTitle}>{t('Courses de la période')}</Text>
         {rides.status === 'loading' ? (
           <ActivityIndicator testID="cash-rides-loading" />
         ) : rides.status === 'error' ? (
           <Pressable testID="cash-rides-retry" accessibilityRole="button" onPress={() => period && loadRides(period)}>
-            <Text style={styles.error}>Liste indisponible pour le moment. Toucher pour réessayer.</Text>
+            <Text style={styles.error}>{t('Liste indisponible pour le moment. Toucher pour réessayer.')}</Text>
           </Pressable>
         ) : rides.rides.length === 0 ? (
           <Text style={styles.historyEmpty} testID="cash-rides-empty">
-            Aucune course réglée sur cette période.
+            {t('Aucune course réglée sur cette période.')}
           </Text>
         ) : (
           <>
@@ -144,7 +146,7 @@ export function CashScreen({ navigation }: Props) {
             ))}
             {rides.truncated ? (
               <Text style={styles.historyEmpty} testID="cash-rides-truncated">
-                Seules les courses les plus récentes de la période sont affichées.
+                {t('Seules les courses les plus récentes de la période sont affichées.')}
               </Text>
             ) : null}
           </>

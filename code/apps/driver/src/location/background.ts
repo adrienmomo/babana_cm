@@ -1,6 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 import PushNotification, { Importance } from 'react-native-push-notification';
 import { APP_NAME } from '../brand';
+import { t } from '@babana/i18n';
 
 /**
  * Notification persistante de capture (L6-05, critère d'acceptation 4 -- « avec une notification
@@ -59,8 +60,8 @@ function ensureChannel(): void {
   PushNotification.createChannel(
     {
       channelId: TRACKING_CHANNEL_ID,
-      channelName: 'Partage de position',
-      channelDescription: `Indique quand ${APP_NAME} a envoyé votre position pour la dernière fois, pendant que vous êtes en ligne`,
+      channelName: t('Partage de position'),
+      channelDescription: t('Indique quand {appName} a envoyé votre position pour la dernière fois, pendant que vous êtes en ligne', { appName: APP_NAME }),
       importance: Importance.LOW,
       playSound: false,
       vibrate: false,
@@ -80,16 +81,16 @@ function ensureChannel(): void {
  */
 export function formatLastSentMessage(lastSentAtMs: number | null, nowMs: number): string {
   if (lastSentAtMs === null) {
-    return 'En ligne — position pas encore envoyée.';
+    return t('En ligne — position pas encore envoyée.');
   }
   const minutes = Math.max(0, Math.floor((nowMs - lastSentAtMs) / 60_000));
   if (minutes === 0) {
-    return 'Dernière position envoyée à l’instant.';
+    return t('Dernière position envoyée à l’instant.');
   }
   if (minutes === 1) {
-    return 'Dernière position envoyée il y a 1 minute.';
+    return t('Dernière position envoyée il y a 1 minute.');
   }
-  return `Dernière position envoyée il y a ${minutes} minutes.`;
+  return t('Dernière position envoyée il y a {minutes} minutes.', { minutes });
 }
 
 /**

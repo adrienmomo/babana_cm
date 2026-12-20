@@ -1,6 +1,7 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import { APP_NAME } from '../brand';
+import { t } from '@babana/i18n';
 
 /**
  * Permissions de localisation (L6-05) : premier plan (nécessaire à toute lecture GPS) et
@@ -29,10 +30,10 @@ export async function ensureForegroundPermission(): Promise<PermissionState> {
     return 'granted';
   }
   const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, {
-    title: 'Position',
-    message: `${APP_NAME} a besoin de votre position pour vous proposer des courses.`,
-    buttonPositive: 'Autoriser',
-    buttonNegative: 'Refuser',
+    title: t('Position'),
+    message: t('{appName} a besoin de votre position pour vous proposer des courses.', { appName: APP_NAME }),
+    buttonPositive: t('Autoriser'),
+    buttonNegative: t('Refuser'),
   });
   return granted === PermissionsAndroid.RESULTS.GRANTED ? 'granted' : 'denied';
 }
@@ -56,11 +57,13 @@ export async function ensureBackgroundPermission(): Promise<PermissionState> {
     return 'denied';
   }
   const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION, {
-    title: 'Position en arrière-plan',
-    message:
-      `${APP_NAME} collecte votre position pour vous proposer les courses proches et permettre au client de suivre votre arrivée, y compris lorsque l'application est fermée ou en arrière-plan, tant que vous êtes en ligne.`,
-    buttonPositive: 'Autoriser',
-    buttonNegative: 'Refuser',
+    title: t('Position en arrière-plan'),
+    message: t(
+      "{appName} collecte votre position pour vous proposer les courses proches et permettre au client de suivre votre arrivée, y compris lorsque l'application est fermée ou en arrière-plan, tant que vous êtes en ligne.",
+      { appName: APP_NAME }
+    ),
+    buttonPositive: t('Autoriser'),
+    buttonNegative: t('Refuser'),
   });
   return granted === PermissionsAndroid.RESULTS.GRANTED ? 'granted' : 'denied';
 }

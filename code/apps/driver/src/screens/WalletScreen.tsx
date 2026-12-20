@@ -11,6 +11,7 @@ import { makeStyles, radius } from '../theme';
 import { BigFigure, Card, Chip, IconTile, SectionLabel } from '../components/kit';
 import { PressableScale } from '../components/PressableScale';
 import type { DriverParamList } from '../navigation/types';
+import { localeTag, t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Solde » (28 novembre, maquette du maître d'ouvrage) : le solde, les fonds disponibles au
@@ -26,19 +27,19 @@ type Props = NativeStackScreenProps<DriverParamList, 'Wallet'>;
 
 type Sheet = 'topup' | 'withdrawal' | 'more' | null;
 
-const NETWORK_ERROR = 'Connexion impossible. Vérifiez votre réseau et réessayez.';
+const NETWORK_ERROR = tl('Connexion impossible. Vérifiez votre réseau et réessayez.');
 
 export const MOVEMENT_LABELS: Record<http.WalletMovement['type'], string> = {
-  topup: 'Recharge',
-  commission: 'Commission de course',
-  adjustment: 'Ajustement',
-  referral: 'Prime de parrainage',
-  withdrawal: 'Retrait',
+  topup: tl('Recharge'),
+  commission: tl('Commission de course'),
+  adjustment: tl('Ajustement'),
+  referral: tl('Prime de parrainage'),
+  withdrawal: tl('Retrait'),
 };
 
 const REQUEST_LABELS: Record<http.WalletRequest['type'], string> = {
-  topup: 'Recharge demandée',
-  withdrawal: 'Retrait demandé',
+  topup: tl('Recharge demandée'),
+  withdrawal: tl('Retrait demandé'),
 };
 
 const MOVEMENT_GLYPHS: Record<http.WalletMovement['type'], string> = {
@@ -56,6 +57,7 @@ function signedMoney(amount: number): string {
 
 export function WalletScreen(_props: Props) {
   const styles = useStyles();
+  useLocale();
   const [wallet, setWallet] = useState<http.DriverWalletResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -82,7 +84,7 @@ export function WalletScreen(_props: Props) {
     if (sheet !== 'topup' && sheet !== 'withdrawal') return;
     const value = Number(amount);
     if (!Number.isInteger(value) || value <= 0) {
-      setError('Indiquez un montant en FCFA.');
+      setError(t('Indiquez un montant en FCFA.'));
       return;
     }
     setBusy(true);
@@ -91,7 +93,7 @@ export function WalletScreen(_props: Props) {
       setWallet(await requestWalletOperation(sheet, value));
       setSheet(null);
     } catch (cause) {
-      setError(cause instanceof ApiError ? translateApiError(cause) : NETWORK_ERROR);
+      setError(cause instanceof ApiError ? translateApiError(cause) : t(NETWORK_ERROR));
     } finally {
       setBusy(false);
     }
@@ -102,7 +104,7 @@ export function WalletScreen(_props: Props) {
       <View style={styles.centered}>
         {failed ? (
           <Pressable testID="wallet-retry" accessibilityRole="button" onPress={load}>
-            <Text style={styles.muted}>Solde indisponible pour le moment. Toucher pour réessayer.</Text>
+            <Text style={styles.muted}>{t('Solde indisponible pour le moment. Toucher pour réessayer.')}</Text>
           </Pressable>
         ) : (
           <ActivityIndicator />
@@ -121,57 +123,62 @@ export function WalletScreen(_props: Props) {
         {/* Maquette Stitch (29 novembre) : le solde en carte vedette, les trois actions en tuiles
             dessous, puis la limite et l'historique en cartes. */}
         <Card tone="brand">
-          <SectionLabel trailing={<View style={[styles.liveDot, wallet.blocked ? styles.liveDotBlocked : null]} />}>Solde</SectionLabel>
+          <SectionLabel trailing={<View style={[styles.liveDot, wallet.blocked ? styles.liveDotBlocked : null]} />}>{t('Solde')}</SectionLabel>
           <BigFigure testID="wallet-balance" value={formatMoney(wallet.balance)} danger={wallet.blocked} size={44} />
           <View testID="wallet-available">
-            <Text style={styles.availableText}>{`Fonds disponibles · ${formatMoney(wallet.availableForWithdrawal)}`}</Text>
+            <Text style={styles.availableText}>{t('Fonds disponibles · {amount}', { amount: formatMoney(wallet.availableForWithdrawal) })}</Text>
           </View>
           <View style={styles.actions}>
-            <Action testID="wallet-topup" symbol="+" label="Recharger" primary onPress={() => open('topup')} />
-            <Action testID="wallet-withdraw" symbol="↑" label="Retirer des fonds" onPress={() => open('withdrawal')} />
-            <Action testID="wallet-more" symbol="•••" label="Plus" onPress={() => open('more')} />
+            <Action testID="wallet-topup" symbol="+" label={t('Recharger')} primary onPress={() => open('topup')} />
+            <Action testID="wallet-withdraw" symbol="↑" label={t('Retirer des fonds')} onPress={() => open('withdrawal')} />
+            <Action testID="wallet-more" symbol="•••" label={t('Plus')} onPress={() => open('more')} />
           </View>
         </Card>
 
-        <SectionLabel>Limite du solde</SectionLabel>
+        <SectionLabel>{t('Limite du solde')}</SectionLabel>
         <Card testID="wallet-limit">
           <View style={styles.limitRow}>
             <IconTile glyph={wallet.blocked ? '!' : '✓'} tone={wallet.blocked ? 'danger' : 'brand'} />
             <View style={styles.limitText}>
               <Text style={styles.limitTitle} testID="wallet-limit-title">
-                {wallet.blocked ? 'Solde insuffisant' : 'Tout semble être en ordre'}
+                {wallet.blocked ? t('Solde insuffisant') : t('Tout semble être en ordre')}
               </Text>
               <Text style={styles.limitSubtitle} testID="wallet-limit-subtitle">
                 {wallet.blocked
-                  ? `Limite : ${formatMoney(wallet.minimumBalance)} · rechargez pour passer en ligne`
-                  : `Limite : ${formatMoney(wallet.minimumBalance)} · ${formatMoney(wallet.marginBeforeBlock)} avant le blocage`}
+                  ? t('Limite : {limit} · rechargez pour passer en ligne', { limit: formatMoney(wallet.minimumBalance) })
+                  : t('Limite : {limit} · {margin} avant le blocage', {
+                      limit: formatMoney(wallet.minimumBalance),
+                      margin: formatMoney(wallet.marginBeforeBlock),
+                    })}
               </Text>
             </View>
           </View>
         </Card>
 
-        <SectionLabel>Historique des opérations</SectionLabel>
+        <SectionLabel>{t('Historique des opérations')}</SectionLabel>
         {empty ? (
           <Card testID="wallet-history-empty" style={styles.empty}>
-            <Text style={styles.emptyTitle}>Aucun résultat</Text>
-            <Text style={styles.muted}>Vous n'avez pas encore effectué d'opérations</Text>
+            <Text style={styles.emptyTitle}>{t('Aucun résultat')}</Text>
+            <Text style={styles.muted}>{t("Vous n'avez pas encore effectué d'opérations")}</Text>
           </Card>
         ) : null}
         {openRequests.map((request) => (
           <Card key={`request-${request.id}`} style={styles.line} testID={`wallet-request-${request.id}`}>
             <IconTile glyph={request.type === 'topup' ? '+' : '↑'} tone={request.state === 'rejected' ? 'danger' : 'warning'} />
             <View style={styles.lineText}>
-              <Text style={styles.lineTitle}>{REQUEST_LABELS[request.type]}</Text>
+              <Text style={styles.lineTitle}>{t(REQUEST_LABELS[request.type])}</Text>
               <Text style={[styles.lineSubtitle, request.state === 'rejected' ? styles.danger : null]}>
                 {request.state === 'pending'
-                  ? `${formatRideDate(request.at)} · en attente de l'agence`
-                  : `Refusée${request.rejectReason ? ` : ${request.rejectReason}` : ''}`}
+                  ? `${formatRideDate(request.at)} · ${t("en attente de l'agence")}`
+                  : request.rejectReason
+                    ? t('Refusée : {reason}', { reason: request.rejectReason })
+                    : t('Refusée')}
               </Text>
             </View>
             <View style={styles.lineEnd}>
               <Text style={[styles.lineAmount, styles.pending]}>{formatMoney(request.amount)}</Text>
               <Chip
-                label={request.state === 'pending' ? 'En attente' : 'Refusée'}
+                label={request.state === 'pending' ? t('En attente') : t('Refusée')}
                 tone={request.state === 'pending' ? 'warning' : 'danger'}
               />
             </View>
@@ -181,10 +188,10 @@ export function WalletScreen(_props: Props) {
           <Card key={`movement-${index}`} style={styles.line} testID="wallet-movement">
             <IconTile glyph={MOVEMENT_GLYPHS[movement.type]} tone={movement.amount > 0 ? 'brand' : 'neutral'} />
             <View style={styles.lineText}>
-              <Text style={styles.lineTitle}>{MOVEMENT_LABELS[movement.type]}</Text>
+              <Text style={styles.lineTitle}>{t(MOVEMENT_LABELS[movement.type])}</Text>
               <Text style={styles.lineSubtitle}>
                 {formatRideDate(movement.at)}
-                {movement.reference ? ` · reçu ${movement.reference}` : ''}
+                {movement.reference ? ` · ${t('reçu {reference}', { reference: movement.reference })}` : ''}
               </Text>
             </View>
             <Text style={[styles.lineAmount, movement.amount > 0 ? styles.credit : null]}>{signedMoney(movement.amount)}</Text>
@@ -201,26 +208,29 @@ export function WalletScreen(_props: Props) {
           <Pressable style={styles.sheet} onPress={() => undefined} testID="wallet-sheet">
             {sheet === 'more' ? (
               <>
-                <Text style={styles.sheetTitle}>Comment fonctionne le solde</Text>
+                <Text style={styles.sheetTitle}>{t('Comment fonctionne le solde')}</Text>
                 <Text style={styles.sheetBody} testID="wallet-commission">
-                  {`Chaque course terminée débite ${wallet.commissionRatePercent.toLocaleString(
-                    'fr-FR'
-                  )} % de son prix. Au-dessous de la limite, le passage en ligne est refusé jusqu'à la prochaine recharge.`}
+                  {t(
+                    "Chaque course terminée débite {percent} % de son prix. Au-dessous de la limite, le passage en ligne est refusé jusqu'à la prochaine recharge.",
+                    { percent: wallet.commissionRatePercent.toLocaleString(localeTag()) }
+                  )}
                 </Text>
               </>
             ) : (
               <>
-                <Text style={styles.sheetTitle}>{sheet === 'topup' ? 'Recharger le solde' : 'Retirer des fonds'}</Text>
+                <Text style={styles.sheetTitle}>{sheet === 'topup' ? t('Recharger le solde') : t('Retirer des fonds')}</Text>
                 <Text style={styles.sheetBody}>
                   {sheet === 'topup'
-                    ? "Indiquez le montant que vous déposerez à l'agence. Votre solde est crédité quand l'agence vous remet le reçu."
-                    : `Disponible : ${formatMoney(wallet.availableForWithdrawal)}. L'agence vous remet les espèces et débite votre solde.`}
+                    ? t("Indiquez le montant que vous déposerez à l'agence. Votre solde est crédité quand l'agence vous remet le reçu.")
+                    : t("Disponible : {amount}. L'agence vous remet les espèces et débite votre solde.", {
+                        amount: formatMoney(wallet.availableForWithdrawal),
+                      })}
                 </Text>
                 <TextField
                   testID="wallet-amount"
                   value={amount}
                   onChangeText={(text) => setAmount(text.replace(/[^0-9]/g, ''))}
-                  placeholder="Montant en FCFA"
+                  placeholder={t('Montant en FCFA')}
                   keyboardType="number-pad"
                   maxLength={9}
                   autoFocus
@@ -234,7 +244,7 @@ export function WalletScreen(_props: Props) {
                 {busy ? (
                   <ActivityIndicator />
                 ) : (
-                  <Button testID="wallet-submit" label="Envoyer la demande" onPress={submit} disabled={!amount} />
+                  <Button testID="wallet-submit" label={t('Envoyer la demande')} onPress={submit} disabled={!amount} />
                 )}
               </>
             )}
@@ -261,6 +271,7 @@ function Action({
   primary?: boolean;
 }) {
   const styles = useStyles();
+  useLocale();
   return (
     <PressableScale
       testID={testID}

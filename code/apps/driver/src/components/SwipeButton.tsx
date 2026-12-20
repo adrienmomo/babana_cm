@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { makeStyles, radius, shadow, useButtonLabels, useButtons } from '../theme';
 import { DURATION, EASE_OUT, SPRING } from '../motion';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Glisser pour … » : l'action principale d'une course (Sur place, Commencer, Terminer). Un
@@ -65,6 +66,7 @@ export function SwipeButton({
   const buttonLabels = useButtonLabels();
   const buttons = useButtons();
   const styles = useStyles();
+  useLocale();
   const [trackWidth, setTrackWidth] = useState(0);
   const offset = useSharedValue(0);
   const travel = useSharedValue(1);
@@ -145,7 +147,7 @@ export function SwipeButton({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint="Glissez vers la droite pour confirmer"
+      accessibilityHint={t('Glissez vers la droite pour confirmer')}
       accessibilityState={{ disabled }}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={(event) => {

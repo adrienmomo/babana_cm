@@ -4,7 +4,7 @@ import { ApiError, translateApiError } from '@babana/api-client';
 import { RideReportForm } from '@babana/ui';
 import { apiClient } from '../auth';
 import type { ClientParamList } from '../navigation/types';
-import { t, useT } from '@babana/i18n';
+import { t } from '@babana/i18n';
 
 /**
  * « Signaler un problème » sur une course passée (RIDE-REPORT, 20 décembre), ouvert depuis

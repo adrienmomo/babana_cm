@@ -15,6 +15,7 @@ import { defaultImageSource } from './onboarding/imageSource';
 import { documentUploader } from '../onboarding';
 import { ONBOARDING_MAX_DOCUMENT_BYTES } from '../../config';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Profil du chauffeur (2 novembre), ouvert par l'avatar en haut à droite de la carte : photo, nom,
@@ -39,6 +40,7 @@ async function signOutFromProfile(): Promise<string | null> {
 
 export function AccountScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [user, setUser] = useState(() => authClient.getUser());
 
   // La session date du démarrage de l'app ; la note, elle, bouge après chaque course. Relue à
@@ -101,7 +103,7 @@ export function AccountScreen({ navigation }: Props) {
       const picked = await defaultImageSource.pick({ source: 'camera', cameraFacing: 'front', maxBytes: ONBOARDING_MAX_DOCUMENT_BYTES });
       if (!picked) return;
       if (picked.sizeBytes > ONBOARDING_MAX_DOCUMENT_BYTES) {
-        setPhotoError('La photo est trop lourde. Reprenez-la.');
+        setPhotoError(t('La photo est trop lourde. Reprenez-la.'));
         return;
       }
       await documentUploader.upload({
@@ -110,7 +112,7 @@ export function AccountScreen({ navigation }: Props) {
       });
       await loadDocuments();
     } catch {
-      setPhotoError("La photo n'a pas pu être envoyée. Réessayez.");
+      setPhotoError(t("La photo n'a pas pu être envoyée. Réessayez."));
     } finally {
       setPhotoBusy(false);
     }
@@ -134,7 +136,7 @@ export function AccountScreen({ navigation }: Props) {
           onPress={takeProfilePhoto}
           style={styles.photoButton}
         >
-          {photoBusy ? <ActivityIndicator /> : <Text style={styles.photoButtonLabel}>{hasPhoto ? 'Changer ma photo' : 'Ajouter ma photo'}</Text>}
+          {photoBusy ? <ActivityIndicator /> : <Text style={styles.photoButtonLabel}>{hasPhoto ? t('Changer ma photo') : t('Ajouter ma photo')}</Text>}
         </Pressable>
         {photoError ? (
           <Text testID="account-profile-photo-error" style={styles.rejected}>
@@ -143,7 +145,7 @@ export function AccountScreen({ navigation }: Props) {
         ) : null}
         {photoSlot?.status === 'pending' ? (
           <Text testID="account-profile-photo-pending" style={styles.photoNote}>
-            {"Nouvelle photo envoyée : vos clients la verront quand l'agence l'aura validée."}
+            {t("Nouvelle photo envoyée : vos clients la verront quand l'agence l'aura validée.")}
           </Text>
         ) : null}
         <Text style={styles.name}>{user?.displayName ?? ''}</Text>
@@ -152,15 +154,15 @@ export function AccountScreen({ navigation }: Props) {
             {formatRatingSummary(user.rating)}
           </Text>
         ) : null}
-        <Chip label="✓ Compte chauffeur validé" tone="brand" style={styles.centered} />
+        <Chip label={t('✓ Compte chauffeur validé')} tone="brand" style={styles.centered} />
       </Card>
 
       <Card style={styles.menu}>
         <MenuRow
           testID="account-row-bike"
           glyph="◎"
-          label="Ma moto"
-          value={plate === undefined ? undefined : plate ?? 'Aucune'}
+          label={t('Ma moto')}
+          value={plate === undefined ? undefined : plate ?? t('Aucune')}
           valueTestID="account-bike-plate"
           onPress={() => navigation.navigate('MyBike')}
           last
@@ -173,9 +175,9 @@ export function AccountScreen({ navigation }: Props) {
         <MenuRow
           testID="account-row-troubleshooting"
           glyph="!"
-          label="Résolution de problèmes"
+          label={t('Résolution de problèmes')}
           badge={blockers.length > 0 ? String(blockers.length) : undefined}
-          value={blockers.length === 0 ? 'Tout est en ordre' : undefined}
+          value={blockers.length === 0 ? t('Tout est en ordre') : undefined}
           onPress={() => navigation.navigate('OnlineChecklist')}
           last
         />
@@ -186,30 +188,30 @@ export function AccountScreen({ navigation }: Props) {
           <MenuRow
             testID="account-row-priority"
             glyph="▲"
-            label="Priorité"
+            label={t('Priorité')}
             value={`${user.driverPriority.total}/${user.driverPriority.max}`}
             valueTestID="account-priority-value"
             onPress={() => navigation.navigate('Priority')}
           />
         ) : null}
-        <MenuRow testID="account-row-cash" glyph="▤" label="Ma caisse" onPress={() => navigation.navigate('Cash')} />
-        <MenuRow testID="account-row-history" glyph="↺" label="Mes courses" onPress={() => navigation.navigate('RideHistory')} />
+        <MenuRow testID="account-row-cash" glyph="▤" label={t('Ma caisse')} onPress={() => navigation.navigate('Cash')} />
+        <MenuRow testID="account-row-history" glyph="↺" label={t('Mes courses')} onPress={() => navigation.navigate('RideHistory')} />
         <MenuRow
           testID="account-row-documents"
           glyph="▣"
-          label="Mes documents"
+          label={t('Mes documents')}
           value={documents.status === 'loaded' ? documentsSummary(documents.slots) ?? undefined : undefined}
           valueTestID="account-documents-summary"
           onPress={() => navigation.navigate('MyDocuments')}
         />
-        <MenuRow testID="account-row-referral" glyph="★" label="Parrainer un client" onPress={() => navigation.navigate('Referral')} last />
+        <MenuRow testID="account-row-referral" glyph="★" label={t('Parrainer un client')} onPress={() => navigation.navigate('Referral')} last />
       </Card>
 
       {/* Paramètres (20 décembre) : apparence, sonnerie, revenus masqués, bulle, cache de la carte,
           pages légales, version. */}
       <Card style={styles.menu}>
-        <MenuRow testID="account-row-help" glyph="?" label="Aide" onPress={() => navigation.navigate('Help')} />
-        <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} last />
+        <MenuRow testID="account-row-help" glyph="?" label={t('Aide')} onPress={() => navigation.navigate('Help')} />
+        <MenuRow testID="account-row-settings" glyph="⚙" label={t('Paramètres')} onPress={() => navigation.navigate('Settings')} last />
       </Card>
 
       <SignOutRow appName={APP_NAME} onSignOut={signOutFromProfile} />
@@ -238,6 +240,7 @@ function MenuRow({
   last?: boolean;
 }) {
   const styles = useStyles();
+  useLocale();
   return (
     <Pressable
       testID={testID}

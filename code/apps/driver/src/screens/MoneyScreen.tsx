@@ -9,6 +9,8 @@ import { makeStyles } from '../theme';
 import { BigFigure, Card, IconTile, SectionLabel } from '../components/kit';
 import { PressableScale } from '../components/PressableScale';
 import type { DriverParamList } from '../navigation/types';
+import { longDay } from '../calendar';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Argent » (28 novembre, maquette du maître d'ouvrage) : ouvert par le bouton « Solde » de la
@@ -23,6 +25,7 @@ type Props = NativeStackScreenProps<DriverParamList, 'Money'>;
 
 export function MoneyScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [days, setDays] = useState<http.ActivityBucket[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [wallet, setWallet] = useState<http.DriverWalletResponse | null>(null);
@@ -59,18 +62,18 @@ export function MoneyScreen({ navigation }: Props) {
           barres, puis les dernières commandes. */}
       <PressableScale testID="money-wallet-card" accessibilityRole="button" onPress={() => navigation.navigate('Wallet')}>
         <Card tone="brand">
-          <SectionLabel trailing={<Text style={styles.chevron}>›</Text>}>Solde</SectionLabel>
+          <SectionLabel trailing={<Text style={styles.chevron}>›</Text>}>{t('Solde')}</SectionLabel>
           <BigFigure testID="money-wallet-balance" value={wallet ? formatMoney(wallet.balance) : '—'} danger={wallet?.blocked} size={30} />
-          <Text style={styles.walletHint}>Recharger, retirer, historique</Text>
+          <Text style={styles.walletHint}>{t('Recharger, retirer, historique')}</Text>
         </Card>
       </PressableScale>
 
-      <SectionLabel>Recette encaissée</SectionLabel>
+      <SectionLabel>{t('Recette encaissée')}</SectionLabel>
       <Card>
         <View>
           <BigFigure testID="money-day-amount" value={day ? formatMoney(day.collected) : '—'} size={36} />
           <Text style={styles.dayLabel} testID="money-day-label">
-            {day ? (isToday ? 'Aujourd’hui' : dayTitle(day.start)) : ' '}
+            {day ? (isToday ? t('Aujourd’hui') : dayTitle(day.start)) : ' '}
           </Text>
           {day ? (
             <Text style={styles.rides} testID="money-day-rides">
@@ -109,28 +112,25 @@ export function MoneyScreen({ navigation }: Props) {
       <PressableScale testID="money-latest-rides" accessibilityRole="button" onPress={() => navigation.navigate('RideHistory')}>
         <Card style={styles.rowCard}>
           <IconTile glyph="↺" tone="neutral" />
-          <Text style={styles.rowTitle}>Dernières commandes</Text>
+          <Text style={styles.rowTitle}>{t('Dernières commandes')}</Text>
           <Text style={styles.chevron}>›</Text>
         </Card>
       </PressableScale>
 
       {failed ? (
         <Pressable testID="money-retry" accessibilityRole="button" onPress={load}>
-          <Text style={styles.error}>Données indisponibles pour le moment. Toucher pour réessayer.</Text>
+          <Text style={styles.error}>{t('Données indisponibles pour le moment. Toucher pour réessayer.')}</Text>
         </Pressable>
       ) : null}
     </ScrollView>
   );
 }
 
-const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-
 /** « vendredi 27 novembre » -- 'AAAA-MM-JJ' lu en date locale, jamais via `new Date(iso)`. */
 export function dayTitle(start: string): string {
   const [year, month, dayOfMonth] = start.split('-').map(Number);
   const date = new Date(year ?? 1970, (month ?? 1) - 1, dayOfMonth ?? 1);
-  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return longDay(date);
 }
 
 const useStyles = makeStyles((c) => ({

@@ -13,6 +13,7 @@ import { formatMoney, formatRideDate } from '../format';
 import { buttonLabelsOf, buttonsOf, makeStyles, radius } from '../theme';
 import { Chip, type Tone } from '../components/kit';
 import type { DriverParamList } from '../navigation/types';
+import { t, tl, useLocale } from '@babana/i18n';
 
 /**
  * « Mes courses » du chauffeur (2 novembre) : ses courses terminées, de la plus récente à la plus
@@ -26,9 +27,9 @@ import type { DriverParamList } from '../navigation/types';
 type Props = NativeStackScreenProps<DriverParamList, 'RideHistory'>;
 
 export const DRIVER_STATUS_LABELS: Record<http.RideHistoryStatus, string> = {
-  settled: 'Encaissée',
-  completed: 'Terminée',
-  cancelled: 'Annulée',
+  settled: tl('Encaissée'),
+  completed: tl('Terminée'),
+  cancelled: tl('Annulée'),
 };
 
 const STATUS_TONES: Record<http.RideHistoryStatus, Tone> = { settled: 'brand', completed: 'neutral', cancelled: 'danger' };
@@ -37,6 +38,7 @@ type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'loaded
 
 export function RideHistoryScreen({ navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const [chatRide, setChatRide] = useState<string | null>(null);
   const [rides, setRides] = useState<http.DriverRideHistoryEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function RideHistoryScreen({ navigation }: Props) {
       setRating(ride.id, previous);
       setErrors((current) => ({
         ...current,
-        [ride.id]: cause instanceof ApiError ? translateApiError(cause) : 'La note n’a pas pu être enregistrée.',
+        [ride.id]: cause instanceof ApiError ? translateApiError(cause) : t('La note n’a pas pu être enregistrée.'),
       }));
     }
   }
@@ -109,9 +111,9 @@ export function RideHistoryScreen({ navigation }: Props) {
   if (state.status === 'error') {
     return (
       <View style={styles.centered} testID="driver-history-error">
-        <Text style={styles.muted}>Impossible de charger vos courses pour le moment.</Text>
+        <Text style={styles.muted}>{t('Impossible de charger vos courses pour le moment.')}</Text>
         <Pressable testID="driver-history-retry" accessibilityRole="button" onPress={loadFirst} style={styles.retryButton}>
-          <Text style={styles.retryLabel}>Réessayer</Text>
+          <Text style={styles.retryLabel}>{t('Réessayer')}</Text>
         </Pressable>
       </View>
     );
@@ -128,13 +130,13 @@ export function RideHistoryScreen({ navigation }: Props) {
       keyExtractor={(ride) => ride.id}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
-      ListEmptyComponent={<Text style={styles.muted}>Aucune course pour le moment.</Text>}
+      ListEmptyComponent={<Text style={styles.muted}>{t('Aucune course pour le moment.')}</Text>}
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
       renderItem={({ item }) => (
         <Animated.View testID={`history-row-${item.id}`} style={styles.row}>
           <View style={styles.rowHeader}>
             <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
-            <Chip label={DRIVER_STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />
+            <Chip label={t(DRIVER_STATUS_LABELS[item.status])} tone={STATUS_TONES[item.status]} />
           </View>
           {/* Maquette Stitch (29 novembre) : départ et arrivée en itinéraire vertical, le montant à droite. */}
           <View style={styles.body}>
@@ -142,14 +144,14 @@ export function RideHistoryScreen({ navigation }: Props) {
               <View style={styles.stop}>
                 <View style={[styles.dot, styles.dotFrom]} />
                 <Text style={styles.place} numberOfLines={1}>
-                  {item.pickupLabel ?? 'Départ'}
+                  {item.pickupLabel ?? t('Départ')}
                 </Text>
               </View>
               <View style={styles.connector} />
               <View style={styles.stop}>
                 <View style={[styles.dot, styles.dotTo]} />
                 <Text style={styles.place} numberOfLines={1}>
-                  {item.dropoffLabel ?? 'Arrivée'}
+                  {item.dropoffLabel ?? t('Arrivée')}
                 </Text>
               </View>
             </View>
@@ -157,10 +159,10 @@ export function RideHistoryScreen({ navigation }: Props) {
               {item.status === 'cancelled' ? '—' : formatMoney(item.amount)}
             </Text>
           </View>
-          {item.chatAvailable ? <Button label="Conversation" variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
+          {item.chatAvailable ? <Button label={t('Conversation')} variant="secondary" onPress={() => setChatRide(item.id)} /> : null}
           {item.clientRatingAllowed ? (
             <View style={styles.rating}>
-              <Text style={styles.ratingLabel}>{item.clientRating === null ? 'Notez votre client' : 'Votre note du client'}</Text>
+              <Text style={styles.ratingLabel}>{item.clientRating === null ? t('Notez votre client') : t('Votre note du client')}</Text>
               <StarRating value={item.clientRating} onChange={(value) => rate(item, value)} size={28} testIDPrefix={`history-${item.id}`} />
               {errors[item.id] ? (
                 <Text testID={`history-${item.id}-error`} style={styles.error}>
@@ -176,12 +178,12 @@ export function RideHistoryScreen({ navigation }: Props) {
             onPress={() =>
               navigation.navigate('RideReport', {
                 rideId: item.id,
-                rideLabel: `${formatRideDate(item.requestedAt)} · ${item.pickupLabel ?? 'Départ'} → ${item.dropoffLabel ?? 'Arrivée'}`,
+                rideLabel: `${formatRideDate(item.requestedAt)} · ${item.pickupLabel ?? t('Départ')} → ${item.dropoffLabel ?? t('Arrivée')}`,
               })
             }
             style={styles.reportLink}
           >
-            <Text style={styles.reportLabel}>Signaler un problème</Text>
+            <Text style={styles.reportLabel}>{t('Signaler un problème')}</Text>
           </Pressable>
         </Animated.View>
       )}

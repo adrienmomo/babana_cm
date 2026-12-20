@@ -2,6 +2,7 @@ import { AppState, Platform } from 'react-native';
 import PushNotification, { Importance } from 'react-native-push-notification';
 import { startProposalRingtone, stopProposalRingtone } from './ringtone';
 import { bringAppToFront } from './floatingBubble';
+import { t } from '@babana/i18n';
 
 /**
  * Alerte de proposition (L6-12, critère d'acceptation 1 -- réveille l'appareil, produit un
@@ -53,8 +54,8 @@ export function configureProposalAlerts(): void {
   PushNotification.createChannel(
     {
       channelId: PROPOSAL_CHANNEL_ID,
-      channelName: 'Proposition de course',
-      channelDescription: 'Alerte à la réception d’une nouvelle proposition de course',
+      channelName: t('Proposition de course'),
+      channelDescription: t('Alerte à la réception d’une nouvelle proposition de course'),
       playSound: false,
       importance: Importance.HIGH,
       vibrate: false,
@@ -68,8 +69,8 @@ export function configureProposalAlerts(): void {
   PushNotification.createChannel(
     {
       channelId: PROPOSAL_FOREGROUND_CHANNEL_ID,
-      channelName: 'Proposition de course (app ouverte)',
-      channelDescription: 'Bandeau discret à la réception d’une proposition quand l’app est déjà à l’écran',
+      channelName: t('Proposition de course (app ouverte)'),
+      channelDescription: t('Bandeau discret à la réception d’une proposition quand l’app est déjà à l’écran'),
       playSound: false,
       importance: Importance.DEFAULT,
       vibrate: false,
@@ -90,8 +91,8 @@ export function alertIncomingProposal(expiresAt?: string | null): void {
   PushNotification.localNotification({
     id: PROPOSAL_NOTIFICATION_ID,
     channelId: foreground ? PROPOSAL_FOREGROUND_CHANNEL_ID : PROPOSAL_CHANNEL_ID,
-    title: 'Nouvelle proposition de course',
-    message: 'Une course vous est proposée -- ouvrez l’app pour répondre.',
+    title: t('Nouvelle proposition de course'),
+    message: t('Une course vous est proposée -- ouvrez l’app pour répondre.'),
     playSound: false,
     vibrate: false,
     priority: foreground ? 'default' : 'high',

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError, createDriverAudioUploader, generateIdempotencyKey, type DriverAudioUploader } from '@babana/api-client';
 import { API_BASE_URL, AUDIO_RECORDING_MAX_MS } from '../config';
 import { authClient } from './auth';
+import { t } from '@babana/i18n';
 
 /**
  * Enregistrement audio du centre de sécurité (28 novembre) : en cas de conflit, le chauffeur
@@ -145,10 +146,10 @@ export async function startRecording(rideId: string | null): Promise<void> {
   const recorder = native();
   if (!recorder || state.status === 'recording') return;
   const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO, {
-    title: 'Enregistrement audio',
-    message: "Babana enregistre la conversation pour que la supervision puisse l'écouter en cas de conflit.",
-    buttonPositive: 'Autoriser',
-    buttonNegative: 'Refuser',
+    title: t('Enregistrement audio'),
+    message: t("Babana enregistre la conversation pour que la supervision puisse l'écouter en cas de conflit."),
+    buttonPositive: t('Autoriser'),
+    buttonNegative: t('Refuser'),
   });
   if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
     setState({ status: 'idle', lastOutcome: 'denied' });

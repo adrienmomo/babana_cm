@@ -7,6 +7,7 @@ import { authClient, takeSessionLossNotice } from '../auth';
 import { APP_NAME } from '../brand';
 import { SPLASH_LOGO_WIDTH } from '../components/BrandSplash';
 import { makeStyles } from '../theme';
+import { t, tl, useLocale } from '@babana/i18n';
 
 const LOGO = require('../assets/logo.png');
 
@@ -22,10 +23,10 @@ export interface SignInScreenProps {
   onSignedIn: (session: AuthState) => void;
 }
 
-const GENERIC_ERROR = 'La connexion a échoué. Réessayez.';
+const GENERIC_ERROR = tl('La connexion a échoué. Réessayez.');
 
 export function describeSignInError(cause: unknown): string {
-  return cause instanceof ApiError ? translateApiError(cause) : GENERIC_ERROR;
+  return cause instanceof ApiError ? translateApiError(cause) : t(GENERIC_ERROR);
 }
 
 export function SignInScreen({ onSignedIn }: SignInScreenProps) {
@@ -33,6 +34,7 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
   // Lu une fois, à l'arrivée sur l'écran : pourquoi la session s'est fermée (15 novembre).
   const [notice] = useState(() => takeSessionLossNotice());
   const styles = useStyles();
+  useLocale();
 
   return (
     <PhoneSignIn

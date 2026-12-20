@@ -4,7 +4,8 @@ jest.mock('@babana/api-client', () => ({
   createHttpClient: () => ({ request: jest.fn() }),
   secureTokenStorage: {},
   withTransparentRefresh: (client: unknown) => client,
-  USER_MESSAGES: { ACCOUNT_IS_CLIENT: 'message compte client' },
+  // I18N-EN : la phrase d'un code passe par `userMessage` (langue courante).
+  userMessage: (code: string) => ({ ACCOUNT_IS_CLIENT: 'message compte client' } as Record<string, string>)[code],
   AuthClient: class {
     logout = () => mockLogout();
   },

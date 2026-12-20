@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { makeStyles, shadow } from '../theme';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Recentrer la carte sur le chauffeur (28 novembre) : au-dessus du bouton de sécurité, en bas à
@@ -10,11 +11,12 @@ export const RECENTER_BUTTON_SIZE = 48;
 
 export function RecenterButton({ onPress }: { onPress: () => void }) {
   const styles = useStyles();
+  useLocale();
   return (
     <Pressable
       testID="map-recenter"
       accessibilityRole="button"
-      accessibilityLabel="Recentrer la carte sur ma position"
+      accessibilityLabel={t('Recentrer la carte sur ma position')}
       hitSlop={8}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed ? styles.pressed : null]}

@@ -70,6 +70,7 @@ import type {
   DriverParamList,
   ProposalParams,
 } from '../navigation/types';
+import { getLocale, t, useLocale } from '@babana/i18n';
 
 /**
  * Écran d'accueil (L6-11) : l'écran permanent de l'app Chauffeur (`navigation/types.ts`) -- la
@@ -181,6 +182,7 @@ export const HIDDEN_AMOUNT = '•••• FCFA';
 
 export function HomeScreen({ navigation, route }: Props) {
   const styles = useStyles();
+  useLocale();
   const preferences = usePreferences();
   const colors = useColors();
   const user = authClient.getUser();
@@ -510,12 +512,12 @@ export function HomeScreen({ navigation, route }: Props) {
             <Pressable
               testID="home-blocked-bar"
               accessibilityRole="button"
-              accessibilityLabel="Commandes indisponibles -- voir ce qu'il faut corriger"
+              accessibilityLabel={t("Commandes indisponibles -- voir ce qu'il faut corriger")}
               onPress={openChecklist}
               style={styles.blockedBarPress}
             >
               <Text style={styles.blockedBarText} numberOfLines={1}>
-                Commandes indisponibles
+                {t('Commandes indisponibles')}
               </Text>
               <View style={styles.blockedBarChevron}>
                 <Text style={styles.blockedBarChevronGlyph}>›</Text>
@@ -538,7 +540,7 @@ export function HomeScreen({ navigation, route }: Props) {
             <PressableScale
               testID="home-open-profile"
               accessibilityRole="button"
-              accessibilityLabel="Mon profil"
+              accessibilityLabel={t('Mon profil')}
               pressedScale={0.92}
               onPress={() => navigation.navigate('Account')}
             >
@@ -558,10 +560,10 @@ export function HomeScreen({ navigation, route }: Props) {
             <StatusDot state={connectionState} />
             <Text style={styles.connectionState} testID="connection-state">
               {connectionState === 'connected'
-                ? 'Connexion au service établie'
+                ? t('Connexion au service établie')
                 : connectionState === 'connecting'
-                ? 'Connexion en cours…'
-                : 'Hors connexion'}
+                ? t('Connexion en cours…')
+                : t('Hors connexion')}
             </Text>
           </Animated.View>
 
@@ -573,7 +575,7 @@ export function HomeScreen({ navigation, route }: Props) {
               pointerEvents="none"
               testID="home-position-imprecise"
             >
-              <Text style={styles.imprecisionText}>{`Position imprécise · ± ${formatAccuracy(accuracyMeters)}`}</Text>
+              <Text style={styles.imprecisionText}>{t('Position imprécise · ± {accuracy}', { accuracy: formatAccuracy(accuracyMeters) })}</Text>
             </Animated.View>
           ) : null}
 
@@ -607,7 +609,7 @@ export function HomeScreen({ navigation, route }: Props) {
               testID="home-open-money"
               accessibilityRole="button"
               accessibilityLabel={
-                wallet ? `Solde : ${formatMoney(wallet.balance)}` : 'Solde'
+                wallet ? t('Solde : {amount}', { amount: formatMoney(wallet.balance) }) : t('Solde')
               }
               onPress={() => navigation.navigate('Money')}
               hitSlop={6}
@@ -629,8 +631,8 @@ export function HomeScreen({ navigation, route }: Props) {
               accessibilityRole="button"
               accessibilityLabel={
                 blocked
-                  ? "Course directe indisponible -- voir ce qu'il faut corriger"
-                  : "Course directe : prendre un client sans l'application"
+                  ? t("Course directe indisponible -- voir ce qu'il faut corriger")
+                  : t("Course directe : prendre un client sans l'application")
               }
               accessibilityState={{ disabled: blocked }}
               // Grisée tant que le passage en ligne est bloqué : un appui mène à ce qu'il faut corriger.
@@ -661,15 +663,15 @@ export function HomeScreen({ navigation, route }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={
                   priority
-                    ? `Priorité : ${priority.total} sur ${priority.max} points`
-                    : 'Priorité'
+                    ? t('Priorité : {total} sur {max} points', { total: priority.total, max: priority.max })
+                    : t('Priorité')
                 }
                 onPress={() => navigation.navigate('Priority')}
                 android_ripple={{ color: colors.border, borderless: false }}
                 style={styles.panelTile}
               >
                 <View style={styles.tileLine}>
-                  <Text style={styles.todayLabel}>Priorité</Text>
+                  <Text style={styles.todayLabel}>{t('Priorité')}</Text>
                   <Text style={styles.chevron}>›</Text>
                 </View>
                 <View style={styles.tileLine} testID="home-priority-value">
@@ -702,7 +704,7 @@ export function HomeScreen({ navigation, route }: Props) {
                   <Text
                     style={styles.todayAmount}
                     testID="home-today-amount"
-                    accessibilityLabel={preferences.hideEarnings ? 'Montant masqué' : undefined}
+                    accessibilityLabel={preferences.hideEarnings ? t('Montant masqué') : undefined}
                   >
                     {collectedToday === null
                       ? '—'
@@ -768,7 +770,8 @@ export function HomeScreen({ navigation, route }: Props) {
 /** « ± 800 m », « ± 1,2 km » : la précision d'une position, arrondie comme on la dit. */
 function formatAccuracy(meters: number): string {
   if (meters < 1_000) return `${Math.round(meters / 10) * 10} m`;
-  return `${(meters / 1_000).toFixed(1).replace('.', ',')} km`;
+  const km = (meters / 1_000).toFixed(1);
+  return `${getLocale() === 'fr' ? km.replace('.', ',') : km} km`;
 }
 
 function StatusDot({ state }: { state: ConnectionState }) {

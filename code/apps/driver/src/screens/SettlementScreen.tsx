@@ -9,6 +9,7 @@ import { offlineRunner } from '../offline';
 import { formatMoney } from '../format';
 import { replaceWithHome } from '../navigation/transitions';
 import type { DriverParamList } from '../navigation/types';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Confirmation d'encaissement espèces (L6-14, D9).
@@ -36,6 +37,7 @@ type Phase = 'idle' | 'confirming' | 'settled' | 'queued' | 'error';
 
 export function SettlementScreen({ route, navigation }: Props) {
   const styles = useStyles();
+  useLocale();
   const { rideId, amount, direct } = route.params;
 
   const [phase, setPhase] = useState<Phase>('idle');
@@ -58,7 +60,7 @@ export function SettlementScreen({ route, navigation }: Props) {
       // Erreur métier (SETTLEMENT_AMOUNT_MISMATCH, transition invalide...) -- la seule façon
       // dont `attempt()` peut encore rejeter : un réseau absent ne fait jamais échouer cette
       // promesse, il la met en file et la laisse en attente (ci-dessus).
-      setErrorMessage(error instanceof ApiError ? translateApiError(error) : 'Impossible de confirmer. Réessayez.');
+      setErrorMessage(error instanceof ApiError ? translateApiError(error) : t('Impossible de confirmer. Réessayez.'));
       setPhase('error');
     }
   }
@@ -90,7 +92,7 @@ export function SettlementScreen({ route, navigation }: Props) {
       });
       setRatingPhase('saved');
     } catch (error) {
-      setRatingError(error instanceof ApiError ? translateApiError(error) : 'La note n’a pas pu être enregistrée.');
+      setRatingError(error instanceof ApiError ? translateApiError(error) : t('La note n’a pas pu être enregistrée.'));
       setRatingPhase('error');
     }
   }
@@ -98,28 +100,28 @@ export function SettlementScreen({ route, navigation }: Props) {
   return (
     <View style={styles.container} testID="settlement-screen">
       <Animated.Text style={styles.title}>
-        Encaissement espèces
+        {t('Encaissement espèces')}
       </Animated.Text>
 
       {/* 29 novembre : le montant dans une carte teal, qui entre en premier -- c'est ce que le
           chauffeur doit lire d'un coup d'œil, billets en main. */}
       <Animated.View style={styles.amountBlock}>
-        <Text style={styles.amountLabel}>Montant à encaisser</Text>
+        <Text style={styles.amountLabel}>{t('Montant à encaisser')}</Text>
         <Text style={styles.amount} testID="settlement-amount">
           {formatMoney(amount)}
         </Text>
-        <Text style={styles.amountHint}>Confirmez le montant reçu du client.</Text>
+        <Text style={styles.amountHint}>{t('Confirmez le montant reçu du client.')}</Text>
       </Animated.View>
 
       {/* Course directe (27 novembre) : le client n'a pas de compte -- rien à noter. */}
       {direct ? null : (
       <Animated.View style={styles.ratingCard} testID="settlement-client-rating">
-        <Text style={styles.ratingTitle}>Notez votre client</Text>
+        <Text style={styles.ratingTitle}>{t('Notez votre client')}</Text>
         <StarRating value={clientRating} onChange={handleRateClient} size={36} testIDPrefix="settlement-client" />
         {ratingPhase === 'saved' ? (
-          <Text style={styles.ratingHint}>Note enregistrée. Vous pourrez la modifier dans « Mes courses ».</Text>
+          <Text style={styles.ratingHint}>{t('Note enregistrée. Vous pourrez la modifier dans « Mes courses ».')}</Text>
         ) : ratingPhase === 'queued' ? (
-          <Text style={styles.ratingQueued}>Note en attente du réseau — elle partira dès que la connexion revient.</Text>
+          <Text style={styles.ratingQueued}>{t('Note en attente du réseau — elle partira dès que la connexion revient.')}</Text>
         ) : ratingError ? (
           <Text style={styles.error}>{ratingError}</Text>
         ) : null}
@@ -132,7 +134,7 @@ export function SettlementScreen({ route, navigation }: Props) {
             <Text style={styles.checkMark}>✓</Text>
           </Animated.View>
           <Text style={styles.resultLine} testID="settlement-confirmed">
-            Encaissement enregistré.
+            {t('Encaissement enregistré.')}
           </Text>
           <Pressable
             testID="settlement-done"
@@ -140,16 +142,16 @@ export function SettlementScreen({ route, navigation }: Props) {
             onPress={() => replaceWithHome(navigation)}
             style={styles.primaryButton}
           >
-            <Text style={styles.primaryLabel}>Terminé</Text>
+            <Text style={styles.primaryLabel}>{t('Terminé')}</Text>
           </Pressable>
         </Animated.View>
       ) : phase === 'queued' ? (
         <Animated.View style={styles.pending} testID="settlement-queued">
           <Text style={styles.pendingText}>
-            Encaissement en attente — il sera renvoyé dès que la connexion revient.
+            {t('Encaissement en attente — il sera renvoyé dès que la connexion revient.')}
           </Text>
           <Pressable testID="settlement-retry" accessibilityRole="button" onPress={handleRetryNow} style={styles.primaryButton}>
-            <Text style={styles.primaryLabel}>Réessayer maintenant</Text>
+            <Text style={styles.primaryLabel}>{t('Réessayer maintenant')}</Text>
           </Pressable>
         </Animated.View>
       ) : (
@@ -162,13 +164,13 @@ export function SettlementScreen({ route, navigation }: Props) {
           <Pressable
             testID="settlement-confirm"
             accessibilityRole="button"
-            accessibilityLabel="Confirmer l'encaissement"
+            accessibilityLabel={t("Confirmer l'encaissement")}
             disabled={phase === 'confirming'}
             onPress={handleConfirm}
             style={({ pressed }) => [styles.primaryButton, pressed ? styles.pressed : null]}
           >
             <Text style={styles.primaryLabel}>
-              {phase === 'confirming' ? 'Confirmation…' : "Confirmer l'encaissement"}
+              {phase === 'confirming' ? 'Confirmation…' : t("Confirmer l'encaissement")}
             </Text>
           </Pressable>
         </>

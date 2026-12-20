@@ -14,6 +14,7 @@ import { markProposalHandled, forgetProposal } from '../proposalDedup';
 
 import type { ActiveRideParams, ProposalParams } from '../navigation/types';
 import { cardsOf, makeStyles } from '../theme';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * Réception de proposition (L6-12) : un panneau posé sur la carte de Home (`rideFlow/`) -- la
@@ -147,6 +148,7 @@ function detailsFromActiveProposal(active: realtime.ActiveProposal): ProposalDis
 
 export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelProps) {
   const styles = useStyles();
+  useLocale();
   const rideId = params.rideId;
   const fromNotification = params.source === 'notification';
 
@@ -280,7 +282,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
             // Plus à prendre maintenant -- mais le serveur pourra la reproposer (« Réessayer »
             // côté client) : le registre ne doit pas l'avaler (voir l'expiration ci-dessous).
             forgetProposal(rideId);
-            setResolutionMessage('Cette course n’est plus à prendre.');
+            setResolutionMessage(t('Cette course n’est plus à prendre.'));
             updateDecision('resolved');
           }
         }
@@ -329,7 +331,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
         // Le client a annulé pendant la proposition : plus rien à accepter -- la carte se ferme
         // en le disant, au lieu d'attendre une échéance que le serveur a déjà levée (31 octobre).
         if (decisionRef.current === 'resolved') return;
-        setResolutionMessage('Le client a annulé la course.');
+        setResolutionMessage(t('Le client a annulé la course.'));
         updateDecision('resolved');
         return;
       }
@@ -342,8 +344,8 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
         const wasAccepting = decisionRef.current === 'accepting';
         setResolutionMessage(
           wasAccepting
-            ? 'Cette course a été attribuée -- votre acceptation est arrivée trop tard.'
-            : 'Le délai de réponse est dépassé.'
+            ? t('Cette course a été attribuée -- votre acceptation est arrivée trop tard.')
+            : t('Le délai de réponse est dépassé.')
         );
         updateDecision('resolved');
       }
@@ -395,7 +397,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
   return (
     <View style={styles.overlay} pointerEvents="box-none" testID="proposal-screen">
       <Animated.View style={styles.card}>
-        <Text style={styles.title}>Nouvelle proposition</Text>
+        <Text style={styles.title}>{t('Nouvelle proposition')}</Text>
 
         {details ? (
           <>
@@ -407,12 +409,12 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
               <View style={styles.pointsSummary}>
                 {originLabel ? (
                   <Text style={styles.pointText} numberOfLines={1} testID="proposal-origin">
-                    Départ : {originLabel}
+                    {t('Départ : {place}', { place: originLabel })}
                   </Text>
                 ) : null}
                 {destinationLabel ? (
                   <Text style={styles.pointText} numberOfLines={1} testID="proposal-destination">
-                    Arrivée : {destinationLabel}
+                    {t('Arrivée : {place}', { place: destinationLabel })}
                   </Text>
                 ) : null}
               </View>
@@ -423,21 +425,21 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
               </Text>
             ) : null}
             <Text style={styles.distance} testID="proposal-distance">
-              Course : {formatDistance(details.distanceMeters)}
+              {t('Course : {distance}', { distance: formatDistance(details.distanceMeters) })}
             </Text>
             {/* D51 -- distance à vide jusqu'au client, souvent le chiffre le plus déterminant pour
                 décider en trente secondes. Approximation à vol d'oiseau (É8), pas un itinéraire. */}
             <Text style={styles.approachDistance} testID="proposal-approach-distance">
               {details.distanceToOriginMeters === null
-                ? 'Distance jusqu’au client indisponible'
-                : `≈ ${formatDistance(details.distanceToOriginMeters)} pour rejoindre le client`}
+                ? t('Distance jusqu’au client indisponible')
+                : t('≈ {distance} pour rejoindre le client', { distance: formatDistance(details.distanceToOriginMeters) })}
             </Text>
           </>
         ) : !resolutionMessage ? (
           <Text style={styles.revalidating} testID="proposal-revalidating">
             {connectionState === 'connected'
-              ? 'Vérification de la proposition…'
-              : 'Vérification de la proposition… — hors connexion'}
+              ? t('Vérification de la proposition…')
+              : t('Vérification de la proposition… — hors connexion')}
           </Text>
         ) : null}
 
@@ -453,13 +455,13 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
 
         {canRespond && offlineActionBlocked ? (
           <Text style={styles.offlineBlockedText} testID="proposal-offline-blocked">
-            Hors connexion — impossible de répondre maintenant. Réessayez dès que la connexion revient.
+            {t('Hors connexion — impossible de répondre maintenant. Réessayez dès que la connexion revient.')}
           </Text>
         ) : null}
 
         {decision === 'accepting' ? (
           <Text style={styles.pending} testID="proposal-accepting">
-            Envoi de votre acceptation…
+            {t('Envoi de votre acceptation…')}
           </Text>
         ) : null}
       </Animated.View>
@@ -472,8 +474,8 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
         <View style={styles.acceptAction}>
           <SwipeButton
             testID="proposal-accept"
-            label={decision === 'accepting' ? 'Acceptation…' : 'Accepter la course'}
-            accessibilityLabel="Accepter la proposition"
+            label={decision === 'accepting' ? 'Acceptation…' : t('Accepter la course')}
+            accessibilityLabel={t('Accepter la proposition')}
             disabled={decision !== 'idle'}
             onConfirm={handleAccept}
           />

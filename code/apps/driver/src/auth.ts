@@ -2,11 +2,12 @@ import {
   AuthClient,
   createHttpClient,
   secureTokenStorage,
-  USER_MESSAGES,
+  userMessage,
   withTransparentRefresh,
   type SessionLossReason,
 } from '@babana/api-client';
 import { API_BASE_URL } from '../config';
+import { t, tl } from '@babana/i18n';
 
 /**
  * Bootstrap d'authentification (L6-02) -- le seul endroit de l'app qui construit `AuthClient`.
@@ -20,14 +21,14 @@ const sessionLostListeners = new Set<() => void>();
  * `client_account` (18 décembre) : `dismissClientAccount` ci-dessous. */
 let lastSessionLossReason: SessionLossReason | 'client_account' | null = null;
 
-export const SESSION_REPLACED_NOTICE = 'Votre compte a été connecté sur un autre téléphone.';
+export const SESSION_REPLACED_NOTICE = tl('Votre compte a été connecté sur un autre téléphone.');
 
 /** Le message à montrer sur l'écran de connexion après une session fermée par le serveur, une fois. */
 export function takeSessionLossNotice(): string | null {
   const reason = lastSessionLossReason;
   lastSessionLossReason = null;
-  if (reason === 'replaced') return SESSION_REPLACED_NOTICE;
-  if (reason === 'client_account') return USER_MESSAGES.ACCOUNT_IS_CLIENT;
+  if (reason === 'replaced') return t(SESSION_REPLACED_NOTICE);
+  if (reason === 'client_account') return userMessage('ACCOUNT_IS_CLIENT');
   return null;
 }
 

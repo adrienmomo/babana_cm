@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { makeStyles } from '../theme';
+import { t, useLocale } from '@babana/i18n';
 
 /**
  * « Note des clients » (19 novembre), ouvert depuis « Ma priorité » : comment les points de note se
@@ -19,6 +20,7 @@ function decimal(value: number, digits: number): string {
 
 export function StarPointsScreen() {
   const styles = useStyles();
+  useLocale();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   const load = useCallback(async () => {
@@ -45,9 +47,9 @@ export function StarPointsScreen() {
   if (state.status === 'error') {
     return (
       <View style={styles.centered} testID="star-points-error">
-        <Text style={styles.muted}>Impossible de charger le détail de votre note pour le moment.</Text>
+        <Text style={styles.muted}>{t('Impossible de charger le détail de votre note pour le moment.')}</Text>
         <Pressable testID="star-points-retry" accessibilityRole="button" onPress={load} style={styles.retryButton}>
-          <Text style={styles.retryLabel}>Réessayer</Text>
+          <Text style={styles.retryLabel}>{t('Réessayer')}</Text>
         </Pressable>
       </View>
     );
@@ -57,49 +59,51 @@ export function StarPointsScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="star-points-screen">
       <View style={styles.card}>
-        <Text style={styles.caption}>Points de note</Text>
+        <Text style={styles.caption}>{t('Points de note')}</Text>
         <Text style={styles.total} testID="star-points-total">
           {detail.starPoints}
           <Text style={styles.totalMax}> / {detail.starPointsMax}</Text>
         </Text>
-        <Text style={styles.muted}>Vos points dépendent de la moyenne retenue ci-dessous.</Text>
+        <Text style={styles.muted}>{t('Vos points dépendent de la moyenne retenue ci-dessous.')}</Text>
       </View>
 
       <View style={styles.card}>
         <View style={styles.line}>
-          <Text style={styles.label}>Avis de vos clients</Text>
+          <Text style={styles.label}>{t('Avis de vos clients')}</Text>
           <Text style={styles.value} testID="star-points-count">
             {detail.ratingCount}
           </Text>
         </View>
         <View style={styles.line}>
-          <Text style={styles.label}>Moyenne de ces avis</Text>
+          <Text style={styles.label}>{t('Moyenne de ces avis')}</Text>
           <Text style={styles.value} testID="star-points-raw-average">
             {detail.ratingAverage === null ? '—' : `★ ${decimal(detail.ratingAverage, 1)}`}
           </Text>
         </View>
         <View style={styles.line}>
-          <Text style={styles.label}>Notes de départ</Text>
+          <Text style={styles.label}>{t('Notes de départ')}</Text>
           <Text style={styles.value}>{`${detail.priorCount} × ★ ${decimal(detail.priorValue, 0)}`}</Text>
         </View>
         <View style={[styles.line, styles.lineStrong]}>
-          <Text style={styles.labelStrong}>Moyenne retenue</Text>
+          <Text style={styles.labelStrong}>{t('Moyenne retenue')}</Text>
           <Text style={styles.valueStrong} testID="star-points-average">{`★ ${decimal(detail.smoothedAverage, 2)}`}</Text>
         </View>
         <Text style={styles.muted}>
-          Chaque chauffeur commence avec {detail.priorCount} notes de {decimal(detail.priorValue, 0)} étoiles : quelques avis ne suffisent pas à
-          faire chuter vos points.
+          {t('Chaque chauffeur commence avec {count} notes de {stars} étoiles : quelques avis ne suffisent pas à faire chuter vos points.', {
+            count: detail.priorCount,
+            stars: decimal(detail.priorValue, 0),
+          })}
         </Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.caption}>Paliers</Text>
+        <Text style={styles.caption}>{t('Paliers')}</Text>
         {detail.tiers.map((tier) => (
           <Animated.View key={tier.above} style={[styles.tier, tier.applied ? styles.tierApplied : null]} testID={`star-points-tier-${tier.above}`}>
             <Text style={[styles.tierMark, tier.applied ? styles.tierMarkApplied : null]}>{tier.applied ? '✓' : '○'}</Text>
             <View style={styles.tierBody}>
-              <Text style={styles.tierLabel}>{`Au-dessus de ★ ${decimal(tier.above, 1)}`}</Text>
-              {tier.applied ? <Text style={styles.tierAppliedLabel}>Votre palier</Text> : null}
+              <Text style={styles.tierLabel}>{t('Au-dessus de ★ {value}', { value: decimal(tier.above, 1) })}</Text>
+              {tier.applied ? <Text style={styles.tierAppliedLabel}>{t('Votre palier')}</Text> : null}
             </View>
             <Text style={styles.tierPoints}>{`+${tier.points}`}</Text>
           </Animated.View>
