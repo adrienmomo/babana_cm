@@ -13,7 +13,7 @@ from ..services.approach import (
     DEFAULT_APPROACH_DISTANCE_DEFAULT,
     DEFAULT_APPROACH_DISTANCE_PARAM,
 )
-from ..services import priority, referral, stops
+from ..services import priority, referral, stops, support
 from ..services.dispatch import (
     PROPOSAL_WINDOW_DEFAULT,
     PROPOSAL_WINDOW_PARAM,
@@ -174,6 +174,23 @@ class ResConfigSettings(models.TransientModel):
         help="Course directe (client pris dans la rue) : points de course qu'elles peuvent "
         "rapporter au plus par jour. Au-delà, une course directe terminée ne rapporte plus rien "
         "jusqu'au lendemain.",
+    )
+    # Aide et assistance (HELP, 20 décembre) : affichés dans les deux apps ; vides, la ligne
+    # n'apparaît pas.
+    babana_support_phone = fields.Char(
+        string="Téléphone de l'agence",
+        config_parameter=support.PHONE_PARAM,
+        help="Format international (+237…). Le bouton « Appeler l'agence » des apps compose ce numéro.",
+    )
+    babana_support_whatsapp = fields.Char(
+        string="WhatsApp de l'agence",
+        config_parameter=support.WHATSAPP_PARAM,
+        help="Format international (+237…). Le bouton « Écrire sur WhatsApp » des apps ouvre une conversation avec ce numéro.",
+    )
+    babana_support_hours = fields.Char(
+        string="Heures d'ouverture",
+        config_parameter=support.HOURS_PARAM,
+        help="Texte libre affiché sous les boutons, par exemple « Tous les jours, 6 h – 22 h ».",
     )
     # Parrainage (28 novembre, amoa/questions/PARRAINAGE-2026-11-28.md).
     babana_referral_reward_amount = fields.Integer(

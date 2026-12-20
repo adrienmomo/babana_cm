@@ -1105,6 +1105,20 @@ def make_audio_recording_demo(drivers):
     info("enregistrement audio de démonstration : #%s pour %s" % (record.id, drivers[0].display_name))
 
 
+def ensure_support_contact_demo():
+    """Contacts de l'agence pour l'aide des apps (HELP, 20 décembre) -- valeurs de démonstration,
+    posées seulement si l'agence n'en a pas mis : jamais d'écrasement d'un vrai numéro."""
+    Param = env["ir.config_parameter"].sudo()
+    for key, value in (
+        ("babana.support_phone", "+237690000999"),
+        ("babana.support_whatsapp", "+237690000999"),
+        ("babana.support_hours", "Tous les jours, 6 h – 22 h (démonstration)"),
+    ):
+        if not Param.get_param(key):
+            Param.set_param(key, value)
+            info("+ assistance : %s", key)
+
+
 def make_motorcycle_reports_demo(drivers):
     """Problèmes signalés sur les motos (BIKE-REPORT, 20 décembre) : de quoi peupler « Ma moto »
     (derniers signalements) et la liste « Flotte > Problèmes signalés » -- un résolu, un pris en
@@ -1145,6 +1159,7 @@ def main():
     make_audio_recording_demo(drivers)
     make_priority_demo(client, drivers, zones_by_name)
     make_motorcycle_reports_demo(drivers)
+    ensure_support_contact_demo()
 
     env["ir.config_parameter"].sudo().set_param(
         "babana.seed_done", datetime.now().isoformat(timespec="seconds")

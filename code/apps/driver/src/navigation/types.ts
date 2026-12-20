@@ -147,6 +147,8 @@ export type DriverParamList = {
   MyBike: undefined;
   /** « Signaler un problème » sur la moto (20 décembre). */
   ReportBikeProblem: undefined;
+  /** « Aide » (20 décembre) : joindre l'agence, questions fréquentes. */
+  Help: undefined;
 };
 
 /**

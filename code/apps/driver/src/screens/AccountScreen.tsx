@@ -208,6 +208,7 @@ export function AccountScreen({ navigation }: Props) {
       {/* Paramètres (20 décembre) : apparence, sonnerie, revenus masqués, bulle, cache de la carte,
           pages légales, version. */}
       <Card style={styles.menu}>
+        <MenuRow testID="account-row-help" glyph="?" label="Aide" onPress={() => navigation.navigate('Help')} />
         <MenuRow testID="account-row-settings" glyph="⚙" label="Paramètres" onPress={() => navigation.navigate('Settings')} last />
       </Card>
 

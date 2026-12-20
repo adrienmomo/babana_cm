@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Questions fréquentes affichées dans l'aide des deux apps (HELP, 20 décembre). Le
+         changement vaut à la prochaine ouverture de l'aide, sans nouvelle version des apps. -->
+    <record id="babana_faq_list" model="ir.ui.view">
+        <field name="name">babana.faq.list</field>
+        <field name="model">babana.faq</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="question"/>
+                <field name="audience"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="babana_faq_form" model="ir.ui.view">
+        <field name="name">babana.faq.form</field>
+        <field name="model">babana.faq</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archivée" bg_color="text-bg-secondary" invisible="active"/>
+                    <group>
+                        <field name="question"/>
+                        <field name="audience" widget="radio" options="{'horizontal': true}"/>
+                        <field name="answer"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="babana_faq_search" model="ir.ui.view">
+        <field name="name">babana.faq.search</field>
+        <field name="model">babana.faq</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="question"/>
+                <filter name="filter_client" string="Passagers" domain="[('audience', 'in', ['client', 'all'])]"/>
+                <filter name="filter_driver" string="Chauffeurs" domain="[('audience', 'in', ['driver', 'all'])]"/>
+                <filter name="filter_archived" string="Archivées" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="babana_faq_action" model="ir.actions.act_window">
+        <field name="name">Aide et FAQ</field>
+        <field name="res_model">babana.faq</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="babana_faq_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ajouter une question fréquente</p>
+            <p>Elle apparaît dans l'aide de l'app Babana, de Babana Pro, ou des deux.</p>
+        </field>
+    </record>
+
+    <menuitem id="babana_menu_faq" name="Aide et FAQ" parent="babana_menu_root"
+        action="babana_faq_action" sequence="90" groups="babana.group_babana_manager"/>
+</odoo>

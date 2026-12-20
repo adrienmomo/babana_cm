@@ -334,6 +334,14 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     );
   },
 
+  // 20 décembre : l'aide -- un passager lit ses questions fréquentes (installées avec le module).
+  support: async () => {
+    const session = await freshSession('client', 'support');
+    const result = (await clientFor(session.accessToken).request('support')) as http.SupportResponse;
+    assert.ok(result.faq.length > 0);
+    assert.ok('phone' in result.contact);
+  },
+
   quote: async () => {
     const session = await freshSession('client', 'quote');
     const quote = (await clientFor(session.accessToken).request('quote', {

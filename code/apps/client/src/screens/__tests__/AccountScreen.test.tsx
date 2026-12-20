@@ -137,6 +137,14 @@ describe('AccountScreen -- profil du client', () => {
     expect(texts(root)).toContain('Code de parrainage');
   });
 
+  it('« Aide » ouvre l’aide (HELP, 20 décembre)', async () => {
+    const { root, navigation } = await renderAccount();
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-help' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Help');
+  });
+
   // 20 décembre : l'apparence est passée dans les Paramètres, ouverts d'ici.
   it('« Paramètres » ouvre les Paramètres ; l’apparence n’est plus sur le profil', async () => {
     const { root, navigation } = await renderAccount();

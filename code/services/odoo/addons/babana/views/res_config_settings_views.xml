@@ -222,6 +222,20 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Assistance" name="babana_support_settings">
+                        <setting id="babana_support_phone" string="Téléphone de l'agence"
+                                 help="Composé par « Appeler l'agence » dans l'aide des deux apps. Vide : le bouton n'apparaît pas.">
+                            <field name="babana_support_phone" placeholder="+237 6XX XX XX XX"/>
+                        </setting>
+                        <setting id="babana_support_whatsapp" string="WhatsApp de l'agence"
+                                 help="Ouvert par « Écrire sur WhatsApp ». Vide : le bouton n'apparaît pas.">
+                            <field name="babana_support_whatsapp" placeholder="+237 6XX XX XX XX"/>
+                        </setting>
+                        <setting id="babana_support_hours" string="Heures d'ouverture"
+                                 help="Affichées sous les boutons de contact.">
+                            <field name="babana_support_hours" placeholder="Tous les jours, 6 h – 22 h"/>
+                        </setting>
+                    </block>
                     <block title="Connexion" name="babana_auth_settings">
                         <setting id="babana_otp_ttl" string="Validité d'un code SMS"
                                  help="Durée pendant laquelle le code de connexion reçu par SMS est accepté.">

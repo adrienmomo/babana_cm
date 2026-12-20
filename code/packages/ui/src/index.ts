@@ -12,3 +12,4 @@ export * from './theme';
 export * from './kit';
 export * from './Settings';
 export * from './AccountDeletion';
+export * from './Help';

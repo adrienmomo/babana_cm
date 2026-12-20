@@ -24,6 +24,7 @@ import { RideSummaryScreen } from '../screens/RideSummaryScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { DeleteAccountScreen } from '../screens/DeleteAccountScreen';
+import { HelpScreen } from '../screens/HelpScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { InvoiceScreen } from '../screens/InvoiceScreen';
 import { ReferralScreen } from '../screens/ReferralScreen';
@@ -191,6 +192,7 @@ function ClientNavigator() {
       <ClientStack.Screen name="Account" component={AccountScreen} />
       <ClientStack.Screen name="Settings" component={SettingsScreen} />
       <ClientStack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
+      <ClientStack.Screen name="Help" component={HelpScreen} />
       <ClientStack.Screen name="History" component={HistoryScreen} />
       <ClientStack.Screen name="Invoice" component={InvoiceScreen} />
       <ClientStack.Screen name="Referral" component={ReferralScreen} />

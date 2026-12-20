@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Premières questions fréquentes (HELP, 20 décembre), rédigées depuis les règles de l'app.
+     noupdate : l'agence les corrige dans le back-office, une mise à jour du module ne les écrase pas. -->
+<odoo noupdate="1">
+    <record id="faq_client_order" model="babana.faq">
+        <field name="sequence">10</field>
+        <field name="audience">client</field>
+        <field name="question">Comment commander une moto ?</field>
+        <field name="answer">Touchez « Où allez-vous ? », choisissez votre destination sur la carte ou dans la liste, vérifiez le prix puis touchez « Commander ». Un chauffeur proche reçoit la demande ; vous suivez son arrivée sur la carte.</field>
+    </record>
+    <record id="faq_client_price" model="babana.faq">
+        <field name="sequence">20</field>
+        <field name="audience">client</field>
+        <field name="question">Comment est calculé le prix ?</field>
+        <field name="answer">Le prix est donné avant la commande, selon la distance du trajet. Il ne dépend pas du temps passé dans les embouteillages. Le montant affiché à la fin de la course est celui que vous payez au chauffeur.</field>
+    </record>
+    <record id="faq_client_payment" model="babana.faq">
+        <field name="sequence">30</field>
+        <field name="audience">client</field>
+        <field name="question">Comment payer ?</field>
+        <field name="answer">Vous payez le chauffeur en espèces à l'arrivée. Préparez si possible l'appoint.</field>
+    </record>
+    <record id="faq_client_cancel" model="babana.faq">
+        <field name="sequence">40</field>
+        <field name="audience">client</field>
+        <field name="question">Puis-je annuler une course ?</field>
+        <field name="answer">Oui : touchez « Annuler » sur l'écran de suivi et indiquez la raison. Une fois le chauffeur en route vers vous, annulez seulement si c'est nécessaire.</field>
+    </record>
+    <record id="faq_client_lost" model="babana.faq">
+        <field name="sequence">50</field>
+        <field name="audience">client</field>
+        <field name="question">J'ai oublié un objet, que faire ?</field>
+        <field name="answer">Ouvrez « Mes courses », choisissez la course puis « Signaler un problème » et « Objet oublié ». L'agence contacte le chauffeur et vous rappelle.</field>
+    </record>
+    <record id="faq_client_safety" model="babana.faq">
+        <field name="sequence">60</field>
+        <field name="audience">client</field>
+        <field name="question">Que faire en cas de danger pendant la course ?</field>
+        <field name="answer">Maintenez le bouton d'urgence de l'écran de suivi : l'agence est alertée avec votre position. Vous pouvez aussi partager votre trajet avec un proche.</field>
+    </record>
+    <record id="faq_driver_online" model="babana.faq">
+        <field name="sequence">110</field>
+        <field name="audience">driver</field>
+        <field name="question">Je ne peux pas passer en ligne, pourquoi ?</field>
+        <field name="answer">Ouvrez « Résolution de problèmes » dans votre profil : chaque ligne dit ce qui manque (selfie, localisation, solde, pièce expirée) et mène à ce qui le règle.</field>
+    </record>
+    <record id="faq_driver_balance" model="babana.faq">
+        <field name="sequence">120</field>
+        <field name="audience">driver</field>
+        <field name="question">Comment recharger mon solde ?</field>
+        <field name="answer">Passez à l'agence avec le montant en espèces : il est crédité sur votre solde tout de suite. La commission de chaque course est prélevée sur ce solde.</field>
+    </record>
+    <record id="faq_driver_selfie" model="babana.faq">
+        <field name="sequence">130</field>
+        <field name="audience">driver</field>
+        <field name="question">Pourquoi un selfie avant de rouler ?</field>
+        <field name="answer">Le selfie confirme que c'est bien vous qui conduisez la moto. Il est demandé régulièrement ; prenez-le le visage bien éclairé, sans lunettes de soleil.</field>
+    </record>
+    <record id="faq_driver_priority" model="babana.faq">
+        <field name="sequence">140</field>
+        <field name="audience">driver</field>
+        <field name="question">À quoi sert la priorité ?</field>
+        <field name="answer">Plus votre priorité est haute, plus vous recevez de courses en premier. Elle monte quand vous acceptez et terminez des courses et avec les bonnes notes des clients ; elle baisse quand une proposition expire ou quand vous annulez.</field>
+    </record>
+    <record id="faq_driver_bike" model="babana.faq">
+        <field name="sequence">150</field>
+        <field name="audience">driver</field>
+        <field name="question">Ma moto a un problème, que faire ?</field>
+        <field name="answer">Dans « Ma moto », touchez « Signaler un problème ». Si vous ne pouvez plus rouler, cochez-le : vous passez hors ligne et le gestionnaire de flotte vous contacte.</field>
+    </record>
+    <record id="faq_all_account" model="babana.faq">
+        <field name="sequence">200</field>
+        <field name="audience">all</field>
+        <field name="question">Comment supprimer mon compte ?</field>
+        <field name="answer">Paramètres › Supprimer mon compte. L'écran dit ce qui est supprimé et ce qui est gardé pour la comptabilité.</field>
+    </record>
+</odoo>

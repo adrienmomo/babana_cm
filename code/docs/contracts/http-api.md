@@ -572,6 +572,16 @@ l'état de la moto ne change pas tout seul. Réponse 201 `{ report }`.
 
 ---
 
+## Aide — `support.ts` (20 décembre)
+
+### `GET /support`
+
+L'aide des deux apps : `contact` (`phone`, `whatsapp`, `hours`, réglés dans Paramètres › Babana ›
+Assistance ; `null` quand ils ne le sont pas) et `faq`, les questions fréquentes actives de
+l'appelant (`babana.faq`, audience passagers, chauffeurs ou tous, dans l'ordre du back-office).
+
+---
+
 ## Catalogue d'erreurs
 
 Généré depuis `errors.ts` dans `dist/json-schema/errors.json`. Reproduit ici pour lecture rapide.

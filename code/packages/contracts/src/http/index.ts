@@ -23,6 +23,7 @@ export * from './direct';
 export * from './referral';
 export * from './audio';
 export * from './motorcycle';
+export * from './support';
 
 import * as auth from './auth';
 import * as phone from './phone';
@@ -39,6 +40,7 @@ import * as share from './share';
 import * as history from './history';
 import * as priority from './priority';
 import * as motorcycle from './motorcycle';
+import * as support from './support';
 import * as stops from './stops';
 import * as track from './track';
 import * as direct from './direct';
@@ -585,6 +587,16 @@ export const HTTP_ENDPOINTS = {
     errors: priority.StarPointsErrors,
     requestExample: null,
     responseExample: priority.driverStarPointsResponseExample,
+  },
+  support: {
+    method: 'GET',
+    path: '/api/v1/support',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: support.SupportResponseSchema,
+    errors: support.SupportErrors,
+    requestExample: null,
+    responseExample: support.supportResponseExample,
   },
   myMotorcycle: {
     method: 'GET',

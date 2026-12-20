@@ -84,3 +84,5 @@ access_babana_driver_audio_recording_admin,babana.driver.audio.recording admin r
 access_babana_motorcycle_report_supervisor,babana.motorcycle.report supervisor,model_babana_motorcycle_report,group_babana_supervisor,1,1,0,0
 access_babana_motorcycle_report_manager,babana.motorcycle.report manager,model_babana_motorcycle_report,group_babana_manager,1,1,0,0
 access_babana_motorcycle_report_admin,babana.motorcycle.report admin,model_babana_motorcycle_report,group_babana_admin,1,1,1,1
+access_babana_faq_supervisor,babana.faq supervisor,model_babana_faq,group_babana_supervisor,1,0,0,0
+access_babana_faq_manager,babana.faq manager,model_babana_faq,group_babana_manager,1,1,1,1

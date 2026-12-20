@@ -196,6 +196,7 @@ describe('AccountScreen -- profil du chauffeur', () => {
       'account-row-history',
       'account-row-documents',
       'account-row-referral',
+      'account-row-help',
       'account-row-settings',
       'sign-out-row',
     ]);
@@ -216,6 +217,15 @@ describe('AccountScreen -- profil du chauffeur', () => {
     mockRequest.mockImplementation(async (name: string) => (name === 'myMotorcycle' ? { motorcycle: null, reports: [] } : { documents: [] }));
     const { root: none } = await renderAccount();
     expect(none.root.findByProps({ testID: 'account-bike-plate' }).props.children).toBe('Aucune');
+  });
+
+  it('« Aide » ouvre l’aide (HELP, 20 décembre)', async () => {
+    mockRequest.mockResolvedValue({ documents: [] });
+    const { root, navigation } = await renderAccount();
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-help' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Help');
   });
 
   it('« Mes documents » ouvre la liste des pièces, et résume ce qui demande une action', async () => {

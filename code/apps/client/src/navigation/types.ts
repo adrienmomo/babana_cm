@@ -94,6 +94,8 @@ export type ClientParamList = {
   Settings: undefined;
   /** « Supprimer mon compte » (20 décembre), ouvert depuis les Paramètres. */
   DeleteAccount: undefined;
+  /** « Aide » (20 décembre) : joindre l'agence, questions fréquentes. */
+  Help: undefined;
   History: undefined;
   Invoice: { rideId: RideId };
   /** Code de parrainage (28 novembre) : `code` pré-remplit la saisie (lien du QR code). */
