@@ -754,3 +754,41 @@ gardée en mémoire (`MAP-CACHE`).
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v9 sur la piste de test, envoi en
 examen.
+
+## 21 décembre — serveur de dev et bundles version 10
+
+À la demande du maître d'ouvrage (« update the dev server and build the apps »), après la fin du
+lot 4 (`I18N-EN-2026-12-20.md`, `TRAINING-2026-12-21.md`).
+
+**Serveur de dev, `497d80d` → `34506d2`** (21 décembre, 08:38–08:40 heure du serveur) :
+- Sauvegarde : `/var/lib/babana/backups/20261221-0838-before-update/` (base 6,6 Mo, filestore
+  5,4 Mo). Arbre propre avant `git pull`.
+- `-u babana` passé du premier coup (nouveau modèle `babana.training.card`, champs anglais de la
+  FAQ) ; `babana-odoo` redémarré ; contrats et temps réel reconstruits, `pm2 reload`. Pas de
+  `npm ci` (verrouillage inchangé).
+- Vérifié : temps réel `/rt/health` 200 ; `GET /api/v1/drivers/me/training` répond (401 sans
+  jeton) ; six fiches installées avec leur anglais, douze questions de FAQ avec leur anglais ;
+  pages légales identiques avant et après (la mise à jour recharge les modules du site).
+
+**Bundles version 10** : `dist/android/babana-client-10.aab` et `babana-driver-10.aab`,
+`versionCode` 10, `1.9`, depuis `34506d2`, même recette OpenStreetMap seul. Premier essai refusé
+par le script : `BABANA_PRIVACY_URL` et `BABANA_TERMS_URL` sont exigées depuis SETTINGS et
+manquaient à la recette de `docs/play-store.md` (corrigée).
+
+**Ce qu'apporte la version** (depuis la version 9) : Paramètres dans les deux apps (apparence,
+langue, cache de la carte, pages légales, version ; côté chauffeur sonnerie, revenus masqués,
+bulle) ; profils réorganisés, Ma moto, Résolution de problèmes, Mes documents, Aide ; suppression
+de compte ; adresses favorites, casque, contacts de confiance, vérification de course ; **l'anglais**
+dans les deux apps ; « Se former » dans Babana Pro.
+
+- Vérifié dans les bundles : `versionCode` 10 / `1.9` ; `api.babana.dev`,
+  `wss://api.babana.dev/rt/ws`, `photon.komoot.io`, `tile.openstreetmap.org`,
+  `router.project-osrm.org`, les deux pages légales ; ni `10.0.2.2` ni `maps.googleapis.com` ;
+  « Se former » et son anglais dans Babana Pro. Clés d'envoi vérifiées par le script.
+- Suites (21 décembre) : Odoo 1 451 / 0 sur base fraîche (+ TestInvoice 19 / 0), chauffeur
+  647 / 647, client 384 / 384, lint et typecheck verts.
+- **Non fait** : installer ces bundles de release sur un appareil — les écrans ont été vus avec les
+  apps de débogage, contre la pile locale.
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v10 sur la piste de test, envoi en
+examen.

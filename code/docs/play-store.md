@@ -45,6 +45,7 @@ BABANA_API_URL=https://api.babana.dev BABANA_REALTIME_WS_URL=wss://api.babana.de
 BABANA_MAPS_SEARCH_URL=https://places.googleapis.com/v1/places:searchText \
 BABANA_MAPS_GEOCODE_URL=https://maps.googleapis.com/maps/api/geocode/json \
 BABANA_MAP_TILE_URL= BABANA_ROUTING_URL=https://router.project-osrm.org \
+BABANA_PRIVACY_URL=https://babana.dev/politique-de-confidentialite BABANA_TERMS_URL=https://babana.dev/cgu \
 make android-bundles
 ```
 
@@ -55,6 +56,7 @@ commande sans clé Google ni adresses Google, avec les tuiles et la recherche Op
 BABANA_ANDROID_SIGNING_DIR="$PWD/../../babana-secrets/android-signing" \
 BABANA_VERSION_CODE=3 BABANA_VERSION_NAME=1.2 \
 BABANA_API_URL=https://api.babana.dev BABANA_REALTIME_WS_URL=wss://api.babana.dev/rt/ws \
+BABANA_PRIVACY_URL=https://babana.dev/politique-de-confidentialite BABANA_TERMS_URL=https://babana.dev/cgu \
 BABANA_MAP_TILE_URL='https://tile.openstreetmap.org/{z}/{x}/{y}.png' \
 BABANA_MAP_TILE_ATTRIBUTION='© OpenStreetMap' \
 BABANA_OSM_PLACES_URL=https://photon.komoot.io \
@@ -65,6 +67,9 @@ make android-bundles
 Les trois services sont publics, sans garantie de service ni engagement de volume : acceptables
 pour le test fermé (12 testeurs), à remplacer par des services choisis (ou hébergés) avant la
 production. La navigation reste un lien vers l'app de guidage du téléphone.
+
+Depuis SETTINGS (20 décembre), le script refuse un build sans `BABANA_PRIVACY_URL` et
+`BABANA_TERMS_URL` en https (pages légales ouvertes depuis les Paramètres des deux apps).
 
 Résultat : `dist/android/babana-{client,driver}-<versionCode>.aab`. Le script refuse une adresse
 non chiffrée, vérifie que le bundle JS contient l'hôte d'API demandé et que le `.aab` est signé
