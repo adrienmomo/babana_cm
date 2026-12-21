@@ -277,9 +277,11 @@ const useStyles = makeStyles((c) => ({
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowDivider: { borderBottomWidth: 1, borderColor: c.border },
   pressed: { opacity: 0.7 },
-  rowLabel: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
+  // I18N-EN : le libellé garde sa largeur, la valeur à droite se replie -- en anglais, un seul mot
+  // long (« Troubleshooting ») se coupait au milieu, serré par « Everything is in order ».
+  rowLabel: { flexGrow: 1, flexShrink: 0, color: c.ink, fontSize: 16, fontWeight: '700' },
   chevron: { color: c.subtle, fontSize: 22 },
-  rowValue: { color: c.inkSoft, fontSize: 15, fontWeight: '700' },
+  rowValue: { flexShrink: 1, textAlign: 'right', color: c.inkSoft, fontSize: 15, fontWeight: '700' },
   badge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center' },
   badgeLabel: { color: c.onBrand, fontSize: 13, fontWeight: '800' },
   photoButton: {
