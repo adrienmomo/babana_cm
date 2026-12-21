@@ -68,6 +68,7 @@ function fakeNavigation() {
   const options: Options = {};
   return {
     navigate: jest.fn(),
+    addListener: jest.fn(() => () => undefined),
     setOptions: jest.fn((next: Options) => Object.assign(options, next)),
     options,
   };
@@ -196,6 +197,7 @@ describe('AccountScreen -- profil du chauffeur', () => {
       'account-row-history',
       'account-row-documents',
       'account-row-referral',
+      'account-row-training',
       'account-row-help',
       'account-row-settings',
       'sign-out-row',
@@ -217,6 +219,24 @@ describe('AccountScreen -- profil du chauffeur', () => {
     mockRequest.mockImplementation(async (name: string) => (name === 'myMotorcycle' ? { motorcycle: null, reports: [] } : { documents: [] }));
     const { root: none } = await renderAccount();
     expect(none.root.findByProps({ testID: 'account-bike-plate' }).props.children).toBe('Aucune');
+  });
+
+  // TRAINING (21 décembre) : le nombre de fiches à lire sur la ligne, rien quand tout est lu.
+  it('« Se former » compte les fiches à lire et ouvre la formation', async () => {
+    const card = (id: number, read: boolean) => ({ id, title: 'T', body: 'B', read });
+    mockRequest.mockImplementation(async (name: string) =>
+      name === 'training' ? { cards: [card(1, true), card(2, false), card(3, false)] } : { documents: [] }
+    );
+    const { root, navigation } = await renderAccount();
+    expect(root.root.findByProps({ testID: 'account-training-summary' }).props.children).toBe('2 à lire');
+    await act(async () => {
+      root.root.findByProps({ testID: 'account-row-training' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Training');
+
+    mockRequest.mockImplementation(async (name: string) => (name === 'training' ? { cards: [card(1, true)] } : { documents: [] }));
+    const { root: done } = await renderAccount();
+    expect(done.root.findAllByProps({ testID: 'account-training-summary' })).toHaveLength(0);
   });
 
   it('« Aide » ouvre l’aide (HELP, 20 décembre)', async () => {

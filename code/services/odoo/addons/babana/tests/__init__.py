@@ -76,3 +76,4 @@ from . import test_ride_report
 from . import test_client_places
 from . import test_trusted_contacts
 from . import test_i18n
+from . import test_training

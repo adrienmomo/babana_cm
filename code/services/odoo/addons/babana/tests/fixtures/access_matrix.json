@@ -34,6 +34,7 @@
     "babana.motorcycle":          { "client": ["none", "none", "none", "none"], "driver": ["own", "none", "none", "none"] },
     "babana.motorcycle.report":   { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.faq":                 { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
+    "babana.training.card":       { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.ride.report":         { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.client.place":        { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },
     "babana.trusted.contact":     { "client": ["none", "none", "none", "none"], "driver": ["none", "none", "none", "none"] },

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anglais des questions installées (I18N-EN, 21 décembre) : rejoué à chaque mise à jour du module,
+     il ne remplit que les champs vides (models/babana_faq.py, DEFAULT_ENGLISH). -->
+<odoo>
+    <function model="babana.faq" name="_babana_fill_default_english"/>
+</odoo>

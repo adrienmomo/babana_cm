@@ -557,6 +557,17 @@ export const EN: Record<string, string> = {
   'Photo de profil': 'Profile photo',
   'Pas encore déposé': 'Not submitted yet',
   Refusé: 'Declined',
+  // Se former (TRAINING, 21 décembre)
+  'Se former': 'Training',
+  '{count} à lire': '{count} to read',
+  'La formation n’a pas pu être chargée. Toucher pour réessayer.': 'Training could not be loaded. Tap to try again.',
+  'Aucune fiche pour le moment.': 'No cards yet.',
+  'Les bons gestes, en quelques minutes': 'Good habits, in a few minutes',
+  '{count} fiche lue sur {total}': '{count} card read out of {total}',
+  '{count} fiches lues sur {total}': '{count} cards read out of {total}',
+  '✓ Lue': '✓ Read',
+  'J’ai compris': 'Got it',
+  'Pas de réseau. Réessayez.': 'No network. Try again.',
 };
 
 addTranslations('en', EN);

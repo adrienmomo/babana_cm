@@ -78,6 +78,7 @@ export const EN_USER_MESSAGES = {
   PLACE_NOT_FOUND: 'This address no longer exists.',
   TRUSTED_CONTACTS_LIMIT_REACHED: 'You have reached the maximum number of contacts. Delete one to add another.',
   TRUSTED_CONTACT_NOT_FOUND: 'This contact no longer exists.',
+  TRAINING_CARD_NOT_FOUND: 'This card is no longer available.',
 } satisfies Record<http.ErrorCode, string>;
 
 export const EN_GENERIC_MESSAGE = 'Something unexpected went wrong. Try again, or contact support if the problem continues.';

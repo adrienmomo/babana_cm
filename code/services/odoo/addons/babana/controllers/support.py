@@ -8,7 +8,7 @@ import logging
 from odoo import http
 
 from . import _common
-from ..services import support
+from ..services import i18n, support
 
 _logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ class SupportController(http.Controller):
             return _common.json_response(
                 {
                     "contact": support.contact(env),
-                    "faq": [{"id": item.id, "question": item.question, "answer": item.answer} for item in faq],
+                    "faq": [item._babana_payload(i18n.language_of_user(user)) for item in faq],
                 },
                 200,
             )

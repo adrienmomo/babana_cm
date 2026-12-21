@@ -101,6 +101,7 @@ export const USER_MESSAGES = {
   PLACE_NOT_FOUND: 'Cette adresse n’existe plus.',
   TRUSTED_CONTACTS_LIMIT_REACHED: 'Vous avez atteint le nombre maximal de contacts. Supprimez-en un pour en ajouter un autre.',
   TRUSTED_CONTACT_NOT_FOUND: 'Ce contact n’existe plus.',
+  TRAINING_CARD_NOT_FOUND: 'Cette fiche n’est plus disponible.',
 } satisfies Record<http.ErrorCode, string>;
 
 export const GENERIC_MESSAGE = "Une erreur inattendue s'est produite. Réessayez, ou contactez l'assistance si le problème persiste.";

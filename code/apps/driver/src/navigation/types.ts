@@ -149,6 +149,8 @@ export type DriverParamList = {
   ReportBikeProblem: undefined;
   /** « Aide » (20 décembre) : joindre l'agence, questions fréquentes. */
   Help: undefined;
+  /** « Se former » (21 décembre) : les fiches de formation rédigées par l'agence. */
+  Training: undefined;
   /** « Signaler un problème » sur une course passée (20 décembre), depuis « Mes courses ». */
   RideReport: { rideId: string; rideLabel?: string };
 };

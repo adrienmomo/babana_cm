@@ -41,3 +41,4 @@ from . import babana_faq
 from . import babana_ride_report
 from . import babana_client_place
 from . import babana_trusted_contact
+from . import babana_training_card

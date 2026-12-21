@@ -593,6 +593,26 @@ l'état de la moto ne change pas tout seul. Réponse 201 `{ report }`.
 L'aide des deux apps : `contact` (`phone`, `whatsapp`, `hours`, réglés dans Paramètres › Babana ›
 Assistance ; `null` quand ils ne le sont pas) et `faq`, les questions fréquentes actives de
 l'appelant (`babana.faq`, audience passagers, chauffeurs ou tous, dans l'ordre du back-office).
+Question et réponse dans la langue du compte (21 décembre) : l'anglais quand l'agence l'a écrit,
+le français sinon.
+
+---
+
+## Se former — `training.ts` (21 décembre)
+
+### `GET /drivers/me/training`
+
+Les fiches de formation actives (`babana.training.card`, Babana › Formation des chauffeurs), dans
+l'ordre du back-office : `{ cards: [{ id, title, body, read }] }`. Titre et texte dans la langue du
+chauffeur, le français quand l'agence n'a pas écrit l'anglais. `read` : le chauffeur a touché
+« J'ai compris ». Réservé aux comptes chauffeur (401 sinon).
+
+### `POST /drivers/me/training/{id}/read`
+
+« J'ai compris » : le chauffeur est ajouté aux lecteurs de la fiche (l'agence voit qui l'a lue).
+Un second appel ne change rien. Sans corps. Réponse 200 `{ card }`.
+
+- Erreurs : `TRAINING_CARD_NOT_FOUND` (404, fiche inconnue ou archivée).
 
 ---
 

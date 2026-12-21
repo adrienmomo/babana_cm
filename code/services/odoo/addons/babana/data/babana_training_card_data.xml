@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Premières fiches « Se former » (TRAINING, 21 décembre), rédigées depuis les règles de l'app.
+     noupdate : l'agence les corrige dans le back-office, une mise à jour du module ne les écrase pas. -->
+<odoo noupdate="1">
+    <record id="training_card_offer" model="babana.training.card">
+        <field name="sequence">10</field>
+        <field name="title">Recevoir une course</field>
+        <field name="body">En ligne, une proposition sonne et s'affiche avec le point de départ et la destination. Acceptez-la avant la fin du compte à rebours. Une proposition qui expire ou une course annulée fait baisser votre priorité : passez hors ligne quand vous ne pouvez pas rouler.</field>
+        <field name="title_en">Receiving a ride</field>
+        <field name="body_en">When you are online, an offer rings and shows the pickup point and the destination. Accept it before the countdown ends. An offer that expires or a ride you cancel lowers your priority: go offline when you cannot ride.</field>
+    </record>
+    <record id="training_card_pickup" model="babana.training.card">
+        <field name="sequence">20</field>
+        <field name="title">Arriver au point de prise en charge</field>
+        <field name="body">Suivez la carte jusqu'au repère indiqué. Une fois sur place, touchez « Sur place » : le client est prévenu que vous l'attendez. S'il ne vous voit pas, envoyez « Je suis devant » ou appelez-le depuis la course.</field>
+        <field name="title_en">Arriving at the pickup point</field>
+        <field name="body_en">Follow the map to the landmark shown. Once there, tap "Arrived": the passenger is told you are waiting. If they cannot see you, send "I'm outside" or call them from the ride.</field>
+    </record>
+    <record id="training_card_helmet" model="babana.training.card">
+        <field name="sequence">30</field>
+        <field name="title">Le casque, pour vous et pour le client</field>
+        <field name="body">Chaque moto porte un casque pour le passager. Tendez-le au client avant de partir : au démarrage, l'app lui demande s'il en a reçu un, et un « non » est signalé à l'agence.</field>
+        <field name="title_en">A helmet for you and for the passenger</field>
+        <field name="body_en">Every motorbike carries a helmet for the passenger. Hand it over before you leave: at the start, the app asks the passenger whether they got one, and a "no" is reported to the agency.</field>
+    </record>
+    <record id="training_card_road" model="babana.training.card">
+        <field name="sequence">40</field>
+        <field name="title">Sur la route</field>
+        <field name="body">Ne touchez pas au téléphone en roulant : la messagerie ne s'ouvre qu'à l'arrêt. Ralentissez sous la pluie et dans les embouteillages ; le prix ne dépend pas du temps passé, rien ne sert de forcer.</field>
+        <field name="title_en">On the road</field>
+        <field name="body_en">Do not touch the phone while riding: messages only open when you are stopped. Slow down in the rain and in traffic; the price does not depend on time, so there is no point in rushing.</field>
+    </record>
+    <record id="training_card_cash" model="babana.training.card">
+        <field name="sequence">50</field>
+        <field name="title">Encaisser la course</field>
+        <field name="body">À l'arrivée, touchez « Terminer la course » : l'app affiche le montant à encaisser. Recevez-le en espèces, rendez la monnaie, puis confirmez le montant reçu. Sans réseau, l'encaissement est gardé et renvoyé dès que la connexion revient.</field>
+        <field name="title_en">Collecting the fare</field>
+        <field name="body_en">At the destination, tap "End the ride": the app shows the amount to collect. Take it in cash, give the change, then confirm the amount received. Without a network, the payment is kept and sent again as soon as the connection is back.</field>
+    </record>
+    <record id="training_card_emergency" model="babana.training.card">
+        <field name="sequence">60</field>
+        <field name="title">En cas de danger</field>
+        <field name="body">Maintenez le bouton d'urgence : l'agence est alertée avec votre position, même si le réseau est faible. Pour une panne, ouvrez « Ma moto » et « Signaler un problème ».</field>
+        <field name="title_en">In case of danger</field>
+        <field name="body_en">Hold the emergency button: the agency is alerted with your position, even on a weak network. For a breakdown, open "My motorbike" and "Report a problem".</field>
+    </record>
+</odoo>

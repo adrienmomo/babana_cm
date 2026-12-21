@@ -91,3 +91,5 @@ access_babana_ride_report_manager,babana.ride.report manager,model_babana_ride_r
 access_babana_ride_report_admin,babana.ride.report admin,model_babana_ride_report,group_babana_admin,1,1,1,1
 access_babana_client_place_admin,babana.client.place admin,model_babana_client_place,group_babana_admin,1,1,1,1
 access_babana_trusted_contact_admin,babana.trusted.contact admin,model_babana_trusted_contact,group_babana_admin,1,1,1,1
+access_babana_training_card_supervisor,babana.training.card supervisor,model_babana_training_card,group_babana_supervisor,1,0,0,0
+access_babana_training_card_manager,babana.training.card manager,model_babana_training_card,group_babana_manager,1,1,1,1

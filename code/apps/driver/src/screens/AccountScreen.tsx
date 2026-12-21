@@ -10,6 +10,7 @@ import { makeStyles } from '../theme';
 import { Card, Chip, IconTile } from '../components/kit';
 import { documentSlots, type DocumentSlot } from './onboarding/state';
 import { documentsSummary } from './MyDocumentsScreen';
+import { trainingSummary } from './TrainingScreen';
 import { useOnlineReadiness } from '../useOnlineReadiness';
 import { defaultImageSource } from './onboarding/imageSource';
 import { documentUploader } from '../onboarding';
@@ -22,7 +23,8 @@ import { t, useLocale } from '@babana/i18n';
  * sa note reçue des clients. Réordonné le 20 décembre (PROFILE-DRIVER) : « Ma moto » (MY-BIKE, sa
  * plaque), « Résolution de problèmes » avec le nombre de ce qui bloque le passage en ligne ; puis « Priorité »,
  * « Ma caisse », « Mes courses » (où il corrige les notes données à ses clients), « Mes documents »
- * (écran à part, l'état résumé ici), « Parrainer un client » ; « Paramètres » ; et « Se
+ * (écran à part, l'état résumé ici), « Parrainer un client » ; « Se former » (TRAINING, 21 décembre, avec le nombre de fiches à lire),
+ * « Aide », « Paramètres » ; et « Se
  * déconnecter » en dernière ligne, visible -- jusque-là caché derrière un ⋮. La déconnexion passe
  * d'abord hors ligne (`signOut.ts`).
  *
@@ -74,6 +76,26 @@ export function AccountScreen({ navigation }: Props) {
       cancelled = true;
     };
   }, []);
+
+  // « Se former » (21 décembre) : le nombre de fiches à lire sur la ligne, relu à chaque retour
+  // sur le profil (une fiche vient d'être lue, l'agence en a ajouté une).
+  const [training, setTraining] = useState<http.TrainingCard[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const loadTraining = () =>
+      (apiClient.request('training') as Promise<http.TrainingResponse>).then(
+        (response) => {
+          if (!cancelled) setTraining(response.cards);
+        },
+        () => undefined
+      );
+    loadTraining();
+    const unsubscribe = navigation.addListener('focus', loadTraining);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [navigation]);
 
   const loadDocuments = useCallback(async () => {
     setDocuments({ status: 'loading' });
@@ -210,6 +232,14 @@ export function AccountScreen({ navigation }: Props) {
       {/* Paramètres (20 décembre) : apparence, sonnerie, revenus masqués, bulle, cache de la carte,
           pages légales, version. */}
       <Card style={styles.menu}>
+        <MenuRow
+          testID="account-row-training"
+          glyph="✎"
+          label={t('Se former')}
+          value={training ? trainingSummary(training) : undefined}
+          valueTestID="account-training-summary"
+          onPress={() => navigation.navigate('Training')}
+        />
         <MenuRow testID="account-row-help" glyph="?" label={t('Aide')} onPress={() => navigation.navigate('Help')} />
         <MenuRow testID="account-row-settings" glyph="⚙" label={t('Paramètres')} onPress={() => navigation.navigate('Settings')} last />
       </Card>

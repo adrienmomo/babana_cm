@@ -24,6 +24,7 @@ export * from './referral';
 export * from './audio';
 export * from './motorcycle';
 export * from './support';
+export * from './training';
 export * from './rideReport';
 export * from './places';
 export * from './trustedContacts';
@@ -44,6 +45,7 @@ import * as history from './history';
 import * as priority from './priority';
 import * as motorcycle from './motorcycle';
 import * as support from './support';
+import * as training from './training';
 import * as rideReport from './rideReport';
 import * as places from './places';
 import * as trustedContacts from './trustedContacts';
@@ -685,6 +687,26 @@ export const HTTP_ENDPOINTS = {
     errors: support.SupportErrors,
     requestExample: null,
     responseExample: support.supportResponseExample,
+  },
+  training: {
+    method: 'GET',
+    path: '/api/v1/drivers/me/training',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: training.TrainingResponseSchema,
+    errors: training.TrainingErrors,
+    requestExample: null,
+    responseExample: training.trainingResponseExample,
+  },
+  markTrainingRead: {
+    method: 'POST',
+    path: '/api/v1/drivers/me/training/{id}/read',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: training.MarkTrainingReadResponseSchema,
+    errors: training.MarkTrainingReadErrors,
+    requestExample: null,
+    responseExample: training.markTrainingReadResponseExample,
   },
   myMotorcycle: {
     method: 'GET',

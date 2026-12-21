@@ -343,6 +343,26 @@ const EXERCISES: Partial<Record<EndpointName, () => Promise<void>>> = {
     );
   },
 
+  // 21 décembre : « Se former » -- les fiches installées avec le module, puis « J'ai compris ».
+  training: async () => {
+    const session = await freshSession('driver', 'training');
+    const result = (await clientFor(session.accessToken).request('training')) as http.TrainingResponse;
+    assert.ok(result.cards.length > 0);
+  },
+
+  markTrainingRead: async () => {
+    const session = await freshSession('driver', 'training-read');
+    const client = clientFor(session.accessToken);
+    const [first] = ((await client.request('training')) as http.TrainingResponse).cards;
+    assert.ok(first);
+    const result = (await client.request('markTrainingRead', { pathParams: { id: String(first.id) } })) as http.MarkTrainingReadResponse;
+    assert.equal(result.card.read, true);
+    await assert.rejects(
+      client.request('markTrainingRead', { pathParams: { id: '999999' } }),
+      (error: { code?: string }) => error.code === 'TRAINING_CARD_NOT_FOUND'
+    );
+  },
+
   // 20 décembre : l'aide -- un passager lit ses questions fréquentes (installées avec le module).
   // 20 décembre : « Signaler un problème » -- la course d'un autre (ou inexistante) ne se distingue pas.
   reportRideProblem: async () => {

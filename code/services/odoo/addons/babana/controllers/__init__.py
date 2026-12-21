@@ -23,3 +23,4 @@ from . import support
 from . import ride_report
 from . import places
 from . import trusted_contacts
+from . import training

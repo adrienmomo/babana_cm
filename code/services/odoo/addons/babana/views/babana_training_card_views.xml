@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fiches « Se former » de Babana Pro (TRAINING, 21 décembre). Le changement vaut à la
+         prochaine ouverture de l'écran, sans nouvelle version de l'app. -->
+    <record id="babana_training_card_list" model="ir.ui.view">
+        <field name="name">babana.training.card.list</field>
+        <field name="model">babana.training.card</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="title"/>
+                <field name="title_en" optional="show"/>
+                <field name="read_count"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="babana_training_card_form" model="ir.ui.view">
+        <field name="name">babana.training.card.form</field>
+        <field name="model">babana.training.card</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archivée" bg_color="text-bg-secondary" invisible="active"/>
+                    <group string="Français">
+                        <field name="title"/>
+                        <field name="body"/>
+                    </group>
+                    <group string="Anglais (facultatif)">
+                        <field name="title_en"/>
+                        <field name="body_en"/>
+                    </group>
+                    <notebook>
+                        <page string="Lue par" name="read_by">
+                            <field name="read_user_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <field name="active" invisible="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="babana_training_card_search" model="ir.ui.view">
+        <field name="name">babana.training.card.search</field>
+        <field name="model">babana.training.card</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title"/>
+                <field name="read_user_ids" string="Lue par"/>
+                <filter name="filter_no_english" string="Sans texte anglais" domain="['|', ('title_en', '=', False), ('body_en', '=', False)]"/>
+                <filter name="filter_archived" string="Archivées" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="babana_training_card_action" model="ir.actions.act_window">
+        <field name="name">Formation des chauffeurs</field>
+        <field name="res_model">babana.training.card</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="babana_training_card_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ajouter une fiche de formation</p>
+            <p>Elle apparaît dans « Se former » de Babana Pro ; le chauffeur la marque « J'ai compris ».</p>
+        </field>
+    </record>
+
+    <menuitem id="babana_menu_training" name="Formation des chauffeurs" parent="babana_menu_root"
+        action="babana_training_card_action" sequence="91" groups="babana.group_babana_manager"/>
+</odoo>
