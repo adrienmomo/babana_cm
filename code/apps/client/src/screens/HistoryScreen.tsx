@@ -117,6 +117,7 @@ export function HistoryScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('Invoice', { rideId: asRideId(item.id) })}
             style={styles.row}
           >
+            {item.thirdParty ? <Text style={styles.place}>{t('Course commandée pour un tiers')}</Text> : null}
             <View style={styles.rowHeader}>
               <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
               <Chip label={t(STATUS_LABELS[item.status])} tone={STATUS_TONES[item.status]} />

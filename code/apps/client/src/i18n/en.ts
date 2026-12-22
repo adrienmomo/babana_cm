@@ -5,6 +5,25 @@ import { addTranslations } from '@babana/i18n';
  * textes communs aux deux apps vivent dans @babana/ui et @babana/api-client.
  */
 export const EN: Record<string, string> = {
+  'Proches indisponibles. Utilisez la saisie manuelle.': 'Saved passengers unavailable. Enter the details manually.',
+  'Enregistrement impossible. Réessayez.': 'Could not save. Try again.',
+  'Contact indisponible. Saisissez le numéro manuellement.': 'Contact unavailable. Enter the number manually.',
+  'Indiquez un nom et un numéro camerounais valide de 9 chiffres.': 'Enter a name and a valid 9-digit Cameroonian number.',
+  'Ce numéro est déjà enregistré.': 'This number is already saved.',
+  'Pour moi': 'For me',
+  'Pour quelqu’un d’autre': 'For someone else',
+  'Vérifiez que le passager est joignable. Seul le chauffeur affecté recevra ses coordonnées.': 'Check that the passenger can be reached. Only the assigned driver will receive their details.',
+  'Choisir dans les contacts': 'Choose from contacts',
+  'Nom du passager': 'Passenger name',
+  'Téléphone du passager': 'Passenger phone number',
+  'Choisir le départ du passager': 'Choose passenger pickup',
+  'Annuler': 'Cancel',
+  'Enregistrer les modifications': 'Save changes',
+  'Enregistrer ce passager': 'Save this passenger',
+  'Mode de paiement': 'Payment method',
+  'Modifier': 'Edit',
+  'Course commandée pour un tiers': 'Ride booked for someone else',
+  'Le passager paie le chauffeur en espèces': 'The passenger pays the driver in cash',
   // Annulation
   'Le chauffeur met trop de temps': 'The driver is taking too long',
   "J'ai changé d'avis": 'I changed my mind',

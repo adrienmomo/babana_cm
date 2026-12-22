@@ -28,7 +28,10 @@ export interface RidePoint {
  * pas son chauffeur -- la course part au plus proche disponible, choisi par le serveur (D10
  * retiré) -- il n'y a donc plus de liste de chauffeurs ni d'exclusions à faire voyager.
  */
+export interface Passenger { name: string; phone: string }
+
 export interface RideRequest {
+  passenger?: Passenger;
   origin: RidePoint;
   destination: RidePoint;
   /** Arrêts intermédiaires, dans l'ordre (L6-21). Absent ou vide : course directe. */
@@ -47,6 +50,7 @@ export type TripField = 'departure' | 'arrival' | `stop-${number}`;
  * le départ et l'arrivée sont désignés.
  */
 export interface TripRequest {
+  passenger?: Passenger;
   origin?: RidePoint;
   destination?: RidePoint;
   stops?: RidePoint[];

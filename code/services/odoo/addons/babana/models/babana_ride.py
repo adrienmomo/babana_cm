@@ -110,6 +110,8 @@ class BabanaRide(models.Model):
     # Repère laissé par le client à la commande (« devant la pharmacie du rond-point ») -- l'adresse
     # formelle n'existe presque pas à Douala. Validé par le contrat (`PickupNoteSchema`, 140
     # caractères), montré au chauffeur dès la proposition.
+    passenger_name = fields.Char(size=60, copy=False, groups="base.group_system")
+    passenger_phone = fields.Char(size=13, copy=False, groups="base.group_system")
     pickup_note = fields.Char(string="Indication de prise en charge", size=PICKUP_NOTE_MAX_LENGTH)
     pickup_label = fields.Char(
         string="Départ", help="Repère ou adresse saisie par le client (Douala, D-quoi)."
@@ -292,7 +294,9 @@ class BabanaRide(models.Model):
             "destination": {"latitude": self.dropoff_latitude, "longitude": self.dropoff_longitude},
             "amount": self.estimated_amount,
             "distanceMeters": round((self.reference_distance_km or 0.0) * 1000),
-            "clientPhoneNumber": self.client_id.babana_phone or None,
+            # Aucun numéro pour les tiers sur le canal de proposition, même interne.
+            **({"thirdParty": True} if self.sudo().passenger_phone else {}),
+            "clientPhoneNumber": None if self.sudo().passenger_phone else self.client_id.babana_phone or None,
             "pickupNote": self.pickup_note or None,
             # Course directe (27 novembre) : le nom saisi par le chauffeur ; `None` pour une course
             # de l'app -- le chauffeur ne voit jamais le nom d'un client de l'app (D80).

@@ -1,5 +1,7 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { NativeModules, Text } from 'react-native';
+
+jest.mock('../../auth', () => ({ authClient: { getUser: () => null } }));
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { LatLng, PlaceResult } from '@babana/maps';
 import type { LocationResult } from '../../location.types';
@@ -137,6 +139,43 @@ afterEach(() => {
 });
 
 describe('« Votre trajet » (10 décembre, sur le modèle de Yango)', () => {
+  it('un contact sélectionné remplace le départ GPS par un choix explicite', async () => {
+    NativeModules.PassengerContacts = { pick: async () => ({ name: 'Awa', phone: '690 000 001' }) };
+    try {
+      const destination = { position: AIRPORT.position, label: AIRPORT.label };
+      const { root, navigation } = await renderTrip({ origin: GPS, destination, focus: 'arrival' });
+      await press(root, 'passenger-other');
+      await press(root, 'passenger-contact');
+      await press(root, 'passenger-next');
+      expect(byTestID(root, 'trip-field-departure').props.value).toBe('');
+      expect(navigation.popTo).not.toHaveBeenCalled();
+      await press(root, 'recent-destination-0');
+      expect(navigation.popTo).toHaveBeenCalledWith('Quote', {
+        origin: RECENT[0], destination, passenger: { name: 'Awa', phone: '+237690000001' },
+      });
+    } finally {
+      delete NativeModules.PassengerContacts;
+    }
+  });
+
+  it('un refus laisse la saisie manuelle disponible et bloque un numéro incomplet', async () => {
+    NativeModules.PassengerContacts = { pick: async () => { throw new Error('denied'); } };
+    try {
+      const { root } = await renderTrip({ origin: GPS, focus: 'arrival' });
+      await press(root, 'passenger-other');
+      await press(root, 'passenger-contact');
+      expect(texts(root)).toContain('Contact indisponible');
+      act(() => byTestID(root, 'passenger-name').props.onChangeText('Awa'));
+      await press(root, 'passenger-next');
+      expect(texts(root)).toContain('numéro camerounais');
+      act(() => byTestID(root, 'passenger-phone').props.onChangeText('690000001'));
+      await press(root, 'passenger-next');
+      expect(texts(root)).toContain('+237690000001');
+    } finally {
+      delete NativeModules.PassengerContacts;
+    }
+  });
+
   it('le départ et l’arrivée l’un sous l’autre : le départ déjà rempli, l’arrivée ouverte et vide', async () => {
     const { root } = await renderTrip({ origin: GPS, focus: 'arrival' });
 

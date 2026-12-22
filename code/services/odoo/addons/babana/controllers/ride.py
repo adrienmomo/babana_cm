@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import timedelta
 
 import psycopg2
@@ -233,6 +234,19 @@ class RideController(http.Controller):
         quote_id = (body or {}).get("quoteId")
         if not quote_id:
             return _common.error_payload("VALIDATION_ERROR", "quoteId est requis"), 400
+        passenger_vals = {}
+        if "passenger" in body:
+            passenger = body["passenger"]
+            if not isinstance(passenger, dict) or set(passenger) != {"name", "phone"}:
+                return _common.error_payload("VALIDATION_ERROR", "Passager incomplet"), 400
+            name, phone = passenger["name"], passenger["phone"]
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
+                return _common.error_payload("VALIDATION_ERROR", "Nom du passager invalide"), 400
+            phone = re.sub(r"[\s.()-]", "", phone) if isinstance(phone, str) else ""
+            match = re.fullmatch(r"(?:(?:\+|00)?237)?([6-9][0-9]{8})", phone)
+            if not match:
+                return _common.error_payload("VALIDATION_ERROR", "Numéro du passager invalide"), 400
+            passenger_vals = {"passenger_name": name.strip(), "passenger_phone": "+237" + match[1]}
         # Repère facultatif du client -- même règle que le contrat (`PickupNoteSchema`) : texte,
         # espaces de bord retirés, 1 à 140 caractères. Une indication invalide refuse la commande
         # plutôt que d'être tronquée en silence.
@@ -290,7 +304,7 @@ class RideController(http.Controller):
                 ride = env["babana.ride"].sudo().action_request(
                     ride_vals_from_quote(
                         quote, client=user.partner_id, pickup_note=pickup_note, labels=labels, stop_labels=stop_labels
-                    )
+                    ) | passenger_vals
                 )
         except psycopg2.errors.UniqueViolation as exc:
             if "babana_ride_one_active_per_client" not in str(exc):
@@ -535,6 +549,21 @@ class RideController(http.Controller):
         payload["detection"] = stops_service.detection_config(env)
         return payload, 200
 
+    @http.route("/api/v1/rides/<string:ride_id>/passenger", type="http", auth="none", methods=["GET"], csrf=False, readonly=True)
+    def ride_passenger(self, ride_id, **_kwargs):
+        try:
+            env, user = _common.authenticated_user()
+            ride, _driver, error = self._find_ride_and_assigned_driver(env, user, ride_id)
+            if error:
+                return _common.json_response(*error)
+            if ride.state not in TOGETHER_STATES or not ride.passenger_phone:
+                return _common.error_response("RIDE_NOT_FOUND", "Passager indisponible", 404)
+            response = _common.json_response({"name": ride.passenger_name, "phone": ride.passenger_phone}, 200)
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
+        except _common.AuthenticationFailed as exc:
+            return _common.error_response(exc.code, "authentification requise", exc.status)
+
     @http.route("/api/v1/rides/<string:ride_id>/client-photo", type="http", auth="none", methods=["GET"], csrf=False, readonly=True)
     def ride_client_photo(self, ride_id, **_kwargs):
         try:
@@ -554,7 +583,7 @@ class RideController(http.Controller):
         ride, _driver, error = self._find_ride_and_assigned_driver(env, user, ride_id)
         if error:
             return error
-        photo_url = ride.client_id._babana_photo_url() if ride.state in TOGETHER_STATES else None
+        photo_url = ride.client_id._babana_photo_url() if ride.state in TOGETHER_STATES and not ride.passenger_phone else None
         return {"photoUrl": photo_url}, 200
 
     @http.route("/api/v1/rides/<string:ride_id>/stops/quote", **_ROUTE)

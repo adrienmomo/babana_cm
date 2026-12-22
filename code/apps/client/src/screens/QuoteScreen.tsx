@@ -6,6 +6,7 @@ import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute }
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError, userMessage, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
+import { PassengerPicker } from '../components/PassengerPicker';
 import { apiClient } from '../auth';
 import { FARE_LINES } from '../components/fareBreakdown';
 import { formatDistance, formatEta, formatMoney } from '../format';
@@ -54,7 +55,7 @@ export function QuoteScreen({ route, navigation }: Props) {
   const { colors } = useTheme();
   // Décision du 14 novembre : l'écran ne s'éteint pas tant qu'une carte est ouverte.
   useKeepScreenAwake(navigation);
-  const { origin, destination } = route.params;
+  const { origin, destination, passenger } = route.params;
   const routeStops = route.params.stops;
   const stops = routeStops ?? [];
   const [quote, setQuote] = useState<http.QuoteResponse | null>(null);
@@ -132,7 +133,7 @@ export function QuoteScreen({ route, navigation }: Props) {
 
   // Toucher un point le rouvre sur « Votre trajet », avec les autres points déjà connus.
   function editPoint(focus: TripField) {
-    navigation.navigate('Trip', { origin, destination, ...(stops.length ? { stops } : {}), focus });
+    navigation.navigate('Trip', { ...(passenger ? { passenger } : {}), origin, destination, ...(stops.length ? { stops } : {}), focus });
   }
 
   function updateStops(next: RidePoint[]) {
@@ -178,7 +179,7 @@ export function QuoteScreen({ route, navigation }: Props) {
   }, [quote]);
 
   async function handleOrder() {
-    if (!quote || expired || ordering) return;
+    if (!quote || loading || expired || ordering) return;
     setOrdering(true);
     setOrderError(null);
     try {
@@ -186,6 +187,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       // facture les reprennent (L6-10).
       const body: http.CreateRideRequest = {
         quoteId: quote.quoteId,
+        ...(passenger ? { passenger } : {}),
         pickupLabel: origin.label.slice(0, http.PLACE_LABEL_MAX_LENGTH),
         dropoffLabel: destination.label.slice(0, http.PLACE_LABEL_MAX_LENGTH),
         // Plus de repère saisi ici (10 décembre) : la discussion et l'appel avec le chauffeur, à
@@ -234,6 +236,20 @@ export function QuoteScreen({ route, navigation }: Props) {
       </View>
       <ScrollView style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.handle} />
+        <PassengerPicker
+          value={passenger}
+          disabled={ordering}
+          onChange={(next) => {
+            if (next) {
+              navigation.navigate('Trip', {
+                passenger: next, destination, ...(stops.length ? { stops } : {}), focus: 'departure',
+              });
+            } else {
+              navigation.setParams({ passenger: undefined });
+              fetchQuote();
+            }
+          }}
+        />
         {/* Le trajet en étapes, chacune touchable pour la changer (10 décembre). */}
         <Appear index={0} style={styles.pointsSummary}>
           <PointRow
@@ -293,8 +309,17 @@ export function QuoteScreen({ route, navigation }: Props) {
             <Text style={styles.amount} testID="quote-amount">
               {formatMoney(quote.amount)}
             </Text>
+            <View style={styles.paymentRow}>
+              <Text style={styles.paymentTitle}>{t('Mode de paiement')}</Text>
+              <View style={styles.cashChip}>
+                <View style={styles.banknote} accessible={false}>
+                  <View style={styles.noteCenter} />
+                </View>
+                <Text style={styles.cashText}>{t('Espèces')}</Text>
+              </View>
+            </View>
             <Text style={styles.payment} testID="quote-payment">
-              {t('Paiement en espèces au chauffeur')}
+              {passenger ? t('Le passager paie le chauffeur en espèces') : t('Paiement en espèces au chauffeur')}
             </Text>
             <Text
               style={[styles.pickupEta, quote.pickupEtaSeconds === null && styles.pickupEtaNone]}
@@ -490,6 +515,21 @@ const useStyles = makeStyles((c) => ({
     color: c.inkSoft,
     fontVariant: ['tabular-nums'],
   },
+  paymentRow: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+    gap: 8, marginTop: 6, alignSelf: 'stretch',
+  },
+  paymentTitle: { color: c.ink, fontWeight: '600', fontSize: 15 },
+  cashChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8,
+    backgroundColor: c.brandSoft, borderColor: c.brandBorder, borderWidth: 1, borderRadius: 12,
+  },
+  cashText: { color: c.brandText, fontWeight: '700' },
+  banknote: {
+    width: 23, height: 15, borderWidth: 1.8, borderRadius: 3, borderColor: c.brandText,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  noteCenter: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: c.brandText },
   payment: {
     color: c.inkSoft,
     fontWeight: '600',

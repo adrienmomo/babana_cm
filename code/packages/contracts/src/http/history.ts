@@ -18,6 +18,7 @@ export const RideHistoryStatusSchema = z.enum(['settled', 'completed', 'cancelle
 export type RideHistoryStatus = z.infer<typeof RideHistoryStatusSchema>;
 
 export const RideHistoryEntrySchema = z.object({
+  thirdParty: z.boolean().optional(),
   id: z.string().uuid(),
   reference: z.string(),
   requestedAt: IsoDateTimeSchema,

@@ -111,6 +111,21 @@ function proposalDetails(rideId: string, clientUserId: string, acceptanceTimeout
 }
 
 describe('ProposalLifecycle (L3-07)', () => {
+  test('tiers : seule la mention circule dans les propositions et leur confirmation', async () => {
+    const registry = new ConnectionRegistry();
+    const lifecycle = new ProposalLifecycle(configWith(), redis, registry);
+    const driverId = await availableDriver('third-party');
+    const rideId = randomUUID();
+    const driver = fakeSocket();
+    registry.add(driverContext(driverId), driver.socket);
+    const details = { ...proposalDetails(rideId, id('booker')), thirdParty: true, clientPhoneNumber: null };
+    await lifecycle.propose(driverId, details);
+    assert.equal((driver.messages[0]!.payload as { thirdParty?: boolean }).thirdParty, true);
+    assert.ok(!('clientPhoneNumber' in (driver.messages[0]!.payload as object)));
+    assert.equal(await lifecycle.accept(driverId, rideId), true);
+    assert.deepEqual(driver.messages[1]!.payload, { rideId, thirdParty: true, clientPhoneNumber: null });
+  });
+
   test('critère 1 -- une acceptation dans le délai pose l\'engagement et notifie le client (ride.assigned)', async () => {
     const config = configWith();
     const registry = new ConnectionRegistry();

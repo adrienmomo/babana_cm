@@ -49,5 +49,11 @@ describe('I18N-EN — traductions anglaises (Chauffeur)', () => {
     expect(texts()).toContain('Appeler le client');
     await act(async () => setLocale('en'));
     expect(texts()).toContain('Call the passenger');
+    await act(async () => {
+      setLocale('fr');
+      root.update(<CallButton passenger clientPhoneNumber="+237690000001" />);
+    });
+    expect(texts()).toContain('Appeler le passager');
+    await act(async () => root.unmount());
   });
 });

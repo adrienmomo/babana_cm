@@ -13,20 +13,22 @@ import { t, useLocale } from '@babana/i18n';
  * rend rien plutôt qu'un bouton qui échouerait silencieusement à composer un numéro absent.
  */
 export interface CallButtonProps {
+  passenger?: boolean;
   clientPhoneNumber: string | null;
 }
 
-export function CallButton({ clientPhoneNumber }: CallButtonProps) {
+export function CallButton({ clientPhoneNumber, passenger }: CallButtonProps) {
   useLocale();
   const buttonLabels = useButtonLabels();
   const buttons = useButtons();
   if (!clientPhoneNumber) return null;
+  const label = passenger ? t('Appeler le passager') : t('Appeler le client');
 
   return (
     <Pressable
       testID="call-client-button"
       accessibilityRole="button"
-      accessibilityLabel={t('Appeler le client')}
+      accessibilityLabel={label}
       onPress={() => {
         Linking.openURL(`tel:${clientPhoneNumber}`).catch(() => {
           // Aucun composeur disponible -- rien de plus à faire ici (même filet que côté Client).
@@ -34,7 +36,7 @@ export function CallButton({ clientPhoneNumber }: CallButtonProps) {
       }}
       style={({ pressed }) => [buttons.base, buttons.md, buttons.secondary, buttons.floating, pressed ? buttons.pressed : null]}
     >
-      <Text style={[buttonLabels.base, buttonLabels.brand]}>{t('Appeler le client')}</Text>
+      <Text style={[buttonLabels.base, buttonLabels.brand]}>{label}</Text>
     </Pressable>
   );
 }

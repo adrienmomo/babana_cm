@@ -43,6 +43,7 @@ export interface ProposalDetails {
    * rester lisible sans appel Odoo au moment de `accept()` -- la contrainte D49 (`proposal.accepted`
    * émis avant tout `await` sur Odoo ou le cache de profils) ne change pas avec ce champ.
    */
+  thirdParty?: boolean;
   clientPhoneNumber: string | null;
   /** Indication laissée par le client à la commande (« devant la pharmacie »), transmise par Odoo
    * comme le reste ; `null` s'il n'en a pas laissé. Rendue au chauffeur dans `proposal.new` et à la
@@ -194,6 +195,7 @@ export class ProposalLifecycle {
         distanceMeters: details.distanceMeters,
         distanceToOriginMeters,
         expiresAt,
+        ...(details.thirdParty ? { thirdParty: true } : {}),
         pickupNote: details.pickupNote,
       },
     });
@@ -276,7 +278,11 @@ export class ProposalLifecycle {
       type: 'proposal.accepted',
       id: randomUUID(),
       emittedAt: new Date().toISOString(),
-      payload: { rideId, clientPhoneNumber: record?.clientPhoneNumber ?? null },
+      payload: {
+        rideId,
+        ...(record?.thirdParty ? { thirdParty: true } : {}),
+        clientPhoneNumber: record?.thirdParty ? null : record?.clientPhoneNumber ?? null,
+      },
     });
 
     // Sens temps réel -> Odoo (L3-17) : écrit la transition proposed -> assigned. Volontairement
@@ -415,6 +421,7 @@ export class ProposalLifecycle {
       expiresAt: stored.expiresAt,
       emittedAt: stored.emittedAt,
       // Un enregistrement posé avant cette version n'a pas le champ.
+      ...(stored.thirdParty ? { thirdParty: true } : {}),
       pickupNote: stored.pickupNote ?? null,
     };
   }

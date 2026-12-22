@@ -20,6 +20,7 @@ class MainApplication : Application(), ReactApplication {
           add(KeepAwakePackage())
           // One-tap location (location/LocationSettingsModule.kt).
           add(LocationSettingsPackage())
+          add(PassengerContactsPackage())
         },
     )
   }

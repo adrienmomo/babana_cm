@@ -378,6 +378,16 @@ export const HTTP_ENDPOINTS = {
     requestExample: ride.rateClientRequestExample,
     responseExample: ride.rateClientResponseExample,
   },
+  ridePassenger: {
+    method: 'GET',
+    path: '/api/v1/rides/{id}/passenger',
+    requiresAuth: true,
+    requestSchema: null,
+    responseSchema: ride.PassengerSchema,
+    errors: ride.RideClientPhotoErrors,
+    requestExample: null,
+    responseExample: { name: 'Awa', phone: '+237690000001' },
+  },
   rideClientPhoto: {
     method: 'GET',
     path: '/api/v1/rides/{id}/client-photo',

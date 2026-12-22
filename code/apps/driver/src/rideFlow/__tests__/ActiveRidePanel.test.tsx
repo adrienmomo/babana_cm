@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { asRideId } from '@babana/navigation';
 import { ApiError } from '@babana/api-client';
@@ -364,6 +364,22 @@ describe('ActiveRidePanel (L6-13)', () => {
     expect(completeCalls).toHaveLength(2);
     expect(completeCalls[0][1].idempotencyKey).toBe(completeCalls[1][1].idempotencyKey);
     expect(callbacks.onSettle).toHaveBeenCalledTimes(1);
+  });
+
+  it('compose uniquement le numéro du passager après affectation', async () => {
+    const dial = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    try {
+      mockRequest.mockImplementation(async (name: string) => name === 'ridePassenger'
+        ? { name: 'Awa', phone: '+237690000001' } : {});
+      const params = { ...PARAMS, thirdParty: true };
+      const { root } = await renderActiveRide({ params });
+      expect(mockRequest).toHaveBeenCalledWith('ridePassenger', { pathParams: { id: RIDE_ID } });
+      root.root.findByProps({ testID: 'call-client-button' }).props.onPress();
+      expect(dial).toHaveBeenCalledWith('tel:+237690000001');
+      expect(has(root, 'active-ride-client-photo')).toBe(false);
+    } finally {
+      dial.mockRestore();
+    }
   });
 
   it('D42 -- le bouton d’appel du client est là quand le numéro est connu, absent sinon', async () => {

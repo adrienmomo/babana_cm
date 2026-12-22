@@ -246,6 +246,18 @@ describe('13 décembre — la photo de profil', () => {
     assert.equal(ERROR_HTTP_STATUS.PHOTO_NOT_EDITABLE, 403);
   });
 
+  test('un passager complet est facultatif et son accès requiert une authentification', () => {
+    const endpoint = HTTP_ENDPOINTS.ridePassenger;
+    assert.equal(endpoint.requiresAuth, true);
+    assert.equal(endpoint.method, 'GET');
+    const order = HTTP_ENDPOINTS.createRide;
+    assert.ok(order.requestSchema.safeParse(order.requestExample).success);
+    assert.ok(order.requestSchema.safeParse({ ...order.requestExample, passenger: endpoint.responseExample }).success);
+    for (const passenger of [null, {}, { name: 'Awa', phone: '+237123' }]) {
+      assert.equal(order.requestSchema.safeParse({ ...order.requestExample, passenger }).success, false);
+    }
+  });
+
   test('le chauffeur affecté lit la photo de son client pendant la course, `null` hors de la course', () => {
     const endpoint = HTTP_ENDPOINTS.rideClientPhoto;
     assert.equal(endpoint.method, 'GET');

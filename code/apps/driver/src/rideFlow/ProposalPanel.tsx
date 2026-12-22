@@ -65,6 +65,7 @@ interface ProposalDisplayDetails {
   distanceToOriginMeters: number | null;
   expiresAt: string;
   emittedAt: string;
+  thirdParty?: boolean;
   pickupNote: string | null;
 }
 
@@ -129,6 +130,7 @@ function detailsFromRealtimeParams(
     distanceToOriginMeters: params.distanceToOriginMeters,
     expiresAt: params.expiresAt,
     emittedAt: params.emittedAt,
+    ...(params.thirdParty ? { thirdParty: true } : {}),
     pickupNote: params.pickupNote,
   };
 }
@@ -142,6 +144,7 @@ function detailsFromActiveProposal(active: realtime.ActiveProposal): ProposalDis
     distanceToOriginMeters: active.distanceToOriginMeters,
     expiresAt: active.expiresAt,
     emittedAt: active.emittedAt,
+    ...(active.thirdParty ? { thirdParty: true } : {}),
     pickupNote: active.pickupNote,
   };
 }
@@ -155,6 +158,8 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
   const [details, setDetails] = useState<ProposalDisplayDetails | null>(
     fromNotification ? null : detailsFromRealtimeParams(params)
   );
+  const detailsRef = useRef(details);
+  detailsRef.current = details;
   const [originLabel, setOriginLabel] = useState<string | null>(null);
   const [destinationLabel, setDestinationLabel] = useState<string | null>(null);
   const [decision, setDecision] = useState<Decision>('idle');
@@ -315,6 +320,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
           distanceToOriginMeters: message.payload.distanceToOriginMeters,
           expiresAt: message.payload.expiresAt,
           emittedAt: message.emittedAt,
+          ...(message.payload.thirdParty ? { thirdParty: true } : {}),
           pickupNote: message.payload.pickupNote,
         });
         return;
@@ -357,7 +363,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
   function navigateToActiveRide(clientPhoneNumber: string | null) {
     // Les détails sont garantis présents ici : une acceptation n'est possible qu'après affichage
     // des boutons, donc après `setDetails`. Repli défensif sur les params `realtime` malgré tout.
-    const d = details ?? (fromNotification ? null : detailsFromRealtimeParams(params));
+    const d = detailsRef.current ?? (fromNotification ? null : detailsFromRealtimeParams(params));
     if (!d) return;
     onAccepted({
       rideId,
@@ -365,6 +371,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
       destination: d.destination,
       amount: d.amount,
       distanceMeters: d.distanceMeters,
+      ...(d.thirdParty ? { thirdParty: true } : {}),
       clientPhoneNumber,
       pickupNote: d.pickupNote,
     });
@@ -419,6 +426,7 @@ export function ProposalPanel({ params, onDismiss, onAccepted }: ProposalPanelPr
                 ) : null}
               </View>
             ) : null}
+            {details.thirdParty ? <Text style={styles.pickupNote}>{t('Course commandée pour un tiers')}</Text> : null}
             {details.pickupNote ? (
               <Text style={styles.pickupNote} numberOfLines={2} testID="proposal-pickup-note">
                 « {details.pickupNote} »

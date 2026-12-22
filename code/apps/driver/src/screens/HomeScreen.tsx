@@ -129,6 +129,7 @@ function resumedRideFrom(
     amount: activeRide.amount,
     distanceMeters: activeRide.distanceMeters,
     clientPhoneNumber: activeRide.clientPhoneNumber,
+    ...(activeRide.thirdParty ? { thirdParty: true } : {}),
     pickupNote: activeRide.pickupNote,
     directClientName: activeRide.directClientName,
   };
@@ -320,6 +321,7 @@ export function HomeScreen({ navigation, route }: Props) {
             distanceToOriginMeters: active.distanceToOriginMeters,
             expiresAt: active.expiresAt,
             emittedAt: active.emittedAt,
+            ...(active.thirdParty ? { thirdParty: true } : {}),
             pickupNote: active.pickupNote,
             serverNow: message.payload.serverTime,
           });
@@ -338,6 +340,7 @@ export function HomeScreen({ navigation, route }: Props) {
           distanceToOriginMeters: message.payload.distanceToOriginMeters,
           expiresAt: message.payload.expiresAt,
           emittedAt: message.emittedAt,
+          ...(message.payload.thirdParty ? { thirdParty: true } : {}),
           pickupNote: message.payload.pickupNote,
           serverNow: message.emittedAt,
         });

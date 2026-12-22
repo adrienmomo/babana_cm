@@ -19,7 +19,7 @@ import { RecenterButton } from '../components/RecenterButton';
 import { SecurityCenter } from '../components/SecurityCenter';
 import { SwipeButton } from '../components/SwipeButton';
 import { onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
-import { formatDistance } from '../format';
+import { formatDistance, formatMoney } from '../format';
 import { distanceToRouteMeters, isWithinRadius, remainingRouteFraction } from './proximity';
 import { useRideStops } from './useRideStops';
 import type { ActiveRideParams, DriverParamList } from '../navigation/types';
@@ -294,10 +294,37 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   // 13 décembre : la photo du client, pour le reconnaître au point de prise en charge -- lue au
   // début de la course (le serveur ne la donne qu'au chauffeur affecté, jusqu'à la fin du trajet),
   // relue au retour du réseau si elle n'a pas pu l'être. Une course directe n'a pas de compte client.
+  const [passenger, setPassenger] = useState<{ name: string; phone: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!ride.thirdParty) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // L'accusé Redis peut précéder le commit de l'affectation Odoo.
+    async function load(attempt: number) {
+      try {
+        const result = await apiClient.request('ridePassenger', { pathParams: { id: rideId } });
+        if (active) setPassenger(http.PassengerSchema.parse(result));
+      } catch {
+        if (active && attempt < 4) timer = setTimeout(() => load(attempt + 1), 500 * 2 ** attempt);
+      }
+    }
+    setPassenger(null);
+    load(0);
+    const unsubscribe = onRealtimeConnectionStateChange((state) => {
+      if (state === 'connected') setRetry((n) => n + 1);
+    });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [rideId, ride.thirdParty, retry]);
+
   const [clientPhotoUrl, setClientPhotoUrl] = useState<string | null>(null);
   const clientPhotoReadRef = useRef(false);
   const loadClientPhoto = useCallback(() => {
-    if (directClientName || clientPhotoReadRef.current) return;
+    if (ride.thirdParty || directClientName || clientPhotoReadRef.current) return;
     apiClient.request('rideClientPhoto', { pathParams: { id: rideId } }).then(
       (raw) => {
         clientPhotoReadRef.current = true;
@@ -305,7 +332,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
       },
       () => undefined
     );
-  }, [rideId, directClientName]);
+  }, [rideId, directClientName, ride.thirdParty]);
   useEffect(loadClientPhoto, [loadClientPhoto]);
 
   useEffect(
@@ -588,6 +615,16 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
             {t('Client : {name}', { name: directClientName })}
           </Text>
         ) : null}
+        {ride.thirdParty ? (
+          <View>
+            <Text style={styles.summary}>{t('Course commandée pour un tiers')} · {formatMoney(amount)} · {t('Espèces')}</Text>
+            {passenger ? <Text style={styles.summary}>{passenger.name} · {passenger.phone}</Text> : (
+              <Text accessibilityRole="button" style={styles.summary} onPress={() => setRetry((n) => n + 1)}>
+                {t('Charger les coordonnées du passager')}
+              </Text>
+            )}
+          </View>
+        ) : null}
         {tripSummary && stage !== 'arrived' ? (
           <Text style={styles.summary} testID="active-ride-summary">
             {tripSummary}
@@ -746,7 +783,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
             <UnreadMessageBadge count={unreadChat} />
           </Pressable>
         ) : null}
-        <CallButton clientPhoneNumber={clientPhoneNumber} />
+        <CallButton passenger={!!ride.thirdParty} clientPhoneNumber={ride.thirdParty ? passenger?.phone ?? null : clientPhoneNumber} />
         <Pressable
           testID="active-ride-cancel"
           accessibilityRole="button"

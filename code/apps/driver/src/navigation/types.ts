@@ -39,6 +39,7 @@ export type ProposalParams =
        * réellement affiché (`proposal.seen`, L7-04 critère 4). */
       emittedAt: string;
       /** Repère laissé par le client (« devant la pharmacie »), `null` s'il n'en a pas laissé. */
+      thirdParty?: boolean;
       pickupNote: string | null;
       /** L'heure du SERVEUR à l'envoi (enveloppe de `proposal.new`, ou `serverTime` de
        * `session.synced`) : le compte à rebours se mesure sur elle, jamais sur l'horloge du
@@ -76,6 +77,7 @@ export type ActiveRideParams = {
    * filet `session.synced` plutôt que par `proposal.accepted` lui-même (rien à faire suivre
    * dans ce cas -- absent, jamais inventé). Effacé à `Settlement` : n'y figure jamais.
    */
+  thirdParty?: boolean;
   clientPhoneNumber: string | null;
   /** Repère du client, montré pendant l'approche et sur place ; `null` s'il n'en a pas laissé. */
   pickupNote: string | null;

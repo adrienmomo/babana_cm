@@ -107,6 +107,7 @@ const NearestReservationRequestSchema = z.object({
   // évite un appel Odoo supplémentaire depuis ce service au moment de l'affectation (voir
   // proposal/lifecycle.ts::accept). `.nullable()` : rien ne garantit qu'un client a un numéro
   // renseigné.
+  thirdParty: z.boolean().optional(),
   clientPhoneNumber: z.string().nullable(),
   // Indication du client (`CreateRideRequest.pickupNote`) -- facultative pour rester compatible
   // avec un Odoo qui ne l'envoie pas encore.
@@ -263,7 +264,8 @@ async function handleNearestReservation(deps: InternalRouterDeps, rawBody: unkno
         destination: body.destination,
         amount: body.amount,
         distanceMeters: body.distanceMeters,
-        clientPhoneNumber: body.clientPhoneNumber,
+        ...(body.thirdParty ? { thirdParty: true } : {}),
+        clientPhoneNumber: body.thirdParty ? null : body.clientPhoneNumber,
         pickupNote: body.pickupNote,
         acceptanceTimeoutSeconds: body.acceptanceTimeoutSeconds,
       };

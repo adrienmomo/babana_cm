@@ -29,6 +29,7 @@ import { RideStopSchema } from '../http/stops';
  * (même raisonnement que D30 pour le profil chauffeur).
  */
 export const ProposalNewPayloadSchema = z.object({
+  thirdParty: z.boolean().optional(),
   rideId: RideIdSchema,
   origin: LatLngSchema,
   destination: LatLngSchema,
@@ -84,6 +85,7 @@ export type ProposalExpiredMessage = z.infer<typeof ProposalExpiredMessageSchema
  * existant, `consumeRecord`) -- jamais bloquant, même raisonnement que D30.
  */
 export const ProposalAcceptedPayloadSchema = z.object({
+  thirdParty: z.boolean().optional(),
   rideId: RideIdSchema,
   clientPhoneNumber: z.string().nullable(),
 });
@@ -426,6 +428,7 @@ export const ActiveRideSnapshotSchema = z.object({
   destination: LatLngSchema,
   amount: MoneyAmountSchema,
   distanceMeters: z.number().int().nonnegative(),
+  thirdParty: z.boolean().optional(),
   clientPhoneNumber: z.string().nullable(),
   pickupNote: z.string().max(PICKUP_NOTE_MAX_LENGTH).nullable(),
   arrivedAt: IsoDateTimeSchema.nullable(),

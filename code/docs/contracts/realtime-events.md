@@ -103,9 +103,9 @@ au-dessus de 1 réactive l'agrégation sans rien changer côté serveur.
 
 | Message | Destinataire | Payload | Rôle |
 |---|---|---|---|
-| `proposal.new` | Chauffeur | `{ rideId, origin, destination, amount, distanceMeters, distanceToOriginMeters, expiresAt, pickupNote }` | Nouvelle proposition — `pickupNote` = repère laissé par le client (`null` sinon) ; `distanceToOriginMeters` = distance à vide jusqu'au client, Haversine, `null` si position illisible (D51) |
+| `proposal.new` | Chauffeur | `{ thirdParty?, rideId, origin, destination, amount, distanceMeters, distanceToOriginMeters, expiresAt, pickupNote }` | Nouvelle proposition — `pickupNote` = repère laissé par le client (`null` sinon) ; `distanceToOriginMeters` = distance à vide jusqu'au client, Haversine, `null` si position illisible (D51) |
 | `proposal.expired` | Chauffeur | `{ rideId }` | Délai d'acceptation dépassé |
-| `proposal.accepted` | Chauffeur | `{ rideId, clientPhoneNumber }` | Son `proposal.accept` a été résolu en sa faveur (transition `proposed → assigned`) — symétrique de `ride.assigned` (D49) ; `clientPhoneNumber` : numéro du client, même discipline que `licensePlate` (D42) |
+| `proposal.accepted` | Chauffeur | `{ rideId, clientPhoneNumber, thirdParty? }` | Pour un tiers, `thirdParty` vaut `true` et `clientPhoneNumber` vaut `null`. Même indication à la reprise dans `activeProposal` et `activeRide`. Les coordonnées se lisent par HTTP après affectation. Son `proposal.accept` a été résolu en sa faveur (transition `proposed → assigned`) — symétrique de `ride.assigned` (D49) ; `clientPhoneNumber` : numéro du client, même discipline que `licensePlate` (D42) |
 | `ride.cancelled` | Chauffeur et/ou client, selon `cancelledBy` (L4-12) | `{ rideId, cancelledBy, reason? }` | La course a été annulée |
 | `nearby.drivers` | Client | `{ drivers: { position, distanceMeters }[] }` (max 5, anonymes) | Réponse à `nearby.subscribe`, puis mises à jour |
 | `nearby.subscribe.ack` | Client | `{ accepted: true, broadcastIntervalMs }` ou `{ accepted: false, retryAfterMs }` | Accusé de réception de `nearby.subscribe` — `broadcastIntervalMs` = cadence réelle de `nearby.drivers` (D50) |

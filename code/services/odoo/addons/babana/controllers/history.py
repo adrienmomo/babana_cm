@@ -130,6 +130,7 @@ class RideHistoryController(http.Controller):
                     "requestedAt": _common.iso_datetime(ride.requested_at),
                     "pickupLabel": ride.pickup_label or None,
                     "dropoffLabel": ride.dropoff_label or None,
+                    **({"thirdParty": True} if ride.sudo().passenger_phone else {}),
                     "dropoff": {"latitude": ride.dropoff_latitude, "longitude": ride.dropoff_longitude},
                     "amount": _amount(ride),
                     "status": ride.state,

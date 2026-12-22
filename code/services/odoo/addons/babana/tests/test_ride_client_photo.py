@@ -52,6 +52,21 @@ class TestRideClientPhoto(HttpCase):
         ride.action_start(by_driver=driver)
         self.assertIn("client.jpg", self._client_photo(driver_user, ride).json()["photoUrl"])
 
+    def test_passenger_visible_only_during_assignment(self):
+        ride, driver, driver_user, client = self._setup_ride()
+        ride.sudo().write({"passenger_name": "Awa", "passenger_phone": "+237690000001"})
+
+        def fetch(user):
+            token, _ = _issue_access_token(user)
+            return self.url_open(f"/api/v1/rides/{ride.public_id}/passenger", headers={"Authorization": f"Bearer {token}"})
+
+        self.assertEqual(fetch(driver_user).status_code, 404)
+        ride.action_accept(by_driver=driver)
+        self.assertEqual(fetch(client).status_code, 403)
+        self.assertEqual(fetch(driver_user).json(), {"name": "Awa", "phone": "+237690000001"})
+        ride.action_cancel(actor_role="client", actor_record=client.partner_id.sudo())
+        self.assertEqual(fetch(driver_user).status_code, 404)
+
     def test_not_before_the_driver_accepted(self):
         ride, _driver, driver_user, _client = self._setup_ride()
 

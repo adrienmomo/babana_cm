@@ -555,6 +555,26 @@ class TestRideController(HttpCase):
         self.assertEqual(ride.quote_id, quote)
         self.assertTrue(ride.fare_rule_snapshot)
 
+    def test_passenger_booking(self):
+        token, _ = self._sign_in("sub-guest", "client")
+        quote = self._make_quote(token)
+        for invalid in (None, {}, {"name": "Awa", "phone": "+23712"}, {"name": " ", "phone": "690000001"}):
+            response = self._post("/api/v1/rides", token, {"quoteId": quote, "passenger": invalid})
+            self.assertEqual(response.status_code, 400)
+        response = self._post("/api/v1/rides", token, {
+            "quoteId": quote, "passenger": {"name": " Awa ", "phone": "00237 690-00-00-01"},
+        })
+        self.assertEqual(response.status_code, 201)
+        ride = self.env["babana.ride"].sudo().search([("public_id", "=", response.json()["id"])])
+        self.assertEqual(ride.client_id, ride.quote_id.client_id)
+        self.assertEqual(ride.passenger_name, "Awa")
+        self.assertEqual(ride.passenger_phone, "+237690000001")
+        details = ride._babana_driver_ride_details()
+        self.assertIsNone(details["clientPhoneNumber"])
+        self.assertTrue(details["thirdParty"])
+        self.assertNotIn("690000001", str(details))
+        self.assertNotIn("passengerName", ride._babana_client_ride_details())
+
     def test_create_ride_keeps_the_clients_pickup_note_trimmed(self):
         # Douala navigue par repères : l'indication du client part avec la course, telle quelle
         # (espaces de bord retirés), pour être montrée au chauffeur dès la proposition.

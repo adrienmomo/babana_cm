@@ -106,6 +106,7 @@ afterEach(async () => {
 
 async function renderQuote(
   params: {
+    passenger?: { name: string; phone: string };
     origin?: typeof ORIGIN;
     destination?: typeof DESTINATION;
     stops?: Array<typeof ORIGIN>;
@@ -116,6 +117,7 @@ async function renderQuote(
     key: 'Quote',
     name: 'Quote' as const,
     params: {
+      passenger: params.passenger,
       origin: params.origin ?? ORIGIN,
       destination: params.destination ?? DESTINATION,
       ...(params.stops ? { stops: params.stops } : {}),
@@ -381,6 +383,17 @@ describe('QuoteScreen (L6-07)', () => {
       });
       const createCall = mockRequest.mock.calls.find(([name]) => name === 'createRide');
       expect(createCall?.[1].body).not.toHaveProperty('stopLabels');
+      expect(createCall?.[1].body).not.toHaveProperty('passenger');
+    });
+
+    it('transmet le passager uniquement à la commande et jamais au devis', async () => {
+      const passenger = { name: 'Awa', phone: '+237690000001' };
+      mockRequest.mockImplementation(async (name: string) => name === 'quote'
+        ? quoteResponse() : { id: 'ride-1', state: 'requested', amount: 1200 });
+      const { root } = await renderQuote({ passenger });
+      expect(mockRequest.mock.calls[0][1].body).not.toHaveProperty('passenger');
+      await act(async () => { root.root.findByProps({ testID: 'order-button' }).props.onPress(); });
+      expect(mockRequest.mock.calls.find(([name]) => name === 'createRide')?.[1].body.passenger).toEqual(passenger);
     });
   });
 

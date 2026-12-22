@@ -50,7 +50,13 @@ export const PickupNoteSchema = z.string().trim().min(1).max(PICKUP_NOTE_MAX_LEN
 export const PLACE_LABEL_MAX_LENGTH = 120;
 export const PlaceLabelSchema = z.string().trim().min(1).max(PLACE_LABEL_MAX_LENGTH);
 
+export const PassengerSchema = z.object({
+  name: z.string().trim().min(1).max(60).regex(/^[^\p{C}\p{Zl}\p{Zp}]+$/u),
+  phone: z.string().regex(/^\+237[6-9]\d{8}$/),
+}).strict();
+
 export const CreateRideRequestSchema = z.object({
+  passenger: PassengerSchema.optional(),
   quoteId: z.string().uuid(),
   pickupNote: PickupNoteSchema.optional(),
   pickupLabel: PlaceLabelSchema.optional(),

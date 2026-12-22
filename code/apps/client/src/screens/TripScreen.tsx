@@ -1,3 +1,4 @@
+import { PassengerPicker } from '../components/PassengerPicker';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -86,6 +87,7 @@ export function TripScreen({ navigation, route }: Props) {
   const styles = useStyles();
   useLocale();
   const { colors } = useTheme();
+  const [passenger, setPassenger] = useState(route.params.passenger);
   const [points, setPoints] = useState<TripPoints>(() => initialPoints(route.params));
   const [focus, setFocus] = useState<TripField>(route.params.focus);
   // Ce que le client a tapé dans le champ ouvert. Tant qu'il n'a rien tapé (`typed` faux), le champ
@@ -141,7 +143,7 @@ export function TripScreen({ navigation, route }: Props) {
     Keyboard.dismiss();
     // Retour à l'estimation si on vient d'elle, sinon elle remplace cet écran : « retour » depuis
     // l'estimation ramène à l'accueil, comme chez Yango.
-    navigation.popTo('Quote', { origin: departure, destination: arrival, ...(stops.length ? { stops } : {}) });
+    navigation.popTo('Quote', { ...(passenger ? { passenger } : {}), origin: departure, destination: arrival, ...(stops.length ? { stops } : {}) });
   }
 
   function choose(field: TripField, point: RidePoint) {
@@ -258,6 +260,18 @@ export function TripScreen({ navigation, route }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.fieldsCard}>
+        <PassengerPicker
+          value={passenger}
+          disabled={locating}
+          onChange={(next) => {
+            setPassenger(next);
+            setPoints((current) => ({ ...current, departure: null }));
+            setFocus('departure');
+            setQuery('');
+            setTyped(false);
+            setLocateError(null);
+          }}
+        />
         {fieldsOf(points).map((field) => {
           const point = pointAt(points, field);
           const open = field === focus;
