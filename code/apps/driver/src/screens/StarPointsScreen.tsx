@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Appear } from '@babana/ui';
 import type { http } from '@babana/contracts';
 import { apiClient } from '../auth';
 import { makeStyles } from '../theme';
@@ -98,15 +98,15 @@ export function StarPointsScreen() {
 
       <View style={styles.card}>
         <Text style={styles.caption}>{t('Paliers')}</Text>
-        {detail.tiers.map((tier) => (
-          <Animated.View key={tier.above} style={[styles.tier, tier.applied ? styles.tierApplied : null]} testID={`star-points-tier-${tier.above}`}>
+        {detail.tiers.map((tier, rowIndex) => (
+          <Appear index={rowIndex} key={tier.above} style={[styles.tier, tier.applied ? styles.tierApplied : null]} testID={`star-points-tier-${tier.above}`}>
             <Text style={[styles.tierMark, tier.applied ? styles.tierMarkApplied : null]}>{tier.applied ? '✓' : '○'}</Text>
             <View style={styles.tierBody}>
               <Text style={styles.tierLabel}>{t('Au-dessus de ★ {value}', { value: decimal(tier.above, 1) })}</Text>
               {tier.applied ? <Text style={styles.tierAppliedLabel}>{t('Votre palier')}</Text> : null}
             </View>
             <Text style={styles.tierPoints}>{`+${tier.points}`}</Text>
-          </Animated.View>
+          </Appear>
         ))}
       </View>
     </ScrollView>

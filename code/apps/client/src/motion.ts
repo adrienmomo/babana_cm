@@ -16,6 +16,10 @@ import { Easing, ReduceMotion } from 'react-native-reanimated';
  *   `test/config/no-layout-animations.test.ts` ;
  * - ce qui bouge part toujours de son état visible : l'enfoncement sous le doigt, les ressorts,
  *   les valeurs partagées (`useSharedValue`) ;
+ * - **les entrées passent par `Appear`** (@babana/ui, 22 décembre) : un bloc, une ligne de liste
+ *   (`index` pour la cascade), une feuille, un bouton flottant. Elle part d'un état visible, ne joue
+ *   rien quand le téléphone réduit les animations, et se rend dans son état final si l'animation
+ *   ne s'exécute pas. Pas de sortie ni de transition de mise en page ;
  * - « Réduire les animations » du téléphone est respecté partout (`ReduceMotion.System`).
  */
 export const DURATION = {

@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Appear } from '@babana/ui';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { fetchActivity, fetchWallet } from '../api/cash';
 import { formatMoney, ridesLabel } from '../format';
-import Animated from 'react-native-reanimated';
 import { makeStyles } from '../theme';
 import { BigFigure, Card, IconTile, SectionLabel } from '../components/kit';
 import { PressableScale } from '../components/PressableScale';
@@ -61,7 +61,7 @@ export function MoneyScreen({ navigation }: Props) {
       {/* Maquette Stitch (29 novembre) : le solde en tête, la recette du jour choisi sous ses
           barres, puis les dernières commandes. */}
       <PressableScale testID="money-wallet-card" accessibilityRole="button" onPress={() => navigation.navigate('Wallet')}>
-        <Card tone="brand">
+        <Card tone="brand" index={0}>
           <SectionLabel trailing={<Text style={styles.chevron}>›</Text>}>{t('Solde')}</SectionLabel>
           <BigFigure testID="money-wallet-balance" value={wallet ? formatMoney(wallet.balance) : '—'} danger={wallet?.blocked} size={30} />
           <Text style={styles.walletHint}>{t('Recharger, retirer, historique')}</Text>
@@ -69,7 +69,7 @@ export function MoneyScreen({ navigation }: Props) {
       </PressableScale>
 
       <SectionLabel>{t('Recette encaissée')}</SectionLabel>
-      <Card>
+      <Card index={1}>
         <View>
           <BigFigure testID="money-day-amount" value={day ? formatMoney(day.collected) : '—'} size={36} />
           <Text style={styles.dayLabel} testID="money-day-label">
@@ -97,7 +97,8 @@ export function MoneyScreen({ navigation }: Props) {
                   style={styles.dayButton}
                 >
                   <View style={styles.barTrack}>
-                    <Animated.View
+                    <Appear
+                      index={index}
                       style={[styles.bar, { height: `${Math.max(6, (bucket.collected / best) * 100)}%` }, active ? styles.barActive : null]}
                     />
                   </View>
@@ -110,7 +111,7 @@ export function MoneyScreen({ navigation }: Props) {
       </Card>
 
       <PressableScale testID="money-latest-rides" accessibilityRole="button" onPress={() => navigation.navigate('RideHistory')}>
-        <Card style={styles.rowCard}>
+        <Card index={2} style={styles.rowCard}>
           <IconTile glyph="↺" tone="neutral" />
           <Text style={styles.rowTitle}>{t('Dernières commandes')}</Text>
           <Text style={styles.chevron}>›</Text>

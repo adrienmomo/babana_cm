@@ -7,7 +7,9 @@
 // s'exécute pas : la feuille reste hors écran. Vu aussi une fois sans aucun réglage particulier.
 //
 // Règle : aucun élément ne dépend d'une animation pour être visible. Plus aucune prop `entering`,
-// `exiting` ou `layout` dans le code des apps -- aussi interdit par le lint (`.eslintrc.cjs`).
+// `exiting` ou `layout` dans le code des apps ni dans @babana/ui -- aussi interdit par le lint
+// (`.eslintrc.cjs`). Les entrées revenues le 22 décembre (MOTION) passent par `Appear`
+// (packages/ui/src/Appear.tsx), qui part toujours d'un état visible.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -24,9 +26,9 @@ function sources(dir: string): string[] {
   });
 }
 
-for (const app of ['client', 'driver']) {
-  test(`app ${app} : aucun élément n'attend une animation d'entrée, de sortie ou de mise en page pour être visible`, () => {
-    const offenders = sources(join(root, 'apps', app, 'src')).flatMap((file) =>
+for (const [name, dir] of [['app client', 'apps/client/src'], ['app driver', 'apps/driver/src'], ['@babana/ui', 'packages/ui/src']]) {
+  test(`${name} : aucun élément n'attend une animation d'entrée, de sortie ou de mise en page pour être visible`, () => {
+    const offenders = sources(join(root, dir)).flatMap((file) =>
       readFileSync(file, 'utf8')
         .split('\n')
         .map((line, index) => ({ line, index }))

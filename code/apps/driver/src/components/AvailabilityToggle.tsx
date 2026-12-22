@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Appear } from '@babana/ui';
 import { buttonLabelsOf, buttonsOf, makeStyles, radius, shadow } from '../theme';
 import { SwipeButton } from './SwipeButton';
 import { ApiError, translateApiError } from '@babana/api-client';
@@ -8,7 +9,6 @@ import { apiClient } from '../auth';
 import { locationTracker } from '../location';
 import { takeSelfie } from '../selfie';
 import { applyAvailability } from '../availability';
-import Animated from 'react-native-reanimated';
 import { t, useLocale } from '@babana/i18n';
 
 /**
@@ -124,7 +124,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
 
   if (blocked && !online && !inCourse) {
     return (
-      <Animated.View style={styles.container}>
+      <View style={styles.container}>
         <Pressable
           testID="availability-blocked"
           accessibilityRole="button"
@@ -144,12 +144,12 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
             </Text>
           </View>
         </Pressable>
-      </Animated.View>
+      </View>
     );
   }
 
   return (
-    <Animated.View style={styles.container}>
+    <View style={styles.container}>
       {/* Un glissement, pas un appui : passer hors ligne par un effleurement de poche ferait
           disparaître le chauffeur du pool sans qu'il le sache. L'état courant est dans le libellé
           (« Hors ligne » / « En ligne ») et dans la teinte -- jamais la couleur seule. */}
@@ -164,7 +164,7 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
       />
 
       {refusalError ? (
-        <Animated.View style={styles.refusal} testID="availability-refusal">
+        <Appear style={styles.refusal} testID="availability-refusal">
           <Text style={styles.refusalText}>{translateApiError(refusalError)}</Text>
           {refusalError.code === 'SELFIE_REQUIRED' ? (
             <Pressable
@@ -192,15 +192,17 @@ export function AvailabilityToggle({ inCourse, onNavigateToWallet, blocked = fal
               <Text style={styles.actionButtonLabel}>{t('Recharger mon solde')}</Text>
             </Pressable>
           ) : null}
-        </Animated.View>
+        </Appear>
       ) : null}
 
       {networkError ? (
-        <Animated.Text style={styles.explanation} testID="availability-network-error">
+        <Appear>
+          <Text style={styles.explanation} testID="availability-network-error">
           {t('La mise à jour a échoué. Réessayez.')}
-        </Animated.Text>
+        </Text>
+        </Appear>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }
 

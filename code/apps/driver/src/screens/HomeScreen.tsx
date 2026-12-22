@@ -17,7 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { asRideId, StatusBarTint } from '@babana/navigation';
-import { Avatar } from '@babana/ui';
+import { Appear, Avatar } from '@babana/ui';
 import { MapView, type LatLng, type MapMarker } from '@babana/maps';
 import type { ConnectionState } from '@babana/api-client';
 import type { realtime } from '@babana/contracts';
@@ -508,7 +508,7 @@ export function HomeScreen({ navigation, route }: Props) {
               <StatusBarTint color={colors.danger} />
             </>
           ) : null}
-          <Animated.View style={styles.blockedBar}>
+          <Appear kind="fade" style={styles.blockedBar}>
             <Pressable
               testID="home-blocked-bar"
               accessibilityRole="button"
@@ -523,7 +523,7 @@ export function HomeScreen({ navigation, route }: Props) {
                 <Text style={styles.blockedBarChevronGlyph}>›</Text>
               </View>
             </Pressable>
-          </Animated.View>
+          </Appear>
         </>
       ) : null}
 
@@ -531,7 +531,8 @@ export function HomeScreen({ navigation, route }: Props) {
         <>
           {/* Avatar en haut à droite : le profil (priorité, documents, déconnexion). Seulement au
               repos -- pendant une proposition ou une course, rien ne doit détourner du déroulé. */}
-          <Animated.View
+          <Appear
+            kind="pop"
             style={[
               styles.profileButton,
               blocked ? styles.belowBlockedBar : null,
@@ -551,9 +552,10 @@ export function HomeScreen({ navigation, route }: Props) {
                 testID="home-profile-avatar"
               />
             </PressableScale>
-          </Animated.View>
+          </Appear>
 
-          <Animated.View
+          <Appear
+            kind="fade"
             style={[styles.statusChip, blocked ? styles.belowBlockedBar : null]}
             pointerEvents="none"
           >
@@ -565,24 +567,26 @@ export function HomeScreen({ navigation, route }: Props) {
                 ? t('Connexion en cours…')
                 : t('Hors connexion')}
             </Text>
-          </Animated.View>
+          </Appear>
 
           {/* 13 décembre : « Position imprécise », sous la pastille de connexion -- un simple
               avertissement, la position compte et les commandes arrivent. */}
           {imprecise && accuracyMeters !== null ? (
-            <Animated.View
+            <Appear
+              kind="fade"
               style={[styles.imprecisionChip, blocked ? styles.belowBlockedBar : null]}
               pointerEvents="none"
               testID="home-position-imprecise"
             >
               <Text style={styles.imprecisionText}>{t('Position imprécise · ± {accuracy}', { accuracy: formatAccuracy(accuracyMeters) })}</Text>
-            </Animated.View>
+            </Appear>
           ) : null}
 
           {/* Panneau du bas, collé au bord de l'écran : la priorité (vers « Ma priorité ») et l'encaissé
               du jour (vers « Ma caisse ») sur une ligne, la bascule à glisser dessous -- au pouce, sur une moto, sans quitter la carte
               des yeux (D20). Pendant une proposition ou une course, le panneau du déroulé prend sa place. */}
-          <Animated.View
+          <Appear
+            kind="sheet"
             style={styles.bottomPanel}
             testID="home-bottom-panel"
           >
@@ -592,19 +596,20 @@ export function HomeScreen({ navigation, route }: Props) {
             {/* Sécurité (28 novembre), en bas à droite, et « recentrer » juste au-dessus -- même
                 ancrage que la course directe, en face. */}
             <View style={styles.rightFloat} testID="home-map-controls">
-              <Animated.View>
+              <Appear kind="pop" index={1}>
                 <RecenterButton onPress={handleRecenter} />
-              </Animated.View>
-              <Animated.View>
+              </Appear>
+              <Appear kind="pop" index={2}>
                 <SecurityCenter
                   rideId={null}
                   getPosition={getSecurityPosition}
                 />
-              </Animated.View>
+              </Appear>
             </View>
             {/* « Solde » (28 novembre), au-dessus de la course directe : ouvre « Argent ». L'icône seule,
                 ni libellé ni montant (demande du maître d'ouvrage) ; rouge quand le serveur dit le
                 passage en ligne bloqué, et le lecteur d'écran annonce le solde. */}
+            <Appear kind="pop" index={1} style={styles.moneyFloat} testID="home-open-money-float">
             <PressableScale
               testID="home-open-money"
               accessibilityRole="button"
@@ -626,6 +631,8 @@ export function HomeScreen({ navigation, route }: Props) {
                 accessibilityIgnoresInvertColors
               />
             </PressableScale>
+            </Appear>
+            <Appear kind="pop" index={2} style={styles.directRideFloat} testID="home-direct-ride-float">
             <PressableScale
               testID="home-direct-ride"
               accessibilityRole="button"
@@ -656,6 +663,7 @@ export function HomeScreen({ navigation, route }: Props) {
                 accessibilityIgnoresInvertColors
               />
             </PressableScale>
+            </Appear>
             <View style={styles.handle} />
             <View style={styles.panelRow} testID="home-panel-row">
               <Pressable
@@ -722,12 +730,12 @@ export function HomeScreen({ navigation, route }: Props) {
               onOpenChecklist={openChecklist}
               onRefused={refreshOnlineReadiness}
             />
-          </Animated.View>
+          </Appear>
         </>
       ) : null}
 
       {flow.kind === 'proposal' ? (
-        <Animated.View
+        <View
           key={`proposal-${flow.params.rideId}`}
           style={StyleSheet.absoluteFill}
           pointerEvents="box-none"
@@ -739,11 +747,11 @@ export function HomeScreen({ navigation, route }: Props) {
             onDismiss={handleDismissed}
             onAccepted={handleAccepted}
           />
-        </Animated.View>
+        </View>
       ) : null}
 
       {flow.kind === 'ride' ? (
-        <Animated.View
+        <View
           key={`ride-${flow.ride.rideId}`}
           style={StyleSheet.absoluteFill}
           pointerEvents="box-none"
@@ -759,7 +767,7 @@ export function HomeScreen({ navigation, route }: Props) {
             onEnded={handleRideEnded}
             onRecenter={handleRecenter}
           />
-        </Animated.View>
+        </View>
       ) : null}
     </View>
   );
@@ -977,10 +985,14 @@ const useStyles = makeStyles(c => ({
     gap: MAP_CONTROLS_GAP,
     alignItems: 'center',
   },
-  directRide: {
+  /** Placement de la course directe, porté par son entrée (`Appear`) : l'entrée et l'enfoncement
+   * n'écrivent pas tous deux \`transform\`. */
+  directRideFloat: {
     position: 'absolute',
     left: 16,
     top: -(DIRECT_RIDE_BUTTON_SIZE + 16),
+  },
+  directRide: {
     width: DIRECT_RIDE_BUTTON_SIZE,
     height: DIRECT_RIDE_BUTTON_SIZE,
     borderRadius: DIRECT_RIDE_BUTTON_SIZE / 2,
@@ -989,7 +1001,8 @@ const useStyles = makeStyles(c => ({
     justifyContent: 'center',
     ...shadow,
   },
-  moneyButton: {
+  /** Placement du solde, porté par son entrée (`Appear`), comme la course directe. */
+  moneyFloat: {
     position: 'absolute',
     left: 16,
     top: -(
@@ -998,6 +1011,8 @@ const useStyles = makeStyles(c => ({
       MAP_CONTROLS_GAP +
       DIRECT_RIDE_BUTTON_SIZE
     ),
+  },
+  moneyButton: {
     // Même bouton rond que la course directe, juste au-dessus.
     width: DIRECT_RIDE_BUTTON_SIZE,
     height: DIRECT_RIDE_BUTTON_SIZE,

@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MapView, MAP_MARKER_COLORS, type LatLng, type MapMarker, type MapReveal } from '@babana/maps';
 import { labelFor } from '../placeLabel';
-import { makeStyles, useTheme } from '@babana/ui';
+import { Appear, makeStyles, useTheme } from '@babana/ui';
 import type { http, realtime } from '@babana/contracts';
 import { StreamLivenessWatchdog } from '@babana/api-client';
 import { RecentDestinations } from '../components/RecentDestinations';
@@ -314,7 +313,7 @@ export function HomeScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      <Animated.View style={styles.sheet}>
+      <Appear kind="sheet" style={styles.sheet}>
         <View style={styles.handle} />
 
         {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
@@ -365,7 +364,7 @@ export function HomeScreen({ navigation }: Props) {
             </View>
           )}
         </View>
-      </Animated.View>
+      </Appear>
     </View>
   );
 }

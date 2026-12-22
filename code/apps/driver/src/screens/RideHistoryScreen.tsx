@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, StarRating } from '@babana/ui';
+import { Appear, Button, StarRating } from '@babana/ui';
 import { asRideId } from '@babana/navigation';
 import { RideChat } from '../components/RideChat';
 import { ApiError, translateApiError } from '@babana/api-client';
@@ -132,8 +131,8 @@ export function RideHistoryScreen({ navigation }: Props) {
       onEndReachedThreshold={0.5}
       ListEmptyComponent={<Text style={styles.muted}>{t('Aucune course pour le moment.')}</Text>}
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
-      renderItem={({ item }) => (
-        <Animated.View testID={`history-row-${item.id}`} style={styles.row}>
+      renderItem={({ item, index }) => (
+        <Appear index={index} testID={`history-row-${item.id}`} style={styles.row}>
           <View style={styles.rowHeader}>
             <Text style={styles.date}>{formatRideDate(item.requestedAt)}</Text>
             <Chip label={t(DRIVER_STATUS_LABELS[item.status])} tone={STATUS_TONES[item.status]} />
@@ -185,7 +184,7 @@ export function RideHistoryScreen({ navigation }: Props) {
           >
             <Text style={styles.reportLabel}>{t('Signaler un problème')}</Text>
           </Pressable>
-        </Animated.View>
+        </Appear>
       )}
     />
     </View>

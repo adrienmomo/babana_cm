@@ -147,7 +147,7 @@ export function AccountScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
           les pièces en cartes avec leur pastille d'état, l'apparence en dernier. */}
-      <Card tone="brand" style={styles.identity} testID="account-identity">
+      <Card tone="brand" index={0} style={styles.identity} testID="account-identity">
         <View style={styles.avatarRing}>
           <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
         </View>
@@ -179,7 +179,7 @@ export function AccountScreen({ navigation }: Props) {
         <Chip label={t('✓ Compte chauffeur validé')} tone="brand" style={styles.centered} />
       </Card>
 
-      <Card style={styles.menu}>
+      <Card index={1} style={styles.menu}>
         <MenuRow
           testID="account-row-bike"
           glyph="◎"
@@ -191,7 +191,7 @@ export function AccountScreen({ navigation }: Props) {
         />
       </Card>
 
-      <Card style={styles.menu}>
+      <Card index={2} style={styles.menu}>
         {/* « Résolution de problèmes » (20 décembre) : ce qui bloque le passage en ligne, compté ici ;
             ouvre la liste où chaque ligne mène à ce qui la règle. */}
         <MenuRow
@@ -205,7 +205,7 @@ export function AccountScreen({ navigation }: Props) {
         />
       </Card>
 
-      <Card style={styles.menu}>
+      <Card index={3} style={styles.menu}>
         {user?.driverPriority ? (
           <MenuRow
             testID="account-row-priority"
@@ -231,7 +231,7 @@ export function AccountScreen({ navigation }: Props) {
 
       {/* Paramètres (20 décembre) : apparence, sonnerie, revenus masqués, bulle, cache de la carte,
           pages légales, version. */}
-      <Card style={styles.menu}>
+      <Card index={4} style={styles.menu}>
         <MenuRow
           testID="account-row-training"
           glyph="✎"

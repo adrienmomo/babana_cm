@@ -1,7 +1,6 @@
 import React, { useRef } from 'react';
-import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { PhoneSignIn, makeStyles } from '@babana/ui';
+import { Image, View } from 'react-native';
+import { Appear, PhoneSignIn, makeStyles } from '@babana/ui';
 import { ApiError, translateApiError, type AuthState } from '@babana/api-client';
 import { authClient } from '../auth';
 import { APP_NAME } from '../brand';
@@ -39,7 +38,9 @@ export function SignInScreen({ onSignedIn }: SignInScreenProps) {
       // 29 novembre : le logo du splash, à la même taille -- le splash s'efface sur lui.
       header={
         <View style={styles.header}>
-          <Animated.Image source={LOGO} resizeMode="contain" style={styles.logo} accessibilityLabel={APP_NAME} accessibilityRole="header" />
+          <Appear kind="fade">
+            <Image source={LOGO} resizeMode="contain" style={styles.logo} accessibilityLabel={APP_NAME} accessibilityRole="header" />
+          </Appear>
         </View>
       }
       describeError={describeSignInError}

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { makeStyles } from '../../theme';
 import { IconTile, type Tone } from '../../components/kit';
-import { Button } from '@babana/ui';
+import { Appear, Button } from '@babana/ui';
 import { DOCUMENT_LABELS, DOCUMENT_STATUS_LABELS, type DocumentSlot, type RequiredDocumentType } from './state';
 import { t, useLocale } from '@babana/i18n';
 
@@ -48,8 +47,8 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
           : t('Vos pièces sont déposées. Un gestionnaire les vérifie — vous serez prévenu.')}
       </Text>
 
-      {slots.map((slot) => (
-        <Animated.View key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
+      {slots.map((slot, rowIndex) => (
+        <Appear index={rowIndex} key={slot.type} style={styles.row} testID={`pending-row-${slot.type}`}>
           <View style={styles.rowHead}>
             <IconTile glyph={STATUS_GLYPHS[slot.status]} tone={STATUS_TONES[slot.status]} size={36} />
             <Text style={styles.rowTitle}>{t(DOCUMENT_LABELS[slot.type])}</Text>
@@ -69,7 +68,7 @@ export function PendingScreen({ slots, onFix, onRefresh }: PendingScreenProps) {
               testID={`pending-fix-${slot.type}`}
             />
           ) : null}
-        </Animated.View>
+        </Appear>
       ))}
 
       <Button

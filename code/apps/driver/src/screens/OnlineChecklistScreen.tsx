@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Appear } from '@babana/ui';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { makeStyles } from '../theme';
 import { Card, IconTile } from '../components/kit';
@@ -73,7 +73,7 @@ export function OnlineChecklistScreen({ navigation }: Props) {
         {blockers.map((blocker, index) => {
           const line = blockerLine(blocker);
           return (
-            <Animated.View key={line.key}>
+            <Appear index={index} key={line.key}>
               {index > 0 ? <View style={styles.separator} /> : null}
               <Pressable
                 testID={`online-blocker-${line.key}`}
@@ -90,7 +90,7 @@ export function OnlineChecklistScreen({ navigation }: Props) {
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
-            </Animated.View>
+            </Appear>
           );
         })}
       </Card>

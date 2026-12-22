@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
-import Animated from 'react-native-reanimated';
 import { ApiError, quickMessageLabels, StreamLivenessWatchdog, translateApiError, type ConnectionState } from '@babana/api-client';
-import { Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
+import { Appear, Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
 import { RideChat, useRideChatUnread } from '../components/RideChat';
 import type { http, realtime } from '@babana/contracts';
 import { classLabel, driverDisplayName } from '../components/driverFormatting';
@@ -419,7 +418,7 @@ export function TrackingScreen({ route, navigation }: Props) {
 
       {/* Maquette Stitch (29 novembre) : la carte en haut, une feuille dessous -- l'étape, le
           chauffeur, les actions, le trajet. */}
-      <Animated.View style={styles.sheet}>
+      <Appear kind="sheet" style={styles.sheet}>
       <View style={styles.handle} />
       <Text style={styles.phaseTitle} testID="tracking-phase">
         {phase === 'course' ? t('Course en cours') : driverArrived ? t('Votre chauffeur est arrivé') : t('Votre chauffeur arrive')}
@@ -575,7 +574,7 @@ export function TrackingScreen({ route, navigation }: Props) {
         onConfirm={handleCancel}
         onDismiss={() => setCancelSheetOpen(false)}
       />
-      </Animated.View>
+      </Appear>
     </View>
   );
 }

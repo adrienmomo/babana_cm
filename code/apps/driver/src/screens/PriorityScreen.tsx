@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Appear } from '@babana/ui';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { http } from '@babana/contracts';
 import { apiClient, authClient } from '../auth';
@@ -101,7 +101,7 @@ export function PriorityScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} testID="priority-screen">
       {/* Maquette Stitch (29 novembre) : le total en carte vedette, chaque sorte de points en
           carte avec sa tuile et sa propre jauge. */}
-      <Card tone="brand">
+      <Card tone="brand" index={0}>
         <SectionLabel>{t('Votre priorité')}</SectionLabel>
         <Text testID="priority-total" style={styles.total}>
           {priority.total}
@@ -115,10 +115,10 @@ export function PriorityScreen({ navigation }: Props) {
         </Text>
       </Card>
 
-      {details.map((detail) => {
+      {details.map((detail, rowIndex) => {
         const target = detail.target;
         return (
-          <Animated.View key={detail.key}>
+          <Appear index={rowIndex + 1} key={detail.key}>
             <Pressable
               testID={`priority-detail-${detail.key}`}
               accessibilityRole={target ? 'button' : undefined}
@@ -148,7 +148,7 @@ export function PriorityScreen({ navigation }: Props) {
               </View>
               <Text style={styles.muted}>{detail.text}</Text>
             </Pressable>
-          </Animated.View>
+          </Appear>
         );
       })}
     </ScrollView>

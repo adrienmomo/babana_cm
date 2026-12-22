@@ -44,13 +44,14 @@ module.exports = {
         // Écran blanc (4 décembre) : une animation d'entrée, de sortie ou de mise en page Reanimated
         // part d'un état caché et ne montre l'élément que si elle s'exécute -- animations du système
         // coupées, la feuille d'accueil du client restait hors écran. Aucun élément ne dépend d'une
-        // animation pour être visible (`src/motion.ts`, `test/config/no-layout-animations.test.ts`).
+        // animation pour être visible (`src/motion.ts`, `test/config/no-layout-animations.test.ts`) ;
+        // une entrée passe par `Appear` de @babana/ui, qui part toujours d'un état visible (MOTION).
         'no-restricted-syntax': [
           'error',
           {
             selector: "JSXAttribute[name.name=/^(entering|exiting|layout)$/]",
             message:
-              "Pas d'animation d'entrée, de sortie ou de mise en page : un élément ne doit jamais attendre une animation pour être visible (écran blanc du 4 décembre).",
+              "Pas d'animation d'entrée, de sortie ou de mise en page : un élément ne doit jamais attendre une animation pour être visible (écran blanc du 4 décembre). Une entrée passe par `Appear` (@babana/ui).",
           },
           ...UNTRANSLATED_TEXT_RULES,
         ],
@@ -75,7 +76,17 @@ module.exports = {
       // I18N-EN : même règle pour les composants partagés des deux apps.
       files: ['packages/ui/src/**/*.tsx'],
       excludedFiles: ['**/__tests__/**'],
-      rules: { 'no-restricted-syntax': ['error', ...UNTRANSLATED_TEXT_RULES] },
+      rules: {
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector: "JSXAttribute[name.name=/^(entering|exiting|layout)$/]",
+            message:
+              "Pas d'animation d'entrée, de sortie ou de mise en page : un élément ne doit jamais attendre une animation pour être visible (écran blanc du 4 décembre). Une entrée passe par `Appear`.",
+          },
+          ...UNTRANSLATED_TEXT_RULES,
+        ],
+      },
     },
     {
       // L6-01, critère d'acceptation 2 et spécification ("règle de lint interdisant l'import du

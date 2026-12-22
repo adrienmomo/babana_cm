@@ -90,7 +90,7 @@ export function AccountScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Maquette Stitch (29 novembre) : l'identité en carte vedette, le menu en lignes à tuiles,
           l'apparence en dernier -- même langage que le profil de l'app Chauffeur. */}
-      <Card tone="brand" style={styles.identity}>
+      <Card tone="brand" index={0} style={styles.identity}>
         <View style={styles.avatarRing}>
           <Avatar name={user?.displayName ?? ''} photoUrl={user?.photoUrl ?? null} size={88} testID="account-avatar" />
         </View>
@@ -130,7 +130,7 @@ export function AccountScreen({ navigation }: Props) {
         {user?.phoneVerified ? <Chip label={t('✓ Numéro de téléphone vérifié')} tone="brand" style={styles.centered} /> : null}
       </Card>
 
-      <Card style={styles.menu}>
+      <Card index={1} style={styles.menu}>
         <MenuRow testID="account-row-history" glyph="↺" label={t('Mes courses')} onPress={() => navigation.navigate('History')} />
         <MenuRow testID="account-row-places" glyph="⌂" label={t('Mes adresses')} onPress={() => navigation.navigate('Places')} />
         <MenuRow testID="account-row-trusted" glyph={"\u2665\uFE0E"} label={t('Contacts de confiance')} onPress={() => navigation.navigate('TrustedContacts')} />
@@ -144,7 +144,7 @@ export function AccountScreen({ navigation }: Props) {
 
       {/* Paramètres (20 décembre) : l'apparence y est passée, avec le cache de la carte et les pages
           légales. */}
-      <Card style={styles.menu}>
+      <Card index={2} style={styles.menu}>
         <MenuRow testID="account-row-help" glyph="?" label={t('Aide')} onPress={() => navigation.navigate('Help')} />
         <MenuRow testID="account-row-settings" glyph="⚙" label={t('Paramètres')} onPress={() => navigation.navigate('Settings')} last />
       </Card>

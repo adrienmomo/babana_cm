@@ -8,8 +8,7 @@ import { makeStyles } from './theme';
  * compose ces briques au lieu de redessiner sa propre carte -- c'est ce qui fait que les écrans se
  * ressemblent d'une app à l'autre.
  *
- * Rien d'animé ici (ce paquet reste compatible avec l'export web sans Reanimated) : chaque app
- * habille `Surface` de ses propres entrées en cascade (`components/kit.tsx`).
+ * Rien d'animé ici : chaque app habille `Surface` d'une entrée `Appear` (`components/kit.tsx`).
  *
  * Aucune bibliothèque d'icônes dans le dépôt (pas de dépendance nouvelle sans nécessité) : les
  * tuiles portent un glyphe texte, teinté par le ton de la tuile.

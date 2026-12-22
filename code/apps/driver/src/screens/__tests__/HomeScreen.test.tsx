@@ -768,8 +768,12 @@ describe('HomeScreen (L6-11)', () => {
 
     it('placé au-dessus du bouton de course directe, à gauche', async () => {
       const { root } = await renderHome();
-      const money = StyleSheet.flatten(root.root.findByProps({ testID: 'home-open-money' }).props.style({ pressed: false }));
-      const direct = StyleSheet.flatten(root.root.findByProps({ testID: 'home-direct-ride' }).props.style({ pressed: false }));
+      // MOTION (22 décembre) : la place des deux boutons est portée par leur entrée (`Appear`), leur
+      // taille par le bouton lui-même -- l'entrée et l'enfoncement n'écrivent pas tous deux `transform`.
+      const placement = (testID: string) => StyleSheet.flatten(host(root, testID)[0]!.props.style);
+      const size = (testID: string) => StyleSheet.flatten(root.root.findByProps({ testID }).props.style({ pressed: false }));
+      const money = { ...placement('home-open-money-float'), height: size('home-open-money').height };
+      const direct = placement('home-direct-ride-float');
       expect(money.left).toBe(direct.left);
       expect(money.top).toBeLessThan(direct.top);
       expect(money.top + money.height).toBeLessThan(direct.top);

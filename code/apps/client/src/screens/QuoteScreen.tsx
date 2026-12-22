@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, makeStyles, useTheme } from '@babana/ui';
+import { Appear, Button, makeStyles, useTheme } from '@babana/ui';
 import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute } from '@babana/maps';
-import Animated from 'react-native-reanimated';
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError, userMessage, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
@@ -236,7 +235,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       <ScrollView style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.handle} />
         {/* Le trajet en étapes, chacune touchable pour la changer (10 décembre). */}
-        <Animated.View style={styles.pointsSummary}>
+        <Appear index={0} style={styles.pointsSummary}>
           <PointRow
             testID="quote-departure"
             color={MAP_MARKER_COLORS.pickup}
@@ -276,7 +275,7 @@ export function QuoteScreen({ route, navigation }: Props) {
               <Text style={styles.addStopText}>{t('+ Arrêt')}</Text>
             </Pressable>
           </View>
-        </Animated.View>
+        </Appear>
 
         {loading ? <ActivityIndicator testID="quote-loading" size="large" /> : null}
 
@@ -288,7 +287,7 @@ export function QuoteScreen({ route, navigation }: Props) {
         ) : null}
 
         {quote && !loading ? (
-          <Animated.View style={styles.quoteBox} testID="quote-box">
+          <Appear index={1} style={styles.quoteBox} testID="quote-box">
             {/* D20 : le montant domine l'écran. Son détail est juste sous « Commander » (10 décembre),
                 toujours affiché, sans rien à déplier (L6-07, critère 1). */}
             <Text style={styles.amount} testID="quote-amount">
@@ -316,7 +315,7 @@ export function QuoteScreen({ route, navigation }: Props) {
                 {t('Valable {minutes} min', { minutes: Math.max(1, Math.ceil(remainingSeconds(quote, receivedAt.current) / 60)) })}
               </Text>
             )}
-          </Animated.View>
+          </Appear>
         ) : null}
 
         {orderError ? <Text style={styles.errorText}>{orderError}</Text> : null}

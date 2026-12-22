@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, Chip, makeStyles, type Tone } from '@babana/ui';
-import Animated from 'react-native-reanimated';
+import { Appear, Button, Chip, makeStyles, type Tone } from '@babana/ui';
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError } from '@babana/api-client';
 import type { http } from '@babana/contracts';
@@ -110,8 +109,8 @@ export function HistoryScreen({ navigation }: Props) {
         </Text>
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footer} /> : null}
-      renderItem={({ item }) => (
-        <Animated.View>
+      renderItem={({ item, index }) => (
+        <Appear index={index}>
           <Pressable
             testID={`history-row-${item.id}`}
             disabled={!item.invoiceAvailable}
@@ -160,7 +159,7 @@ export function HistoryScreen({ navigation }: Props) {
           >
             <Text style={styles.reportLabel}>{t('Signaler un problème')}</Text>
           </Pressable>
-        </Animated.View>
+        </Appear>
       )}
     />
     </View>

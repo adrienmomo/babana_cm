@@ -11,6 +11,7 @@ export * from './CancelRideSheet';
 export * from './PlaceSearchField';
 export * from './theme';
 export * from './kit';
+export * from './Appear';
 export * from './Settings';
 export * from './AccountDeletion';
 export * from './Help';

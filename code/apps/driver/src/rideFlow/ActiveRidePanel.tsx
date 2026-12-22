@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { fetchRoute, reverseGeocode, type LatLng, type MapRoute } from '@babana/maps';
 import { ApiError, quickMessageLabels, translateApiError } from '@babana/api-client';
-import { Avatar, CancelRideSheet, MessageBubble, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
+import { Appear, Avatar, CancelRideSheet, MessageBubble, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
 import { RideChat, useRideChatUnread } from '../components/RideChat';
 import {
   DRIVER_CANCEL_REASONS_BEFORE_START,
@@ -575,12 +574,14 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   return (
     <View style={styles.overlay} pointerEvents="box-none" testID="active-ride-screen">
       <View style={styles.topStack} pointerEvents="box-none">
-      <Animated.View style={styles.card}>
+      <Appear style={styles.card}>
         <View style={styles.phaseRow}>
           {clientPhotoUrl ? <Avatar name="" photoUrl={clientPhotoUrl} size={44} testID="active-ride-client-photo" /> : null}
-          <Animated.Text key={stage} style={[styles.phaseTitle, styles.phaseTitleInRow]} testID="active-ride-phase">
+          <Appear key={stage} kind="fade" style={styles.phaseTitleInRow}>
+          <Text style={styles.phaseTitle} testID="active-ride-phase">
             {stage === 'approach' ? t('En route vers le client') : stage === 'arrived' ? (directClientName ? t('Course directe') : t('Sur place')) : t('Course en cours')}
-          </Animated.Text>
+          </Text>
+          </Appear>
         </View>
         {directClientName ? (
           <Text style={styles.summary} testID="active-ride-direct-client">
@@ -710,16 +711,16 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
             {errorMessage}
           </Text>
         ) : null}
-      </Animated.View>
+      </Appear>
       {incomingMessage ? (
-        <Animated.View>
+        <Appear>
           <MessageBubble
             testID="active-ride-incoming-message"
             author={t('Client')}
             text={quickMessageLabels()[incomingMessage]}
             onDismiss={() => setIncomingMessage(null)}
           />
-        </Animated.View>
+        </Appear>
       ) : null}
       </View>
 
