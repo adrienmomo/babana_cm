@@ -1,5 +1,5 @@
-import { PassengerPicker } from '../components/PassengerPicker';
 import React, { useEffect, useRef, useState } from 'react';
+import { PassengerPicker } from '../components/PassengerPicker';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, searchPlace, type LatLng, type MapMarker } from '@babana/maps';
