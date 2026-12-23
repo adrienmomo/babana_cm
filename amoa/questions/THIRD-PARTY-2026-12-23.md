@@ -1,0 +1,82 @@
+# THIRD-PARTY — course pour un tiers, relecture du commit c1db239 (23 décembre 2026)
+
+Commit tiré du dépôt le 23 décembre : `c1db239` « Réserver une course pour un tiers depuis Babana
+Client et contacter le passager depuis Babana Pro », auteur « Codex (local) », 22 décembre 20:42,
+38 fichiers, +768 / −23. Relu et vérifié ici ; aucun code modifié par cette relecture.
+
+## Ce que fait le commit
+
+- **Client** : sur « Votre trajet » et sur le devis, choix d'un passager — contact du téléphone
+  (module natif `PassengerContacts`, sélecteur Android, aucune permission de lecture des contacts)
+  ou saisie d'un nom et d'un numéro. Des proches peuvent être enregistrés sur le téléphone, dans le
+  trousseau sécurisé (`react-native-keychain`), jamais dans le navigateur. Changer de passager
+  redemande le départ. Le devis affiche « Le passager paie le chauffeur en espèces ». L'historique
+  marque ces courses.
+- **Chauffeur** : avant acceptation, seulement « Course commandée pour un tiers » ; après, nom et
+  numéro du passager, et « Appeler le passager » compose son numéro. La photo du client n'est plus
+  montrée pour ces courses.
+- **Serveur** : `babana.ride.passenger_name` / `passenger_phone` (groupe `base.group_system`,
+  invisibles du back-office courant) ; `POST /api/v1/rides` accepte `passenger` (numéro normalisé
+  en `+237…`) ; nouveau `GET /api/v1/rides/{id}/passenger`, réservé au chauffeur affecté et aux
+  états où chauffeur et client sont ensemble, `Cache-Control: no-store`. Le service temps réel ne
+  transporte qu'un indicateur `thirdParty`, jamais le numéro du passager ; il remplace aussi le
+  numéro du client par `null` pour ces courses.
+- La course reste rattachée au titulaire ; la messagerie reste entre titulaire et chauffeur.
+
+## Vérifié
+
+| Contrôle | Résultat |
+| --- | --- |
+| `tsc --noEmit` client, chauffeur, temps réel | vert |
+| `make lint` | vert, 9 avertissements (inchangé) |
+| Client / Chauffeur (Jest) | 417/417, 666/666 |
+| Contrats | 214/0 |
+| Temps réel | 325/0 |
+| Odoo, `TestRideController`, `TestRideClientPhoto`, `TestRideHistory` (avec `-u babana`) | 54 tests, 0 échec, 0 erreur |
+
+Point suivi et levé : une course reprise après coupure garde l'indicateur tiers — l'instantané de
+reprise passe par `controllers/internal.py::_active_ride`, qui reprend
+`_babana_driver_ride_details()`.
+
+Sans le module natif (APK antérieure), le lien « Choisir dans les contacts » est masqué ; la saisie
+manuelle reste possible.
+
+## Écarts au protocole
+
+1. **Aucune spécification ni décision.** Rien dans `amoa/specs` ni dans `01-architecture.md` ne
+   couvre la course pour un tiers. Le commit tranche pourtant des questions de produit (§ suivant).
+2. **Aucune entrée de rapport, aucun identifiant de tâche.** Rien dans `amoa/questions/`, message
+   de commit sans préfixe. Le compte rendu est dans `code/docs/third-party-rides.md`, documentation
+   technique, pas état de session.
+3. **Écran jamais ouvert** (définition de fini, point 9) : la recette sur OPPO et Pixel 8 est
+   « à réaliser » selon le document du commit. Tant qu'elle ne l'est pas, la fonctionnalité n'est
+   pas finie.
+4. **Conservation des données ouverte** : le numéro d'une personne qui n'a pas de compte reste en
+   base sans limite. Le document du commit le reconnaît (« avant production, fixer la durée de
+   conservation »).
+5. Mineur : dans `TripScreen.tsx`, un import est placé avant celui de `React`.
+
+## Décisions à arbitrer
+
+Aucune n'est numérotée ici ; c'est au débrief de le faire, ou non.
+
+- **Je propose D-suivant (principe)** : un client peut commander une course pour un tiers sans
+  compte. Nom et numéro du passager, saisis ou choisis dans les contacts ; aucun SMS, compte ni
+  OTP pour le passager.
+- **Je propose D-suivant (visibilité)** : avant acceptation, le chauffeur sait seulement que la
+  course est pour un tiers ; après, il reçoit nom et numéro du passager, tant que la course est en
+  cours. À relire face à D80, qui protège l'identité du *client* : le passager n'est pas client,
+  mais c'est la première fois qu'un nom saisi par un client atteint un chauffeur.
+- **Je propose D-suivant (conservation)** — à décider avant production : effacer
+  `passenger_name` / `passenger_phone` à la clôture de la course (`settled`, `cancelled`), ou après
+  un délai fixé en paramètre (invariant 5). Le commit les garde indéfiniment.
+- **À confirmer** : le passager paie en espèces, la messagerie reste avec le titulaire, la photo du
+  titulaire n'est pas montrée au chauffeur, et l'historique du titulaire marque ces courses.
+- **À confirmer** : les proches enregistrés restent sur le téléphone seulement (pas de synchronisation
+  entre appareils, rien sur le web).
+
+## Suite donnée le 23 décembre
+
+À la demande du maître d'ouvrage : Odoo redémarré (module déjà mis à jour par les tests), service
+temps réel reconstruit, APK Client reconstruite pour le sélecteur natif, en vue de la recette sur
+appareil.
