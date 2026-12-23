@@ -80,3 +80,34 @@ Aucune n'est numérotée ici ; c'est au débrief de le faire, ou non.
 À la demande du maître d'ouvrage : Odoo redémarré (module déjà mis à jour par les tests), service
 temps réel reconstruit, APK Client reconstruite pour le sélecteur natif, en vue de la recette sur
 appareil.
+
+## Recette sur les deux émulateurs (23 décembre, après redémarrage à froid)
+
+Course `db78a214-…` : client démo pour « Awa Test · +237690000001 » (numéro fictif), départ GPS
+(Akwa), arrivée Deïdo, 1 175 FCFA, jusqu'à `settled`.
+
+**Conforme**
+- Saisie manuelle : numéro incomplet refusé (« Indiquez un nom et un numéro camerounais valide de
+  9 chiffres. ») ; numéro complet accepté ; le départ est vidé et redemandé.
+- Devis : « Pour quelqu'un d'autre », « Awa Test · +237690000001 », « Le passager paie le chauffeur
+  en espèces ».
+- Proposition chauffeur : « Course commandée pour un tiers », ni nom ni numéro.
+- Après acceptation : « Awa Test · +237690000001 », « Appeler le passager » ouvre le composeur sur
+  +237 6 90 00 00 01 (pas le numéro du client), photo du client absente.
+- Sur place, démarrage, fin, encaissement : le déroulé habituel, mention tiers gardée jusqu'au bout.
+
+**Écarts vus à l'écran** (à trancher avec les décisions ci-dessus)
+- Écran d'attente du client : « Paiement en espèces au chauffeur » — pas la mention du passager
+  affichée sur le devis.
+- Suivi du client : « Rejoignez-le pour commencer la course », « Il vous attend depuis … » — écrit
+  pour un client qui monte lui-même.
+- Encaissement chauffeur : « Confirmez le montant reçu du client » et « Notez votre client » — c'est
+  le passager qui paie, et la note porte sur un titulaire absent.
+- Titre chauffeur « En route vers le client ».
+- Base, après `settled` : `passenger_name` / `passenger_phone` toujours présents (conservation).
+
+**Non vu** : sélecteur de contacts sur un vrai contact (aucun contact sur l'émulateur), proches
+enregistrés, annulation, mention dans l'historique, reprise après coupure réseau.
+
+Effet de bord : le chauffeur démo est passé de 78 à 75 de priorité (deux propositions expirées
+pendant la mise au point de l'automatisation, et un passage hors ligne involontaire).
