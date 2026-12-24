@@ -792,3 +792,41 @@ dans les deux apps ; « Se former » dans Babana Pro.
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v10 sur la piste de test, envoi en
 examen.
+
+## 24 décembre — serveur de dev et bundles version 11
+
+À la demande du maître d'ouvrage (« Build the apps and update the devserver »).
+
+**Serveur de dev, `34506d2` → `d7b0f8a`** (24 décembre, 09:09–09:2x heure du serveur) :
+- Sauvegarde : `/var/lib/babana/backups/20261224-0909-before-update/` (base 6,6 Mo, filestore
+  5,5 Mo). Arbre propre avant `git pull`.
+- `-u babana` : premier essai refusé sur `data/cron.xml:25` (« This cron task is currently being
+  executed », annulé proprement) — quatrième fois de suite ; relancé sans redémarrage, passé en
+  48 s. Colonnes `passenger_name` / `passenger_phone` vérifiées, puis `babana-odoo` redémarré.
+- `npm ci` (verrouillage changé par MOTION), contrats et temps réel reconstruits, `pm2 reload`
+  (arguments `--env-file` conservés).
+- Vérifié : `/rt/health` 200 ; `GET /api/v1/rides/{id}/passenger` répond (401 sans jeton).
+- Pages légales : la somme du HTML change à chaque requête (jeton CSRF), elle ne prouve donc rien.
+  Comparé à la place les 2 014 vues de la base, avant (table restaurée de la sauvegarde dans une base
+  temporaire, supprimée ensuite) et après : toutes identiques, dont `/politique-de-confidentialite`
+  (vue 1962) et `/cgu` (vue 1965).
+
+**Bundles version 11** : `dist/android/babana-client-11.aab` et `babana-driver-11.aab`,
+`versionCode` 11, `1.10`, depuis `d7b0f8a`, même recette OpenStreetMap seul (Photon répond de
+nouveau ; il refusait les connexions le 22 décembre).
+
+**Ce qu'apporte la version** (depuis la version 10) : animations d'entrée revenues (`Appear`,
+MOTION) ; **course pour un tiers** dans Babana Client et appel du passager dans Babana Pro
+(`c1db239`). Cette dernière n'a ni spécification ni décision et garde des libellés écrits pour un
+client qui monte lui-même (`THIRD-PARTY-2026-12-23.md`) : à arbitrer avant de l'envoyer aux
+testeurs, ou à envoyer en le sachant.
+
+- Vérifié dans les bundles : `api.babana.dev`, `wss://api.babana.dev/rt/ws`, `photon.komoot.io`,
+  `tile.openstreetmap.org`, `router.project-osrm.org`, les deux pages légales ; ni `10.0.2.2` ni
+  `maps.googleapis.com` ; `1.10` dans le manifeste ; client : sélecteur « Pour quelqu'un d'autre »,
+  « Choisir dans les contacts », route `ridePassenger`, module natif `PassengerContacts` ; chauffeur :
+  « Appeler le passager ». Clés d'envoi vérifiées par le script.
+- **Non fait** : installer ces bundles de release sur un appareil.
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v11 sur la piste de test, envoi en
+examen.
