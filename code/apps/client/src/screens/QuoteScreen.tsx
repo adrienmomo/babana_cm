@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Appear, Button, makeStyles, useTheme } from '@babana/ui';
@@ -16,6 +17,8 @@ import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
 import { replaceWithRideFlow } from '../navigation/transitions';
 import type { ClientParamList, Passenger, RidePoint, TripField } from '../navigation/types';
 import { t, useLocale } from '@babana/i18n';
+import { SPRING } from '../motion';
+import { sheetDragIntent } from '../sheetDrag';
 
 /**
  * Écran d'estimation et de commande (L6-07). Montant, « Commander » -- un seul geste --, puis le
@@ -51,6 +54,15 @@ const VEHICLE_CLASS: http.VehicleClass = 'standard';
  * fausse sur un terminal d'entrée de gamme (« Valable 1476 min », constaté le 26 octobre). Seul
  * l'écart entre deux lectures de l'horloge compte ici, pas sa valeur absolue.
  */
+/** Part de la hauteur de la fenêtre que prend la carte, feuille baissée. Calculée sur la fenêtre,
+ * jamais mesurée après coup : redimensionnée, la carte web (Leaflet) ne redessinait plus ses tuiles. */
+const MAP_SHARE = 0.32;
+const MAP_MIN_HEIGHT = 180;
+/** Bande de carte laissée visible quand la feuille est montée : on sait qu'elle est dessous. */
+const MAP_STRIP_HEIGHT = 72;
+/** La feuille chevauche la carte de ses coins arrondis. */
+const SHEET_OVERLAP = 20;
+
 function remainingSeconds(quote: http.QuoteResponse, receivedAt: number): number {
   return Math.max(0, Math.round(quote.validForSeconds - (Date.now() - receivedAt) / 1000));
 }
@@ -72,6 +84,49 @@ export function QuoteScreen({ route, navigation }: Props) {
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [passengerOpen, setPassengerOpen] = useState(false);
+
+  // La feuille glisse sur la carte (27 décembre) : montée, elle couvre la carte sauf une bande ;
+  // baissée, la carte prend le haut de l'écran. Le doigt la suit sur la poignée ; un appui sur la
+  // poignée bascule aussi (lecteur d'écran compris). Seule la translation bouge pendant le geste --
+  // la carte, elle, ne change jamais de taille.
+  const window = useWindowDimensions();
+  const [expanded, setExpanded] = useState(false);
+  const mapHeight = Math.max(MAP_MIN_HEIGHT, Math.round(window.height * MAP_SHARE));
+  const travel = Math.max(0, mapHeight - SHEET_OVERLAP - MAP_STRIP_HEIGHT);
+  const sheetOffset = useSharedValue(travel);
+  const dragStart = useRef(0);
+  const sheetNow = useRef({ expanded, travel });
+  sheetNow.current = { expanded, travel };
+  useEffect(() => {
+    sheetOffset.value = withSpring(expanded ? 0 : travel, SPRING);
+  }, [expanded, travel, sheetOffset]);
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sheetOffset.value }] }));
+  const sheetDrag = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+        onPanResponderGrant: () => {
+          cancelAnimation(sheetOffset);
+          dragStart.current = sheetOffset.value;
+        },
+        onPanResponderMove: (_e, g) => {
+          sheetOffset.value = Math.min(Math.max(0, dragStart.current + g.dy), sheetNow.current.travel);
+        },
+        onPanResponderRelease: (_e, g) => {
+          const intent = sheetDragIntent(g.dx, g.dy, g.vy);
+          const { expanded: open, travel: max } = sheetNow.current;
+          const next = intent === 'tap' ? !open : intent === 'up' ? true : intent === 'down' ? false : open;
+          if (next === open) sheetOffset.value = withSpring(open ? 0 : max, SPRING);
+          else setExpanded(next);
+        },
+        onPanResponderTerminate: () => {
+          const { expanded: open, travel: max } = sheetNow.current;
+          sheetOffset.value = withSpring(open ? 0 : max, SPRING);
+        },
+      }),
+    [sheetOffset]
+  );
   // Suivi uniquement pour affiner le message d'échec de la commande (L6-16, "actions interdites
   // hors connexion" : une commande n'est jamais mise en file, elle échoue vite -- mais un client
   // hors connexion mérite de le savoir plutôt qu'un « réessayez » générique).
@@ -230,7 +285,8 @@ export function QuoteScreen({ route, navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.mapWrap}>
+      <View style={styles.body}>
+      <View style={[styles.mapWrap, { height: mapHeight }]}>
         {/* Tout le trajet dans le cadre : l'itinéraire quand il arrive, les points en attendant. */}
         <MapView
           appearance={colors.scheme}
@@ -241,8 +297,28 @@ export function QuoteScreen({ route, navigation }: Props) {
           style={styles.map}
         />
       </View>
-      <ScrollView style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.handle} />
+      <Animated.View
+        testID="quote-sheet"
+        style={[styles.sheet, { top: MAP_STRIP_HEIGHT }, sheetStyle]}
+      >
+        <View
+          {...sheetDrag.panHandlers}
+          testID="quote-sheet-handle"
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? t('Réduire le panneau') : t('Agrandir le panneau')}
+          accessibilityState={{ expanded }}
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={() => setExpanded((open) => !open)}
+          style={styles.handleZone}
+        >
+          <View style={styles.handle} />
+        </View>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: 24 + (expanded ? 0 : travel) }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Le trajet en étapes, chacune touchable pour la changer (10 décembre). */}
         <Appear index={0} style={styles.pointsSummary}>
           <PointRow
@@ -360,6 +436,8 @@ export function QuoteScreen({ route, navigation }: Props) {
           </View>
         ) : null}
       </ScrollView>
+      </Animated.View>
+      </View>
 
       {/* La barre du bas (27 décembre) : hors de la zone qui défile, Commander garde sa place quoi
           qu'il arrive au-dessus. La pastille et l'erreur s'ajoutent au-dessus de la rangée. */}
@@ -469,24 +547,26 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
     backgroundColor: c.canvas,
   },
-  // La carte prend le haut de l'écran ; la feuille, qui la chevauche, défile seule.
-  mapWrap: {
-    height: '36%',
-    minHeight: 180,
-  },
+  // La carte prend le haut de l'écran ; la feuille, posée dessus, glisse et défile seule.
+  body: { flex: 1 },
+  mapWrap: {},
   map: {
     flex: 1,
   },
   sheet: {
-    flex: 1,
-    marginTop: -20,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: c.canvas,
   },
+  scroll: { flex: 1 },
+  handleZone: { alignItems: 'center', paddingTop: 10, paddingBottom: 12 },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 0,
     paddingBottom: 24,
     gap: 14,
   },

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, NativeModules, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, NativeModules, PanResponder, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { loadRelatives, storeRelatives } from '../relativeStore';
 import { t, useLocale } from '@babana/i18n';
@@ -7,12 +8,16 @@ import { Appear, Button, TextField, makeStyles, useTheme } from '@babana/ui';
 import { authClient } from '../auth';
 import type { Passenger } from '../navigation/types';
 import { normalizePassenger, saveRelative } from '../passengers';
+import { SPRING } from '../motion';
+import { sheetDragIntent } from '../sheetDrag';
 
 /**
- * « Qui va voyager ? » (THIRD-PARTY, 27 décembre) : un panneau qui
+ * « Qui monte sur la moto ? » (THIRD-PARTY, 27 décembre) : un panneau qui
  * monte du bas sur l'écran de commande assombri, jamais un nouvel écran. Le fond passe par le
  * fondu natif du `Modal`, le panneau par `Appear kind="sheet"` : ni l'un ni l'autre ne part d'un
  * état caché (`motion.ts`, WHITE-SCREEN).
+ *
+ * Il se referme aussi en le tirant vers le bas, par la poignée ou le titre (`sheetDrag.ts`).
  *
  * Le nom reste un champ visible et obligatoire à côté du numéro (maître d'ouvrage, 27 décembre).
  * Le choix ne touche ni le départ ni l'estimation : il revient tel quel à l'écran de commande.
@@ -37,6 +42,34 @@ export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  // Tiré vers le bas, le panneau suit le doigt -- par sa tête, hors de la zone qui défile : sur
+  // Android, un ScrollView natif prend le geste vertical avant le JavaScript. Relâché assez bas
+  // (ou d'un coup), il se ferme ; sinon il remonte. Jamais au-dessus de sa place.
+  const pull = useSharedValue(0);
+  const closeNow = useRef(onClose);
+  closeNow.current = onClose;
+  const pullStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pull.value }] }));
+  const drag = useMemo(
+    () =>
+      PanResponder.create({
+        // Pris dès le toucher, comme la poignée de la commande ; la flèche, plus profonde, garde son appui.
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderGrant: () => cancelAnimation(pull),
+        onPanResponderMove: (_e, g) => {
+          pull.value = Math.max(0, g.dy);
+        },
+        onPanResponderRelease: (_e, g) => {
+          if (sheetDragIntent(g.dx, g.dy, g.vy) === 'down') closeNow.current();
+          else pull.value = withSpring(0, SPRING);
+        },
+        onPanResponderTerminate: () => {
+          pull.value = withSpring(0, SPRING);
+        },
+      }),
+    [pull]
+  );
+
   const normalized = normalizePassenger(name, phone);
   const saved = list.find((person) => person.phone === normalized?.phone);
 
@@ -51,6 +84,7 @@ export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
   useEffect(() => {
     if (!visible) return;
     let cancelled = false;
+    pull.value = 0;
     fill(value);
     setList([]);
     setService('');
@@ -135,15 +169,18 @@ export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
             style={StyleSheet.absoluteFill}
           />
           <Appear kind="sheet" style={styles.panel}>
+            <Animated.View style={pullStyle}>
             <SafeAreaView edges={['bottom']} style={styles.sheetArea}>
+              <View {...drag.panHandlers} testID="passenger-sheet-handle" style={styles.dragZone}>
+              <View style={styles.grabber} />
+              <View style={styles.header}>
+                <Pressable testID="passenger-close" accessibilityRole="button" accessibilityLabel={t('Fermer')} onPress={onClose} hitSlop={10} style={styles.back}>
+                  <Text style={styles.backText}>←</Text>
+                </Pressable>
+                <Text style={styles.title}>{t('Qui monte sur la moto ?')}</Text>
+              </View>
+              </View>
               <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled" testID="passenger-sheet">
-                <View style={styles.grabber} />
-                <View style={styles.header}>
-                  <Pressable testID="passenger-close" accessibilityRole="button" accessibilityLabel={t('Fermer')} onPress={onClose} hitSlop={10} style={styles.back}>
-                    <Text style={styles.backText}>←</Text>
-                  </Pressable>
-                  <Text style={styles.title}>{t('Qui va voyager ?')}</Text>
-                </View>
                 <Text style={styles.hint}>{t('Vérifiez que le passager est joignable. Seul le chauffeur affecté recevra ses coordonnées.')}</Text>
                 {NativeModules?.PassengerContacts ? (
                   <Pressable testID="passenger-contact" accessibilityRole="button" onPress={pick} style={({ pressed }) => [styles.contacts, pressed ? styles.pressed : null]}>
@@ -193,6 +230,7 @@ export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
                 ))}
               </ScrollView>
             </SafeAreaView>
+            </Animated.View>
           </Appear>
         </View>
       </KeyboardAvoidingView>
@@ -205,7 +243,8 @@ const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.overlay },
   panel: { maxHeight: '88%' },
   sheetArea: { backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  sheet: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20, gap: 12 },
+  sheet: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20, gap: 12 },
+  dragZone: { gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { paddingVertical: 4, paddingRight: 4 },

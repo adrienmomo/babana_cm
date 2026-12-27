@@ -167,3 +167,23 @@ travail, qui empêchait `make typecheck` d'aboutir). **Restent rouges, et l'éta
 `test/config/app-names.test.ts` (nom sous l'icône iOS, `LaunchScreen.storyboard`, apps Client et
 Chauffeur), `test/http-contract/endpoint-coverage.test.ts`, et le script de test de
 `@babana/i18n` (16 tests verts, sortie 1). Non traités ici : hors du périmètre THIRD-PARTY.
+
+## Panneaux glissés du doigt (27 décembre, suite)
+
+À la demande du maître d'ouvrage : la feuille de l'écran de commande monte et redescend au doigt,
+le panneau du passager se ferme tiré vers le bas. Même mécanique que `SwipeButton` (app
+Chauffeur) : `PanResponder` et Reanimated, aucune bibliothèque de gestes ajoutée. Spécification
+complétée (critères 13 et 14). Titre du panneau changé à sa demande : « Qui monte sur la moto ? »
+(anglais « Who’s getting on the bike? »).
+
+**Deux défauts trouvés sur l'émulateur, corrigés avant commit**
+- La carte mesurée puis redimensionnée (estimation, puis mesure) ne redessinait plus ses tuiles
+  (carte web Leaflet, « tile memory limits exceeded ») : sa hauteur vient désormais de la fenêtre
+  seule, fixe dès la première image.
+- La poignée du panneau du passager, placée dans son `ScrollView`, ne recevait pas le geste : sur
+  Android le défilement natif le prend avant le JavaScript. La tête du panneau est sortie de la
+  zone qui défile, et prend le geste dès le toucher.
+
+**Vu sur l'émulateur** : feuille montée puis redescendue au doigt, carte entière ; panneau ouvert
+avec le nouveau titre, puis fermé tiré vers le bas. **Non vu** : retour sur ressort d'un geste trop
+court (couvert par les tests), lecteur d'écran réel, export web.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { NativeModules, ScrollView, Text } from 'react-native';
+import { NativeModules, PanResponder, ScrollView, Text, type PanResponderCallbacks } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { http } from '@babana/contracts';
 import { ApiError } from '@babana/api-client';
@@ -610,7 +610,7 @@ describe('l’écran du trajet (10 décembre)', () => {
 });
 
 // THIRD-PARTY (27 décembre, spécification amoa/specs/THIRD-PARTY-course-pour-un-tiers.md) : « Commander » dans une barre fixe, le passager choisi dans un panneau sur cet écran.
-describe('THIRD-PARTY — barre fixe et panneau « Qui va voyager ? »', () => {
+describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', () => {
   const AWA = { name: 'Awa', phone: '+237690000001' };
 
   function byTestID(root: ReactTestRenderer, testID: string) {
@@ -685,7 +685,7 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui va voyager ? »', () => {
     const { root, navigation } = await renderQuote();
     expect(byTestID(root, 'order-bar').findAll((n) => n.props.testID === 'passenger-other').length).toBeGreaterThan(0);
     await press(root, 'passenger-other');
-    expect(screenText(root)).toContain('Qui va voyager ?');
+    expect(screenText(root)).toContain('Qui monte sur la moto ?');
     await press(root, 'passenger-backdrop');
     expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
     await press(root, 'passenger-other');
@@ -779,5 +779,84 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui va voyager ? »', () => {
     await press(root, 'passenger-clear');
     expect(navigation.setParams).toHaveBeenCalledWith({ passenger: undefined });
     expect(mockRequest.mock.calls.filter(([name]) => name === 'quote')).toHaveLength(quotesBefore);
+  });
+});
+
+// THIRD-PARTY (27 décembre) : les panneaux se font glisser. Le geste lui-même (PanResponder) est
+// remplacé par sa configuration, posée sur la vue qui la porte : le test relâche un doigt fictif.
+describe('THIRD-PARTY — panneaux glissés du doigt', () => {
+  type Gesture = { dx: number; dy: number; vy: number };
+  let createSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockUser = null;
+    mockRequest.mockImplementation(async (name: string) => name === 'quote'
+      ? quoteResponse() : { id: 'ride-1', state: 'requested', amount: 1200 });
+    createSpy = jest.spyOn(PanResponder, 'create').mockImplementation(
+      (config: PanResponderCallbacks) => ({ panHandlers: { testGesture: config } }) as unknown as ReturnType<typeof PanResponder.create>
+    );
+  });
+  afterEach(() => createSpy.mockRestore());
+
+  function gestureOf(root: ReactTestRenderer, testID: string): PanResponderCallbacks {
+    return root.root.find((node) => node.props.testID === testID && node.props.testGesture).props.testGesture;
+  }
+  async function release(root: ReactTestRenderer, testID: string, { dx, dy, vy }: Gesture) {
+    const config = gestureOf(root, testID);
+    const state = { dx, dy, vx: 0, vy, moveX: 0, moveY: 0, x0: 0, y0: 0, dx0: 0, stateID: 1, numberActiveTouches: 0, _accountsForMovesUpTo: 0 };
+    await act(async () => {
+      // @ts-expect-error -- événement natif inutile ici, seul l'état du geste est lu
+      config.onPanResponderGrant?.({}, state);
+      // @ts-expect-error -- idem
+      config.onPanResponderMove?.({}, state);
+      // @ts-expect-error -- idem
+      config.onPanResponderRelease?.({}, state);
+    });
+  }
+  function expanded(root: ReactTestRenderer): boolean {
+    return root.root.find((node) => node.props.testID === 'quote-sheet-handle' && node.props.testGesture).props.accessibilityState.expanded;
+  }
+
+  it('la feuille de commande monte en glissant vers le haut et redescend vers le bas', async () => {
+    const { root } = await renderQuote();
+    expect(expanded(root)).toBe(false);
+    await release(root, 'quote-sheet-handle', { dx: 0, dy: -120, vy: -0.2 });
+    expect(expanded(root)).toBe(true);
+    await release(root, 'quote-sheet-handle', { dx: 0, dy: 120, vy: 0.2 });
+    expect(expanded(root)).toBe(false);
+  });
+
+  it('un glissement trop court ne change rien ; un appui sur la poignée bascule', async () => {
+    const { root } = await renderQuote();
+    await release(root, 'quote-sheet-handle', { dx: 0, dy: -20, vy: -0.1 });
+    expect(expanded(root)).toBe(false);
+    await release(root, 'quote-sheet-handle', { dx: 0, dy: 0, vy: 0 });
+    expect(expanded(root)).toBe(true);
+  });
+
+  it('lecteur d’écran : l’action de la poignée bascule la feuille', async () => {
+    const { root } = await renderQuote();
+    const handle = root.root.find((node) => node.props.testID === 'quote-sheet-handle' && node.props.testGesture);
+    expect(handle.props.accessibilityLabel).toBe('Agrandir le panneau');
+    await act(async () => { handle.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }); });
+    expect(expanded(root)).toBe(true);
+  });
+
+  it('Commander reste dans la barre, feuille montée comme baissée', async () => {
+    const { root } = await renderQuote();
+    await release(root, 'quote-sheet-handle', { dx: 0, dy: -120, vy: -0.2 });
+    const sheet = root.root.find((node) => node.props.testID === 'quote-sheet' && typeof node.type !== 'string');
+    expect(sheet.findAll((node) => node.props.testID === 'order-button')).toHaveLength(0);
+    expect(root.root.findAll((node) => node.props.testID === 'order-button').length).toBeGreaterThan(0);
+  });
+
+  it('« Qui monte sur la moto ? » se ferme tiré vers le bas, et revient d’un geste trop court', async () => {
+    const { root, navigation } = await renderQuote();
+    await act(async () => { root.root.findByProps({ testID: 'passenger-other' }).props.onPress(); });
+    await release(root, 'passenger-sheet-handle', { dx: 0, dy: 20, vy: 0.1 });
+    expect(root.root.findAll((node) => node.props.testID === 'passenger-sheet').length).toBeGreaterThan(0);
+    await release(root, 'passenger-sheet-handle', { dx: 0, dy: 140, vy: 0.3 });
+    expect(root.root.findAll((node) => node.props.testID === 'passenger-sheet')).toHaveLength(0);
+    expect(navigation.setParams).not.toHaveBeenCalled();
   });
 });

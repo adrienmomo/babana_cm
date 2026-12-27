@@ -34,8 +34,9 @@ Dépend de L6-07 (estimation et commande), L6-21 (arrêts) et FAVORITE-PLACES (a
 ### Fichiers
 
 - `apps/client/src/screens/QuoteScreen.tsx` — barre fixe, pastille du passager
-- `apps/client/src/components/PassengerSheet.tsx` — panneau « Qui va voyager ? »
+- `apps/client/src/components/PassengerSheet.tsx` — panneau « Qui monte sur la moto ? »
 - `apps/client/src/screens/HomeScreen.tsx` — départ par défaut
+- `apps/client/src/sheetDrag.ts` — ce que veut dire un geste relâché
 - `apps/client/src/screens/TripScreen.tsx` — ne porte plus le choix du passager
 - `apps/client/src/passengers.ts`, `relativeStore.ts` — inchangés : validation du numéro, proches enregistrés
 - `docs/third-party-rides.md` — recette sur appareil
@@ -59,7 +60,7 @@ Dépend de L6-07 (estimation et commande), L6-21 (arrêts) et FAVORITE-PLACES (a
 - La carte, les points du trajet, le montant et le détail du prix défilent au-dessus de la barre.
 - Le message d'échec de la commande s'affiche dans la barre, au-dessus de Commander.
 
-**Choix du passager : le panneau « Qui va voyager ? ».**
+**Choix du passager : le panneau « Qui monte sur la moto ? ».**
 - Le bouton de la barre ouvre un panneau qui monte du bas, l'écran de commande assombri derrière.
   Toucher le fond, le bouton retour d'Android ou la flèche du panneau le referme sans rien changer.
 - Le panneau contient, dans cet ordre : le titre, le rappel « Vérifiez que le passager est
@@ -93,6 +94,18 @@ commande et le lui rend.
   s'affiche directement à sa place.
 - La pastille entre sans pousser la barre : Commander ne bouge pas.
 
+**Glisser du doigt** (ajouté le 27 décembre, à la demande du maître d'ouvrage).
+- La feuille de l'écran de commande se tire vers le haut par sa poignée : elle monte sur la carte,
+  dont il reste une bande visible ; tirée vers le bas, elle redescend. Un appui sur la poignée
+  bascule aussi, et le lecteur d'écran l'annonce « Agrandir le panneau » ou « Réduire le
+  panneau ». Commander reste dans la barre dans les deux positions.
+- Le panneau « Qui monte sur la moto ? » se tire vers le bas par sa tête (poignée et titre) : relâché
+  assez bas, ou d'un coup de doigt, il se ferme sans rien changer ; sinon il remonte.
+- Un geste décide par sa vitesse s'il est rapide, sinon par sa longueur ; trop court et lent, il ne
+  décide rien et le panneau revient (`apps/client/src/sheetDrag.ts`).
+- La carte ne change jamais de taille : seule la feuille se déplace. Redimensionnée, la carte web
+  (Leaflet) ne redessinait plus ses tuiles.
+
 **Inchangé** : contrats, serveur, application Chauffeur, messagerie (titulaire et chauffeur),
 historique.
 
@@ -118,7 +131,11 @@ historique.
     l'estimation jamais.
 12. « Votre trajet » n'affiche plus le choix du passager et rend à l'écran de commande celui qu'il
     a reçu.
-13. Les écrans ont été ouverts sur appareil : écran de commande avec et sans passager, panneau
+13. La feuille de commande monte tirée vers le haut, redescend tirée vers le bas, bascule sur un
+    appui ou l'action du lecteur d'écran ; un glissement trop court ne change rien.
+14. Le panneau du passager se ferme tiré vers le bas, sans changer le passager ; un glissement trop
+    court le laisse ouvert.
+15. Les écrans ont été ouverts sur appareil : écran de commande avec et sans passager, panneau
     ouvert, clavier ouvert sur le téléphone, proches enregistrés ; et le panneau sur l'export web.
 
 ### Piège
