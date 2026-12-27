@@ -830,3 +830,37 @@ testeurs, ou à envoyer en le sachant.
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v11 sur la piste de test, envoi en
 examen.
+
+## 27 décembre — serveur de dev et bundles version 12
+
+À la demande du maître d'ouvrage (« build the app bundles and update the server if any update is
+needed »).
+
+**Serveur de dev, `d7b0f8a` → `9fba196`** : aucune mise à jour de service nécessaire. Les neuf
+commits ne touchent ni `services/`, ni `packages/contracts`, ni `infra/` (apps, `@babana/ui`,
+`@babana/maps`, docs, tests). Le verrouillage change, mais pour les deux dépendances des apps
+seulement (`@gorhom/bottom-sheet`, `react-native-gesture-handler`). Arbre propre avant le
+`git pull --ff-only`. Ni sauvegarde, ni `-u babana`, ni `npm ci`, ni redémarrage ; `/rt/health`
+200, `babana-odoo` actif.
+
+**Bundles version 12** : `dist/android/babana-client-12.aab` et `babana-driver-12.aab`,
+`versionCode` 12, `1.11`, depuis `9fba196`, même recette OpenStreetMap seul. Le Chauffeur a mis
+1 h 19 : premier build de release avec le module natif de `react-native-gesture-handler`, compilé
+pour les quatre architectures.
+
+**Ce qu'apporte la version** (depuis la version 11) : feuilles qu'on baisse au doigt
+(SLIDING-SHEETS : accueil, commande, attente, suivi du Client ; accueil du Chauffeur, ligne
+Priorité · Encaissé effacée feuille baissée) ; parcours « Pour quelqu'un d'autre » repris
+(THIRD-PARTY : barre Commander fixe, « Qui monte sur la moto ? », départ pris à « Maison » sans
+GPS, icône espèces retirée). **Nouveau module natif** dans les deux apps : une mise à jour par le
+store est nécessaire, aucune mise à jour du seul JS ne suffirait.
+
+- Vérifié dans les bundles : `api.babana.dev`, `wss://api.babana.dev/rt/ws`, `photon.komoot.io`,
+  `tile.openstreetmap.org`, `router.project-osrm.org`, les deux pages légales ; ni `10.0.2.2` ni
+  `maps.googleapis.com` ; `1.11` dans le manifeste ; bibliothèques natives de gesture-handler
+  présentes ; « Agrandir le panneau » dans les deux, « Qui monte sur la moto ? » dans le Client.
+  Clés d'envoi vérifiées par le script.
+- **Non fait** : installer ces bundles de release sur un appareil.
+
+Reste au maître d'ouvrage : téléverser les deux `.aab`, release v12 sur la piste de test, envoi en
+examen.
