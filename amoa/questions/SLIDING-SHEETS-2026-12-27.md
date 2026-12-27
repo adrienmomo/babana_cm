@@ -118,3 +118,11 @@ ou `pm clear cm.babana.driver`. La vérification Chauffeur a été faite sur emu
 
 **Non vu** : course en cours et proposition (inchangées), feuille simple de repli sur un téléphone
 sans animations (couverte par les tests).
+
+**Révision du même jour (maître d'ouvrage)** : la ligne Priorité · Encaissé reste en haut, au-dessus
+de la bascule (ordre du 19 novembre rétabli, son test aussi) ; c'est elle qui s'efface feuille
+baissée. Nouveau mode de `SlidingSheet` : `peekPlacement="bottom"` -- la partie gardée en bas, le
+reste au-dessus, qui monte et s'efface sous la poignée à mesure que la feuille descend (décalage et
+fondu suivent sa position, image par image). Feuille simple de repli : le reste au-dessus, retiré
+d'un appui. Vu sur emulator-5554 : baissée, il ne reste que « Hors ligne · glisser pour démarrer » ;
+remontée, la ligne revient pendant le geste.

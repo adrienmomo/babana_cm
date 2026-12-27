@@ -600,7 +600,10 @@ export function HomeScreen({ navigation, route }: Props) {
             style={styles.sheetPanel}
             onCover={setSheetCover}
             coverValue={sheetCoverValue}
-            // Baissée, la bascule reste : passer hors ligne ne demande jamais de rouvrir la feuille.
+            // La ligne Priorité · Encaissé en haut, la bascule en bas (maître d'ouvrage, 27 décembre) :
+            // baissée, la ligne monte et s'efface sous la poignée, la bascule reste -- passer hors
+            // ligne ne demande jamais de rouvrir la feuille.
+            peekPlacement="bottom"
             peek={
               <AvailabilityToggle
                 inCourse={inCourse}

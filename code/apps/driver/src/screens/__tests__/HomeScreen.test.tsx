@@ -889,20 +889,20 @@ describe('HomeScreen (L6-11)', () => {
     });
 
     // 19 novembre : le bouton « Ma caisse » laisse la place à la priorité ; l'encaissé du jour
-    // devient lui-même l'accès à « Ma caisse ». 27 décembre (maître d'ouvrage) : la bascule passe
-    // au-dessus de la ligne -- c'est elle qui reste visible feuille baissée.
-    it("la bascule en haut du panneau, puis la priorité à gauche et l'encaissé du jour à droite", async () => {
+    // devient lui-même l'accès à « Ma caisse ». 27 décembre (maître d'ouvrage) : l'ordre reste
+    // celui-ci, la ligne au-dessus de la bascule ; feuille baissée, c'est la ligne qui s'efface.
+    it("le panneau porte la priorité à gauche et l'encaissé du jour à droite, au-dessus de la bascule", async () => {
       const { root } = await renderHome();
       const panel = host(root, 'home-bottom-panel')[0]!;
       const order = panel
         .findAll((node) => typeof node.type === 'string' && typeof node.props.testID === 'string')
         .map((node) => node.props.testID as string);
       const index = (id: string) => order.indexOf(id);
-      expect(index('availability-toggle')).toBeGreaterThanOrEqual(0);
-      expect(index('home-go-to-priority')).toBeGreaterThan(index('availability-toggle'));
+      expect(index('home-go-to-priority')).toBeGreaterThanOrEqual(0);
       expect(index('home-go-to-cash')).toBeGreaterThan(index('home-go-to-priority'));
       expect(index('home-today-total')).toBeGreaterThan(index('home-go-to-cash'));
-      // Baissée, la bascule reste : elle est dans le haut gardé, pas dans ce qui se replie.
+      expect(index('availability-toggle')).toBeGreaterThan(index('home-today-total'));
+      // Baissée, la bascule reste : elle est dans la partie gardée (en bas), pas dans ce qui s'efface.
       const body = root.root.find((n) => n.props.testID === 'home-bottom-panel-body' && n.props.importantForAccessibility !== undefined);
       expect(body.findAll((n) => n.props.testID === 'availability-toggle')).toHaveLength(0);
       expect(body.findAll((n) => n.props.testID === 'home-panel-row').length).toBeGreaterThan(0);

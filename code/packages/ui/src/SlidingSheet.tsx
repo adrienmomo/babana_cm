@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { ReduceMotion, useAnimatedReaction, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { ReduceMotion, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { makeStyles } from './theme';
 import { t, useLocale } from '@babana/i18n';
@@ -28,6 +28,10 @@ import { t, useLocale } from '@babana/i18n';
  * Les fonctions animées portent leur directive \`'worklet'\` : ce paquet est compilé par \`tsc\`, et
  * c'est le greffon de l'app qui le charge qui les reconnaît.
  *
+ * `peekPlacement="bottom"` (accueil du Chauffeur, 27 décembre) : le haut gardé est en bas de la
+ * feuille, le reste au-dessus. En baissant la feuille, le reste monte et s'efface sous la poignée --
+ * il ne reste que le bas. Le décalage suit la position de la feuille, image par image.
+ *
  * Elle se rouvre d'elle-même quand `openKey` change -- une étape de la course, un contrôle de
  * sécurité, un bouton « Réessayer » ne restent jamais sous le bord. Baissée, la partie repliée sort
  * de l'arbre d'accessibilité : le lecteur d'écran ne lit pas ce qui ne se voit pas.
@@ -50,8 +54,10 @@ const PEEK_ESTIMATE = 120;
 const HANDLE_HEIGHT = 24;
 
 interface Props {
-  /** Toujours visible, sous la poignée. */
+  /** Toujours visible : sous la poignée (défaut), ou en bas de la feuille (`peekPlacement`). */
   peek: React.ReactNode;
+  /** Où est ce qui reste visible feuille baissée : en haut (défaut) ou en bas de la feuille. */
+  peekPlacement?: 'top' | 'bottom';
   /** Ce qui se replie. */
   children?: React.ReactNode;
   /** Le style de la feuille (fond, coins, ombre, marges intérieures) : celui de l'écran. */
@@ -97,7 +103,7 @@ function splitStyle(style: StyleProp<ViewStyle>) {
   };
 }
 
-function AnimatedSheet({ peek, children, style, openKey, onCover, coverValue, testID, onStuck }: Props & { onStuck: () => void }) {
+function AnimatedSheet({ peek, peekPlacement = 'top', children, style, openKey, onCover, coverValue, testID, onStuck }: Props & { onStuck: () => void }) {
   const styles = useStyles();
   useLocale();
   const sheetRef = useRef<BottomSheet>(null);
@@ -107,6 +113,20 @@ function AnimatedSheet({ peek, children, style, openKey, onCover, coverValue, te
   const animatedIndex = useSharedValue(-1);
   const animatedPosition = useSharedValue(0);
   const frameHeight = useSharedValue(0);
+  // Haut gardé en bas : la distance du haut du contenu à ce bloc, que le contenu remonte feuille
+  // baissée ; et le reste, effacé à mesure.
+  const peekOffset = useSharedValue(0);
+  const bottomPeek = peekPlacement === 'bottom';
+  const shiftStyle = useAnimatedStyle(() => {
+    'worklet';
+    const open = Math.min(1, Math.max(0, animatedIndex.value));
+    return { transform: [{ translateY: bottomPeek ? -(1 - open) * peekOffset.value : 0 }] };
+  });
+  const fadeStyle = useAnimatedStyle(() => {
+    'worklet';
+    const open = Math.min(1, Math.max(0, animatedIndex.value));
+    return { opacity: bottomPeek ? interpolate(open, [0, 1], [0, 1]) : 1 };
+  });
   const parts = splitStyle(style);
   const cover = useRef(onCover);
   cover.current = onCover;
@@ -167,6 +187,31 @@ function AnimatedSheet({ peek, children, style, openKey, onCover, coverValue, te
   const toggle = useCallback(() => sheetRef.current?.snapToIndex(collapsedNow.current ? 1 : 0), []);
   const renderHandle = useCallback(() => <Handle testID={testID} collapsed={collapsed} onToggle={toggle} />, [testID, toggle, collapsed]);
 
+  const peekBlock = (
+    <View
+      style={[{ gap: parts.gap }, bottomPeek ? { marginTop: parts.gap } : null]}
+      onLayout={(event: LayoutChangeEvent) => {
+        const { y, height } = event.nativeEvent.layout;
+        // Le haut gardé : la poignée, ce bloc, puis l'espacement avant le suivant. En bas de la
+        // feuille, le bloc seul, et le contenu remonte de sa position.
+        setPeekHeight(Math.round(HANDLE_HEIGHT + (bottomPeek ? 0 : y) + height + parts.gap));
+        peekOffset.value = bottomPeek ? y : 0;
+      }}
+    >
+      {peek}
+    </View>
+  );
+  const body = (
+    <Animated.View
+      testID={testID ? `${testID}-body` : undefined}
+      accessibilityElementsHidden={collapsed}
+      importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+      style={[{ gap: parts.gap }, bottomPeek ? null : { marginTop: parts.gap }, fadeStyle]}
+    >
+      {children}
+    </Animated.View>
+  );
+
   return (
     <View
       testID={testID}
@@ -202,24 +247,11 @@ function AnimatedSheet({ peek, children, style, openKey, onCover, coverValue, te
           handleComponent={renderHandle}
         >
           <BottomSheetScrollView contentContainerStyle={[parts.content, styles.noTopPadding]}>
-            <View
-              style={{ gap: parts.gap }}
-              onLayout={(event: LayoutChangeEvent) => {
-                const { y, height } = event.nativeEvent.layout;
-                // Le haut gardé : la poignée, ce bloc, puis l'espacement avant le suivant.
-                setPeekHeight(Math.round(HANDLE_HEIGHT + y + height + parts.gap));
-              }}
-            >
-              {peek}
-            </View>
-            <View
-              testID={testID ? `${testID}-body` : undefined}
-              accessibilityElementsHidden={collapsed}
-              importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
-              style={{ gap: parts.gap, marginTop: parts.gap }}
-            >
-              {children}
-            </View>
+            <Animated.View style={shiftStyle}>
+              {bottomPeek ? body : null}
+              {peekBlock}
+              {bottomPeek ? null : body}
+            </Animated.View>
           </BottomSheetScrollView>
         </BottomSheet>
     </View>
@@ -231,7 +263,7 @@ function AnimatedSheet({ peek, children, style, openKey, onCover, coverValue, te
  * La poignée la baisse et la remonte d'un appui. Le téléphone sans animations, ou la feuille animée
  * qui n'a pas pris sa place, aboutissent ici -- jamais à une feuille hors de l'écran.
  */
-function StaticSheet({ peek, children, style, openKey, onCover, coverValue, testID }: Props) {
+function StaticSheet({ peek, peekPlacement = 'top', children, style, openKey, onCover, coverValue, testID }: Props) {
   const styles = useStyles();
   useLocale();
   const [collapsed, setCollapsed] = useState(false);
@@ -244,6 +276,15 @@ function StaticSheet({ peek, children, style, openKey, onCover, coverValue, test
     }
     setCollapsed(false);
   }, [openKey]);
+  const staticBody = collapsed ? null : (
+    <View
+      testID={testID ? `${testID}-body` : undefined}
+      importantForAccessibility="auto"
+      style={[{ gap: parts.gap }, peekPlacement === 'bottom' ? null : { marginTop: parts.gap }]}
+    >
+      {children}
+    </View>
+  );
   return (
     <View
       testID={testID}
@@ -254,12 +295,14 @@ function StaticSheet({ peek, children, style, openKey, onCover, coverValue, test
       }}
     >
       <Handle testID={testID} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
-      <View testID={testID ? `${testID}-static` : undefined} style={{ gap: parts.gap }}>{peek}</View>
-      {collapsed ? null : (
-        <View testID={testID ? `${testID}-body` : undefined} importantForAccessibility="auto" style={{ gap: parts.gap, marginTop: parts.gap }}>
-          {children}
-        </View>
-      )}
+      {peekPlacement === 'bottom' ? staticBody : null}
+      <View
+        testID={testID ? `${testID}-static` : undefined}
+        style={[{ gap: parts.gap }, peekPlacement === 'bottom' && !collapsed ? { marginTop: parts.gap } : null]}
+      >
+        {peek}
+      </View>
+      {peekPlacement === 'bottom' ? null : staticBody}
     </View>
   );
 }

@@ -8,10 +8,10 @@ import { SHEET_BACKSTOP_MS, SlidingSheet } from '@babana/ui';
 // (`snapToIndex`) sont observés.
 // Téléphone sans animations : même simulation que `appear.test.tsx`.
 let mockReduced = false;
-jest.mock('react-native-reanimated', () => ({
-  ...jest.requireActual('react-native-reanimated'),
-  useReducedMotion: () => mockReduced,
-}));
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return { __esModule: true, ...actual, default: actual.default, useReducedMotion: () => mockReduced };
+});
 const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
 let snap: jest.SpyInstance;
 
@@ -168,6 +168,40 @@ describe('SlidingSheet (27 décembre, @gorhom/bottom-sheet)', () => {
       expect(root.root.findAllByType(Text).map((n) => n.props.children)).toContain('Où allez-vous ?');
       await act(async () => root.update(sheet('arrived')));
       expect(expanded(root)).toBe(true);
+    });
+  });
+
+  // 27 décembre (accueil du Chauffeur) : le haut gardé en bas de la feuille. Le reste vient avant
+  // lui, et c'est lui qui s'efface feuille baissée.
+  describe('partie gardée en bas (`peekPlacement="bottom"`)', () => {
+    const bottomSheet = () => (
+      <SlidingSheet testID="sheet" peekPlacement="bottom" onCover={onCover} peek={<Text>Bascule</Text>}>
+        <Text>Priorité</Text>
+      </SlidingSheet>
+    );
+    const order = (root: ReactTestRenderer) => root.root.findAllByType(Text).map((n) => n.props.children);
+
+    it('le reste au-dessus, la partie gardée en bas ; la position baissée ne compte que cette partie', async () => {
+      let root!: ReactTestRenderer;
+      await act(async () => {
+        root = create(bottomSheet());
+      });
+      expect(order(root)).toEqual(['Priorité', 'Bascule']);
+      const peekBlock = root.root.find((n) => typeof n.props.onLayout === 'function' && n.findAllByType(Text).length === 1 && n.findByType(Text).props.children === 'Bascule');
+      await act(async () => peekBlock.props.onLayout({ nativeEvent: { layout: { x: 0, y: 90, width: 360, height: 64 } } }));
+      // La poignée (24), le bloc (64) et l'espacement (10) -- jamais les 90 px du reste au-dessus.
+      expect(library(root).props.snapPoints).toEqual([98]);
+    });
+
+    it('feuille simple : le reste au-dessus, effacé d’un appui, la partie gardée reste', async () => {
+      mockReduced = true;
+      let root!: ReactTestRenderer;
+      await act(async () => {
+        root = create(bottomSheet());
+      });
+      expect(order(root)).toEqual(['Priorité', 'Bascule']);
+      await act(async () => byID(root, 'sheet-handle').props.onPress());
+      expect(order(root)).toEqual(['Bascule']);
     });
   });
 });
