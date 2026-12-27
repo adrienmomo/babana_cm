@@ -685,6 +685,18 @@ describe('HomeScreen -- adresses enregistrées (20 décembre)', () => {
   });
 });
 
+// 27 décembre : la feuille de l'accueil se baisse pour la carte ; « Où allez-vous ? » reste visible.
+describe('HomeScreen -- feuille qu’on baisse (27 décembre)', () => {
+  it('« Où allez-vous ? » est dans le haut gardé ; le départ et les adresses, dans ce qui se replie', async () => {
+    const root = await renderHome();
+    await settle();
+    const body = root.root.find((n) => n.props.testID === 'home-sheet-body' && n.props.importantForAccessibility !== undefined);
+    expect(body.findAll((n) => n.props.testID === 'where-to')).toHaveLength(0);
+    expect(root.root.findAll((n) => n.props.testID === 'where-to').length).toBeGreaterThan(0);
+    expect(body.findAll((n) => n.props.testID === 'departure-summary').length).toBeGreaterThan(0);
+  });
+});
+
 // THIRD-PARTY (27 décembre, critères 1 à 3) : GPS indisponible, le départ par défaut est Maison.
 describe('HomeScreen -- Maison, départ par défaut sans GPS (27 décembre)', () => {
   const HOME_PLACE = { id: 7, kind: 'home', name: 'Maison', label: 'Bonamoussadi', latitude: 4.0921, longitude: 9.7455, landmark: null };

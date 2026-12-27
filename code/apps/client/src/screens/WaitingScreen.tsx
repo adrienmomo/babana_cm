@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Easing, Text, View } from 'react-native';
 import { MAP_MARKER_COLORS, MapView, type MapMarker } from '@babana/maps';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button, CancelRideSheet, makeStyles, useTheme } from '@babana/ui';
+import { SlidingSheet } from '../components/SlidingSheet';
 import { asDriverId } from '@babana/navigation';
 import { ApiError, reportMetric, translateApiError, userMessage } from '@babana/api-client';
 import type { http, realtime } from '@babana/contracts';
@@ -94,6 +95,8 @@ export function WaitingScreen({ route, navigation }: Props) {
   useKeepScreenAwake(navigation);
   const { rideId, amount, origin, destination, requestedAt, resumedState } = route.params;
   const [phase, setPhase] = useState<Phase>(() => initialPhase(resumedState));
+  // La hauteur de carte couverte par la feuille (27 décembre) : la carte garde son centre au-dessus.
+  const [sheetCover, setSheetCover] = useState(0);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   // 6 novembre : « Annuler » demande d'abord pourquoi (facultatif pour le client).
@@ -205,20 +208,28 @@ export function WaitingScreen({ route, navigation }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.mapWrap}>
-        <MapView appearance={colors.scheme} center={origin.position} markers={markers} style={styles.map} />
+        <MapView appearance={colors.scheme} center={origin.position} markers={markers} bottomInset={sheetCover} style={styles.map} />
         {/* La recherche se voit : un halo qui pulse autour du point de départ, au centre de la carte. */}
-        {searching ? <SearchPulse /> : null}
+        {searching ? <SearchPulse bottomInset={sheetCover} /> : null}
       </View>
       {/* Maquette Stitch (29 novembre) : une feuille -- l'état de la recherche, le trajet en
           étapes, le prix en carte. */}
-      <View style={styles.card}>
-      <View style={styles.handle} />
-      <View style={styles.statusRow}>
-        {searching ? <ActivityIndicator size="small" testID="waiting-spinner" /> : null}
-        <Text style={styles.title} testID="waiting-status">
-          {statusText(phase)}
-        </Text>
-      </View>
+      {/* Baissée, la feuille garde l'état de la recherche et laisse la carte ; elle se rouvre à
+          chaque changement d'état -- « Réessayer » ne reste jamais sous le bord (27 décembre). */}
+      <SlidingSheet
+        testID="waiting-sheet"
+        style={styles.card}
+        openKey={phase.kind}
+        onCover={setSheetCover}
+        peek={
+          <View style={styles.statusRow}>
+            {searching ? <ActivityIndicator size="small" testID="waiting-spinner" /> : null}
+            <Text style={styles.title} testID="waiting-status">
+              {statusText(phase)}
+            </Text>
+          </View>
+        }
+      >
       <View style={styles.routeCard}>
         <View style={styles.stop}>
           <View style={[styles.dot, { backgroundColor: MAP_MARKER_COLORS.pickup }]} />
@@ -253,13 +264,13 @@ export function WaitingScreen({ route, navigation }: Props) {
         onConfirm={handleCancel}
         onDismiss={() => setCancelSheetOpen(false)}
       />
-      </View>
+      </SlidingSheet>
     </View>
   );
 }
 
 /** Halo qui s'agrandit et s'efface en boucle, centré sur la carte (donc sur le point de départ). */
-function SearchPulse() {
+function SearchPulse({ bottomInset }: { bottomInset: number }) {
   const styles = useStyles();
   useLocale();
   const progress = useRef(new Animated.Value(0)).current;
@@ -271,7 +282,8 @@ function SearchPulse() {
     return () => loop.stop();
   }, [progress]);
   return (
-    <View style={styles.pulseLayer} pointerEvents="none" testID="search-pulse">
+    // Centré sur le départ, au milieu de la partie visible au-dessus de la feuille.
+    <View style={[styles.pulseLayer, { bottom: bottomInset }]} pointerEvents="none" testID="search-pulse">
       {/* Deux ondes décalées d'une demi-période : la recherche ne marque jamais de pause. */}
       {[0, 0.5].map((offset) => (
         <Animated.View
@@ -331,7 +343,6 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: -3 },
     elevation: 8,
   },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   routeCard: { padding: 14, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceMuted },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -356,6 +367,8 @@ const useStyles = makeStyles((c) => ({
     fontWeight: '600',
   },
   title: {
+    // Un titre de deux lignes (« la recherche s'élargit… ») ne pousse plus la roue hors de l'écran.
+    flexShrink: 1,
     color: c.ink,
     fontSize: 20,
     fontWeight: '800',

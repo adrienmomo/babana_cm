@@ -13,6 +13,6 @@ module.exports = {
   // -> createAsyncStorageActionQueue, requis dès la construction du client temps réel, avant même
   // toute connexion) -- même paquet, même raison que packages/api-client/jest.config.js.
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@react-native-async-storage|react-native-reanimated|react-native-worklets)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@react-native-async-storage|react-native-reanimated|react-native-worklets|@gorhom)/)',
   ],
 };

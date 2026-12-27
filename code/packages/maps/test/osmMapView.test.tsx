@@ -153,6 +153,25 @@ describe('OsmMapView', () => {
     expect(mockInjectJavaScript).not.toHaveBeenCalled();
   });
 
+  // 27 décembre : une carte qui change de taille (feuille baissée ou remontée) se redessine --
+  // Leaflet garde sinon l'ancienne taille, et laisse sans tuiles la place gagnée.
+  test('une carte redimensionnée demande à Leaflet de reprendre sa taille ; la première mesure, non', async () => {
+    const root = await render(<OsmMapView center={CENTER} tileUrlTemplate={TILES} tileAttribution={ATTRIBUTION} />);
+    const box = root.root.findByProps({ testID: 'osm-map' });
+    mockInjectJavaScript.mockClear();
+    await ReactTestRenderer.act(async () => box.props.onLayout({ nativeEvent: { layout: { width: 360, height: 400 } } }));
+    expect(mockInjectJavaScript).not.toHaveBeenCalledWith(expect.stringContaining('babanaResize'));
+    await ReactTestRenderer.act(async () => box.props.onLayout({ nativeEvent: { layout: { width: 360, height: 620 } } }));
+    expect(mockInjectJavaScript).toHaveBeenCalledWith(expect.stringContaining('window.babanaResize()'));
+  });
+
+  test('la page sait reprendre sa taille sans déplacer le centre', () => {
+    const out = buildLeafletHtml({ tileUrlTemplate: TILES, tileAttribution: ATTRIBUTION, center: CENTER, markers: [] });
+    expect(out).toContain('window.babanaResize = function');
+    expect(out).toContain('invalidateSize({ pan: false })');
+    expect(out).toContain('map.setView(keep, map.getZoom(), { animate: false })');
+  });
+
   test('rend une WebView Leaflet avec les tuiles configurées', async () => {
     const root = await render(<OsmMapView center={CENTER} tileUrlTemplate={TILES} tileAttribution={ATTRIBUTION} />);
     const web = root.root.findByType(WebView);

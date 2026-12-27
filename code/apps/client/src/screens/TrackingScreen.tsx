@@ -3,7 +3,8 @@ import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import { ApiError, quickMessageLabels, StreamLivenessWatchdog, translateApiError, type ConnectionState } from '@babana/api-client';
-import { Appear, Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
+import { Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
+import { SlidingSheet } from '../components/SlidingSheet';
 import { RideChat, useRideChatUnread } from '../components/RideChat';
 import type { http, realtime } from '@babana/contracts';
 import { classLabel, driverDisplayName } from '../components/driverFormatting';
@@ -109,6 +110,8 @@ export function TrackingScreen({ route, navigation }: Props) {
   const unreadChat = useRideChatUnread(rideId);
 
   const [phase, setPhase] = useState<Phase>('approach');
+  // La hauteur de carte couverte par la feuille (27 décembre) : la carte garde son centre au-dessus.
+  const [sheetCover, setSheetCover] = useState(0);
   const [driverPosition, setDriverPosition] = useState<LatLng | null>(null);
   const [etaSeconds, setEtaSeconds] = useState<number | null>(null);
   const [lastPositionAt, setLastPositionAt] = useState<number | null>(null);
@@ -400,6 +403,7 @@ export function TrackingScreen({ route, navigation }: Props) {
             center={mapCenter}
             markers={markers}
             route={mapRoute}
+            bottomInset={sheetCover}
             style={styles.map}
           />
         ) : (
@@ -418,11 +422,27 @@ export function TrackingScreen({ route, navigation }: Props) {
 
       {/* Maquette Stitch (29 novembre) : la carte en haut, une feuille dessous -- l'étape, le
           chauffeur, les actions, le trajet. */}
-      <Appear kind="sheet" style={styles.sheet}>
-      <View style={styles.handle} />
-      <Text style={styles.phaseTitle} testID="tracking-phase">
-        {phase === 'course' ? t('Course en cours') : driverArrived ? t('Votre chauffeur est arrivé') : t('Votre chauffeur arrive')}
-      </Text>
+      {/* Baissée, la feuille garde l'étape et laisse la carte (27 décembre). Elle se rouvre d'elle-
+          même à chaque étape, au contrôle « Tout va bien ? », à la question du casque, à l'alerte
+          de sécurité et quand le chauffeur peut annuler : rien de tout cela sous le bord. */}
+      <SlidingSheet
+        testID="tracking-sheet"
+        style={styles.sheet}
+        onCover={setSheetCover}
+        openKey={[
+          phase,
+          driverArrived ? 'arrived' : '',
+          rideCheck ? 'check' : '',
+          askHelmet ? 'helmet' : '',
+          securityNotice ?? '',
+          arrival && Date.now() - arrival.arrivedAtMs >= arrival.graceSeconds * 1000 ? 'no-show' : '',
+        ].join('|')}
+        peek={
+          <Text style={styles.phaseTitle} testID="tracking-phase">
+            {phase === 'course' ? t('Course en cours') : driverArrived ? t('Votre chauffeur est arrivé') : t('Votre chauffeur arrive')}
+          </Text>
+        }
+      >
 
       {rideCheck ? (
         <RideCheckPrompt
@@ -574,7 +594,7 @@ export function TrackingScreen({ route, navigation }: Props) {
         onConfirm={handleCancel}
         onDismiss={() => setCancelSheetOpen(false)}
       />
-      </Appear>
+      </SlidingSheet>
     </View>
   );
 }
@@ -598,7 +618,6 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: -3 },
     elevation: 8,
   },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   cancelledScreen: {

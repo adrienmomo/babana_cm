@@ -256,6 +256,24 @@ describe('TrackingScreen (L6-09)', () => {
       });
     const has = (root: ReactTestRenderer, id: string) => root.root.findAll((n) => n.props.testID === id).length > 0;
 
+    // 27 décembre : feuille baissée, le contrôle la rouvre -- il n'arrive jamais sous le bord. La
+    // feuille (`@gorhom/bottom-sheet`) est simulée : sa position est jouée par son rappel.
+    it('la feuille baissée se rouvre à l’arrivée du contrôle', async () => {
+      const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
+      const snap = jest.spyOn(BottomSheet.prototype, 'snapToIndex');
+      try {
+        const { root } = await renderTracking();
+        await act(async () => root.root.findByType(BottomSheet).props.onChange(0, 600));
+        expect(root.root.findAll((n) => n.props.testID === 'tracking-phase').length).toBeGreaterThan(0);
+        snap.mockClear();
+        await check('long_stop');
+        expect(snap).toHaveBeenLastCalledWith(1);
+        expect(has(root, 'ride-check')).toBe(true);
+      } finally {
+        snap.mockRestore();
+      }
+    });
+
     it('la question du serveur et son motif ; « Tout va bien » répond au service et ferme', async () => {
       const { root } = await renderTracking();
       await check('long_stop', 'other-ride');

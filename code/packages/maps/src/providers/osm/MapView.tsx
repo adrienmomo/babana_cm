@@ -25,7 +25,7 @@ export interface OsmMapViewProps extends MapViewProps {
   tileCache?: TileCacheSettings;
 }
 
-export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, reveal, style, tileUrlTemplate, tileAttribution, tileCache }: OsmMapViewProps) {
+export function OsmMapView({ center, markers = [], route, onRegionChange, frameRoute, appearance = 'light', recenterSignal, followHeading, reveal, bottomInset = 0, style, tileUrlTemplate, tileAttribution, tileCache }: OsmMapViewProps) {
   const webViewRef = useRef<{ injectJavaScript: (script: string) => void } | null>(null);
   const loaded = useRef(false);
 
@@ -39,7 +39,8 @@ export function OsmMapView({ center, markers = [], route, onRegionChange, frameR
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const revealState = useMemo(() => {
     if (!reveal || !size) return undefined;
-    const zoom = zoomToReveal(center, reveal.points, size);
+    // Les motos se montrent dans la partie visible, au-dessus d'une feuille.
+    const zoom = zoomToReveal(center, reveal.points, { width: size.width, height: Math.max(1, size.height - bottomInset) });
     return zoom === null ? undefined : { key: reveal.key, zoom };
     // Calculé pour une clé, au centre de ce moment-là : un centre qui bouge ensuite ne recadre pas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,8 +48,8 @@ export function OsmMapView({ center, markers = [], route, onRegionChange, frameR
 
   const push = useCallback(() => {
     if (!loaded.current) return;
-    webViewRef.current?.injectJavaScript(updateScript({ center, markers, route, frameRoute, appearance, recenterSignal, followHeading, reveal: revealState }));
-  }, [center, markers, route, frameRoute, appearance, recenterSignal, followHeading, revealState]);
+    webViewRef.current?.injectJavaScript(updateScript({ center, markers, route, frameRoute, appearance, recenterSignal, followHeading, reveal: revealState, bottomInset }));
+  }, [center, markers, route, frameRoute, appearance, recenterSignal, followHeading, revealState, bottomInset]);
 
   // Premier rendu : la page porte déjà l'état initial. Ensuite, chaque changement est poussé.
   const firstRun = useRef(true);
@@ -59,6 +60,17 @@ export function OsmMapView({ center, markers = [], route, onRegionChange, frameR
     }
     push();
   }, [push]);
+
+  // Une carte redimensionnée (27 décembre, feuilles qu'on baisse) : la page reprend sa taille. La
+  // première mesure n'est qu'une mise en place -- la page s'est déjà ouverte à cette taille.
+  const measured = useRef<{ width: number; height: number } | null>(null);
+  useEffect(() => {
+    if (!size) return;
+    const previous = measured.current;
+    measured.current = size;
+    if (!previous || (previous.width === size.width && previous.height === size.height)) return;
+    webViewRef.current?.injectJavaScript('window.babanaResize && window.babanaResize(); true;');
+  }, [size]);
 
   // « Vider le cache de la carte » (Paramètres) : la page vide son magasin de tuiles.
   useEffect(

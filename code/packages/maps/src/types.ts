@@ -94,6 +94,16 @@ export interface MapViewProps {
    * jamais pendant un toucher, et jamais relayé comme une désignation (`onRegionChange`).
    */
   reveal?: MapReveal;
+  /**
+   * Hauteur (px) du bas de la carte couverte par une feuille (27 décembre, feuilles glissées de
+   * l'app Client) : le centre, le recentrage, les motos révélées et le cadrage d'un itinéraire se
+   * font dans la partie visible, au-dessus. Quand la valeur change (feuille baissée ou remontée),
+   * la carte glisse pour garder le centre au milieu de la partie visible. Défaut : 0.
+   *
+   * Réservé aux cartes sans désignation : `onRegionChange` relaie toujours le centre de la carte
+   * entière. Un écran à réticule ne passe pas de valeur.
+   */
+  bottomInset?: number;
   style?: StyleProp<ViewStyle>;
 }
 

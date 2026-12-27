@@ -17,7 +17,7 @@ import { zoomToReveal } from '../../reveal';
  * Zoom par défaut à l'ouverture : celui des trois fournisseurs (`defaultZoom.ts`).
  */
 
-export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', recenterSignal, reveal, style }: MapViewProps) {
+export function WebMapView({ center, markers = [], route, onRegionChange, appearance = 'light', recenterSignal, reveal, bottomInset = 0, style }: MapViewProps) {
   // `View` (react-native-web) transmet son ref au noeud DOM sous-jacent au moment du montage
   // réel dans un navigateur -- ce que les types de `react-native` (natif) ne modélisent pas
   // (aucun paquet `react-native-web` en dépendance de type ici) : `any` assumé, jamais un import
@@ -85,12 +85,28 @@ export function WebMapView({ center, markers = [], route, onRegionChange, appear
   // geste explicite, jamais une position qui arrive. Les cartes raster de Google ne tournent pas.
   const centerRef = useRef(center);
   centerRef.current = center;
+  // Le bas couvert par une feuille (`bottomInset`), tel que la carte l'a déjà pris en compte.
+  const insetRef = useRef(0);
   const lastRecenterSignal = useRef(recenterSignal);
   useEffect(() => {
     if (!ready || recenterSignal === lastRecenterSignal.current) return;
     lastRecenterSignal.current = recenterSignal;
     mapRef.current?.setCenter({ lat: centerRef.current.latitude, lng: centerRef.current.longitude });
+    // Le centre au milieu de la partie visible, au-dessus d'une feuille (`bottomInset`).
+    if (insetRef.current) mapRef.current?.panBy(0, insetRef.current / 2);
   }, [ready, recenterSignal]);
+
+  // La feuille a bougé (27 décembre) : la carte glisse de la moitié de l'écart, le centre reste au
+  // milieu de la partie visible. Un déplacement programmé : l'« idle » qui suit n'est pas un geste.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const moved = bottomInset - insetRef.current;
+    insetRef.current = bottomInset;
+    if (!moved) return;
+    skipNextIdle.current = true;
+    map.panBy(0, moved / 2);
+  }, [ready, bottomInset]);
 
   // Motos proches révélées (7 décembre) : une fois par clé, élargir autour du centre, jamais
   // resserrer -- même règle que les fournisseurs natifs (`reveal.ts`).
@@ -100,12 +116,13 @@ export function WebMapView({ center, markers = [], route, onRegionChange, appear
     if (!ready || !map || !reveal || reveal.key === revealKey.current) return;
     revealKey.current = reveal.key;
     const div = map.getDiv();
-    const zoom = zoomToReveal(centerRef.current, reveal.points, { width: div.clientWidth, height: div.clientHeight });
+    const zoom = zoomToReveal(centerRef.current, reveal.points, { width: div.clientWidth, height: Math.max(1, div.clientHeight - insetRef.current) });
     const current = map.getZoom();
     if (zoom === null || current === undefined || zoom >= current) return;
     skipNextIdle.current = true;
     map.setCenter({ lat: centerRef.current.latitude, lng: centerRef.current.longitude });
     map.setZoom(zoom);
+    if (insetRef.current) map.panBy(0, insetRef.current / 2);
   }, [ready, reveal]);
 
   // Thème de l'app (15 novembre) : style sombre de Google, ou le style par défaut.

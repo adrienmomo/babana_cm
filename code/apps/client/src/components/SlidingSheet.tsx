@@ -1,0 +1,254 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { ReduceMotion, useAnimatedReaction, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { makeStyles } from '@babana/ui';
+import { t, useLocale } from '@babana/i18n';
+
+/**
+ * Feuille du bas qu'on baisse pour donner la place à la carte (27 décembre : accueil, attente,
+ * suivi), sur `@gorhom/bottom-sheet` -- le doigt suivi sur le fil de l'interface, deux positions :
+ * le haut seul (`peek`), ou tout le contenu.
+ *
+ * La carte reste entière sous la feuille, qui la couvre : `onCover` donne la hauteur couverte, que
+ * l'écran passe à la carte (`bottomInset`) pour garder le départ, la moto ou le trajet dans la
+ * partie visible. Le contenu reste rendu en entier : rien n'apparaît d'un coup en remontant. Feuille
+ * baissée, il ne défile pas -- le doigt fait d'abord remonter la feuille.
+ *
+ * **Jamais bloquante** (règles de `motion.ts`, WHITE-SCREEN) :
+ * - pas d'animation d'entrée (`animateOnMount` faux) : la feuille est posée d'emblée, ouverte ;
+ * - téléphone sans animations (`useReducedMotion`) : une feuille simple, sans la bibliothèque,
+ *   posée au bas de l'écran, qui se baisse et se remonte d'un appui sur la poignée, sans mouvement ;
+ * - échéance : si la feuille n'a pas pris sa place `SHEET_BACKSTOP_MS` après l'ouverture, la même
+ *   feuille simple la remplace.
+ *
+ * Elle se rouvre d'elle-même quand `openKey` change -- une étape de la course, un contrôle de
+ * sécurité, un bouton « Réessayer » ne restent jamais sous le bord. Baissée, la partie repliée sort
+ * de l'arbre d'accessibilité : le lecteur d'écran ne lit pas ce qui ne se voit pas.
+ */
+
+/** Délai laissé à la feuille pour prendre sa place avant la feuille simple (même filet qu'`Appear`). */
+export const SHEET_BACKSTOP_MS = 1_200;
+/** Part de l'écran que la feuille ouverte ne dépasse jamais : la carte en garde le haut. */
+const MAX_SHARE = 0.85;
+/** Hauteur supposée du haut gardé avant sa mesure. */
+const PEEK_ESTIMATE = 120;
+const HANDLE_HEIGHT = 24;
+
+interface Props {
+  /** Toujours visible, sous la poignée. */
+  peek: React.ReactNode;
+  /** Ce qui se replie. */
+  children?: React.ReactNode;
+  /** Le style de la feuille (fond, coins, ombre, marges intérieures) : celui de l'écran. */
+  style?: StyleProp<ViewStyle>;
+  /** Une nouvelle valeur rouvre la feuille. */
+  openKey?: string;
+  /** La hauteur de carte couverte, à chaque position prise. */
+  onCover?: (height: number) => void;
+  testID?: string;
+}
+
+export function SlidingSheet(props: Props) {
+  const reduced = useReducedMotion();
+  const [fallback, setFallback] = useState(false);
+  if (reduced || fallback) return <StaticSheet {...props} />;
+  return <AnimatedSheet {...props} onStuck={() => setFallback(true)} />;
+}
+
+/** Ce que la feuille garde de l'écran : fond et coins pour le fond, ombre pour le cadre, le reste
+ * (marges intérieures) pour le contenu. La marge négative qui chevauchait la carte n'a plus lieu
+ * d'être : la feuille est posée sur la carte. */
+function splitStyle(style: StyleProp<ViewStyle>) {
+  const {
+    backgroundColor,
+    borderTopLeftRadius,
+    borderTopRightRadius,
+    shadowColor,
+    shadowOpacity,
+    shadowRadius,
+    shadowOffset,
+    elevation,
+    gap,
+    ...content
+  } = StyleSheet.flatten(style) ?? {};
+  delete content.marginTop;
+  return {
+    background: { backgroundColor, borderTopLeftRadius, borderTopRightRadius },
+    shadow: { shadowColor, shadowOpacity, shadowRadius, shadowOffset, elevation },
+    content,
+    gap: typeof gap === 'number' ? gap : 10,
+  };
+}
+
+function AnimatedSheet({ peek, children, style, openKey, onCover, testID, onStuck }: Props & { onStuck: () => void }) {
+  const styles = useStyles();
+  useLocale();
+  const sheetRef = useRef<BottomSheet>(null);
+  const [containerHeight, setContainerHeight] = useState(0);
+  const [peekHeight, setPeekHeight] = useState(PEEK_ESTIMATE);
+  const [collapsed, setCollapsed] = useState(false);
+  const animatedIndex = useSharedValue(-1);
+  const animatedPosition = useSharedValue(0);
+  const parts = splitStyle(style);
+  const cover = useRef(onCover);
+  cover.current = onCover;
+  const heightNow = useRef(containerHeight);
+  heightNow.current = containerHeight;
+
+  // Feuille posée, puis à chaque mouvement : la hauteur couverte suit sa nouvelle place dès le
+  // départ du mouvement, pour que la carte glisse avec elle.
+  const report = useCallback((position: number) => {
+    if (heightNow.current > 0) cover.current?.(Math.max(0, heightNow.current - position));
+  }, []);
+
+  // Feuille posée sans animation (`animateOnMount` faux) : la bibliothèque n'appelle alors ni
+  // `onChange` ni `onAnimate`. Chaque fois qu'elle se pose sur une de ses positions, elle le dit.
+  useAnimatedReaction(
+    () => (Number.isInteger(animatedIndex.value) && animatedIndex.value >= 0 ? Math.round(animatedPosition.value) : -1),
+    (position, previous) => {
+      if (position >= 0 && position !== previous) scheduleOnRN(report, position);
+    }
+  );
+
+  // Échéance : une feuille qui n'a jamais pris de place est remplacée par la feuille simple.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (animatedIndex.value < 0) onStuck();
+    }, SHEET_BACKSTOP_MS);
+    return () => clearTimeout(timer);
+    // Une seule échéance, à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const firstKey = useRef(true);
+  useEffect(() => {
+    if (firstKey.current) {
+      firstKey.current = false;
+      return;
+    }
+    sheetRef.current?.snapToIndex(1);
+  }, [openKey]);
+
+  const collapsedNow = useRef(collapsed);
+  collapsedNow.current = collapsed;
+  const toggle = useCallback(() => sheetRef.current?.snapToIndex(collapsedNow.current ? 1 : 0), []);
+  const renderHandle = useCallback(() => <Handle testID={testID} collapsed={collapsed} onToggle={toggle} />, [testID, toggle, collapsed]);
+
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+      onLayout={(event: LayoutChangeEvent) => setContainerHeight(event.nativeEvent.layout.height)}
+    >
+      {/* Rendue tout de suite : la hauteur mesurée ne sert qu'à dire ce qui est couvert. */}
+      <BottomSheet
+          ref={sheetRef}
+          index={1}
+          snapPoints={[peekHeight]}
+          enableDynamicSizing
+          maxDynamicContentSize={containerHeight > 0 ? Math.round(containerHeight * MAX_SHARE) : undefined}
+          animateOnMount={false}
+          overrideReduceMotion={ReduceMotion.System}
+          animatedIndex={animatedIndex}
+          animatedPosition={animatedPosition}
+          enablePanDownToClose={false}
+          onAnimate={(_from, to, _fromPosition, toPosition) => {
+            setCollapsed(to === 0);
+            report(toPosition);
+          }}
+          onChange={(index, position) => {
+            setCollapsed(index === 0);
+            report(position);
+          }}
+          style={parts.shadow}
+          backgroundStyle={parts.background}
+          handleComponent={renderHandle}
+        >
+          <BottomSheetScrollView contentContainerStyle={[parts.content, styles.noTopPadding]}>
+            <View
+              style={{ gap: parts.gap }}
+              onLayout={(event: LayoutChangeEvent) => {
+                const { y, height } = event.nativeEvent.layout;
+                // Le haut gardé : la poignée, ce bloc, puis l'espacement avant le suivant.
+                setPeekHeight(Math.round(HANDLE_HEIGHT + y + height + parts.gap));
+              }}
+            >
+              {peek}
+            </View>
+            <View
+              testID={testID ? `${testID}-body` : undefined}
+              accessibilityElementsHidden={collapsed}
+              importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+              style={{ gap: parts.gap, marginTop: parts.gap }}
+            >
+              {children}
+            </View>
+          </BottomSheetScrollView>
+        </BottomSheet>
+    </View>
+  );
+}
+
+/**
+ * La feuille simple : sans bibliothèque ni animation, posée au bas de l'écran par-dessus la carte.
+ * La poignée la baisse et la remonte d'un appui. Le téléphone sans animations, ou la feuille animée
+ * qui n'a pas pris sa place, aboutissent ici -- jamais à une feuille hors de l'écran.
+ */
+function StaticSheet({ peek, children, style, openKey, onCover, testID }: Props) {
+  const styles = useStyles();
+  useLocale();
+  const [collapsed, setCollapsed] = useState(false);
+  const parts = splitStyle(style);
+  const firstKey = useRef(true);
+  useEffect(() => {
+    if (firstKey.current) {
+      firstKey.current = false;
+      return;
+    }
+    setCollapsed(false);
+  }, [openKey]);
+  return (
+    <View
+      testID={testID ? `${testID}-static` : undefined}
+      style={[styles.staticSheet, parts.shadow, parts.background, parts.content, styles.noTopPadding]}
+      onLayout={(event: LayoutChangeEvent) => onCover?.(event.nativeEvent.layout.height)}
+    >
+      <Handle testID={testID} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
+      <View style={{ gap: parts.gap }}>{peek}</View>
+      {collapsed ? null : (
+        <View testID={testID ? `${testID}-body` : undefined} importantForAccessibility="auto" style={{ gap: parts.gap, marginTop: parts.gap }}>
+          {children}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Handle({ testID, collapsed, onToggle }: { testID?: string; collapsed: boolean; onToggle: () => void }) {
+  const styles = useStyles();
+  useLocale();
+  return (
+    <Pressable
+      testID={testID ? `${testID}-handle` : undefined}
+      accessibilityRole="button"
+      accessibilityLabel={collapsed ? t('Agrandir le panneau') : t('Réduire le panneau')}
+      accessibilityState={{ expanded: !collapsed }}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={onToggle}
+      onPress={onToggle}
+      hitSlop={8}
+      style={styles.handleZone}
+    >
+      <View style={styles.handle} />
+    </Pressable>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  handleZone: { height: HANDLE_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
+  noTopPadding: { paddingTop: 0 },
+  staticSheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+}));

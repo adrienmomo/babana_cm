@@ -28,6 +28,8 @@ interface GoogleMap {
   setOptions(options: { styles: unknown[] | null }): void;
   getZoom(): number | undefined;
   setZoom(zoom: number): void;
+  /** Déplace le centre de la carte de (x, y) pixels -- vers le bas pour y positif. */
+  panBy(x: number, y: number): void;
   getDiv(): { clientWidth: number; clientHeight: number };
 }
 

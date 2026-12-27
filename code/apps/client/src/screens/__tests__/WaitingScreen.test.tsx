@@ -401,6 +401,28 @@ describe('WaitingScreen -- l’attente se voit', () => {
     expect(texts(root)).toContain('Paiement en espèces au chauffeur');
   });
 
+  // 27 décembre : baissée, la feuille garde l'état de la recherche, et se rouvre quand il change --
+  // « Réessayer » n'arrive jamais sous le bord. La feuille (`@gorhom/bottom-sheet`) est simulée :
+  // sa position est jouée par son rappel `onChange`.
+  it('la feuille baissée garde l’état, et se rouvre quand personne n’est trouvé', async () => {
+    const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
+    const snap = jest.spyOn(BottomSheet.prototype, 'snapToIndex');
+    try {
+      const { root } = await renderWaiting();
+      await act(async () => root.root.findByType(BottomSheet).props.onChange(0, 600));
+      const body = root.root.find((n) => n.props.testID === 'waiting-sheet-body' && n.props.importantForAccessibility !== undefined);
+      expect(body.props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(body.findAll((n) => n.props.testID === 'waiting-status')).toHaveLength(0);
+      expect(shown(root, 'waiting-status')).toBe(true);
+      await act(async () => {
+        emit('ride.unmatched', { rideId: RIDE_ID });
+      });
+      expect(snap).toHaveBeenLastCalledWith(1);
+    } finally {
+      snap.mockRestore();
+    }
+  });
+
   it('le halo de recherche pulse pendant la recherche, et disparaît quand personne n’est trouvé', async () => {
     const { root } = await renderWaiting();
     expect(shown(root, 'search-pulse')).toBe(true);

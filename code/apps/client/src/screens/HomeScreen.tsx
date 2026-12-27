@@ -3,13 +3,14 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MapView, MAP_MARKER_COLORS, type LatLng, type MapMarker, type MapReveal } from '@babana/maps';
 import { labelFor } from '../placeLabel';
-import { Appear, makeStyles, useTheme } from '@babana/ui';
+import { makeStyles, useTheme } from '@babana/ui';
 import type { http, realtime } from '@babana/contracts';
 import { StreamLivenessWatchdog } from '@babana/api-client';
 import { RecentDestinations } from '../components/RecentDestinations';
 import { FavoritePlaces } from '../components/FavoritePlaces';
 import { DOUALA_DEFAULT_CENTER, fetchPlaces, placeToPoint } from '../places';
 import { ReferralPrompt } from '../components/ReferralPrompt';
+import { SlidingSheet } from '../components/SlidingSheet';
 import { getCurrentPosition, onLocationEnabled, type LocationFailureReason } from '../location';
 import { loadLastPosition, rememberPosition } from '../lastPosition';
 import { LOCATION_ERROR_MESSAGES } from '../locationMessages';
@@ -62,6 +63,8 @@ export function HomeScreen({ navigation }: Props) {
   // Chaque retour sur l'accueil relit les adresses enregistrées (une adresse ajoutée depuis le profil).
   const [focusCount, setFocusCount] = useState(0);
   useEffect(() => navigation.addListener('focus', () => setFocusCount((count) => count + 1)), [navigation]);
+  // La hauteur de carte couverte par la feuille (27 décembre) : la carte garde le départ au-dessus.
+  const [sheetCover, setSheetCover] = useState(0);
   const [nearbyDrivers, setNearbyDrivers] = useState<readonly http.NearbyDriver[]>([]);
   // Accusé de réception d'un abonnement refusé pour limitation de débit (doute L6-06 §3) --
   // distinct de "aucun chauffeur à proximité" (nearbyDrivers vide), qui reste un état légitime.
@@ -290,6 +293,7 @@ export function HomeScreen({ navigation }: Props) {
           center={region}
           markers={markers}
           reveal={reveal}
+          bottomInset={sheetCover}
           recenterSignal={recenterSignal}
           style={styles.map}
         />
@@ -326,23 +330,30 @@ export function HomeScreen({ navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('Ma position')}
           onPress={() => locate(true)}
-          style={styles.locateButton}
+          style={[styles.locateButton, { bottom: sheetCover + 16 }]}
         >
           {locating ? <ActivityIndicator size="small" /> : <Text style={styles.locateGlyph}>⌖</Text>}
         </Pressable>
       </View>
 
-      <Appear kind="sheet" style={styles.sheet}>
-        <View style={styles.handle} />
+      {/* La feuille se baisse pour agrandir la carte (27 décembre) : « Où allez-vous ? » reste. */}
+      <SlidingSheet
+        testID="home-sheet"
+        style={styles.sheet}
+        onCover={setSheetCover}
+        peek={
+          <>
+            {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
+            <ReferralPrompt onOpen={() => navigation.navigate('Referral')} />
 
-        {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
-        <ReferralPrompt onOpen={() => navigation.navigate('Referral')} />
-
-        <Pressable testID="where-to" accessibilityRole="button" onPress={openWhereTo} style={styles.whereTo}>
-          <View style={[styles.whereToDot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
-          <Text style={styles.whereToText}>{t('Où allez-vous ?')}</Text>
-          <Text style={styles.whereToChevron}>›</Text>
-        </Pressable>
+            <Pressable testID="where-to" accessibilityRole="button" onPress={openWhereTo} style={styles.whereTo}>
+              <View style={[styles.whereToDot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
+              <Text style={styles.whereToText}>{t('Où allez-vous ?')}</Text>
+              <Text style={styles.whereToChevron}>›</Text>
+            </Pressable>
+          </>
+        }
+      >
 
         {/* Le départ, rappelé : c'est là que la moto viendra. Se touche pour le changer. */}
         <Pressable
@@ -383,7 +394,7 @@ export function HomeScreen({ navigation }: Props) {
             </View>
           )}
         </View>
-      </Appear>
+      </SlidingSheet>
     </View>
   );
 }
@@ -463,7 +474,6 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: -3 },
     elevation: 8,
   },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong },
   whereTo: {
     flexDirection: 'row',
     alignItems: 'center',

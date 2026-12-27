@@ -45,6 +45,11 @@ class FakeMap {
   getDiv() {
     return { clientWidth: 411, clientHeight: 400 };
   }
+  // Feuille glissée (27 décembre) : les déplacements en pixels.
+  pans: Array<[number, number]> = [];
+  panBy(x: number, y: number) {
+    this.pans.push([x, y]);
+  }
 }
 
 class FakeMarker {
@@ -321,6 +326,30 @@ describe('WebMapView (fournisseur web, L6-18)', () => {
     });
     expect(map.zoomCalls).toEqual([15]);
 
+    ReactTestRenderer.act(() => { root.unmount(); });
+  });
+
+  // 27 décembre : le bas couvert par une feuille. La carte glisse de la moitié de l'écart, et
+  // l'« idle » qui suit n'est pas relayé comme une désignation.
+  it('une feuille qui monte ou descend fait glisser la carte, sans désignation', async () => {
+    configureGoogleMapsProvider({ apiKey: 'test-maps-key' });
+    const { mapInstances } = installFakeGoogleMaps();
+    const onRegionChange = jest.fn();
+    let root!: ReactTestRenderer.ReactTestRenderer;
+    const view = (inset: number) => <WebMapView center={{ latitude: 4.05, longitude: 9.7 }} bottomInset={inset} onRegionChange={onRegionChange} />;
+    await ReactTestRenderer.act(async () => {
+      root = ReactTestRenderer.create(view(0), { createNodeMock: () => ({}) });
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const map = mapInstances[0]!;
+    await ReactTestRenderer.act(async () => root.update(view(300)));
+    expect(map.pans.at(-1)).toEqual([0, 150]);
+    map.listeners.idle?.();
+    expect(onRegionChange).not.toHaveBeenCalled();
+    await ReactTestRenderer.act(async () => root.update(view(100)));
+    expect(map.pans.at(-1)).toEqual([0, -100]);
     ReactTestRenderer.act(() => { root.unmount(); });
   });
 });

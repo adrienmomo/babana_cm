@@ -3,10 +3,15 @@
  * `SafeAreaProvider` pour que `react-native-safe-area-context` (dépendance de
  * `@react-navigation/native-stack`) fonctionne dès le premier écran.
  *
+ * `GestureHandlerRootView` (27 décembre) : les feuilles glissées (`@gorhom/bottom-sheet`) suivent
+ * le doigt par `react-native-gesture-handler`, qui exige cette racine au-dessus de tout écran.
+ *
  * @format
  */
 
 import React, { useCallback, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@babana/ui';
 import { AppFrame, ThemedStatusBar, themeStorage } from './src/appearance';
@@ -22,6 +27,7 @@ function App() {
   const onSplashDone = useCallback(() => setSplashDone(true), []);
 
   return (
+    <GestureHandlerRootView style={styles.root}>
     <ThemeProvider storage={themeStorage}>
       <SafeAreaProvider>
         <ThemedStatusBar />
@@ -31,7 +37,10 @@ function App() {
         {splashDone ? null : <BrandSplash ready={sessionResolved} onDone={onSplashDone} />}
       </SafeAreaProvider>
     </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });
 
 export default App;

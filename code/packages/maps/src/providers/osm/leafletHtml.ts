@@ -50,6 +50,8 @@ export interface LeafletState {
   followHeading?: boolean;
   /** `MapViewProps.reveal`, zoom déjà calculé (`zoomToReveal`) : appliqué une fois par clé. */
   reveal?: { key: string; zoom: number };
+  /** `MapViewProps.bottomInset` : le bas couvert par une feuille, en px. */
+  bottomInset?: number;
 }
 
 /** JSON sûr à l'intérieur d'une balise <script> et d'une chaîne injectée. */
@@ -293,6 +295,8 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
   var revealKey = null;
   var touching = false;
   var lastCenter = initial.center;
+  // Part zéro : la première mise à jour (\`update(initial)\`) applique la feuille comme un changement.
+  var inset = 0;
   var lastRecenterSignal = initial.recenterSignal;
   var update = function (state) {
     document.documentElement.className = 'appearance-' + (state.appearance || 'light');
@@ -353,6 +357,9 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
       driverLayer.removeLayer(drivers[id].marker);
       delete drivers[id];
     });
+    var nextInset = Math.max(0, state.bottomInset || 0);
+    var insetMoved = nextInset - inset;
+    inset = nextInset;
     var framed = false;
     if (state.route && state.route.points && state.route.points.length) {
       var pts = state.route.points;
@@ -369,7 +376,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
       if (key !== routeKey) {
         routeKey = key;
         if (state.frameRoute !== false) {
-          map.fitBounds(line.getBounds(), { padding: [48, 48], maxZoom: ${MAX_ZOOM - 3} });
+          map.fitBounds(line.getBounds(), { paddingTopLeft: [48, 48], paddingBottomRight: [48, 48 + inset], maxZoom: ${MAX_ZOOM - 3} });
           framed = true;
         }
       }
@@ -384,15 +391,19 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
     var recenter = state.recenterSignal !== lastRecenterSignal;
     lastRecenterSignal = state.recenterSignal;
     if (recenter && !framed) {
-      map.setView([state.center.latitude, state.center.longitude], map.getZoom());
+      map.setView(aim(state.center, map.getZoom()), map.getZoom());
     } else if (changed && !framed) {
       // La carte qui suit une moto glisse avec elle, au même rythme : la moto reste au centre au
       // lieu de partir du bord à chaque position.
       if (glideMs > 0) {
-        map.panTo([state.center.latitude, state.center.longitude], { animate: true, duration: glideMs / 1000, easeLinearity: 1, noMoveStart: true });
+        map.panTo(aim(state.center, map.getZoom()), { animate: true, duration: glideMs / 1000, easeLinearity: 1, noMoveStart: true });
       } else {
-        map.setView([state.center.latitude, state.center.longitude], map.getZoom());
+        map.setView(aim(state.center, map.getZoom()), map.getZoom());
       }
+    } else if (insetMoved && !framed && !touching) {
+      // La feuille a bougé : le centre reste au milieu de la partie visible.
+      userGesture = false;
+      map.panBy([0, insetMoved / 2], { animate: true, duration: 0.25, noMoveStart: true });
     }
     // Motos proches révélées (7 décembre) : une fois par clé, élargir autour du centre -- jamais
     // resserrer, jamais sous un doigt posé. Un cadrage programmé n'est pas une désignation : le
@@ -401,7 +412,7 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
       revealKey = state.reveal.key;
       if (!touching && !framed && state.reveal.zoom < map.getZoom()) {
         userGesture = false;
-        map.setView([state.center.latitude, state.center.longitude], state.reveal.zoom);
+        map.setView(aim(state.center, state.reveal.zoom), state.reveal.zoom);
       }
     }
     // Sens de la marche en haut : la carte tourne de -cap. Hors suivi, elle revient au nord.
@@ -429,6 +440,22 @@ html.appearance-dark .leaflet-control-attribution,html.appearance-black .leaflet
     var c = map.getCenter();
     post({ type: 'moveend', latitude: c.lat, longitude: c.lng });
   });
+  // La carte a changé de taille (feuille baissée ou remontée, 27 décembre) : Leaflet reprend la
+  // nouvelle taille et charge les tuiles de la place gagnée, le centre gardé au milieu --
+  // sur l'accueil, c'est le départ. Un déplacement programmé, jamais relayé comme une désignation.
+  // Le bas couvert par une feuille (\`bottomInset\`, 27 décembre) : un point « au centre » est mis au
+  // milieu de la partie visible, à mi-hauteur au-dessus du bord de la feuille.
+  function aim(c, zoom) {
+    if (!inset) return [c.latitude, c.longitude];
+    return map.unproject(map.project([c.latitude, c.longitude], zoom).add([0, inset / 2]), zoom);
+  }
+  window.babanaResize = function () {
+    // Le centre est relu avant, puis reposé à la main : le recentrage de \`invalidateSize\` se trompe
+    // avec la rotation (leaflet-rotate) -- le départ partait vers le bas, une bande restait vide.
+    var keep = map.getCenter();
+    map.invalidateSize({ pan: false });
+    map.setView(keep, map.getZoom(), { animate: false });
+  };
   window.babana = { update: update };
   update(initial);
   post({ type: 'ready' });

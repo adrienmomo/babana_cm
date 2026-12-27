@@ -372,3 +372,14 @@ describe('motos proches révélées (7 décembre)', () => {
     expect(zoomCalls()).toHaveLength(0);
   });
 });
+
+// 27 décembre : le bas couvert par une feuille -- Google centre et cadre au-dessus (rembourrage
+// de la carte), et les motos révélées se montrent dans la partie visible.
+describe('bas couvert par une feuille (27 décembre)', () => {
+  test('la hauteur couverte devient le rembourrage bas de la carte ; sans feuille, zéro', async () => {
+    const { renderer } = await render({ center: DOUALA, bottomInset: 320 });
+    expect(renderer.root.findByType(RNMapView).props.mapPadding).toEqual({ top: 0, right: 0, bottom: 320, left: 0 });
+    const plain = await render({ center: DOUALA });
+    expect(plain.renderer.root.findByType(RNMapView).props.mapPadding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+});
