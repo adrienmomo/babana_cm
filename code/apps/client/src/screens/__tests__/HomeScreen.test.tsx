@@ -686,6 +686,54 @@ describe('HomeScreen -- adresses enregistrées (20 décembre)', () => {
   });
 });
 
+// THIRD-PARTY (27 décembre, critères 1 à 3) : GPS indisponible, le départ par défaut est Maison.
+describe('HomeScreen -- Maison, départ par défaut sans GPS (27 décembre)', () => {
+  const HOME_PLACE = { id: 7, kind: 'home', name: 'Maison', label: 'Bonamoussadi', latitude: 4.0921, longitude: 9.7455, landmark: null };
+  const HOME_POINT = { position: { latitude: 4.0921, longitude: 9.7455 }, label: 'Bonamoussadi' };
+  const RECENT = [{ position: { latitude: 4.0622, longitude: 9.7108 }, label: 'vers Rond-point Deïdo' }];
+
+  it('critère 1 : GPS en erreur, le départ est Maison, et une destination récente part de lui', async () => {
+    mockFetchPlaces.mockResolvedValue([HOME_PLACE]);
+    mockFetchRecentDestinations.mockResolvedValue(RECENT);
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+    expect(texts(root)).toContain('Départ : Bonamoussadi');
+    // La carte va sur Maison, épingle de départ comprise -- pas sur Douala ni la dernière position.
+    expect(capturedCenter).toEqual(HOME_POINT.position);
+    expect(capturedMarkers.some((marker) => marker.kind === 'pickup')).toBe(true);
+    // La carte d'erreur reste : Maison est un départ, pas une position.
+    expect(root.root.findByProps({ testID: 'location-error' })).toBeTruthy();
+    await act(async () => {
+      root.root.findByProps({ testID: 'recent-destination-0' }).props.onPress();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Quote', { origin: HOME_POINT, destination: RECENT[0] });
+  });
+
+  it('critère 2 : GPS en erreur sans adresse Maison, « Départ à préciser »', async () => {
+    mockFetchPlaces.mockResolvedValue([{ ...HOME_PLACE, id: 9, kind: 'work', name: 'Travail' }]);
+    const root = await renderHome();
+    await settle();
+    expect(texts(root)).toContain('Départ à préciser');
+  });
+
+  it('critère 3 : une position GPS arrivée plus tard remplace Maison', async () => {
+    mockFetchPlaces.mockResolvedValue([HOME_PLACE]);
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'error', reason: 'location-disabled' });
+    const root = await renderHome();
+    await settle();
+    expect(texts(root)).toContain('Départ : Bonamoussadi');
+    mockGetCurrentPosition.mockResolvedValueOnce({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValueOnce('Akwa, Douala');
+    await act(async () => {
+      root.root.findByProps({ testID: 'enable-location' }).props.onPress();
+    });
+    await settle();
+    expect(texts(root)).toContain('Départ : vers Akwa');
+    expect(texts(root)).not.toContain('Départ : Bonamoussadi');
+  });
+});
+
 describe('motos proches révélées (7 décembre)', () => {
   // Version publiée : « Moto disponible · 1 en ligne », et aucune moto à l'écran -- la carte ouvre
   // au zoom 17 (~±250 m) alors que le serveur cherche à 3 km. Une fois par départ, la première liste

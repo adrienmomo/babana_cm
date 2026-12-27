@@ -1,19 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Appear, Button, makeStyles, useTheme } from '@babana/ui';
 import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute } from '@babana/maps';
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError, userMessage, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
-import { PassengerPicker } from '../components/PassengerPicker';
+import { PassengerSheet } from '../components/PassengerSheet';
 import { apiClient } from '../auth';
 import { FARE_LINES } from '../components/fareBreakdown';
 import { formatDistance, formatEta, formatMoney } from '../format';
 import { useKeepScreenAwake } from '../keepAwake';
 import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
 import { replaceWithRideFlow } from '../navigation/transitions';
-import type { ClientParamList, RidePoint, TripField } from '../navigation/types';
+import type { ClientParamList, Passenger, RidePoint, TripField } from '../navigation/types';
 import { t, useLocale } from '@babana/i18n';
 
 /**
@@ -28,6 +29,11 @@ import { t, useLocale } from '@babana/i18n';
  * recherche elle-même démarre sur l'écran d'attente, qui sait aussi la relancer (« Réessayer »).
  *
  * **Aucun calcul de tarif ici** (critère 5) : `quote` est affiché tel que reçu, jamais recomposé.
+ *
+ * Depuis le 27 décembre (THIRD-PARTY, vidéo Yango) : « Commander » vit dans une barre fixe en bas,
+ * hors de la zone qui défile -- il ne bouge plus quand l'estimation arrive, qu'un arrêt s'ajoute ou
+ * qu'un passager est choisi. Le passager se choisit dans un panneau qui monte sur cet écran, sans
+ * le quitter ni redemander le départ.
  */
 
 type Props = NativeStackScreenProps<ClientParamList, 'Quote'>;
@@ -65,6 +71,7 @@ export function QuoteScreen({ route, navigation }: Props) {
   const [expired, setExpired] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const [passengerOpen, setPassengerOpen] = useState(false);
   // Suivi uniquement pour affiner le message d'échec de la commande (L6-16, "actions interdites
   // hors connexion" : une commande n'est jamais mise en file, elle échoue vite -- mais un client
   // hors connexion mérite de le savoir plutôt qu'un « réessayez » générique).
@@ -236,20 +243,6 @@ export function QuoteScreen({ route, navigation }: Props) {
       </View>
       <ScrollView style={styles.sheet} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.handle} />
-        <PassengerPicker
-          value={passenger}
-          disabled={ordering}
-          onChange={(next) => {
-            if (next) {
-              navigation.navigate('Trip', {
-                passenger: next, destination, ...(stops.length ? { stops } : {}), focus: 'departure',
-              });
-            } else {
-              navigation.setParams({ passenger: undefined });
-              fetchQuote();
-            }
-          }}
-        />
         {/* Le trajet en étapes, chacune touchable pour la changer (10 décembre). */}
         <Appear index={0} style={styles.pointsSummary}>
           <PointRow
@@ -343,18 +336,9 @@ export function QuoteScreen({ route, navigation }: Props) {
           </Appear>
         ) : null}
 
-        {orderError ? <Text style={styles.errorText}>{orderError}</Text> : null}
-
-        <Button
-          testID="order-button"
-          label={ordering ? t('Commande…') : t('Commander')}
-          onPress={handleOrder}
-          disabled={!quote || loading || expired || ordering}
-        />
         <Text style={styles.dispatchHint}>{t('La course part au chauffeur disponible le plus proche.')}</Text>
 
-        {/* Le détail décomposé, sous le bouton (10 décembre) : « Commander » se touche sans défiler,
-            le détail reste à l'écran, sans rien à déplier. */}
+        {/* Le détail décomposé, sous le montant (10 décembre), toujours affiché, sans rien à déplier. */}
         {quote && !loading ? (
           <View style={styles.breakdownBox} testID="fare-breakdown">
             <Text style={styles.breakdownTitle}>{t('Détail du prix')}</Text>
@@ -376,6 +360,76 @@ export function QuoteScreen({ route, navigation }: Props) {
           </View>
         ) : null}
       </ScrollView>
+
+      {/* La barre du bas (27 décembre) : hors de la zone qui défile, Commander garde sa place quoi
+          qu'il arrive au-dessus. La pastille et l'erreur s'ajoutent au-dessus de la rangée. */}
+      <SafeAreaView edges={['bottom']} style={styles.footer} testID="order-bar">
+        {passenger ? (
+          <Appear kind="up" style={styles.passengerChip} testID="passenger-chip">
+            <Text style={styles.passengerChipText} numberOfLines={1}>{t('Course pour {name}', { name: passenger.name })}</Text>
+            <Pressable
+              testID="passenger-clear"
+              accessibilityRole="button"
+              accessibilityLabel={t('Retirer le passager')}
+              disabled={ordering}
+              hitSlop={10}
+              onPress={() => navigation.setParams({ passenger: undefined })}
+            >
+              <Text style={styles.passengerChipClear}>✕</Text>
+            </Pressable>
+          </Appear>
+        ) : null}
+        {orderError ? <Text style={styles.errorText}>{orderError}</Text> : null}
+        <View style={styles.footerRow}>
+          <View style={styles.footerCash} accessible accessibilityLabel={t('Espèces')}>
+            <View style={styles.banknote}>
+              <View style={styles.noteCenter} />
+            </View>
+          </View>
+          <View style={styles.footerOrder}>
+            <Button
+              testID="order-button"
+              label={ordering ? t('Commande…') : t('Commander')}
+              onPress={handleOrder}
+              disabled={!quote || loading || expired || ordering}
+            />
+          </View>
+          <Pressable
+            testID="passenger-other"
+            accessibilityRole="button"
+            accessibilityLabel={t('Pour quelqu’un d’autre')}
+            accessibilityState={{ selected: !!passenger }}
+            disabled={ordering}
+            onPress={() => setPassengerOpen(true)}
+            style={({ pressed }) => [styles.footerPassenger, passenger ? styles.footerPassengerOn : null, pressed ? styles.pressed : null]}
+          >
+            <PersonPlusGlyph color={passenger ? colors.onBrand : colors.ink} />
+          </Pressable>
+        </View>
+      </SafeAreaView>
+
+      <PassengerSheet
+        visible={passengerOpen}
+        value={passenger}
+        onClose={() => setPassengerOpen(false)}
+        onChange={(next: Passenger) => {
+          setPassengerOpen(false);
+          // Le passager ne fait pas partie de l'estimation : ni nouveau départ, ni nouveau devis.
+          navigation.setParams({ passenger: next });
+        }}
+      />
+    </View>
+  );
+}
+
+/** Une silhouette et un « + » : commander pour quelqu'un d'autre. */
+function PersonPlusGlyph({ color }: { color: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.glyph} accessible={false}>
+      <View style={[styles.glyphHead, { borderColor: color }]} />
+      <View style={[styles.glyphShoulders, { borderColor: color }]} />
+      <Text allowFontScaling={false} style={[styles.glyphPlus, { color }]}>+</Text>
     </View>
   );
 }
@@ -555,6 +609,38 @@ const useStyles = makeStyles((c) => ({
   errorText: {
     color: c.dangerText,
   },
+  footer: {
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+    backgroundColor: c.canvas,
+  },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footerCash: {
+    width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandBorder,
+  },
+  footerOrder: { flex: 1 },
+  footerPassenger: {
+    width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface,
+  },
+  footerPassengerOn: { backgroundColor: c.brand, borderColor: c.brand },
+  pressed: { opacity: 0.8 },
+  glyph: { width: 22, height: 20, justifyContent: 'center' },
+  glyphHead: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, marginLeft: 3 },
+  glyphShoulders: { width: 15, height: 8, marginTop: 2, borderWidth: 2, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 0 },
+  glyphPlus: { position: 'absolute', right: 0, top: -2, fontSize: 15, lineHeight: 16, fontWeight: '800' },
+  passengerChip: {
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10, maxWidth: '100%',
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandBorder,
+  },
+  passengerChipText: { flexShrink: 1, color: c.brandText, fontWeight: '700' },
+  passengerChipClear: { color: c.brandText, fontSize: 16, fontWeight: '700' },
   dispatchHint: {
     fontSize: 12,
     color: c.muted,

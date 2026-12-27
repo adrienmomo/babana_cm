@@ -111,3 +111,59 @@ enregistrés, annulation, mention dans l'historique, reprise après coupure rés
 
 Effet de bord : le chauffeur démo est passé de 78 à 75 de priorité (deux propositions expirées
 pendant la mise au point de l'automatisation, et un passage hors ligne involontaire).
+
+## Reprise du flux sur le modèle Yango (27 décembre)
+
+À la demande du maître d'ouvrage, d'après la vidéo `WhatsApp Video 2026-12-27 at 08.54.51.mp4`
+(Yango, « Commande à une autre personne ») : Commander fixe, passage fluide d'une vue à l'autre.
+Spécification écrite à sa demande : `amoa/specs/THIRD-PARTY-course-pour-un-tiers.md`. Elle ne
+tranche aucune des décisions ci-dessus.
+
+**Arbitrages du maître d'ouvrage (27 décembre)**
+- Le départ du passager n'est plus redemandé : c'est le départ de la course, la position GPS ou,
+  sans GPS, l'adresse Maison.
+- Le nom reste un champ visible, à côté du numéro.
+- Laissé sans réponse : l'interrupteur « Enregistrer ce passager » est gardé tel quel.
+
+**Construit**
+- Écran de commande : barre fixe en bas (espèces, Commander, « Pour quelqu'un d'autre »), hors de
+  la zone qui défile ; pastille « Course pour {nom} ✕ » au-dessus. Choisir ou retirer le passager
+  ne redemande pas d'estimation.
+- `PassengerSheet` (remplace `PassengerPicker`) : panneau sur fond assombri (fondu natif du
+  `Modal` et `Appear kind="sheet"`, rien ne part d'un état caché), remonté au-dessus du clavier.
+  Un proche enregistré touché est choisi et le panneau se referme.
+- « Votre trajet » ne porte plus le choix du passager ; il le transmet.
+- Accueil : GPS en erreur, départ sur Maison si elle existe, carte recentrée dessus ; une position
+  fraîche la remplace. La carte « Nous ne savons pas où vous êtes » reste.
+
+**Test modifié, par changement de spécification et non pour suivre le code** : « le montant
+au-dessus de « Commander », le détail décomposé en dessous » (10 décembre) devient « le montant
+au-dessus du détail, Commander dans la barre fixe sous les deux ». Le but du 10 décembre —
+Commander touchable sans défiler — est gardé, et renforcé.
+
+**Je propose D-suivant (départ par défaut)** : sans GPS, le départ d'une course est l'adresse
+Maison du client. Cela vaut pour toutes les courses, pas seulement pour un tiers : l'accueil ne sait
+pas encore pour qui sera la course.
+
+**Vu sur l'émulateur (Pixel, emulator-5556)** : barre fixe, Commander à la même place (y ≈ 1985 px)
+avant le choix, panneau ouvert et après le choix ; fondu à l'ouverture et à la fermeture ; panneau
+au-dessus du clavier texte puis du pavé numérique ; enregistrement d'un proche (« Awa Test ·
++237690000001 », numéro fictif) et choix direct ; pastille et sa croix ; « Votre trajet » sans
+choix du passager ; localisation coupée : départ « Bonamoussadi, Douala » (Maison), carte recentrée,
+estimation depuis Maison (975 FCFA).
+
+**Non vu** : export web, sélecteur de contacts sur un vrai contact, commande menée jusqu'au
+chauffeur avec ce nouveau flux.
+
+**Écart à la vidéo laissé tel quel** : la fermeture du panneau est un fondu (`Modal`), pas la
+descente inverse de la montée. Une vraie descente demanderait une animation de sortie, interdite
+par `motion.ts` (WHITE-SCREEN).
+
+**Contrôles du 27 décembre** : Odoo 1 472 tests, 0 échec ; Client 431 (417 avant), Chauffeur 666,
+contrats 185, et les autres espaces verts ; lint sans erreur ; typecheck vert après correction de
+`test/config/no-layout-animations.test.ts` (tuple sans `as const`, rouge sur `master` avant ce
+travail, qui empêchait `make typecheck` d'aboutir). **Restent rouges, et l'étaient déjà sur
+`master` sans ce travail** (vérifié après mise de côté des changements) :
+`test/config/app-names.test.ts` (nom sous l'icône iOS, `LaunchScreen.storyboard`, apps Client et
+Chauffeur), `test/http-contract/endpoint-coverage.test.ts`, et le script de test de
+`@babana/i18n` (16 tests verts, sortie 1). Non traités ici : hors du périmètre THIRD-PARTY.

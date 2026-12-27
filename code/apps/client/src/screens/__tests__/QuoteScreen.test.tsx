@@ -1,12 +1,21 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { NativeModules, ScrollView, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { http } from '@babana/contracts';
 import { ApiError } from '@babana/api-client';
 
 const mockRequest = jest.fn();
+let mockUser: { id: number } | null = null;
 jest.mock('../../auth', () => ({
   apiClient: { request: (...args: unknown[]) => mockRequest(...args) },
+  authClient: { getUser: () => mockUser },
+}));
+
+// THIRD-PARTY : les proches enregistrés, sans stockage sécurisé réel.
+const mockLoadRelatives = jest.fn();
+jest.mock('../../relativeStore', () => ({
+  loadRelatives: (key: string) => mockLoadRelatives(key),
+  storeRelatives: jest.fn(async () => undefined),
 }));
 
 // Même mock que HomeScreen.test.tsx (`../realtime` porte le WebSocket partagé de l'app) : l'écran
@@ -283,13 +292,17 @@ describe('QuoteScreen (L6-07)', () => {
 
   // 10 décembre (maître d'ouvrage) : « Commander » plus accessible -- le montant au-dessus, le
   // détail décomposé en dessous, toujours affiché sans rien toucher (L6-07, critère 1).
-  it('le montant au-dessus de « Commander », le détail décomposé en dessous', async () => {
+  // 10 décembre : « Commander » se touchait sans défiler, entre le montant et le détail. Depuis le
+  // 27 décembre (THIRD-PARTY), il est dans la barre fixe du bas -- toujours à portée, sans défiler ;
+  // le montant reste au-dessus du détail.
+  it('le montant au-dessus du détail décomposé, « Commander » dans la barre fixe sous les deux', async () => {
     const { root } = await renderQuote();
 
     const order = testIDsInOrder(root);
     expect(order.indexOf('quote-amount')).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf('quote-amount')).toBeLessThan(order.indexOf('order-button'));
-    expect(order.indexOf('order-button')).toBeLessThan(order.indexOf('fare-breakdown'));
+    expect(order.indexOf('quote-amount')).toBeLessThan(order.indexOf('fare-breakdown'));
+    expect(order.indexOf('fare-breakdown')).toBeLessThan(order.indexOf('order-bar'));
+    expect(order.indexOf('order-bar')).toBeLessThan(order.indexOf('order-button'));
   });
 
   it('critère 4 : l’expiration propose une réactualisation plutôt que d’échouer', async () => {
@@ -593,5 +606,179 @@ describe('l’écran du trajet (10 décembre)', () => {
       expect.objectContaining({ body: expect.objectContaining({ origin: moved.position }) })
     );
     expect(mockFetchRoute).toHaveBeenLastCalledWith(moved.position, DESTINATION.position, []);
+  });
+});
+
+// THIRD-PARTY (27 décembre, spécification amoa/specs/THIRD-PARTY-course-pour-un-tiers.md, vidéo
+// Yango) : « Commander » dans une barre fixe, le passager choisi dans un panneau sur cet écran.
+describe('THIRD-PARTY — barre fixe et panneau « Qui va voyager ? »', () => {
+  const AWA = { name: 'Awa', phone: '+237690000001' };
+
+  function byTestID(root: ReactTestRenderer, testID: string) {
+    return root.root.findByProps({ testID });
+  }
+  function allByTestID(root: ReactTestRenderer, testID: string) {
+    return root.root.findAll((node) => node.props.testID === testID && typeof node.type !== 'string');
+  }
+  function screenText(root: ReactTestRenderer): string {
+    return root.root.findAllByType(Text).map((node) => [node.props.children].flat().join('')).join(' | ');
+  }
+  async function press(root: ReactTestRenderer, testID: string) {
+    await act(async () => {
+      byTestID(root, testID).props.onPress();
+    });
+  }
+  function orderIsOutsideScroll(root: ReactTestRenderer): boolean {
+    const scroll = root.root.findByType(ScrollView);
+    return scroll.findAll((node) => node.props.testID === 'order-button').length === 0
+      && allByTestID(root, 'order-button').length > 0;
+  }
+
+  beforeEach(() => {
+    mockUser = null;
+    mockLoadRelatives.mockReset();
+    mockRequest.mockImplementation(async (name: string) => name === 'quote'
+      ? quoteResponse() : { id: 'ride-1', state: 'requested', amount: 1200 });
+  });
+
+  it('critère 4 : Commander est dans la barre, hors de la zone qui défile, dans chaque état', async () => {
+    // Pendant le chargement.
+    let resolveQuote!: (value: http.QuoteResponse) => void;
+    mockRequest.mockImplementationOnce(() => new Promise((resolve) => { resolveQuote = resolve; }));
+    const { root, navigation } = await renderQuote();
+    expect(allByTestID(root, 'quote-loading').length).toBeGreaterThan(0);
+    expect(orderIsOutsideScroll(root)).toBe(true);
+    // Estimation reçue.
+    await act(async () => { resolveQuote(quoteResponse()); });
+    expect(orderIsOutsideScroll(root)).toBe(true);
+    // Avec un passager et des arrêts.
+    await act(async () => {
+      root.update(
+        // @ts-expect-error -- fausse navigation minimale
+        <QuoteScreen navigation={navigation} route={{ key: 'Quote', name: 'Quote', params: { origin: ORIGIN, destination: DESTINATION, passenger: AWA, stops: [ORIGIN] } }} />
+      );
+    });
+    expect(orderIsOutsideScroll(root)).toBe(true);
+  });
+
+  it('critère 4 : après une erreur d’estimation, Commander reste dans la barre', async () => {
+    mockRequest.mockRejectedValueOnce(new Error('network'));
+    const { root } = await renderQuote();
+    expect(allByTestID(root, 'retry-quote').length).toBeGreaterThan(0);
+    expect(orderIsOutsideScroll(root)).toBe(true);
+  });
+
+  it('critère 4 : à l’expiration, Commander reste dans la barre', async () => {
+    jest.useFakeTimers();
+    try {
+      const { root } = await renderQuote();
+      await act(async () => {
+        jest.advanceTimersByTime(6 * 60_000);
+      });
+      expect(allByTestID(root, 'refresh-quote').length).toBeGreaterThan(0);
+      expect(orderIsOutsideScroll(root)).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('critère 5 : le bouton ouvre le panneau ; le fond et la flèche le referment sans rien changer', async () => {
+    const { root, navigation } = await renderQuote();
+    expect(byTestID(root, 'order-bar').findAll((n) => n.props.testID === 'passenger-other').length).toBeGreaterThan(0);
+    await press(root, 'passenger-other');
+    expect(screenText(root)).toContain('Qui va voyager ?');
+    await press(root, 'passenger-backdrop');
+    expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
+    await press(root, 'passenger-other');
+    await press(root, 'passenger-close');
+    expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
+    expect(navigation.setParams).not.toHaveBeenCalled();
+  });
+
+  it('critère 6 : Contacts remplit nom et numéro sans valider', async () => {
+    NativeModules.PassengerContacts = { pick: async () => ({ name: 'Awa', phone: '690 000 001' }) };
+    try {
+      const { root, navigation } = await renderQuote();
+      await press(root, 'passenger-other');
+      await press(root, 'passenger-contact');
+      expect(byTestID(root, 'passenger-name').props.value).toBe('Awa');
+      expect(byTestID(root, 'passenger-phone').props.value).toBe('690 000 001');
+      expect(navigation.setParams).not.toHaveBeenCalled();
+      expect(allByTestID(root, 'passenger-sheet').length).toBeGreaterThan(0);
+    } finally {
+      delete NativeModules.PassengerContacts;
+    }
+  });
+
+  it('critère 6 : un refus du sélecteur laisse la saisie manuelle disponible', async () => {
+    NativeModules.PassengerContacts = { pick: async () => { throw new Error('denied'); } };
+    try {
+      const { root } = await renderQuote();
+      await press(root, 'passenger-other');
+      await press(root, 'passenger-contact');
+      expect(screenText(root)).toContain('Contact indisponible');
+      expect(byTestID(root, 'passenger-name').props.editable).not.toBe(false);
+    } finally {
+      delete NativeModules.PassengerContacts;
+    }
+  });
+
+  it('sans sélecteur natif (export web), pas de bouton Contacts', async () => {
+    const { root } = await renderQuote();
+    await press(root, 'passenger-other');
+    expect(root.root.findAll((n) => n.props.testID === 'passenger-contact')).toHaveLength(0);
+  });
+
+  it('critère 7 : nom vide ou numéro incomplet refusés', async () => {
+    const { root, navigation } = await renderQuote();
+    await press(root, 'passenger-other');
+    act(() => byTestID(root, 'passenger-phone').props.onChangeText('690000001'));
+    await press(root, 'passenger-next');
+    expect(screenText(root)).toContain('Indiquez un nom et un numéro camerounais valide de 9 chiffres.');
+    act(() => byTestID(root, 'passenger-name').props.onChangeText('Awa'));
+    act(() => byTestID(root, 'passenger-phone').props.onChangeText('69000'));
+    await press(root, 'passenger-next');
+    expect(screenText(root)).toContain('Indiquez un nom et un numéro camerounais valide de 9 chiffres.');
+    expect(navigation.setParams).not.toHaveBeenCalled();
+  });
+
+  it('critères 8 et 11 : Valider referme le panneau, garde l’écran et ne redemande pas d’estimation', async () => {
+    const { root, navigation } = await renderQuote();
+    const quotesBefore = mockRequest.mock.calls.filter(([name]) => name === 'quote').length;
+    await press(root, 'passenger-other');
+    act(() => byTestID(root, 'passenger-name').props.onChangeText('Awa'));
+    act(() => byTestID(root, 'passenger-phone').props.onChangeText('690 000 001'));
+    await press(root, 'passenger-next');
+    expect(navigation.setParams).toHaveBeenCalledWith({ passenger: AWA });
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
+    expect(mockRequest.mock.calls.filter(([name]) => name === 'quote')).toHaveLength(quotesBefore);
+  });
+
+  it('critère 8 : la pastille « Course pour … » et la mention de paiement du passager', async () => {
+    const { root } = await renderQuote({ passenger: AWA });
+    expect(screenText(root)).toContain('Course pour Awa');
+    expect(byTestID(root, 'quote-payment').props.children).toBe('Le passager paie le chauffeur en espèces');
+    expect(byTestID(root, 'order-bar').findAll((n) => n.props.testID === 'passenger-chip').length).toBeGreaterThan(0);
+  });
+
+  it('critère 9 : toucher un proche enregistré le choisit et referme le panneau', async () => {
+    mockUser = { id: 7 };
+    mockLoadRelatives.mockResolvedValue([AWA, { name: 'Ben', phone: '+237690000002' }]);
+    const { root, navigation } = await renderQuote();
+    await press(root, 'passenger-other');
+    expect(mockLoadRelatives).toHaveBeenCalledWith('babana.passengers.7');
+    expect(screenText(root)).toContain('Proches enregistrés');
+    await press(root, 'passenger-relative-1');
+    expect(navigation.setParams).toHaveBeenCalledWith({ passenger: { name: 'Ben', phone: '+237690000002' } });
+    expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
+  });
+
+  it('critères 10 et 11 : la croix revient à une course pour soi, sans nouvelle estimation', async () => {
+    const { root, navigation } = await renderQuote({ passenger: AWA });
+    const quotesBefore = mockRequest.mock.calls.filter(([name]) => name === 'quote').length;
+    await press(root, 'passenger-clear');
+    expect(navigation.setParams).toHaveBeenCalledWith({ passenger: undefined });
+    expect(mockRequest.mock.calls.filter(([name]) => name === 'quote')).toHaveLength(quotesBefore);
   });
 });

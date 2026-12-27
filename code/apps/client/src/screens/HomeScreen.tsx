@@ -8,7 +8,7 @@ import type { http, realtime } from '@babana/contracts';
 import { StreamLivenessWatchdog } from '@babana/api-client';
 import { RecentDestinations } from '../components/RecentDestinations';
 import { FavoritePlaces } from '../components/FavoritePlaces';
-import { DOUALA_DEFAULT_CENTER } from '../places';
+import { DOUALA_DEFAULT_CENTER, fetchPlaces, placeToPoint } from '../places';
 import { ReferralPrompt } from '../components/ReferralPrompt';
 import { getCurrentPosition, onLocationEnabled, type LocationFailureReason } from '../location';
 import { loadLastPosition, rememberPosition } from '../lastPosition';
@@ -103,6 +103,7 @@ export function HomeScreen({ navigation }: Props) {
     setLocating(false);
     if (result.status === 'error') {
       setLocationError(result.reason);
+      await fallBackToHome(isCancelled);
       return;
     }
     setLocationError(null);
@@ -113,6 +114,24 @@ export function HomeScreen({ navigation }: Props) {
     const label = await labelFor(result.position);
     if (isCancelled()) return;
     setDeparture({ position: result.position, label });
+  }
+
+  // GPS indisponible (THIRD-PARTY, 27 décembre) : le départ par défaut est l'adresse Maison, si elle
+  // existe -- jamais à la place d'un départ déjà connu, et une position fraîche arrivée plus tard la
+  // remplace (`locateOnce`). La carte d'erreur reste : Maison est un départ, pas une position.
+  async function fallBackToHome(isCancelled: () => boolean) {
+    if (departureNow.current) return;
+    let home;
+    try {
+      home = (await fetchPlaces()).find((place) => place.kind === 'home');
+    } catch {
+      return;
+    }
+    if (!home || isCancelled() || hasFreshFix.current || departureNow.current) return;
+    const point = placeToPoint(home);
+    setDeparture(point);
+    setRegion(point.position);
+    setRecenterSignal(Date.now());
   }
 
   useEffect(() => {

@@ -26,7 +26,7 @@ function sources(dir: string): string[] {
   });
 }
 
-for (const [name, dir] of [['app client', 'apps/client/src'], ['app driver', 'apps/driver/src'], ['@babana/ui', 'packages/ui/src']]) {
+for (const [name, dir] of [['app client', 'apps/client/src'], ['app driver', 'apps/driver/src'], ['@babana/ui', 'packages/ui/src']] as const) {
   test(`${name} : aucun élément n'attend une animation d'entrée, de sortie ou de mise en page pour être visible`, () => {
     const offenders = sources(join(root, dir)).flatMap((file) =>
       readFileSync(file, 'utf8')

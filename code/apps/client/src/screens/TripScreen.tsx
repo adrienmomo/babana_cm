@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PassengerPicker } from '../components/PassengerPicker';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, searchPlace, type LatLng, type MapMarker } from '@babana/maps';
@@ -87,7 +86,9 @@ export function TripScreen({ navigation, route }: Props) {
   const styles = useStyles();
   useLocale();
   const { colors } = useTheme();
-  const [passenger, setPassenger] = useState(route.params.passenger);
+  // Le passager se choisit sur l'écran de commande (THIRD-PARTY, 27 décembre) : ici, il ne fait que
+  // passer, et revient tel quel.
+  const passenger = route.params.passenger;
   const [points, setPoints] = useState<TripPoints>(() => initialPoints(route.params));
   const [focus, setFocus] = useState<TripField>(route.params.focus);
   // Ce que le client a tapé dans le champ ouvert. Tant qu'il n'a rien tapé (`typed` faux), le champ
@@ -260,18 +261,6 @@ export function TripScreen({ navigation, route }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.fieldsCard}>
-        <PassengerPicker
-          value={passenger}
-          disabled={locating}
-          onChange={(next) => {
-            setPassenger(next);
-            setPoints((current) => ({ ...current, departure: null }));
-            setFocus('departure');
-            setQuery('');
-            setTyped(false);
-            setLocateError(null);
-          }}
-        />
         {fieldsOf(points).map((field) => {
           const point = pointAt(points, field);
           const open = field === focus;
