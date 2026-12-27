@@ -3,8 +3,7 @@ import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MAP_MARKER_COLORS, MapView, type LatLng, type MapMarker } from '@babana/maps';
 import { ApiError, quickMessageLabels, StreamLivenessWatchdog, translateApiError, type ConnectionState } from '@babana/api-client';
-import { Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge } from '@babana/ui';
-import { SlidingSheet } from '../components/SlidingSheet';
+import { Button, CancelRideSheet, MessageBubble, makeStyles, useTheme, Avatar, MessageGlyph, UnreadMessageBadge, SlidingSheet } from '@babana/ui';
 import { RideChat, useRideChatUnread } from '../components/RideChat';
 import type { http, realtime } from '@babana/contracts';
 import { classLabel, driverDisplayName } from '../components/driverFormatting';

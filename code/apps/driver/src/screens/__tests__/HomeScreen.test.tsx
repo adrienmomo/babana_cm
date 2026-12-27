@@ -870,36 +870,70 @@ describe('HomeScreen (L6-11)', () => {
       expect(me(root)?.inactive).toBe(false);
     });
 
+    // 27 décembre : le panneau est posé et glissé par `SlidingSheet` (@babana/ui, sur
+    // `@gorhom/bottom-sheet`, simulé ici) -- toujours collé en bas, pleine largeur, coins du haut
+    // arrondis : le cadre couvre l'écran, le fond de la feuille porte les coins.
     it('un panneau collé en bas, pleine largeur, coins du haut arrondis', async () => {
       const { root } = await renderHome();
-      const style = flat(root, 'home-bottom-panel');
-      expect(style.position).toBe('absolute');
-      expect(style.bottom).toBe(0);
-      expect(style.left).toBe(0);
-      expect(style.right).toBe(0);
-      expect(style.borderTopLeftRadius).toBeGreaterThan(0);
-      expect(style.borderTopRightRadius).toBeGreaterThan(0);
-      expect(style.borderBottomLeftRadius ?? 0).toBe(0);
-      expect(style.borderBottomRightRadius ?? 0).toBe(0);
+      const frame = StyleSheet.flatten(root.root.find((n) => n.props.testID === 'home-bottom-panel' && n.props.pointerEvents === 'box-none').props.style);
+      expect(frame.position).toBe('absolute');
+      expect(frame.bottom).toBe(0);
+      expect(frame.left).toBe(0);
+      expect(frame.right).toBe(0);
+      const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
+      const background = StyleSheet.flatten(root.root.findByType(BottomSheet).props.backgroundStyle);
+      expect(background.borderTopLeftRadius).toBeGreaterThan(0);
+      expect(background.borderTopRightRadius).toBeGreaterThan(0);
+      expect(background.borderBottomLeftRadius ?? 0).toBe(0);
+      expect(background.borderBottomRightRadius ?? 0).toBe(0);
     });
 
     // 19 novembre : le bouton « Ma caisse » laisse la place à la priorité ; l'encaissé du jour
-    // devient lui-même l'accès à « Ma caisse ».
-    it("le panneau porte la priorité à gauche et l'encaissé du jour à droite, au-dessus de la bascule", async () => {
+    // devient lui-même l'accès à « Ma caisse ». 27 décembre (maître d'ouvrage) : la bascule passe
+    // au-dessus de la ligne -- c'est elle qui reste visible feuille baissée.
+    it("la bascule en haut du panneau, puis la priorité à gauche et l'encaissé du jour à droite", async () => {
       const { root } = await renderHome();
       const panel = host(root, 'home-bottom-panel')[0]!;
       const order = panel
         .findAll((node) => typeof node.type === 'string' && typeof node.props.testID === 'string')
         .map((node) => node.props.testID as string);
       const index = (id: string) => order.indexOf(id);
-      expect(index('home-go-to-priority')).toBeGreaterThanOrEqual(0);
+      expect(index('availability-toggle')).toBeGreaterThanOrEqual(0);
+      expect(index('home-go-to-priority')).toBeGreaterThan(index('availability-toggle'));
       expect(index('home-go-to-cash')).toBeGreaterThan(index('home-go-to-priority'));
       expect(index('home-today-total')).toBeGreaterThan(index('home-go-to-cash'));
-      expect(index('availability-toggle')).toBeGreaterThan(index('home-today-total'));
+      // Baissée, la bascule reste : elle est dans le haut gardé, pas dans ce qui se replie.
+      const body = root.root.find((n) => n.props.testID === 'home-bottom-panel-body' && n.props.importantForAccessibility !== undefined);
+      expect(body.findAll((n) => n.props.testID === 'availability-toggle')).toHaveLength(0);
+      expect(body.findAll((n) => n.props.testID === 'home-panel-row').length).toBeGreaterThan(0);
       const row = flat(root, 'home-panel-row');
       expect(row.flexDirection).toBe('row');
       expect(row.justifyContent).toBe('space-between');
       expect(texts(root)).not.toContain('"Ma caisse"');
+    });
+
+    // 27 décembre : la feuille couvre le bas de la carte ; au repos, la moto reste au milieu de
+    // la partie visible, et les boutons de la carte flottent au-dessus du bord de la feuille.
+    it('au repos, la carte reçoit la hauteur couverte par la feuille', async () => {
+      const { root } = await renderHome();
+      const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
+      const frame = root.root.find((n) => n.props.testID === 'home-bottom-panel' && n.props.pointerEvents === 'box-none');
+      await act(async () => frame.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } } }));
+      await act(async () => root.root.findByType(BottomSheet).props.onChange(1, 560));
+      const padding = () => root.root.find((n) => n.props.mapPadding !== undefined).props.mapPadding;
+      expect(padding()).toEqual({ top: 0, right: 0, bottom: 240, left: 0 });
+      await act(async () => root.root.findByType(BottomSheet).props.onChange(0, 690));
+      expect(padding().bottom).toBe(110);
+    });
+
+    it('les boutons de la carte sont dans la couche qui suit le bord de la feuille, pas dans la feuille', async () => {
+      const { root } = await renderHome();
+      const floats = root.root.find((n) => n.props.testID === 'home-map-floats' && typeof n.type !== 'string');
+      for (const id of ['home-map-controls', 'home-open-money', 'home-direct-ride']) {
+        expect(floats.findAll((n) => n.props.testID === id).length).toBeGreaterThan(0);
+      }
+      const sheet = root.root.find((n) => n.props.testID === 'home-bottom-panel' && n.props.pointerEvents === 'box-none');
+      expect(sheet.findAll((n) => n.props.testID === 'home-direct-ride')).toHaveLength(0);
     });
 
     it('les deux accès du panneau restent compacts : entre 48 et 56 dp de haut', async () => {

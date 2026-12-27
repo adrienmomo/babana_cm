@@ -17,7 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { asRideId, StatusBarTint } from '@babana/navigation';
-import { Appear, Avatar } from '@babana/ui';
+import { Appear, Avatar, SlidingSheet } from '@babana/ui';
 import { MapView, type LatLng, type MapMarker } from '@babana/maps';
 import type { ConnectionState } from '@babana/api-client';
 import type { realtime } from '@babana/contracts';
@@ -215,6 +215,11 @@ export function HomeScreen({ navigation, route }: Props) {
   } | null>(null);
   // Bouton « recentrer » : chaque appui ramène la carte sur le chauffeur (`recenterSignal`).
   const [recenterSignal, setRecenterSignal] = useState(0);
+  // La feuille de l'accueil se baisse pour la carte (27 décembre) : la hauteur couverte, posée
+  // (pour la carte) et image par image (pour les boutons qui flottent au-dessus de son bord).
+  const [sheetCover, setSheetCover] = useState(0);
+  const sheetCoverValue = useSharedValue(0);
+  const floatStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -sheetCoverValue.value }] }));
   // 19 novembre : la priorité du chauffeur, telle que le serveur l'envoie (`GET /me`), relue avec
   // la recette -- une course terminée ou une proposition expirée la fait bouger.
   const [priority, setPriority] = useState(() => user?.driverPriority);
@@ -498,6 +503,8 @@ export function HomeScreen({ navigation, route }: Props) {
         markers={markers}
         recenterSignal={recenterSignal}
         route={ride && rideMap?.route ? rideMap.route : undefined}
+        // Au repos, la moto au milieu de la partie visible, au-dessus de la feuille.
+        bottomInset={flow.kind === 'idle' ? sheetCover : 0}
         style={styles.map}
       />
 
@@ -588,11 +595,84 @@ export function HomeScreen({ navigation, route }: Props) {
           {/* Panneau du bas, collé au bord de l'écran : la priorité (vers « Ma priorité ») et l'encaissé
               du jour (vers « Ma caisse ») sur une ligne, la bascule à glisser dessous -- au pouce, sur une moto, sans quitter la carte
               des yeux (D20). Pendant une proposition ou une course, le panneau du déroulé prend sa place. */}
-          <Appear
-            kind="sheet"
-            style={styles.bottomPanel}
+          <SlidingSheet
             testID="home-bottom-panel"
+            style={styles.sheetPanel}
+            onCover={setSheetCover}
+            coverValue={sheetCoverValue}
+            // Baissée, la bascule reste : passer hors ligne ne demande jamais de rouvrir la feuille.
+            peek={
+              <AvailabilityToggle
+                inCourse={inCourse}
+                onNavigateToWallet={goToWallet}
+                blocked={blocked}
+                onOpenChecklist={openChecklist}
+                onRefused={refreshOnlineReadiness}
+              />
+            }
           >
+            <View style={styles.panelRow} testID="home-panel-row">
+              <Pressable
+                testID="home-go-to-priority"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  priority
+                    ? t('Priorité : {total} sur {max} points', { total: priority.total, max: priority.max })
+                    : t('Priorité')
+                }
+                onPress={() => navigation.navigate('Priority')}
+                android_ripple={{ color: colors.border, borderless: false }}
+                style={styles.panelTile}
+              >
+                <View style={styles.tileLine}>
+                  <Text style={styles.todayLabel}>{t('Priorité')}</Text>
+                  <Text style={styles.chevron}>›</Text>
+                </View>
+                <View style={styles.tileLine} testID="home-priority-value">
+                  <Text style={styles.todayAmount}>
+                    {priority ? String(priority.total) : '—'}
+                  </Text>
+                  {priority ? (
+                    <Text
+                      style={styles.priorityMax}
+                    >{`/ ${priority.max}`}</Text>
+                  ) : null}
+                </View>
+              </Pressable>
+              <Pressable
+                testID="home-go-to-cash"
+                accessibilityRole="button"
+                onPress={() => navigation.navigate('Cash')}
+                android_ripple={{ color: colors.border }}
+                style={[styles.panelTile, styles.panelTileEnd]}
+              >
+                <View testID="home-today-total" style={styles.todayTotal}>
+                  <View style={styles.tileLine}>
+                    <Text style={styles.todayLabel} testID="home-today-rides">
+                      {ridesToday === null ? '—' : ridesLabel(ridesToday)}
+                    </Text>
+                    <Text style={styles.chevron}>›</Text>
+                  </View>
+                  {/* « Masquer mes revenus » (Paramètres, 20 décembre) : la carte se voit dans la
+                      rue ; le montant reste lisible dans « Ma caisse ». */}
+                  <Text
+                    style={styles.todayAmount}
+                    testID="home-today-amount"
+                    accessibilityLabel={preferences.hideEarnings ? t('Montant masqué') : undefined}
+                  >
+                    {collectedToday === null
+                      ? '—'
+                      : preferences.hideEarnings
+                        ? HIDDEN_AMOUNT
+                        : formatMoney(collectedToday)}
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+          </SlidingSheet>
+          {/* Les boutons de la carte flottent au-dessus du bord de la feuille et la suivent pendant
+              le geste : une couche hors de la feuille, déplacée de la hauteur couverte. */}
+          <Animated.View style={[styles.floatLayer, floatStyle]} pointerEvents="box-none" testID="home-map-floats">
             {/* Course directe (27 novembre) : un client arrête le chauffeur dans la rue, sans
                 l'application. Bouton rond flottant sur la carte, en bas à gauche, ancré au-dessus
                 du panneau -- il suit sa hauteur, quelle qu'elle soit. */}
@@ -667,73 +747,7 @@ export function HomeScreen({ navigation, route }: Props) {
               />
             </PressableScale>
             </Appear>
-            <View style={styles.handle} />
-            <View style={styles.panelRow} testID="home-panel-row">
-              <Pressable
-                testID="home-go-to-priority"
-                accessibilityRole="button"
-                accessibilityLabel={
-                  priority
-                    ? t('Priorité : {total} sur {max} points', { total: priority.total, max: priority.max })
-                    : t('Priorité')
-                }
-                onPress={() => navigation.navigate('Priority')}
-                android_ripple={{ color: colors.border, borderless: false }}
-                style={styles.panelTile}
-              >
-                <View style={styles.tileLine}>
-                  <Text style={styles.todayLabel}>{t('Priorité')}</Text>
-                  <Text style={styles.chevron}>›</Text>
-                </View>
-                <View style={styles.tileLine} testID="home-priority-value">
-                  <Text style={styles.todayAmount}>
-                    {priority ? String(priority.total) : '—'}
-                  </Text>
-                  {priority ? (
-                    <Text
-                      style={styles.priorityMax}
-                    >{`/ ${priority.max}`}</Text>
-                  ) : null}
-                </View>
-              </Pressable>
-              <Pressable
-                testID="home-go-to-cash"
-                accessibilityRole="button"
-                onPress={() => navigation.navigate('Cash')}
-                android_ripple={{ color: colors.border }}
-                style={[styles.panelTile, styles.panelTileEnd]}
-              >
-                <View testID="home-today-total" style={styles.todayTotal}>
-                  <View style={styles.tileLine}>
-                    <Text style={styles.todayLabel} testID="home-today-rides">
-                      {ridesToday === null ? '—' : ridesLabel(ridesToday)}
-                    </Text>
-                    <Text style={styles.chevron}>›</Text>
-                  </View>
-                  {/* « Masquer mes revenus » (Paramètres, 20 décembre) : la carte se voit dans la
-                      rue ; le montant reste lisible dans « Ma caisse ». */}
-                  <Text
-                    style={styles.todayAmount}
-                    testID="home-today-amount"
-                    accessibilityLabel={preferences.hideEarnings ? t('Montant masqué') : undefined}
-                  >
-                    {collectedToday === null
-                      ? '—'
-                      : preferences.hideEarnings
-                        ? HIDDEN_AMOUNT
-                        : formatMoney(collectedToday)}
-                  </Text>
-                </View>
-              </Pressable>
-            </View>
-            <AvailabilityToggle
-              inCourse={inCourse}
-              onNavigateToWallet={goToWallet}
-              blocked={blocked}
-              onOpenChecklist={openChecklist}
-              onRefused={refreshOnlineReadiness}
-            />
-          </Appear>
+          </Animated.View>
         </>
       ) : null}
 
@@ -911,12 +925,8 @@ const useStyles = makeStyles(c => ({
     fontWeight: '600',
   },
   // Feuille du bas : pleine largeur, coins du haut arrondis seulement -- elle sort du bord de
-  // l'écran, comme dans les grandes apps de VTC.
-  bottomPanel: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+  // l'écran. Posée et glissée par `SlidingSheet` (27 décembre).
+  sheetPanel: {
     backgroundColor: c.surface,
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
@@ -972,14 +982,9 @@ const useStyles = makeStyles(c => ({
     color: c.muted,
     fontSize: 13,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.borderStrong,
-    marginBottom: -4,
-  },
+  // Couche sans hauteur collée au bas de l'écran : les boutons s'y placent au-dessus du bord de la
+  // feuille (décalages négatifs), et elle monte avec la feuille.
+  floatLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 0 },
   rightFloat: {
     position: 'absolute',
     right: 16,

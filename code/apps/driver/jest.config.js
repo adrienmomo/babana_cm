@@ -19,6 +19,6 @@ module.exports = {
   // react-native-push-notification.js` le remplace entièrement avant même que Jest n'ait à le
   // parser (même patron que `__mocks__/react-native-maps.tsx`, déjà dans ce dossier).
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@react-native-async-storage|react-native-reanimated|react-native-worklets)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@react-native-async-storage|react-native-reanimated|react-native-worklets|@gorhom)/)',
   ],
 };

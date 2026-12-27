@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { SHEET_BACKSTOP_MS, SlidingSheet } from '../SlidingSheet';
+import { SHEET_BACKSTOP_MS, SlidingSheet } from '@babana/ui';
 
 // Feuilles qu'on baisse (27 décembre), sur `@gorhom/bottom-sheet`. La bibliothèque est simulée
 // (`jest.setup.js`) : ses rappels (`onChange`, `onAnimate`) sont joués à la main, ses ordres
@@ -153,7 +153,8 @@ describe('SlidingSheet (27 décembre, @gorhom/bottom-sheet)', () => {
     it('une feuille simple, sans la bibliothèque, ouverte, qui dit ce qu’elle couvre', async () => {
       const root = await render();
       expect(root.root.findAllByType(BottomSheet)).toHaveLength(0);
-      const plain = byID(root, 'sheet-static');
+      expect(all(root, 'sheet-static').length).toBeGreaterThan(0);
+      const plain = root.root.find((n) => n.props.testID === 'sheet' && typeof n.props.onLayout === 'function');
       await act(async () => plain.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 420 } } }));
       expect(onCover).toHaveBeenLastCalledWith(420);
       expect(all(root, 'sheet-body').length).toBeGreaterThan(0);

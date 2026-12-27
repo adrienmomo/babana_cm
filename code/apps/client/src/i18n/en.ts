@@ -17,8 +17,6 @@ export const EN: Record<string, string> = {
   'Proches enregistrés': 'Saved passengers',
   'Course pour {name}': 'Ride for {name}',
   'Retirer le passager': 'Remove passenger',
-  'Agrandir le panneau': 'Expand panel',
-  'Réduire le panneau': 'Collapse panel',
   'Vérifiez que le passager est joignable. Seul le chauffeur affecté recevra ses coordonnées.': 'Check that the passenger can be reached. Only the assigned driver will receive their details.',
   'Nom du passager': 'Passenger name',
   'Téléphone du passager': 'Passenger phone number',

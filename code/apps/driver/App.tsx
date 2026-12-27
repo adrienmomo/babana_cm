@@ -7,6 +7,8 @@
  */
 
 import React, { useCallback, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@babana/ui';
 import { AppFrame, ThemedStatusBar, themeStorage } from './src/appearance';
@@ -21,7 +23,10 @@ function App() {
   const onSessionResolved = useCallback(() => setSessionResolved(true), []);
   const onSplashDone = useCallback(() => setSplashDone(true), []);
 
+  // `GestureHandlerRootView` (27 décembre) : la feuille de l'accueil (`SlidingSheet`, @babana/ui)
+  // suit le doigt par `react-native-gesture-handler`, qui exige cette racine au-dessus de tout écran.
   return (
+    <GestureHandlerRootView style={styles.root}>
     <ThemeProvider storage={themeStorage}>
       <SafeAreaProvider>
         <ThemedStatusBar />
@@ -31,7 +36,10 @@ function App() {
         {splashDone ? null : <BrandSplash ready={sessionResolved} onDone={onSplashDone} />}
       </SafeAreaProvider>
     </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });
 
 export default App;

@@ -76,3 +76,45 @@ feuille. Après un grand glissement de la carte au doigt, une zone est restée s
 secondes, jusqu'au recentrage suivant ; l'émulateur signalait « tile memory limits exceeded »
 (mémoire de rendu de la WebView). Avertissement sans conséquence vu : Reanimated signale que la
 bibliothèque passe des listes de dépendances ignorées sur natif.
+
+## App Chauffeur (27 décembre, suite)
+
+À la demande du maître d'ouvrage : « étendre le glissement à l'app Chauffeur, avec la nouvelle
+bibliothèque ».
+
+- `SlidingSheet` passe dans `@babana/ui` (les deux apps), avec `coverValue` : la hauteur couverte
+  image par image, pour ce qui flotte au-dessus du bord de la feuille. Les fonctions animées portent
+  leur directive `'worklet'` (paquet compilé par `tsc`).
+- **Accueil au repos** : le panneau du bas se baisse. **Arbitrage du maître d'ouvrage** : la bascule
+  en ligne / hors ligne passe au-dessus de la ligne Priorité · Encaissé et reste visible feuille
+  baissée -- passer hors ligne ne demande jamais de rouvrir la feuille. Le test qui portait l'ordre
+  du 19 novembre (ligne au-dessus de la bascule) est réécrit sur cet arbitrage.
+- Les boutons de la carte (recentrer, sécurité, solde, course directe) sortent de la feuille : une
+  couche qui suit son bord pendant le geste. Au repos, la carte reçoit la hauteur couverte : la moto
+  reste au milieu de la partie visible.
+- **Proposition** : jamais repliable (compte à rebours et « Accepter » toujours visibles).
+- **Course en cours** : pas de feuille du bas -- la carte de la course est en haut, les actions à
+  droite, le glissement principal seul en bas. Y mettre une feuille glissée est une refonte d'un écran
+  utilisé en roulant ; non faite, à proposer à part.
+- Dépendances ajoutées à l'app Chauffeur (`@gorhom/bottom-sheet`, `react-native-gesture-handler`) :
+  nouvelle APK Chauffeur nécessaire, comme pour le Client.
+
+**Vu sur l'émulateur Chauffeur (Pixel_3a_API_34, emulator-5554, APK de débogage reconstruite avec
+`-PreactNativeDevServerPort=8083`, carte Google)** : chauffeur démo connecté ; bascule en haut du
+panneau (ici « Corrigez les problèmes ») ; panneau baissé au doigt puis remonté, les boutons de la
+carte suivent son bord pendant le geste, la moto reste au milieu de la partie visible.
+
+**Défaut trouvé et corrigé** : une fois le composant passé dans `@babana/ui` (compilé par `tsc` en
+CommonJS), l'appel de `scheduleOnRN` dans une fonction animée capturait l'objet du module
+`react-native-worklets` entier, que Worklets ne copie pas vers le fil de l'interface (« Cannot copy
+value of type NativeWorklets ») : les animations s'arrêtaient, le splash du Client ne s'effaçait
+plus. Corrigé en capturant la fonction seule.
+
+**Incident d'environnement** : sur emulator-5556 (AVD Client), l'app Chauffeur était une version de
+publication pointée vers le serveur de dev (versionCode 3). Je l'ai remplacée par erreur par une
+version de débogage locale (`install -r -d`, données gardées) ; elle reste bloquée sur le splash avec
+la session du serveur de dev. À restaurer avec l'APK de publication (`code/infra/devserver/README.md`)
+ou `pm clear cm.babana.driver`. La vérification Chauffeur a été faite sur emulator-5554.
+
+**Non vu** : course en cours et proposition (inchangées), feuille simple de repli sur un téléphone
+sans animations (couverte par les tests).

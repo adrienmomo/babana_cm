@@ -2,6 +2,9 @@ import { addTranslations } from '@babana/i18n';
 
 /** Traductions anglaises de @babana/ui (I18N-EN) -- clé : le texte français du composant. */
 export const EN: Record<string, string> = {
+  // Feuilles qu'on baisse (27 décembre)
+  'Agrandir le panneau': 'Expand panel',
+  'Réduire le panneau': 'Collapse panel',
   // Suppression du compte
   'Votre profil : nom, numéro de téléphone, photo': 'Your profile: name, phone number, photo',
   'Vos documents et vos selfies': 'Your documents and your selfies',
