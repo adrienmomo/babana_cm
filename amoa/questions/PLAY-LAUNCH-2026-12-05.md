@@ -864,3 +864,26 @@ store est nécessaire, aucune mise à jour du seul JS ne suffirait.
 
 Reste au maître d'ouvrage : téléverser les deux `.aab`, release v12 sur la piste de test, envoi en
 examen.
+
+## 27 décembre — images de la fiche Babana (Client), refaites pour le test ouvert
+
+À la demande du maître d'ouvrage (« images from the final design », Client seulement, sans image
+du Chauffeur). Les captures du 3 décembre montraient l'ancien thème sombre ; les nouvelles sont des
+écrans réels de l'app actuelle (thème clair teal, carte OpenStreetMap comme les builds Play), pas
+des maquettes Stitch : Play demande des captures fidèles à l'app.
+
+Dossier `../captures/client-v12/` (à côté du dépôt, comme les précédentes, non suivi) :
+- `client-feature-1024x500.png` : bannière, logo blanc, « Le moto-taxi de Douala », deux écrans
+  (estimation, suivi). Plus de photo générée : la déclaration IA de la bannière devient caduque.
+- `client-shot-1-home` … `6-suivi` (1080×1920) : accueil, prix, trajet (panneau baissé), course
+  pour un proche, recherche, suivi du chauffeur. Titre et sous-titre en français sur le dégradé
+  du logo (#17AEAF → #058B8C), écran sans barre d'état ni barre de navigation.
+
+Écrans pris sur emulator-5556, pile locale, course de test commandée puis annulée (chauffeur démo
+sur emulator-5554, accepté par le maître d'ouvrage). L'AVD n'avait plus de DNS (recherche
+« indisponible », départ affiché en coordonnées) : DNS privé `dns.google` posé dans les réglages
+de l'émulateur (`private_dns_mode hostname`), laissé en place.
+
+Reste au maître d'ouvrage : téléverser bannière et captures dans la fiche principale de Babana,
+retirer les quatre anciennes, et revoir la description longue (« motos électriques », « casque
+fourni », « Douala uniquement ») avant l'ouverture.
