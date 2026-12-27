@@ -1,5 +1,5 @@
 import React from 'react';
-import { NativeModules, PanResponder, ScrollView, Text, type PanResponderCallbacks } from 'react-native';
+import { NativeModules, PanResponder, Text, type PanResponderCallbacks } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { http } from '@babana/contracts';
 import { ApiError } from '@babana/api-client';
@@ -37,13 +37,15 @@ jest.mock('../../realtime', () => ({
 // La carte du trajet (10 décembre) : le MapView et l'itinéraire, observés sans SDK.
 let capturedMarkers: { id: string; kind: string }[] = [];
 let capturedRoute: { points: unknown[] } | undefined;
+let capturedBottomInset: number | undefined;
 const mockFetchRoute = jest.fn();
 jest.mock('@babana/maps', () => {
   const { View } = jest.requireActual('react-native');
   return {
-    MapView: (props: { markers?: { id: string; kind: string }[]; route?: { points: unknown[] } }) => {
+    MapView: (props: { markers?: { id: string; kind: string }[]; route?: { points: unknown[] }; bottomInset?: number }) => {
       capturedMarkers = props.markers ?? [];
       capturedRoute = props.route;
+      capturedBottomInset = props.bottomInset;
       return <View testID="mock-map" />;
     },
     fetchRoute: (...args: unknown[]) => mockFetchRoute(...args),
@@ -627,9 +629,10 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
       byTestID(root, testID).props.onPress();
     });
   }
+  // Hors de la feuille (27 décembre, `SlidingSheet`) : ni dans ce qui défile, ni dans ce qui glisse.
   function orderIsOutsideScroll(root: ReactTestRenderer): boolean {
-    const scroll = root.root.findByType(ScrollView);
-    return scroll.findAll((node) => node.props.testID === 'order-button').length === 0
+    const sheet = root.root.find((node) => node.props.testID === 'quote-sheet' && typeof node.props.onLayout === 'function');
+    return sheet.findAll((node) => node.props.testID === 'order-button').length === 0
       && allByTestID(root, 'order-button').length > 0;
   }
 
@@ -813,39 +816,52 @@ describe('THIRD-PARTY — panneaux glissés du doigt', () => {
       config.onPanResponderRelease?.({}, state);
     });
   }
-  function expanded(root: ReactTestRenderer): boolean {
-    return root.root.find((node) => node.props.testID === 'quote-sheet-handle' && node.props.testGesture).props.accessibilityState.expanded;
-  }
-
-  it('la feuille de commande monte en glissant vers le haut et redescend vers le bas', async () => {
-    const { root } = await renderQuote();
-    expect(expanded(root)).toBe(false);
-    await release(root, 'quote-sheet-handle', { dx: 0, dy: -120, vy: -0.2 });
-    expect(expanded(root)).toBe(true);
-    await release(root, 'quote-sheet-handle', { dx: 0, dy: 120, vy: 0.2 });
-    expect(expanded(root)).toBe(false);
+  // 27 décembre : la feuille de commande se baisse pour voir le trajet (`SlidingSheet`, simulée) --
+  // le départ, les arrêts et l'arrivée restent ; le prix glisse sous le bord.
+  it('le trajet reste visible feuille baissée ; le prix et son détail sont dans ce qui glisse', async () => {
+    const { root } = await renderQuote({ stops: [ORIGIN] });
+    const body = root.root.find((n) => n.props.testID === 'quote-sheet-body' && n.props.importantForAccessibility !== undefined);
+    for (const id of ['quote-departure', 'quote-stop-0', 'quote-arrival', 'add-stop']) {
+      expect(body.findAll((n) => n.props.testID === id)).toHaveLength(0);
+      expect(root.root.findAll((n) => n.props.testID === id).length).toBeGreaterThan(0);
+    }
+    expect(body.findAll((n) => n.props.testID === 'quote-amount').length).toBeGreaterThan(0);
+    expect(body.findAll((n) => n.props.testID === 'fare-breakdown').length).toBeGreaterThan(0);
   });
 
-  it('un glissement trop court ne change rien ; un appui sur la poignée bascule', async () => {
+  it('la carte cadre le trajet au-dessus de la feuille, baissée comme ouverte', async () => {
     const { root } = await renderQuote();
-    await release(root, 'quote-sheet-handle', { dx: 0, dy: -20, vy: -0.1 });
-    expect(expanded(root)).toBe(false);
-    await release(root, 'quote-sheet-handle', { dx: 0, dy: 0, vy: 0 });
-    expect(expanded(root)).toBe(true);
+    const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
+    const frame = root.root.find((n) => n.props.testID === 'quote-sheet' && typeof n.props.onLayout === 'function');
+    await act(async () => frame.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 700 } } }));
+    await act(async () => root.root.findByType(BottomSheet).props.onChange(1, 250));
+    expect(capturedBottomInset).toBe(450);
+    await act(async () => root.root.findByType(BottomSheet).props.onChange(0, 520));
+    expect(capturedBottomInset).toBe(180);
   });
 
-  it('lecteur d’écran : l’action de la poignée bascule la feuille', async () => {
-    const { root } = await renderQuote();
-    const handle = root.root.find((node) => node.props.testID === 'quote-sheet-handle' && node.props.testGesture);
-    expect(handle.props.accessibilityLabel).toBe('Agrandir le panneau');
-    await act(async () => { handle.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }); });
-    expect(expanded(root)).toBe(true);
+  it('une estimation expirée rouvre la feuille : « Réactualiser » ne reste pas sous le bord', async () => {
+    const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default;
+    const snap = jest.spyOn(BottomSheet.prototype, 'snapToIndex');
+    jest.useFakeTimers();
+    try {
+      await renderQuote();
+      snap.mockClear();
+      await act(async () => {
+        jest.advanceTimersByTime(6 * 60_000);
+      });
+      // Passé l'échéance, la feuille simple (sans animation) a pris le relais dans ce test : elle est
+      // ouverte d'office. Avant, la bibliothèque est rappelée à l'index ouvert.
+      expect(snap.mock.calls.every(([index]) => index === 1)).toBe(true);
+    } finally {
+      jest.useRealTimers();
+      snap.mockRestore();
+    }
   });
 
-  it('Commander reste dans la barre, feuille montée comme baissée', async () => {
+  it('Commander reste dans la barre, hors de la feuille', async () => {
     const { root } = await renderQuote();
-    await release(root, 'quote-sheet-handle', { dx: 0, dy: -120, vy: -0.2 });
-    const sheet = root.root.find((node) => node.props.testID === 'quote-sheet' && typeof node.type !== 'string');
+    const sheet = root.root.find((node) => node.props.testID === 'quote-sheet' && typeof node.props.onLayout === 'function');
     expect(sheet.findAll((node) => node.props.testID === 'order-button')).toHaveLength(0);
     expect(root.root.findAll((node) => node.props.testID === 'order-button').length).toBeGreaterThan(0);
   });

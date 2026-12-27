@@ -96,10 +96,13 @@ commande et le lui rend.
 - La pastille entre sans pousser la barre : Commander ne bouge pas.
 
 **Glisser du doigt** (ajouté le 27 décembre, à la demande du maître d'ouvrage).
-- La feuille de l'écran de commande se tire vers le haut par sa poignée : elle monte sur la carte,
-  dont il reste une bande visible ; tirée vers le bas, elle redescend. Un appui sur la poignée
-  bascule aussi, et le lecteur d'écran l'annonce « Agrandir le panneau » ou « Réduire le
-  panneau ». Commander reste dans la barre dans les deux positions.
+- La feuille de l'écran de commande se baisse par sa poignée pour voir le trajet sur la carte
+  (maître d'ouvrage, 27 décembre) : le départ, les arrêts et l'arrivée restent visibles ; le prix, sa
+  validité et son détail glissent sous le bord. Remontée, elle revient entière. Un appui sur la
+  poignée bascule aussi, et le lecteur d'écran l'annonce « Agrandir le panneau » ou « Réduire le
+  panneau ». La carte, entière sous la feuille, cadre l'itinéraire dans la partie visible. Une
+  estimation en échec ou expirée rouvre la feuille. Commander reste dans la barre, hors de la
+  feuille. Même feuille que l'accueil (`SlidingSheet`, @babana/ui, sur `@gorhom/bottom-sheet`).
 - Le panneau « Qui monte sur la moto ? » se tire vers le bas par sa tête (poignée et titre) : relâché
   assez bas, ou d'un coup de doigt, il se ferme sans rien changer ; sinon il remonte.
 - Un geste décide par sa vitesse s'il est rapide, sinon par sa longueur ; trop court et lent, il ne
@@ -132,8 +135,9 @@ historique.
     l'estimation jamais.
 12. « Votre trajet » n'affiche plus le choix du passager et rend à l'écran de commande celui qu'il
     a reçu.
-13. La feuille de commande monte tirée vers le haut, redescend tirée vers le bas, bascule sur un
-    appui ou l'action du lecteur d'écran ; un glissement trop court ne change rien.
+13. Feuille de commande baissée, le départ, les arrêts et l'arrivée restent visibles, le prix est dans
+    ce qui glisse ; la carte reçoit la hauteur couverte ; une estimation expirée rouvre la feuille ;
+    Commander n'est jamais dans la feuille.
 14. Le panneau du passager se ferme tiré vers le bas, sans changer le passager ; un glissement trop
     court le laisse ouvert.
 15. Les écrans ont été ouverts sur appareil : écran de commande avec et sans passager, panneau

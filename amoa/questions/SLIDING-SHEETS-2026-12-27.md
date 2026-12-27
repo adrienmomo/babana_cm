@@ -126,3 +126,18 @@ reste au-dessus, qui monte et s'efface sous la poignée à mesure que la feuille
 fondu suivent sa position, image par image). Feuille simple de repli : le reste au-dessus, retiré
 d'un appui. Vu sur emulator-5554 : baissée, il ne reste que « Hors ligne · glisser pour démarrer » ;
 remontée, la ligne revient pendant le geste.
+
+## Écran de commande (27 décembre, suite)
+
+À la demande du maître d'ouvrage : baisser la feuille de l'estimation pour voir le trajet, le départ
+et l'arrivée restant visibles. Le glissement maison de l'écran (feuille qui montait sur une carte de
+hauteur fixe) est remplacé par `SlidingSheet` : la carte, entière sous la feuille, cadre l'itinéraire
+au-dessus (`bottomInset`) ; le bloc Départ / arrêts / Arrivée (« + Arrêt » compris) reste ; le prix,
+sa validité et son détail glissent sous le bord. Une estimation en échec ou expirée rouvre la
+feuille. Commander reste dans la barre fixe, hors de la feuille. Spécification THIRD-PARTY mise à
+jour (paragraphe « Glisser du doigt », critère 13).
+
+Vu sur emulator-5556 : feuille ouverte, baissée (trajet cadré au-dessus, Départ / Arrivée et
+Commander visibles), remontée (le prix revient pendant le geste). Après un glissement de la carte
+au doigt, une zone sans tuiles est restée, comme sur l'accueil -- l'AVD tourne depuis 4 jours, et
+ce symptôme y a déjà été guéri par un démarrage à froid (réseau/DNS) : à revoir après redémarrage.
