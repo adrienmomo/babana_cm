@@ -459,11 +459,6 @@ export function QuoteScreen({ route, navigation }: Props) {
         ) : null}
         {orderError ? <Text style={styles.errorText}>{orderError}</Text> : null}
         <View style={styles.footerRow}>
-          <View style={styles.footerCash} accessible accessibilityLabel={t('Espèces')}>
-            <View style={styles.banknote}>
-              <View style={styles.noteCenter} />
-            </View>
-          </View>
           <View style={styles.footerOrder}>
             <Button
               testID="order-button"
@@ -699,10 +694,6 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.canvas,
   },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  footerCash: {
-    width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandBorder,
-  },
   footerOrder: { flex: 1 },
   footerPassenger: {
     width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',

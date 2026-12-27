@@ -53,8 +53,9 @@ Dépend de L6-07 (estimation et commande), L6-21 (arrêts) et FAVORITE-PLACES (a
   pas une position.
 
 **Écran de commande : la barre du bas.**
-- Une barre fixe en bas de l'écran, hors de la zone qui défile : le mode de paiement (espèces) à
-  gauche, **Commander** au centre, le bouton **Pour quelqu'un d'autre** à droite.
+- Une barre fixe en bas de l'écran, hors de la zone qui défile : **Commander**, et le bouton
+  **Pour quelqu'un d'autre** à sa droite. Le mode de paiement (espèces) est dit dans le bloc du
+  montant, plus dans la barre (maître d'ouvrage, 27 décembre).
 - Commander garde la même place pendant le chargement de l'estimation, après une erreur, à
   l'expiration, avec ou sans arrêts, avec ou sans passager, panneau ouvert ou fermé.
 - La carte, les points du trajet, le montant et le détail du prix défilent au-dessus de la barre.
