@@ -62,7 +62,7 @@ export function AccountScreen({ navigation }: Props) {
   const [documents, setDocuments] = useState<DocumentsState>({ status: 'loading' });
   const { blockers } = useOnlineReadiness(navigation);
 
-  // « Ma moto » (20 décembre) : la plaque sur la ligne, comme le véhicule chez Yango.
+  // « Ma moto » (20 décembre) : la plaque sur la ligne.
   const [plate, setPlate] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;

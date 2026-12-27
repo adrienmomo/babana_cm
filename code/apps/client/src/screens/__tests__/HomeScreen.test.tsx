@@ -176,11 +176,10 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-// Décision du 10 décembre (maître d'ouvrage, retours des testeurs) : l'accueil suit le modèle de
-// Yango -- la carte, « Où allez-vous ? », les destinations récentes. Le départ est la position du
+// Décision du 10 décembre (maître d'ouvrage, retours des testeurs) : l'accueil, c'est la carte, « Où allez-vous ? », les destinations récentes. Le départ est la position du
 // téléphone ; départ et arrivée se désignent sur « Votre trajet » (TripScreen). La carte sous
 // réticule de L6-06 n'est plus ici : elle est derrière le bouton « Carte » de « Votre trajet ».
-describe('HomeScreen (10 décembre, sur le modèle de Yango)', () => {
+describe('HomeScreen (10 décembre)', () => {
   it('à l’ouverture, la position du téléphone est le départ : son épingle, « vers <repère> », la carte centrée dessus', async () => {
     mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
     mockReverseGeocode.mockResolvedValue('Bonamoussadi, Douala');

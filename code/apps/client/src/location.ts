@@ -92,7 +92,7 @@ async function ensurePermission(userInitiated: boolean): Promise<boolean> {
 /**
  * Juste allumée, la localisation n'a pas encore de fournisseur prêt : le premier relevé échoue
  * (« position indisponible ») une à deux secondes. Vu sur l'émulateur le 10 décembre, et dans la
- * vidéo de Yango (sa « Votre position » fraîchement allumée était ignorée). Quelques nouveaux
+ * vidéo de référence (sa « Votre position » fraîchement allumée était ignorée). Quelques nouveaux
  * essais, seulement dans ce cas, dans la même enveloppe que le délai d'un relevé.
  */
 const JUST_ENABLED_FIX_ATTEMPTS = 4;

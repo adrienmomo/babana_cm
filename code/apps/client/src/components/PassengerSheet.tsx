@@ -9,7 +9,7 @@ import type { Passenger } from '../navigation/types';
 import { normalizePassenger, saveRelative } from '../passengers';
 
 /**
- * « Qui va voyager ? » (THIRD-PARTY, 27 décembre, sur le modèle de la vidéo Yango) : un panneau qui
+ * « Qui va voyager ? » (THIRD-PARTY, 27 décembre) : un panneau qui
  * monte du bas sur l'écran de commande assombri, jamais un nouvel écran. Le fond passe par le
  * fondu natif du `Modal`, le panneau par `Appear kind="sheet"` : ni l'un ni l'autre ne part d'un
  * état caché (`motion.ts`, WHITE-SCREEN).

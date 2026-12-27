@@ -1,7 +1,7 @@
 # RIDE-CREATION — départ et arrivée « comme Yango », localisation en un geste (10 décembre 2026)
 
 Demande du maître d'ouvrage, après analyse de la vidéo de Yango
-(`code/docs/ux/yango-ride-creation-reference.md`) :
+(`code/docs/ux/ride-creation-reference.md`) :
 
 1. « La localisation en un geste, dans les deux apps. »
 2. « Oubliez la règle de L6-06 : les testeurs sont tous agacés par ce parcours. »

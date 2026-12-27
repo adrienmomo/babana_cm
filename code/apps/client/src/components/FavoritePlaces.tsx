@@ -7,7 +7,7 @@ import type { RidePoint } from '../navigation/types';
 import { t, useLocale } from '@babana/i18n';
 
 /**
- * Adresses enregistrées sur l'accueil (FAVORITE-PLACES, 20 décembre, sur le modèle de Yango) : une
+ * Adresses enregistrées sur l'accueil (FAVORITE-PLACES, 20 décembre) : une
  * rangée de pastilles -- Maison, Travail, puis les lieux nommés. Une adresse enregistrée se touche
  * comme une destination récente ; Maison ou Travail manquant propose de l'ajouter. Relue à chaque
  * `reloadSignal` ; un échec (hors connexion) n'affiche rien, la recherche reste là.

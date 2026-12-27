@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { makeStyles } from '@babana/ui';
 
 /**
- * Une ligne de lieu (10 décembre, « Votre trajet » sur le modèle de Yango) : un pictogramme, le
+ * Une ligne de lieu (10 décembre, « Votre trajet ») : un pictogramme, le
  * nom, une seconde ligne (adresse, ou ce que fait la ligne), et à droite une distance. Partagée par
  * les destinations récentes, les résultats de recherche et « Votre position ».
  */

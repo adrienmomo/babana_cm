@@ -19,7 +19,7 @@ import { useKeepScreenAwake } from '../keepAwake';
 import { plural, t, useLocale } from '@babana/i18n';
 
 /**
- * Écran d'accueil (L6-06, refait le 10 décembre sur le modèle de Yango) : la carte, les motos
+ * Écran d'accueil (L6-06, refait le 10 décembre) : la carte, les motos
  * proches, et une seule question -- « Où allez-vous ? ». Le départ est la position du téléphone ;
  * il ne se désigne plus ici mais sur « Votre trajet » (TripScreen), avec l'arrivée.
  *
@@ -294,7 +294,7 @@ export function HomeScreen({ navigation }: Props) {
           style={styles.map}
         />
 
-        {/* Position inconnue (10 décembre, sur le modèle de Yango) : rien n'est bloqué, deux
+        {/* Position inconnue (10 décembre) : rien n'est bloqué, deux
             issues -- saisir son adresse, ou allumer la localisation d'un geste. */}
         {locationError && !locating ? (
           <View style={styles.locationCard} testID="location-error">

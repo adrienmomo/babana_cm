@@ -6,8 +6,8 @@ import { PlaceRow } from './PlaceRow';
 import { t, useLocale } from '@babana/i18n';
 
 /**
- * Destinations récentes : une ligne par lieu, touchée d'un doigt (10 décembre, sur le modèle de
- * Yango -- l'accueil et « Votre trajet » les montrent avant toute saisie). Chargées une fois ; un
+ * Destinations récentes : une ligne par lieu, touchée d'un doigt (10 décembre -- l'accueil et
+ * « Votre trajet » les montrent avant toute saisie). Chargées une fois ; un
  * échec (hors connexion, serveur) n'affiche simplement rien -- la recherche reste là.
  */
 export function RecentDestinations({ onSelect }: { onSelect: (point: RidePoint) => void }) {

@@ -1,7 +1,7 @@
-# Ride creation: the Yango reference flow (video of 10 December 2026)
+# Ride creation: the reference flow (video of 10 December 2026)
 
 **Source**: `WhatsApp Video 2026-12-10 at 13.56.47.mp4` (57 s, 288×640). Screen recording of the
-**Yango** client app on Android, in Yaoundé, with **device location switched off** at the start.
+**reference ride-hailing** client app on Android, in Yaoundé, with **device location switched off** at the start.
 The user sets a destination, then changes the pickup twice, sees a price, and backs out without
 ordering.
 
@@ -18,7 +18,7 @@ what was built are in `amoa/questions/RIDE-CREATION-2026-12-10.md`.
 
 | Time | User action | What the app does |
 |---|---|---|
-| 0:00 | Taps the Yango icon | Red splash, then white splash with the logo (0:01 to 0:03). |
+| 0:00 | Taps the app icon | Red splash, then white splash with the logo (0:01 to 0:03). |
 | 0:04 | — | Home renders: two service tiles (*Livraison*, *Courses · à partir de 4 min*), a **« Où allons-nous ? »** pill, two recent places (*Yaounde Nsimalen Airport Entrance*, *Playce carrefour*), a *Ajouter une photo* profile nudge. Promo banners load as grey skeletons. |
 | 0:05 | — | **Android system dialog** *« Pour poursuivre, votre appareil doit utiliser la précision de la localisation »* (Google Play Services location-settings prompt: switches device location on in one tap, no trip to Settings). Shown at launch, before any user intent. |
 | 0:06.5 | *Non, merci* | Home gains a header *Votre position ›* and a card: **« Nous ne savons pas où vous êtes — Précisez votre adresse ou activez la localisation »** with two buttons, **Saisir une adresse** and **Activer**. Nothing else is blocked. |
@@ -84,7 +84,7 @@ card-based home of §A was a fallback for having no position.
 
 ---
 
-## 3. Yango glitches seen in the video (not to copy)
+## 3. Reference-app glitches seen in the video (not to copy)
 
 1. **The location dialog fired three times.** The first time was at launch, before the user had
    expressed any intent.
@@ -114,7 +114,7 @@ Code: [HomeScreen.tsx](../../apps/client/src/screens/HomeScreen.tsx),
      <repère> »**, and the active slot switches to *Arrivée*.
    - **Failure**: the map stays on Douala (4.0511, 9.7679), and a banner gives a cause-specific
      message plus **Réessayer**. *Départ* reads « Glissez la carte ou recherchez ».
-   - **Device location off** (Yango's case): presumably `position-unavailable`, which says « Vérifiez
+   - **Device location off** (the reference app's case): presumably `position-unavailable`, which says « Vérifiez
      que le GPS est activé ». The user then has to find the system setting themselves; there is
      no one-tap enable. *(inferred, to check on a device)*
 2. **Designating a point**: the map is always visible, with a **fixed reticle** coloured by the
@@ -138,7 +138,7 @@ Code: [HomeScreen.tsx](../../apps/client/src/screens/HomeScreen.tsx),
 
 ### Side by side
 
-| | Yango | Babana today |
+| | Reference app | Babana today |
 |---|---|---|
 | Entry point | « Où allons-nous ? » (destination first) | Map + reticle, *Départ* then *Arrivée* |
 | Pickup without GPS | Pre-filled anyway (source unknown), editable | Empty, map on Douala, banner + Réessayer |
@@ -158,24 +158,24 @@ Code: [HomeScreen.tsx](../../apps/client/src/screens/HomeScreen.tsx),
 
 ---
 
-## 5. Where copying Yango would collide with what is already decided
+## 5. Where copying the reference app would collide with what is already decided
 
 These do not rule anything out, but each needs an explicit decision before code changes.
 
 1. **L6-06, map-first designation.** The spec says the map designation must be « le chemin le plus
    court, la recherche textuelle un complément », and criterion 2 says the map must be reachable
-   without going through search. Yango inverts this: list and search first, map behind a
+   without going through search. The reference app inverts this: list and search first, map behind a
    **Carte** button. A destination-first sheet is compatible only if the map stays one tap away
    and is the obvious path in neighbourhoods without names.
 2. **L6-06, « vers <lieu> ».** Reverse-geocoded labels must state that they are approximate.
-   Yango shows *« Rue 4.188 »* flat. We keep « vers ».
-3. **L6-07 and D20, the breakdown visible without interaction.** Yango shows only a price (or a
+   The reference app shows *« Rue 4.188 »* flat. We keep « vers ».
+3. **L6-07 and D20, the breakdown visible without interaction.** The reference app shows only a price (or a
    range) per class. Quoting every class at once is fine, but the breakdown of the selected class
    must stay on screen.
 4. **Invariant 3.** Prices per class must come from the server. That means either one `/quote` per
    class in parallel, or a multi-class quote endpoint. That is a contract change in
    `@babana/contracts` (D17), not something to compose in the app.
-5. **The 24 October product decision** (no message on Home when no moto is nearby). Yango puts
+5. **The 24 October product decision** (no message on Home when no moto is nearby). The reference app puts
    unavailability in the CTA. This only concerns the pricing step, where we already say
    « Aucune moto à proximité ».
 6. **One-tap location enabling** needs the Play Services `SettingsClient` resolution. Nothing in
@@ -191,7 +191,7 @@ These do not rule anything out, but each needs an explicit decision before code 
 ## 6. Open questions before touching code
 
 1. **Entry point**: keep map + reticle as the first screen and add a destination sheet on top, or
-   go destination-first like Yango with the map behind « Carte »? (The second touches L6-06.)
+   go destination-first like the reference app with the map behind « Carte »? (The second touches L6-06.)
 2. **Merge Home and Quote** into one route screen (map + route + classes + Commander), or keep two
    screens and only add the route line to Quote?
 3. **All classes quoted at once**: worth a contract change, or keep one class at a time?

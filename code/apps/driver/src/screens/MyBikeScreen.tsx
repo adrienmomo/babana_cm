@@ -10,7 +10,7 @@ import type { DriverParamList } from '../navigation/types';
 import { t, tl, useLocale } from '@babana/i18n';
 
 /**
- * « Ma moto » (MY-BIKE, 20 décembre ; « Mes véhicules » chez Yango) : la moto de la flotte affectée
+ * « Ma moto » (MY-BIKE, 20 décembre) : la moto de la flotte affectée
  * au chauffeur -- plaque, modèle, gamme, état, assurance -- et « Signaler un problème ». L'état de
  * l'assurance vient du serveur (`insuranceStatus`) : l'app ne compare aucune date (invariant 3).
  * Relue à chaque retour sur l'écran (un signalement vient d'être fait, l'agence a changé la moto).

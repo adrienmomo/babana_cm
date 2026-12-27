@@ -9,7 +9,7 @@ import type { DriverParamList } from '../navigation/types';
 import { plural, t, useLocale } from '@babana/i18n';
 
 /**
- * « Se former » (TRAINING, 21 décembre ; « Formation » chez Yango Pro), ouvert depuis le profil :
+ * « Se former » (TRAINING, 21 décembre), ouvert depuis le profil :
  * les fiches que l'agence rédige dans le back-office, dans la langue du chauffeur. Une fiche se
  * déplie, puis « J'ai compris » la marque lue -- l'agence voit qui l'a lue. Une fiche se corrige
  * sans nouvelle version de l'app.

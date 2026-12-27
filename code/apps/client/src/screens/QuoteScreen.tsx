@@ -21,7 +21,7 @@ import { t, useLocale } from '@babana/i18n';
  * Écran d'estimation et de commande (L6-07). Montant, « Commander » -- un seul geste --, puis le
  * détail décomposé, la distance et la durée corrigée.
  *
- * Depuis le 10 décembre (sur le modèle de Yango), c'est aussi l'écran du trajet : la carte en haut,
+ * Depuis le 10 décembre, c'est aussi l'écran du trajet : la carte en haut,
  * avec l'itinéraire, et les points touchables pour les changer sur place (« Votre trajet » rend la
  * main ici avec les nouveaux points, l'estimation se refait). Les arrêts (L6-21) s'ajoutent,
  * se réordonnent et se retirent ici. Le client ne choisit pas son
@@ -30,7 +30,7 @@ import { t, useLocale } from '@babana/i18n';
  *
  * **Aucun calcul de tarif ici** (critère 5) : `quote` est affiché tel que reçu, jamais recomposé.
  *
- * Depuis le 27 décembre (THIRD-PARTY, vidéo Yango) : « Commander » vit dans une barre fixe en bas,
+ * Depuis le 27 décembre (THIRD-PARTY) : « Commander » vit dans une barre fixe en bas,
  * hors de la zone qui défile -- il ne bouge plus quand l'estimation arrive, qu'un arrêt s'ajoute ou
  * qu'un passager est choisi. Le passager se choisit dans un panneau qui monte sur cet écran, sans
  * le quitter ni redemander le départ.

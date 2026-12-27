@@ -138,7 +138,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('« Votre trajet » (10 décembre, sur le modèle de Yango)', () => {
+describe('« Votre trajet » (10 décembre)', () => {
   // THIRD-PARTY (27 décembre) : le passager se choisit sur l'écran de commande ; ici, il passe.
   it('ne propose pas le choix du passager et rend à la commande celui qu’il a reçu', async () => {
     const passenger = { name: 'Awa', phone: '+237690000001' };

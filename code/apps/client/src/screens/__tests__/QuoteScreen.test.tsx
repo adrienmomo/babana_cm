@@ -526,7 +526,7 @@ describe('QuoteScreen (L6-07)', () => {
 
 });
 
-// 10 décembre (sur le modèle de Yango) : l'estimation est aussi l'écran du trajet -- la carte et
+// 10 décembre : l'estimation est aussi l'écran du trajet -- la carte et
 // l'itinéraire en haut, les points touchables pour les changer sur place.
 describe('l’écran du trajet (10 décembre)', () => {
   const STOP = { position: { latitude: 4.056, longitude: 9.76 }, label: 'vers Marché' };
@@ -609,8 +609,7 @@ describe('l’écran du trajet (10 décembre)', () => {
   });
 });
 
-// THIRD-PARTY (27 décembre, spécification amoa/specs/THIRD-PARTY-course-pour-un-tiers.md, vidéo
-// Yango) : « Commander » dans une barre fixe, le passager choisi dans un panneau sur cet écran.
+// THIRD-PARTY (27 décembre, spécification amoa/specs/THIRD-PARTY-course-pour-un-tiers.md) : « Commander » dans une barre fixe, le passager choisi dans un panneau sur cet écran.
 describe('THIRD-PARTY — barre fixe et panneau « Qui va voyager ? »', () => {
   const AWA = { name: 'Awa', phone: '+237690000001' };
 

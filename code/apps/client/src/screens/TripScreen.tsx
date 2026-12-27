@@ -13,7 +13,7 @@ import type { ClientParamList, RidePoint, TripField, TripRequest } from '../navi
 import { t, useLocale } from '@babana/i18n';
 
 /**
- * « Votre trajet » (10 décembre, sur le modèle de Yango) : le départ et l'arrivée l'un sous
+ * « Votre trajet » (10 décembre) : le départ et l'arrivée l'un sous
  * l'autre, chacun un champ. Le champ ouvert propose, avant toute saisie, « Votre position » (pour
  * le départ), « Choisir sur la carte » et les destinations récentes ; dès la saisie, les lieux
  * trouvés. Choisir un lieu suffit -- aucun bouton « Suivant » : quand le départ et l'arrivée sont
@@ -143,7 +143,7 @@ export function TripScreen({ navigation, route }: Props) {
   function finish(departure: RidePoint, arrival: RidePoint, stops: RidePoint[]) {
     Keyboard.dismiss();
     // Retour à l'estimation si on vient d'elle, sinon elle remplace cet écran : « retour » depuis
-    // l'estimation ramène à l'accueil, comme chez Yango.
+    // l'estimation ramène à l'accueil.
     navigation.popTo('Quote', { ...(passenger ? { passenger } : {}), origin: departure, destination: arrival, ...(stops.length ? { stops } : {}) });
   }
 
@@ -164,7 +164,7 @@ export function TripScreen({ navigation, route }: Props) {
   }
 
   // « Votre position » : la localisation allumée d'un geste si besoin, puis on attend le relevé
-  // -- l'état « Localisation… » reste visible jusque-là (chez Yango, la position fraîchement
+  // -- l'état « Localisation… » reste visible jusque-là (dans la vidéo de référence, la position fraîchement
   // allumée était ignorée en silence).
   async function takeMyPosition() {
     if (locating) return;

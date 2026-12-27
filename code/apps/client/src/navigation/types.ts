@@ -45,7 +45,7 @@ export interface RideRequest {
 export type TripField = 'departure' | 'arrival' | `stop-${number}`;
 
 /**
- * « Votre trajet » (10 décembre, flux de création de course sur le modèle de Yango) : les points
+ * « Votre trajet » (10 décembre, flux de création de course) : les points
  * déjà connus, tous facultatifs, et le champ à ouvrir. L'écran rend la main à l'estimation dès que
  * le départ et l'arrivée sont désignés.
  */
