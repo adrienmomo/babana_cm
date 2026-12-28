@@ -370,12 +370,14 @@ describe('ActiveRidePanel (L6-13)', () => {
     const dial = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     try {
       mockRequest.mockImplementation(async (name: string) => name === 'ridePassenger'
-        ? { name: 'Awa', phone: '+237690000001' } : {});
+        ? { name: 'Awa', phone: '+237690000001', bookerPhone: '+237690000002' } : {});
       const params = { ...PARAMS, thirdParty: true };
       const { root } = await renderActiveRide({ params });
-      expect(mockRequest).toHaveBeenCalledWith('ridePassenger', { pathParams: { id: RIDE_ID } });
+      expect(mockRequest).toHaveBeenCalledWith('ridePassenger', { pathParams: { id: RIDE_ID }, query: { includeBooker: 1 } });
       root.root.findByProps({ testID: 'call-client-button' }).props.onPress();
       expect(dial).toHaveBeenCalledWith('tel:+237690000001');
+      root.root.findByProps({ testID: 'call-booker-button' }).props.onPress();
+      expect(dial).toHaveBeenLastCalledWith('tel:+237690000002');
       expect(has(root, 'active-ride-client-photo')).toBe(false);
     } finally {
       dial.mockRestore();

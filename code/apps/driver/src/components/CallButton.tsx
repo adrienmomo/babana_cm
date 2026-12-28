@@ -14,19 +14,20 @@ import { t, useLocale } from '@babana/i18n';
  */
 export interface CallButtonProps {
   passenger?: boolean;
+  booker?: boolean;
   clientPhoneNumber: string | null;
 }
 
-export function CallButton({ clientPhoneNumber, passenger }: CallButtonProps) {
+export function CallButton({ clientPhoneNumber, passenger, booker }: CallButtonProps) {
   useLocale();
   const buttonLabels = useButtonLabels();
   const buttons = useButtons();
   if (!clientPhoneNumber) return null;
-  const label = passenger ? t('Appeler le passager') : t('Appeler le client');
+  const label = booker ? t('Appeler le commanditaire') : passenger ? t('Appeler le passager') : t('Appeler le client');
 
   return (
     <Pressable
-      testID="call-client-button"
+      testID={booker ? 'call-booker-button' : 'call-client-button'}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => {

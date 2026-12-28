@@ -67,6 +67,26 @@ class TestRideClientPhoto(HttpCase):
         ride.action_cancel(actor_role="client", actor_record=client.partner_id.sudo())
         self.assertEqual(fetch(driver_user).status_code, 404)
 
+    def test_booker_only_during_active_assignment(self):
+        ride, driver, user, client = self._setup_ride()
+        ride.sudo().write({"passenger_name": "Awa", "passenger_phone": "+237690000001"})
+        other, _ = self._driver("+237690001303")
+
+        def fetch(actor):
+            token, _ = _issue_access_token(actor)
+            return self.url_open(f"/api/v1/rides/{ride.public_id}/passenger?includeBooker=1",
+                                 headers={"Authorization": f"Bearer {token}"})
+
+        self.assertEqual(fetch(user).status_code, 404)
+        ride.action_accept(by_driver=driver)
+        self.assertEqual(fetch(other).status_code, 404)
+        self.assertEqual(fetch(client).status_code, 403)
+        response = fetch(user)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(response.json()["bookerPhone"], "+237690001301")
+        ride.action_cancel(actor_role="client", actor_record=client.partner_id.sudo())
+        self.assertEqual(fetch(user).status_code, 404)
+
     def test_not_before_the_driver_accepted(self):
         ride, _driver, driver_user, _client = self._setup_ride()
 

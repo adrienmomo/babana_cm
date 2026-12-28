@@ -55,6 +55,11 @@ export const PassengerSchema = z.object({
   phone: z.string().regex(/^\+237[6-9]\d{8}$/),
 }).strict();
 
+// Lecture après affectation seulement. Le réservant est toujours déduit de la session.
+export const RidePassengerResponseSchema = PassengerSchema.extend({
+  bookerPhone: PassengerSchema.shape.phone.nullable().optional(),
+});
+
 export const CreateRideRequestSchema = z.object({
   passenger: PassengerSchema.optional(),
   quoteId: z.string().uuid(),

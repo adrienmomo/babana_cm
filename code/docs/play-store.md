@@ -1,5 +1,7 @@
 # Google Play — signature et bundles
 
+Avant diffusion de la branche du 28 décembre, contrôler [la notice tiers proposée, les flux Data Safety et les demandes sans compte](../../amoa/questions/TIERS-SELECTEUR.md). La déclaration Play Console n’a pas été modifiée.
+
 Console : compte développeur personnel « THC IT ». Deux fiches : **Babana** (`cm.babana.client`)
 et **Babana Pro** (`cm.babana.driver`).
 

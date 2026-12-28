@@ -383,7 +383,7 @@ export const HTTP_ENDPOINTS = {
     path: '/api/v1/rides/{id}/passenger',
     requiresAuth: true,
     requestSchema: null,
-    responseSchema: ride.PassengerSchema,
+    responseSchema: ride.RidePassengerResponseSchema,
     errors: ride.RideClientPhotoErrors,
     requestExample: null,
     responseExample: { name: 'Awa', phone: '+237690000001' },

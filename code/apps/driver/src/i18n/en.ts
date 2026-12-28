@@ -8,6 +8,7 @@ import { addTranslations } from '@babana/i18n';
  */
 export const EN: Record<string, string> = {
   'Course commandée pour un tiers': 'Ride booked for someone else',
+  'Appeler le commanditaire': 'Call the person who booked',
   'Appeler le passager': 'Call passenger',
   'Espèces': 'Cash',
   'Charger les coordonnées du passager': 'Load passenger details',

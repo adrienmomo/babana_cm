@@ -140,6 +140,17 @@ afterEach(() => {
 
 describe('« Votre trajet » (10 décembre)', () => {
   // THIRD-PARTY (27 décembre) : le passager se choisit sur l'écran de commande ; ici, il passe.
+  it('conserve le passager choisi sur l’accueil pendant la saisie des deux points', async () => {
+    const passenger = { name: 'Déborah', phone: '+237690000001' };
+    const destination = { ...GPS, label: 'Makepe' };
+    mockFetchRecentDestinations.mockResolvedValue([...RECENT, destination]);
+    const { root, navigation } = await renderTrip({ passenger, focus: 'departure' });
+    await press(root, 'recent-destination-0');
+    expect(navigation.popTo).not.toHaveBeenCalled();
+    await press(root, 'recent-destination-1');
+    expect(navigation.popTo).toHaveBeenCalledWith('Quote', { origin: RECENT[0], destination, passenger });
+  });
+
   it('ne propose pas le choix du passager et rend à la commande celui qu’il a reçu', async () => {
     const passenger = { name: 'Awa', phone: '+237690000001' };
     const destination = { position: AIRPORT.position, label: AIRPORT.label };

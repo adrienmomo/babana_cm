@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { NativeModules, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { LatLng, PlaceResult } from '@babana/maps';
 import type { http } from '@babana/contracts';
@@ -179,6 +179,39 @@ afterEach(() => {
 // Décision du 10 décembre (maître d'ouvrage, retours des testeurs) : l'accueil, c'est la carte, « Où allez-vous ? », les destinations récentes. Le départ est la position du
 // téléphone ; départ et arrivée se désignent sur « Votre trajet » (TripScreen). La carte sous
 // réticule de L6-06 n'est plus ici : elle est derrière le bouton « Carte » de « Votre trajet ».
+describe('Sélecteur de bénéficiaire sur l’accueil', () => {
+  it('attend la confirmation, masque le numéro et restaure le départ personnel', async () => {
+    mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });
+    mockReverseGeocode.mockResolvedValue('Bonamoussadi, Douala');
+    const navigation = fakeNavigation();
+    const root = await renderHome(navigation);
+    await settle();
+    const button = (testID: string) => root.root.findByProps({ testID });
+    const tap = async (id: string) => { await act(async () => { await button(id).props.onPress(); }); };
+    NativeModules.PassengerContacts = { pick: async () => ({ name: 'Ada', phone: '690000001' }) };
+    try {
+      await tap('passenger-other');
+      expect(root.root.findAllByProps({ testID: 'passenger-self' })).toHaveLength(0);
+      await tap('passenger-contacts');
+      expect(button('passenger-other').props.accessibilityLabel).toContain('Moi-même');
+      expect(button('passenger-name').props.value).toBe('Ada');
+      await tap('passenger-next');
+      expect(button('passenger-other').props.accessibilityLabel).toContain('Ada');
+      expect(texts(root)).not.toContain('690000001');
+      await tap('where-to');
+      expect(navigation.navigate).toHaveBeenLastCalledWith('Trip', {
+        passenger: { name: 'Ada', phone: '+237690000001' }, focus: 'departure',
+      });
+      await tap('passenger-other');
+      await tap('passenger-self');
+      await tap('where-to');
+      expect(navigation.navigate).toHaveBeenLastCalledWith('Trip', {
+        origin: { position: CLIENT_GPS, label: 'vers Bonamoussadi' }, focus: 'arrival',
+      });
+    } finally { delete NativeModules.PassengerContacts; }
+  });
+});
+
 describe('HomeScreen (10 décembre)', () => {
   it('à l’ouverture, la position du téléphone est le départ : son épingle, « vers <repère> », la carte centrée dessus', async () => {
     mockGetCurrentPosition.mockResolvedValue({ status: 'success', position: CLIENT_GPS });

@@ -4,40 +4,74 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { loadRelatives, storeRelatives } from '../relativeStore';
 import { t, useLocale } from '@babana/i18n';
-import { Appear, Button, TextField, makeStyles, useTheme } from '@babana/ui';
+import { Appear, Button, TextField, makeStyles, useTheme, usePlaceSearch, PLACE_SEARCH_MIN_QUERY_LENGTH } from '@babana/ui';
 import { authClient } from '../auth';
-import type { Passenger } from '../navigation/types';
-import { normalizePassenger, saveRelative } from '../passengers';
+import type { Passenger, RidePoint } from '../navigation/types';
+import { passengerDraft, saveRelative, type SavedPassenger } from '../passengers';
 import { SPRING } from '../motion';
 import { sheetDragIntent } from '../sheetDrag';
 
-/**
- * « Qui monte sur la moto ? » (THIRD-PARTY, 27 décembre) : un panneau qui
- * monte du bas sur l'écran de commande assombri, jamais un nouvel écran. Le fond passe par le
- * fondu natif du `Modal`, le panneau par `Appear kind="sheet"` : ni l'un ni l'autre ne part d'un
- * état caché (`motion.ts`, WHITE-SCREEN).
- *
- * Il se referme aussi en le tirant vers le bas, par la poignée ou le titre (`sheetDrag.ts`).
- *
- * Le nom reste un champ visible et obligatoire à côté du numéro (maître d'ouvrage, 27 décembre).
- * Le choix ne touche ni le départ ni l'estimation : il revient tel quel à l'écran de commande.
- */
+import { searchPlace } from '@babana/maps';
 
 interface Props {
   visible: boolean;
-  value: Passenger | undefined;
+  value?: Passenger;
+  origin?: RidePoint;
   onClose: () => void;
-  onChange: (person: Passenger) => void;
+  onChange: (person?: Passenger, pickup?: RidePoint) => void;
 }
 
-export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
+type Panel = 'menu' | 'directory' | 'manual' | 'address' | 'pickup';
+
+/** Une silhouette et un « + » : commander pour quelqu'un d'autre. */
+function PersonPlusGlyph({ color }: { color: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.glyph} accessible={false}>
+      <View style={[styles.glyphHead, { borderColor: color }]} />
+      <View style={[styles.glyphShoulders, { borderColor: color }]} />
+      <Text allowFontScaling={false} style={[styles.glyphPlus, { color }]}>+</Text>
+    </View>
+  );
+}
+
+export function PassengerSelector({ value, origin, onChange }: Pick<Props, 'value' | 'origin' | 'onChange'>) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const name = value?.name.trim();
+  const person = value ? (name && !/^[+\d\s().-]+$/.test(name) ? name : t('Passager')) : t('Moi-même');
+  return (
+    <>
+      <Pressable
+        testID="passenger-other"
+        accessibilityRole="button"
+        accessibilityLabel={t('Commander pour : {person}', { person })}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
+      >
+        <PersonPlusGlyph color={colors.ink} />
+        <View style={styles.beneficiary}>
+          <Text style={styles.prefix}>{t('Commander pour :')}</Text>
+          <Text numberOfLines={1} style={styles.person}>{person}</Text>
+        </View>
+        <View style={styles.chevron} />
+      </Pressable>
+      {open ? <PassengerSheet visible value={value} origin={origin} onClose={() => setOpen(false)}
+        onChange={(next, point) => { setOpen(false); onChange(next, point); }} /> : null}
+    </>
+  );
+}
+
+export function PassengerSheet({ visible, value, origin, onClose, onChange }: Props) {
   const styles = useStyles();
   useLocale();
   const { colors } = useTheme();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+237');
   const [editing, setEditing] = useState<string>();
-  const [list, setList] = useState<Passenger[]>([]);
+  const [list, setList] = useState<SavedPassenger[]>([]);
   const [service, setService] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -70,91 +104,147 @@ export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
     [pull]
   );
 
-  const normalized = normalizePassenger(name, phone);
-  const saved = list.find((person) => person.phone === normalized?.phone);
+  const [panel, setPanel] = useState<Panel>('menu');
+  const [save, setSave] = useState(false);
+  const [label, setLabel] = useState('');
+  const [pickup, setPickup] = useState<RidePoint>();
+  const [query, setQuery] = useState('');
+  const [place, setPlace] = useState('');
+  const [pending, setPending] = useState<SavedPassenger>();
+  const places = usePlaceSearch(panel === 'address' ? place : '', searchPlace);
+  const generation = useRef(0);
 
-  function fill(person?: Passenger, edit = false) {
+  function form(person?: Passenger) {
     setName(person?.name ?? '');
     setPhone(person?.phone ?? '+237');
-    setEditing(edit ? person?.phone : undefined);
     setError('');
   }
 
-  // Chaque ouverture repart du passager en cours et relit les proches du compte.
+  function edit(person?: SavedPassenger) {
+    form(person);
+    setEditing(person?.phone);
+    setLabel(person?.label ?? '');
+    setPickup(person ? person.pickup : origin);
+    setPlace('');
+    setPanel('address');
+  }
+
   useEffect(() => {
     if (!visible) return;
-    let cancelled = false;
+    const current = ++generation.current;
     pull.value = 0;
-    fill(value);
+    setPanel('menu');
+    setPlace('');
+    setName('');
+    setPhone('+237');
+    setEditing(undefined);
+    setPending(undefined);
+    setSave(false);
+    setBusy(false);
+    setError('');
     setList([]);
+    setQuery('');
     setService('');
     const id = authClient.getUser()?.id;
-    if (!id) return;
+    const invalidate = () => { generation.current = current + 1; };
+    if (!id) return invalidate;
     const key = 'babana.passengers.' + id;
-    loadRelatives(key).then(
-      (relatives) => {
-        if (cancelled || !relatives) return;
-        setList(relatives);
+    loadRelatives(key).then((entries) => {
+      if (entries && generation.current === current && authClient.getUser()?.id === id) {
+        setList(entries);
         setService(key);
-      },
-      () => {
-        if (!cancelled) setError(t('Proches indisponibles. Utilisez la saisie manuelle.'));
       }
-    );
-    return () => {
-      cancelled = true;
-    };
-    // Seulement à l'ouverture : le passager choisi ensuite ne doit pas réécrire la saisie en cours.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+    }).catch(() => {
+      if (generation.current === current) setService('');
+    });
+    return invalidate;
+  }, [visible, pull]);
 
-  async function persist(next: Passenger[]) {
-    if (!service || busy) return;
+  function authorized() {
+    const id = authClient.getUser()?.id;
+    return !!id && service === 'babana.passengers.' + id;
+  }
+
+  async function persist(next: SavedPassenger[]) {
+    if (!visible || !authorized() || busy) return false;
+    const current = generation.current;
     setBusy(true);
     try {
       await storeRelatives(service, next);
+      if (current !== generation.current || !authorized()) return false;
       setList(next);
-      setEditing(undefined);
       setError('');
+      return true;
     } catch {
       setError(t('Enregistrement impossible. Réessayez.'));
+      return false;
     } finally {
-      setBusy(false);
+      if (current === generation.current) setBusy(false);
     }
   }
 
-  function toggleSaved(enabled: boolean) {
-    if (enabled) return submit(true);
-    if (!saved) return;
-    Alert.alert(t('Supprimer « {name} » ?', { name: saved.name }), undefined, [
-      { text: t('Annuler'), style: 'cancel' },
-      { text: t('Supprimer'), style: 'destructive', onPress: () => persist(list.filter((p) => p.phone !== saved.phone)) },
-    ]);
-  }
-
-  async function pick() {
+  async function pick(direct: boolean) {
+    const current = generation.current;
+    setError('');
     try {
-      const contact = await NativeModules.PassengerContacts.pick();
-      if (contact) fill(contact);
+      const contact = await NativeModules.PassengerContacts?.pick();
+      if (current !== generation.current) return;
+      if (contact) {
+        const person = passengerDraft(contact.name ?? '', contact.phone ?? '');
+        if (direct) { setLabel(''); setSave(false); }
+        form(contact);
+        if (!person) setError(t('Vérifiez le nom et le numéro camerounais de 9 chiffres.'));
+      } else if (direct) {
+        form();
+        setError(t('Sélection indisponible ou annulée. Saisissez le numéro.'));
+      }
     } catch {
+      if (current !== generation.current) return;
+      if (direct) form();
       setError(t('Contact indisponible. Saisissez le numéro manuellement.'));
     }
+    if (direct) setPanel('manual');
   }
 
-  function submit(save: boolean) {
-    const person = normalizePassenger(name, phone);
-    if (!person) {
-      setError(t('Indiquez un nom et un numéro camerounais valide de 9 chiffres.'));
+  function select(entry: SavedPassenger, replace = false) {
+    if (!authorized()) return;
+    const point = entry.pickup;
+    const passenger = { name: entry.name, phone: entry.phone };
+    if (point && !origin) return onChange(passenger, point);
+    if (point && origin && (point.position.latitude !== origin.position.latitude || point.position.longitude !== origin.position.longitude)) {
+      if (replace) return onChange(passenger, point);
+      setPending(entry);
+      setPanel('pickup');
       return;
     }
-    if (save) {
-      const next = saveRelative(list, person, editing);
-      if (!next) setError(t('Ce numéro est déjà enregistré.'));
-      else persist(next);
-      return;
+    onChange(passenger);
+  }
+
+  async function submit() {
+    const person = passengerDraft(name, phone);
+    if (!person) return setError(t('Vérifiez le nom et le numéro camerounais de 9 chiffres.'));
+    if (panel === 'address' || save) {
+      if (panel === 'address' && place.trim()) return setError(t('Sélectionnez un point de départ.'));
+      const entry = panel === 'address'
+        ? { ...person, label: label.trim(), ...(pickup ? { pickup } : {}) }
+        : person;
+      const next = saveRelative(list, entry, panel === 'address' ? editing : undefined);
+      if (!next) return setError(t('Ce numéro est déjà enregistré.'));
+      if (!(await persist(next))) return;
+      if (panel === 'address') {
+        setQuery('');
+        setPanel('directory');
+        return;
+      }
     }
     onChange(person);
   }
+
+  const title = panel === 'menu' ? t('Commander pour') : panel === 'manual' ? t('Ajouter un passager')
+    : panel === 'address' ? (editing ? t('Modifier une adresse') : t('Ajouter une adresse'))
+    : panel === 'pickup' ? t('Quel départ utiliser ?') : t('Adresses enregistrées');
+  const available = list.filter((item) => [item.name, item.phone, item.label, item.pickup?.label]
+    .some((part) => part?.toLowerCase().replace(/\s/g, '').includes(query.toLowerCase().replace(/\s/g, ''))));
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -177,57 +267,81 @@ export function PassengerSheet({ visible, value, onClose, onChange }: Props) {
                 <Pressable testID="passenger-close" accessibilityRole="button" accessibilityLabel={t('Fermer')} onPress={onClose} hitSlop={10} style={styles.back}>
                   <Text style={styles.backText}>←</Text>
                 </Pressable>
-                <Text style={styles.title}>{t('Qui monte sur la moto ?')}</Text>
+                <Text style={styles.title}>{title}</Text>
               </View>
               </View>
               <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled" testID="passenger-sheet">
-                <Text style={styles.hint}>{t('Vérifiez que le passager est joignable. Seul le chauffeur affecté recevra ses coordonnées.')}</Text>
-                {NativeModules?.PassengerContacts ? (
-                  <Pressable testID="passenger-contact" accessibilityRole="button" onPress={pick} style={({ pressed }) => [styles.contacts, pressed ? styles.pressed : null]}>
-                    <Text style={styles.contactsText}>{t('Contacts')}</Text>
-                  </Pressable>
-                ) : null}
-                <TextField testID="passenger-name" style={styles.input} placeholder={t('Nom du passager')} maxLength={60} value={name} onChangeText={setName} />
-                <TextField testID="passenger-phone" style={styles.input} placeholder="+237" accessibilityLabel={t('Téléphone du passager')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
-                {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-                {service ? editing ? (
-                  <Text style={styles.link} accessibilityRole="button" disabled={busy} onPress={() => submit(true)}>
-                    {t('Enregistrer les modifications')}
-                  </Text>
+                {panel === 'menu' ? (
+                  <>
+                    {value ? <Button testID="passenger-self" variant="secondary" label={t('Moi-même')} onPress={() => onChange()} /> : null}
+                    <Button testID="passenger-directory" variant="secondary" label={t('Adresses enregistrées')} onPress={() => setPanel('directory')} />
+                    <Button testID="passenger-contacts" variant="secondary" label={t('Contacts du téléphone')} onPress={() => pick(true)} />
+                    <Button testID="passenger-manual" label={t('Quelqu’un d’autre')} onPress={() => { form(value); setLabel(''); setSave(false); setPanel('manual'); }} />
+                  </>
+                ) : panel === 'directory' ? (
+                  !authorized() ? <Text style={styles.hint}>{t('Proches indisponibles. Utilisez la saisie manuelle.')}</Text> : <>
+                    <TextField testID="directory-search" style={styles.input} placeholder={t('Rechercher une adresse')} value={query} onChangeText={setQuery} />
+                    <Button testID="directory-add" label={t('Ajouter une adresse')} onPress={() => edit()} disabled={busy} />
+                    {!available.length ? <Text style={styles.hint}>{t('Aucune adresse trouvée')}</Text> : null}
+                    {available.map((entry, index) => (
+                      <View key={entry.phone} style={styles.relative}>
+                        <Pressable testID={`passenger-relative-${index}`} disabled={busy} accessibilityRole="button" onPress={() => select(entry)} style={styles.relativeMain}>
+                          <Text style={styles.relativeName}>{entry.label || entry.name || entry.phone}</Text>
+                          <Text style={styles.relativePhone}>{[entry.label && entry.name, entry.phone, entry.pickup?.label].filter(Boolean).join(' · ')}</Text>
+                        </Pressable>
+                        <Text testID={`edit-${index}`} style={styles.link} accessibilityRole="button" disabled={busy} onPress={() => edit(entry)}>{t('Modifier')}</Text>
+                        <Text testID={`delete-${index}`} style={[styles.link, { color: colors.dangerText }]} accessibilityRole="button" disabled={busy}
+                          onPress={() => Alert.alert(t('Supprimer « {name} » ?', { name: entry.label || entry.name || entry.phone }), undefined, [
+                            { text: t('Annuler'), style: 'cancel' },
+                            { text: t('Supprimer'), style: 'destructive', onPress: () => persist(list.filter((p) => p.phone !== entry.phone)) },
+                          ])}>{t('Supprimer')}</Text>
+                      </View>
+                    ))}
+                  </>
+                ) : panel === 'pickup' && pending?.pickup ? (
+                  <>
+                    <Text style={styles.hint}>{origin?.label}</Text>
+                    <Button testID="keep-pickup" variant="secondary" label={t('Garder mon départ')} onPress={() => onChange({ name: pending.name, phone: pending.phone })} />
+                    <Text style={styles.hint}>{pending.pickup.label}</Text>
+                    <Button testID="use-pickup" label={t('Utiliser cette adresse')} onPress={() => select(pending, true)} />
+                  </>
                 ) : (
-                  <View style={styles.saveRow}>
-                    <Text style={styles.saveLabel}>{t('Enregistrer ce passager')}</Text>
-                    <Switch
-                      testID="passenger-save"
-                      accessibilityLabel={t('Enregistrer ce passager')}
-                      value={!!saved}
-                      disabled={busy}
-                      onValueChange={toggleSaved}
-                      trackColor={{ false: '#9CA3AF', true: '#2563EB' }}
-                      ios_backgroundColor="#9CA3AF"
-                      thumbColor="#FFFFFF"
-                    />
-                  </View>
-                ) : null}
-                <Button testID="passenger-next" label={t('Valider')} onPress={() => submit(false)} />
-                {list.length ? <Text style={styles.section}>{t('Proches enregistrés')}</Text> : null}
-                {list.map((person, index) => (
-                  <View key={person.phone} style={styles.relative}>
-                    <Pressable
-                      testID={`passenger-relative-${index}`}
-                      accessibilityRole="button"
-                      onPress={() => onChange(person)}
-                      style={({ pressed }) => [styles.relativeMain, pressed ? styles.pressed : null]}
-                    >
-                      <Text style={styles.relativeName}>{person.name}</Text>
-                      <Text style={styles.relativePhone}>{person.phone}</Text>
-                    </Pressable>
-                    <Text style={styles.link} accessibilityRole="button" onPress={() => fill(person, true)}>{t('Modifier')}</Text>
-                    <Text style={[styles.link, { color: colors.dangerText }]} accessibilityRole="button" disabled={busy} onPress={() => persist(list.filter((p) => p.phone !== person.phone))}>
-                      {t('Supprimer')}
-                    </Text>
-                  </View>
-                ))}
+                  <>
+                    {NativeModules?.PassengerContacts ? (
+                      <Pressable testID="passenger-contact" accessibilityRole="button" onPress={() => pick(false)} style={styles.contacts}>
+                        <Text style={styles.contactsText}>{t('Choisir depuis mes contacts')}</Text>
+                      </Pressable>
+                    ) : null}
+                    <TextField testID="passenger-phone" style={styles.input} placeholder="+237" accessibilityLabel={t('Téléphone du passager')} keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
+                    <TextField testID="passenger-name" style={styles.input} placeholder={t('Nom du passager (facultatif)')} maxLength={60} value={name} onChangeText={setName} />
+                    {panel === 'manual' ? (
+                      <View style={styles.saveRow}>
+                        <Text style={styles.saveLabel}>{t('Enregistrer dans mon répertoire')}</Text>
+                        <Switch testID="passenger-save" accessibilityLabel={t('Enregistrer dans mon répertoire')} disabled={!authorized() || busy}
+                          trackColor={{ false: '#9CA3AF', true: '#2563EB' }} thumbColor="#FFFFFF" value={save} onValueChange={setSave} />
+                      </View>
+                    ) : null}
+                    {panel === 'address' ? (
+                      <>
+                        <TextField testID="address-label" style={styles.input} placeholder={t('Libellé (facultatif)')} maxLength={60} value={label} onChangeText={setLabel} />
+                        {pickup ? <Text style={styles.hint}>{t('Départ enregistré : {place}', { place: pickup.label })}</Text> : null}
+                        <TextField testID="address-place" style={styles.input} placeholder={t('Rechercher un autre départ')} value={place} onChangeText={setPlace} />
+                        {place.trim().length >= PLACE_SEARCH_MIN_QUERY_LENGTH ? places.results.map((result, index) => (
+                          <Pressable accessibilityRole="button" key={index} testID={`address-result-${index}`} onPress={() => {
+                            setPickup({ label: result.label, position: result.position });
+                            setPlace('');
+                            setError('');
+                          }}>
+                            <Text style={styles.link}>{result.label}</Text>
+                          </Pressable>
+                        )) : null}
+                      </>
+                    ) : null}
+                    <Text style={styles.hint}>{t('Vérifiez que le passager est joignable. Seul le chauffeur affecté recevra ses coordonnées.')}</Text>
+                    <Button testID="passenger-next" label={t('Confirmer')} disabled={busy} onPress={submit} />
+                  </>
+                )}
+                {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
               </ScrollView>
             </SafeAreaView>
             </Animated.View>
@@ -251,11 +365,24 @@ const useStyles = makeStyles((c) => ({
   backText: { color: c.ink, fontSize: 24 },
   title: { flex: 1, color: c.ink, fontSize: 22, fontWeight: '700' },
   hint: { color: c.inkSoft },
+  glyph: { width: 22, height: 20, justifyContent: 'center' },
+  glyphHead: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, marginLeft: 3 },
+  glyphShoulders: { width: 15, height: 8, marginTop: 2, borderWidth: 2, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 0 },
+  glyphPlus: { position: 'absolute', right: 0, top: -2, fontSize: 15, lineHeight: 16, fontWeight: '800' },
+  beneficiary: { flexShrink: 1 },
+  prefix: { color: c.inkSoft, fontSize: 12 },
+  person: { color: c.ink, fontSize: 14, fontWeight: '700' },
+  selector: {
+    width: '45%', minHeight: 56, paddingHorizontal: 9, paddingVertical: 6, gap: 6,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 16,
+    backgroundColor: c.surface, borderColor: c.border, borderWidth: 1,
+  },
+  chevron: { width: 7, height: 7, borderRightWidth: 2, borderBottomWidth: 2, borderColor: c.muted, transform: [{ rotate: '45deg' }] },
   contacts: {
     alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999,
-    backgroundColor: c.brand,
+    backgroundColor: c.surfaceMuted,
   },
-  contactsText: { color: c.onBrand, fontWeight: '700' },
+  contactsText: { color: c.ink, fontWeight: '700' },
   input: { borderColor: c.border, borderWidth: 1, borderRadius: 14, padding: 12, fontSize: 16 },
   error: { color: c.dangerText },
   saveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 52 },

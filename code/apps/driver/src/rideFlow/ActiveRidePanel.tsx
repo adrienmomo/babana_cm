@@ -294,7 +294,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
   // 13 décembre : la photo du client, pour le reconnaître au point de prise en charge -- lue au
   // début de la course (le serveur ne la donne qu'au chauffeur affecté, jusqu'à la fin du trajet),
   // relue au retour du réseau si elle n'a pas pu l'être. Une course directe n'a pas de compte client.
-  const [passenger, setPassenger] = useState<{ name: string; phone: string } | null>(null);
+  const [contact, setPassenger] = useState<{ rideId: typeof rideId; name: string; phone: string; bookerPhone?: string | null } | null>(null);
+  const passenger = ride.thirdParty && contact?.rideId === rideId ? contact : null;
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!ride.thirdParty) return;
@@ -303,8 +304,8 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
     // L'accusé Redis peut précéder le commit de l'affectation Odoo.
     async function load(attempt: number) {
       try {
-        const result = await apiClient.request('ridePassenger', { pathParams: { id: rideId } });
-        if (active) setPassenger(http.PassengerSchema.parse(result));
+        const result = await apiClient.request('ridePassenger', { pathParams: { id: rideId }, query: { includeBooker: 1 } });
+        if (active) setPassenger({ ...http.RidePassengerResponseSchema.parse(result), rideId });
       } catch {
         if (active && attempt < 4) timer = setTimeout(() => load(attempt + 1), 500 * 2 ** attempt);
       }
@@ -783,6 +784,7 @@ export function ActiveRidePanel({ ride, position, settings, onMapState, onSettle
             <UnreadMessageBadge count={unreadChat} />
           </Pressable>
         ) : null}
+        {passenger?.bookerPhone ? <CallButton booker clientPhoneNumber={passenger.bookerPhone} /> : null}
         <CallButton passenger={!!ride.thirdParty} clientPhoneNumber={ride.thirdParty ? passenger?.phone ?? null : clientPhoneNumber} />
         <Pressable
           testID="active-ride-cancel"

@@ -558,7 +558,10 @@ class RideController(http.Controller):
                 return _common.json_response(*error)
             if ride.state not in TOGETHER_STATES or not ride.passenger_phone:
                 return _common.error_response("RIDE_NOT_FOUND", "Passager indisponible", 404)
-            response = _common.json_response({"name": ride.passenger_name, "phone": ride.passenger_phone}, 200)
+            payload = {"name": ride.passenger_name, "phone": ride.passenger_phone}
+            if _kwargs.get("includeBooker") == "1":
+                payload["bookerPhone"] = ride.client_id.babana_phone or None
+            response = _common.json_response(payload, 200)
             response.headers["Cache-Control"] = "private, no-store"
             return response
         except _common.AuthenticationFailed as exc:

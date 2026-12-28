@@ -1,0 +1,33 @@
+# TIERS-SELECTEUR — arbitrages du 28 décembre 2026
+
+Proposition à la direction, sans publication, migration ou purge. La demande du 28 remplace les critères de présentation de THIRD-PARTY du 27 pour cette branche. Le titulaire conserve la réservation et la conversation. Le nom est facultatif à la saisie. L’API exige toujours un nom, d’où le libellé générique « Passager » ou « Passenger » uniquement à la commande. Décider si une prochaine version du contrat distinguera explicitement le nom absent. Ne pas déduire une identité vérifiée.
+
+## Inventaire des données
+
+| Donnée et usage | Conservation et accès actuels | Rectification et suppression |
+| --- | --- | --- |
+| Numéro choisi et nom Android, pour préremplir | Une ligne du sélecteur système, en mémoire. Aucun balayage du carnet. Le téléphone conserve son propre répertoire. | Annuler ou corriger avant réservation. La source se gère dans le téléphone. |
+| Nom et téléphone ponctuels, pour rendez-vous et contact | Brouillon dans la session puis champs passenger_name et passenger_phone de babana.ride en PostgreSQL. Groupe système, traitements privilégiés et chauffeur affecté uniquement pendant assigned et in_progress via la route privée. Aucune purge dédiée identifiée. | Modifier avant commande, puis assistance. Fermeture de l’accès mobile à la clôture, distincte de l’effacement physique. |
+| Libellé, nom, numéro, adresse et coordonnées enregistrés volontairement | Trousseau sécurisé de l’appareil sous la clé du compte, sans synchronisation du carnet. Jusque suppression locale, sans échéance automatique vérifiée. Conservation des anciennes fiches sans adresse. | Modifier ou supprimer dans Adresses enregistrées. La réservation passée reste indépendante. Vérifier le cycle compte supprimé, appareils perdus et sauvegardes système. |
+| Départ, destination, arrêts et géolocalisation opérationnelle | Recherche cartographique, devis, dispatch, trajet, reprise, historique du titulaire et services autorisés. L’adresse de la fiche n’est pas envoyée comme fiche. Si retenue, elle devient un point normal du trajet. Les points nécessaires à une offre peuvent être visibles avant acceptation. | Modifier le point avant commande. Vérifier durées par flux, journaux, Redis, prestataires et sauvegardes. Éviter les noms et numéros dans les libellés publics. |
+| Historique, règlement et litiges | Course liée au titulaire. L’historique signale une commande tiers. Odoo conserve la course soldée. Aucune durée de conservation des coordonnées déduite des obligations financières. | Demande à l’assistance, examen des obligations de conservation et gel ciblé si nécessaire. |
+
+Les coordonnées de contact ne doivent figurer ni dans les offres ni dans le push ni dans les traces de débogage. Aucun champ de contact ajouté au temps réel. Le texte libre, le journal du composeur, les diagnostics réseau, les erreurs SQL et les sauvegardes nécessitent une vérification distincte. Vérifier aussi que les rapports de plantage ne capturent pas les paramètres de navigation. La séparation par compte est logicielle au sein du trousseau de l’application.
+
+## Proposition de notice publique à valider
+
+« Si vous réservez pour une autre personne, prévenez-la. Nous utilisons le numéro choisi et, si fourni, son nom pour organiser la prise en charge. Le chauffeur affecté peut appeler le passager et la personne ayant réservé pendant la course. Le carnet du téléphone n’est pas importé. Vous pouvez enregistrer une fiche sur cet appareil, la corriger ou la supprimer dans Adresses enregistrées. Supprimer une fiche ne supprime pas une course passée. Même sans compte, vous pouvez demander l’accès, la rectification ou l’effacement via le formulaire public /contact-assistance, en précisant “Passager tiers”, la date approximative et un moyen de réponse. N’envoyez pas de pièce d’identité dans votre premier message. »
+
+Vérifier ce canal sans authentification avant publication. Assistance habilitée, vérifier proportionnellement l’identité sans divulguer l’existence d’un trajet à un demandeur non vérifié. Rechercher les courses pertinentes, limiter l’accès, traiter les copies, notifier le résultat ou documenter le motif du refus. Prévoir le traitement des copies locales hors ligne. Valider le responsable, les délais et le registre minimal de suivi.
+
+## Rétention à arbitrer
+
+La décision D42 prévoit la fin de l’accès et l’effacement à la clôture. Le téléphone sert aujourd’hui aussi à reconnaître les courses tiers. Proposer un indicateur indépendant et des coordonnées séparables de la course soldée avant tout effacement. Limiter le contact opérationnel à l’affectation. Après clôture, ne conserver sous accès restreint que les éléments nécessaires à un litige, une obligation documentée ou une enquête de sécurité. À levée de la justification, supprimer ou anonymiser, y compris après restauration. Séparer les pièces comptables des données de contact. Définir pour chaque finalité la base, le point de départ, la durée, la suspension, les sauvegardes et la preuve d’effacement avec la direction et le conseil camerounais. Examiner la [loi 2024/017](https://www.prc.cm/fr/actualites/actes/lois/7588). Aucune durée chiffrée proposée sans cette instruction.
+
+## Google Play — avant diffusion
+
+- [Données utilisateur](https://support.google.com/googleplay/android-developer/answer/10144311) — vérifier information avant collecte, finalité, protection en transit, destinataires, conservation, effacement et coordonnées du responsable. Publier la notice validée dans les applications et sur un site public.
+- [Sécurité des données](https://support.google.com/googleplay/android-developer/answer/10787469) — examiner séparément Client et Pro. Déclarer selon les flux réels nom, téléphone, contacts, localisation précise, historique et identifiants. Distinguer stockage uniquement local et données transmises hors appareil, fonctionnalité facultative et champs requis, collecte et partage. Vérifier l’exception éventuelle de transfert demandé par l’utilisateur et les SDK sans la présumer. Contrôler les réponses de la console sur la version distribuée.
+- [Suppression de compte](https://support.google.com/googleplay/android-developer/answer/13327111) — tester la demande depuis l’application et le lien externe, les suppressions associées et les exceptions justifiées. La voie pour un passager sans compte complète ce parcours.
+
+Aucune décision d’architecture numérotée. Validation juridique, texte définitif et déclarations Play en attente.

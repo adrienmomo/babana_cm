@@ -7,14 +7,13 @@ import { MAP_MARKER_COLORS, MapView, fetchRoute, type MapMarker, type MapRoute }
 import { asRideId } from '@babana/navigation';
 import { ApiError, translateApiError, userMessage, type ConnectionState } from '@babana/api-client';
 import { http } from '@babana/contracts';
-import { PassengerSheet } from '../components/PassengerSheet';
 import { apiClient } from '../auth';
 import { FARE_LINES } from '../components/fareBreakdown';
 import { formatDistance, formatEta, formatMoney } from '../format';
 import { useKeepScreenAwake } from '../keepAwake';
 import { onRealtimeConnectionStateChange, realtimeClient } from '../realtime';
 import { replaceWithRideFlow } from '../navigation/transitions';
-import type { ClientParamList, Passenger, RidePoint, TripField } from '../navigation/types';
+import type { ClientParamList, RidePoint, TripField } from '../navigation/types';
 import { t, useLocale } from '@babana/i18n';
 
 /**
@@ -71,7 +70,6 @@ export function QuoteScreen({ route, navigation }: Props) {
   const [expired, setExpired] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [passengerOpen, setPassengerOpen] = useState(false);
 
   // La feuille se baisse pour voir le trajet (27 décembre, `SlidingSheet` de @babana/ui) : le départ,
   // les arrêts et l'arrivée restent ; le prix et son détail glissent sous le bord. La carte reste
@@ -199,7 +197,7 @@ export function QuoteScreen({ route, navigation }: Props) {
       // facture les reprennent (L6-10).
       const body: http.CreateRideRequest = {
         quoteId: quote.quoteId,
-        ...(passenger ? { passenger } : {}),
+        ...(passenger ? { passenger: { phone: passenger.phone, name: passenger.name || t('Passager') } } : {}),
         pickupLabel: origin.label.slice(0, http.PLACE_LABEL_MAX_LENGTH),
         dropoffLabel: destination.label.slice(0, http.PLACE_LABEL_MAX_LENGTH),
         // Plus de repère saisi ici (10 décembre) : la discussion et l'appel avec le chauffeur, à
@@ -379,23 +377,8 @@ export function QuoteScreen({ route, navigation }: Props) {
       </View>
 
       {/* La barre du bas (27 décembre) : hors de la zone qui défile, Commander garde sa place quoi
-          qu'il arrive au-dessus. La pastille et l'erreur s'ajoutent au-dessus de la rangée. */}
+          qu'il arrive au-dessus. L'erreur s'ajoute au-dessus de la rangée. */}
       <SafeAreaView edges={['bottom']} style={styles.footer} testID="order-bar">
-        {passenger ? (
-          <Appear kind="up" style={styles.passengerChip} testID="passenger-chip">
-            <Text style={styles.passengerChipText} numberOfLines={1}>{t('Course pour {name}', { name: passenger.name })}</Text>
-            <Pressable
-              testID="passenger-clear"
-              accessibilityRole="button"
-              accessibilityLabel={t('Retirer le passager')}
-              disabled={ordering}
-              hitSlop={10}
-              onPress={() => navigation.setParams({ passenger: undefined })}
-            >
-              <Text style={styles.passengerChipClear}>✕</Text>
-            </Pressable>
-          </Appear>
-        ) : null}
         {orderError ? <Text style={styles.errorText}>{orderError}</Text> : null}
         <View style={styles.footerRow}>
           <View style={styles.footerOrder}>
@@ -406,42 +389,10 @@ export function QuoteScreen({ route, navigation }: Props) {
               disabled={!quote || loading || expired || ordering}
             />
           </View>
-          <Pressable
-            testID="passenger-other"
-            accessibilityRole="button"
-            accessibilityLabel={t('Pour quelqu’un d’autre')}
-            accessibilityState={{ selected: !!passenger }}
-            disabled={ordering}
-            onPress={() => setPassengerOpen(true)}
-            style={({ pressed }) => [styles.footerPassenger, passenger ? styles.footerPassengerOn : null, pressed ? styles.pressed : null]}
-          >
-            <PersonPlusGlyph color={passenger ? colors.onBrand : colors.ink} />
-          </Pressable>
+          {passenger ? <Text numberOfLines={1} style={styles.passengerName}>{passenger.name || t('Passager')}</Text> : null}
         </View>
       </SafeAreaView>
 
-      <PassengerSheet
-        visible={passengerOpen}
-        value={passenger}
-        onClose={() => setPassengerOpen(false)}
-        onChange={(next: Passenger) => {
-          setPassengerOpen(false);
-          // Le passager ne fait pas partie de l'estimation : ni nouveau départ, ni nouveau devis.
-          navigation.setParams({ passenger: next });
-        }}
-      />
-    </View>
-  );
-}
-
-/** Une silhouette et un « + » : commander pour quelqu'un d'autre. */
-function PersonPlusGlyph({ color }: { color: string }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.glyph} accessible={false}>
-      <View style={[styles.glyphHead, { borderColor: color }]} />
-      <View style={[styles.glyphShoulders, { borderColor: color }]} />
-      <Text allowFontScaling={false} style={[styles.glyphPlus, { color }]}>+</Text>
     </View>
   );
 }
@@ -626,23 +577,7 @@ const useStyles = makeStyles((c) => ({
   },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   footerOrder: { flex: 1 },
-  footerPassenger: {
-    width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface,
-  },
-  footerPassengerOn: { backgroundColor: c.brand, borderColor: c.brand },
-  pressed: { opacity: 0.8 },
-  glyph: { width: 22, height: 20, justifyContent: 'center' },
-  glyphHead: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, marginLeft: 3 },
-  glyphShoulders: { width: 15, height: 8, marginTop: 2, borderWidth: 2, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 0 },
-  glyphPlus: { position: 'absolute', right: 0, top: -2, fontSize: 15, lineHeight: 16, fontWeight: '800' },
-  passengerChip: {
-    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10, maxWidth: '100%',
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
-    backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandBorder,
-  },
-  passengerChipText: { flexShrink: 1, color: c.brandText, fontWeight: '700' },
-  passengerChipClear: { color: c.brandText, fontSize: 16, fontWeight: '700' },
+  passengerName: { maxWidth: '42%', color: c.ink, fontWeight: '600' },
   dispatchHint: {
     fontSize: 12,
     color: c.muted,

@@ -14,7 +14,8 @@ import { getCurrentPosition, onLocationEnabled, type LocationFailureReason } fro
 import { loadLastPosition, rememberPosition } from '../lastPosition';
 import { LOCATION_ERROR_MESSAGES } from '../locationMessages';
 import { ensureRealtimeConnected, onRealtimeConnectionStateChange, onRealtimeMessage, realtimeClient } from '../realtime';
-import type { ClientParamList, RidePoint, TripRequest } from '../navigation/types';
+import { PassengerSelector } from '../components/PassengerSheet';
+import type { ClientParamList, Passenger, RidePoint, TripRequest } from '../navigation/types';
 import { useKeepScreenAwake } from '../keepAwake';
 import { plural, t, useLocale } from '@babana/i18n';
 
@@ -51,7 +52,10 @@ export function HomeScreen({ navigation }: Props) {
   useKeepScreenAwake(navigation);
   const [region, setRegion] = useState<LatLng>(DOUALA_DEFAULT_CENTER);
   // Le départ : la position du téléphone, avec son libellé. Absent tant qu'elle n'est pas connue.
-  const [departure, setDeparture] = useState<RidePoint | null>(null);
+  const [personalDeparture, setDeparture] = useState<RidePoint | null>(null);
+  const [passenger, setPassenger] = useState<Passenger>();
+  const [pickup, setPickup] = useState<RidePoint>();
+  const departure = passenger ? pickup ?? null : personalDeparture;
   // La dernière position gardée sur le téléphone (11 décembre) : la carte rouvre dessus, épingle
   // grise, tant que le GPS n'a rien rendu de frais. Jamais un départ, jamais envoyée.
   const [lastKnown, setLastKnown] = useState<LatLng | null>(null);
@@ -252,7 +256,7 @@ export function HomeScreen({ navigation }: Props) {
   }, [departure?.position.latitude, departure?.position.longitude]);
 
   function openTrip(request: TripRequest) {
-    navigation.navigate('Trip', request);
+    navigation.navigate('Trip', passenger ? { ...request, passenger } : request);
   }
 
   // « Où allez-vous ? » : l'arrivée s'ouvre, le départ (la position) déjà rempli s'il est connu.
@@ -264,7 +268,7 @@ export function HomeScreen({ navigation }: Props) {
   // pour refaire un trajet habituel ; sinon « Votre trajet », sur le départ qui manque.
   function pickRecent(point: RidePoint) {
     if (departure) {
-      navigation.navigate('Quote', { origin: departure, destination: point });
+      navigation.navigate('Quote', { origin: departure, destination: point, ...(passenger ? { passenger } : {}) });
     } else {
       openTrip({ destination: point, focus: 'departure' });
     }
@@ -345,11 +349,21 @@ export function HomeScreen({ navigation }: Props) {
             {/* Parrainage (28 novembre) : tant qu'un nouveau client peut indiquer son chauffeur. */}
             <ReferralPrompt onOpen={() => navigation.navigate('Referral')} />
 
-            <Pressable testID="where-to" accessibilityRole="button" onPress={openWhereTo} style={styles.whereTo}>
-              <View style={[styles.whereToDot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
-              <Text style={styles.whereToText}>{t('Où allez-vous ?')}</Text>
-              <Text style={styles.whereToChevron}>›</Text>
-            </Pressable>
+            <View style={styles.bookingRow}>
+              <Pressable testID="where-to" accessibilityRole="button" onPress={openWhereTo} style={styles.whereTo}>
+                <View style={[styles.whereToDot, { backgroundColor: MAP_MARKER_COLORS.dropoff }]} />
+                <Text style={styles.whereToText}>{t('Où allez-vous ?')}</Text>
+                <Text style={styles.whereToChevron}>›</Text>
+              </Pressable>
+              <PassengerSelector value={passenger} origin={pickup} onChange={(person, point) => {
+                setPassenger(person);
+                setPickup(person ? point ?? pickup : undefined);
+                if (point) {
+                  setRegion(point.position);
+                  setRecenterSignal(Date.now());
+                }
+              }} />
+            </View>
           </>
         }
       >
@@ -473,19 +487,21 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: -3 },
     elevation: 8,
   },
+  bookingRow: { flexDirection: 'row', gap: 8 },
   whereTo: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 6,
     minHeight: 56,
-    paddingHorizontal: 16,
+    paddingHorizontal: 9,
     borderRadius: 16,
     backgroundColor: c.surfaceMuted,
     borderWidth: 1,
     borderColor: c.border,
   },
   whereToDot: { width: 12, height: 12, borderRadius: 6 },
-  whereToText: { flex: 1, color: c.ink, fontSize: 18, fontWeight: '700' },
+  whereToText: { flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' },
   whereToChevron: { color: c.muted, fontSize: 24 },
   departureRow: {
     flexDirection: 'row',

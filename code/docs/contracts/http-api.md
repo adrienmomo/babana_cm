@@ -262,6 +262,8 @@ doute, le code (`packages/contracts/src/http/`) a raison, pas cette colonne.
 
 Le champ facultatif `passenger` contient exactement `{ name, phone }`. Nom de 1 à 60 caractères après nettoyage, numéro camerounais normalisé (+237 et neuf chiffres selon le contrat téléphone Babana). Le serveur tolère aussi les séparateurs usuels et le préfixe 00237. Un objet incomplet ou nul donne `VALIDATION_ERROR`. L'absence du champ conserve la commande classique. Le devis et la course appartiennent au client connecté. Le passager paie en espèces, sans compte, SMS ni OTP. L'historique du client expose uniquement l'indicateur `thirdParty: true`.
 
+Depuis le 28 décembre, `GET /api/v1/rides/{id}/passenger?includeBooker=1` ajoute `bookerPhone` (téléphone du titulaire ou null) sous les mêmes contrôles. Aucun numéro du titulaire accepté dans la requête de création. Le nom absent du formulaire devient un libellé générique non vérifié à la création. Les champs locaux du répertoire ne font pas partie de l’API.
+
 `GET /api/v1/rides/{id}/passenger` retourne `{ name, phone }` au seul chauffeur affecté pendant `assigned` et `in_progress` (réponse privée non mise en cache). Sinon, accès refusé ou course introuvable. La photo du titulaire est masquée pour une course tiers. Ne jamais saisir de coordonnées personnelles dans un repère visible avant acceptation.
 
 `POST /rides` accepte `{ quoteId, pickupNote?, pickupLabel?, dropoffLabel?, passenger? }` (libellés affichés des points, 120 caractères au plus, repris par l'historique et la facture) : `pickupNote` est un repère libre du client (« devant la pharmacie du rond-point »), 140 caractères au plus, transmis au chauffeur dès la proposition (`proposal.new.pickupNote`).

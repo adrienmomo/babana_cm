@@ -1,5 +1,6 @@
 import React from 'react';
-import { NativeModules, PanResponder, Text, type PanResponderCallbacks } from 'react-native';
+import { PassengerSelector } from '../../components/PassengerSheet';
+import { Alert, NativeModules, PanResponder, Text, type PanResponderCallbacks } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import type { http } from '@babana/contracts';
 import { ApiError } from '@babana/api-client';
@@ -13,9 +14,10 @@ jest.mock('../../auth', () => ({
 
 // THIRD-PARTY : les proches enregistrés, sans stockage sécurisé réel.
 const mockLoadRelatives = jest.fn();
+const mockStoreRelatives = jest.fn();
 jest.mock('../../relativeStore', () => ({
   loadRelatives: (key: string) => mockLoadRelatives(key),
-  storeRelatives: jest.fn(async () => undefined),
+  storeRelatives: (...args: unknown[]) => mockStoreRelatives(...args),
 }));
 
 // Même mock que HomeScreen.test.tsx (`../realtime` porte le WebSocket partagé de l'app) : l'écran
@@ -114,6 +116,17 @@ afterEach(async () => {
     for (const root of renderedRoots.splice(0)) root.unmount();
   });
 });
+
+async function renderSelector({ passenger, withOrigin = true }: { passenger?: { name: string; phone: string }; withOrigin?: boolean } = {}) {
+  const navigation = fakeNavigation();
+  let root!: ReactTestRenderer;
+  await act(async () => {
+    root = create(<PassengerSelector origin={withOrigin ? ORIGIN : undefined} value={passenger}
+      onChange={(next, origin) => navigation.setParams({ passenger: next, ...(origin ? { origin } : {}) })} />);
+  });
+  renderedRoots.push(root);
+  return { root, navigation };
+}
 
 async function renderQuote(
   params: {
@@ -612,7 +625,7 @@ describe('l’écran du trajet (10 décembre)', () => {
 });
 
 // THIRD-PARTY (27 décembre, spécification amoa/specs/THIRD-PARTY-course-pour-un-tiers.md) : « Commander » dans une barre fixe, le passager choisi dans un panneau sur cet écran.
-describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', () => {
+describe('THIRD-PARTY — barre fixe et panneau « Commander pour »', () => {
   const AWA = { name: 'Awa', phone: '+237690000001' };
 
   function byTestID(root: ReactTestRenderer, testID: string) {
@@ -639,6 +652,7 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
   beforeEach(() => {
     mockUser = null;
     mockLoadRelatives.mockReset();
+    mockStoreRelatives.mockReset();
     mockRequest.mockImplementation(async (name: string) => name === 'quote'
       ? quoteResponse() : { id: 'ride-1', state: 'requested', amount: 1200 });
   });
@@ -685,10 +699,12 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
   });
 
   it('critère 5 : le bouton ouvre le panneau ; le fond et la flèche le referment sans rien changer', async () => {
-    const { root, navigation } = await renderQuote();
-    expect(byTestID(root, 'order-bar').findAll((n) => n.props.testID === 'passenger-other').length).toBeGreaterThan(0);
+    const { root, navigation } = await renderSelector();
+    expect(allByTestID(root, 'passenger-self')).toHaveLength(0);
     await press(root, 'passenger-other');
-    expect(screenText(root)).toContain('Qui monte sur la moto ?');
+    expect(screenText(root)).toContain('Commander pour');
+    expect(screenText(root)).toContain('Moi-même');
+    expect(allByTestID(root, 'passenger-phone')).toHaveLength(0);
     await press(root, 'passenger-backdrop');
     expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
     await press(root, 'passenger-other');
@@ -700,8 +716,9 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
   it('critère 6 : Contacts remplit nom et numéro sans valider', async () => {
     NativeModules.PassengerContacts = { pick: async () => ({ name: 'Awa', phone: '690 000 001' }) };
     try {
-      const { root, navigation } = await renderQuote();
+      const { root, navigation } = await renderSelector();
       await press(root, 'passenger-other');
+      await press(root, 'passenger-manual');
       await press(root, 'passenger-contact');
       expect(byTestID(root, 'passenger-name').props.value).toBe('Awa');
       expect(byTestID(root, 'passenger-phone').props.value).toBe('690 000 001');
@@ -715,9 +732,9 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
   it('critère 6 : un refus du sélecteur laisse la saisie manuelle disponible', async () => {
     NativeModules.PassengerContacts = { pick: async () => { throw new Error('denied'); } };
     try {
-      const { root } = await renderQuote();
+      const { root } = await renderSelector();
       await press(root, 'passenger-other');
-      await press(root, 'passenger-contact');
+      await press(root, 'passenger-contacts');
       expect(screenText(root)).toContain('Contact indisponible');
       expect(byTestID(root, 'passenger-name').props.editable).not.toBe(false);
     } finally {
@@ -726,28 +743,29 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
   });
 
   it('sans sélecteur natif (export web), pas de bouton Contacts', async () => {
-    const { root } = await renderQuote();
+    const { root } = await renderSelector();
     await press(root, 'passenger-other');
+    await press(root, 'passenger-contacts');
+    expect(byTestID(root, 'passenger-phone')).toBeTruthy();
     expect(root.root.findAll((n) => n.props.testID === 'passenger-contact')).toHaveLength(0);
   });
 
-  it('critère 7 : nom vide ou numéro incomplet refusés', async () => {
-    const { root, navigation } = await renderQuote();
+  it('critère 7 : numéro incomplet refusé', async () => {
+    const { root, navigation } = await renderSelector();
     await press(root, 'passenger-other');
-    act(() => byTestID(root, 'passenger-phone').props.onChangeText('690000001'));
-    await press(root, 'passenger-next');
-    expect(screenText(root)).toContain('Indiquez un nom et un numéro camerounais valide de 9 chiffres.');
+    await press(root, 'passenger-manual');
     act(() => byTestID(root, 'passenger-name').props.onChangeText('Awa'));
     act(() => byTestID(root, 'passenger-phone').props.onChangeText('69000'));
     await press(root, 'passenger-next');
-    expect(screenText(root)).toContain('Indiquez un nom et un numéro camerounais valide de 9 chiffres.');
+    expect(screenText(root)).toContain('Vérifiez le nom et le numéro camerounais de 9 chiffres.');
     expect(navigation.setParams).not.toHaveBeenCalled();
   });
 
   it('critères 8 et 11 : Valider referme le panneau, garde l’écran et ne redemande pas d’estimation', async () => {
-    const { root, navigation } = await renderQuote();
+    const { root, navigation } = await renderSelector();
     const quotesBefore = mockRequest.mock.calls.filter(([name]) => name === 'quote').length;
     await press(root, 'passenger-other');
+    await press(root, 'passenger-manual');
     act(() => byTestID(root, 'passenger-name').props.onChangeText('Awa'));
     act(() => byTestID(root, 'passenger-phone').props.onChangeText('690 000 001'));
     await press(root, 'passenger-next');
@@ -757,31 +775,150 @@ describe('THIRD-PARTY — barre fixe et panneau « Qui monte sur la moto ? »', 
     expect(mockRequest.mock.calls.filter(([name]) => name === 'quote')).toHaveLength(quotesBefore);
   });
 
-  it('critère 8 : la pastille « Course pour … » et la mention de paiement du passager', async () => {
+  it('critère 8 : le sélecteur compact et la mention de paiement du passager', async () => {
     const { root } = await renderQuote({ passenger: AWA });
-    expect(screenText(root)).toContain('Course pour Awa');
+    expect(screenText(root)).toContain('Awa');
     expect(byTestID(root, 'quote-payment').props.children).toBe('Le passager paie le chauffeur en espèces');
-    expect(byTestID(root, 'order-bar').findAll((n) => n.props.testID === 'passenger-chip').length).toBeGreaterThan(0);
+    expect(allByTestID(root, 'passenger-other')).toHaveLength(0);
   });
 
   it('critère 9 : toucher un proche enregistré le choisit et referme le panneau', async () => {
     mockUser = { id: 7 };
     mockLoadRelatives.mockResolvedValue([AWA, { name: 'Ben', phone: '+237690000002' }]);
-    const { root, navigation } = await renderQuote();
+    const { root, navigation } = await renderSelector();
     await press(root, 'passenger-other');
     expect(mockLoadRelatives).toHaveBeenCalledWith('babana.passengers.7');
-    expect(screenText(root)).toContain('Proches enregistrés');
+    expect(screenText(root)).not.toContain('Ben');
+    await press(root, 'passenger-directory');
     await press(root, 'passenger-relative-1');
     expect(navigation.setParams).toHaveBeenCalledWith({ passenger: { name: 'Ben', phone: '+237690000002' } });
     expect(root.root.findAll((n) => n.props.testID === 'passenger-sheet')).toHaveLength(0);
   });
 
-  it('critères 10 et 11 : la croix revient à une course pour soi, sans nouvelle estimation', async () => {
-    const { root, navigation } = await renderQuote({ passenger: AWA });
+  it('critères 10 et 11 : le menu revient à une course pour soi, sans nouvelle estimation', async () => {
+    const { root, navigation } = await renderSelector({ passenger: AWA });
     const quotesBefore = mockRequest.mock.calls.filter(([name]) => name === 'quote').length;
-    await press(root, 'passenger-clear');
+    await press(root, 'passenger-other');
+    await press(root, 'passenger-self');
     expect(navigation.setParams).toHaveBeenCalledWith({ passenger: undefined });
     expect(mockRequest.mock.calls.filter(([name]) => name === 'quote')).toHaveLength(quotesBefore);
+  });
+  it('confirme Déborah sans adresse et ne stocke que son nom et son numéro', async () => {
+    mockUser = { id: 7 };
+    mockLoadRelatives.mockResolvedValue([]);
+    const { root, navigation } = await renderSelector({ withOrigin: false });
+    await press(root, 'passenger-other');
+    await press(root, 'passenger-manual');
+    act(() => byTestID(root, 'passenger-name').props.onChangeText('Déborah'));
+    act(() => byTestID(root, 'passenger-phone').props.onChangeText('690 000 001'));
+    act(() => byTestID(root, 'passenger-save').props.onValueChange(true));
+    expect(allByTestID(root, 'address-place')).toHaveLength(0);
+    expect(allByTestID(root, 'address-label')).toHaveLength(0);
+    await press(root, 'passenger-next');
+    const passenger = { name: 'Déborah', phone: AWA.phone };
+    expect(mockStoreRelatives).toHaveBeenCalledWith('babana.passengers.7', [passenger]);
+    expect(navigation.setParams).toHaveBeenCalledWith({ passenger });
+    expect(allByTestID(root, 'passenger-sheet')).toHaveLength(0);
+  });
+
+  it('enregistre seulement après accord et confirmation, sans transmettre la fiche locale', async () => {
+    mockUser = { id: 7 };
+    mockLoadRelatives.mockResolvedValue([]);
+    const { root, navigation } = await renderSelector();
+    await press(root, 'passenger-other');
+    await press(root, 'passenger-manual');
+    act(() => byTestID(root, 'passenger-phone').props.onChangeText('690000001'));
+    act(() => byTestID(root, 'passenger-save').props.onValueChange(true));
+    expect(allByTestID(root, 'address-label')).toHaveLength(0);
+    expect(allByTestID(root, 'address-place')).toHaveLength(0);
+    expect(mockStoreRelatives).not.toHaveBeenCalled();
+    await press(root, 'passenger-next');
+    expect(mockStoreRelatives).toHaveBeenCalledWith('babana.passengers.7', [
+      { name: '', phone: AWA.phone },
+    ]);
+    expect(navigation.setParams).toHaveBeenCalledWith({ passenger: { name: '', phone: AWA.phone } });
+    const order = await renderQuote({ passenger: { name: '', phone: AWA.phone } });
+    expect(screenText(order.root)).not.toContain(AWA.phone);
+    await press(order.root, 'order-button');
+    expect(mockRequest.mock.calls.find(([name]) => name === 'createRide')?.[1].body.passenger)
+      .toEqual({ name: 'Passager', phone: AWA.phone });
+  });
+
+  it('une lecture terminée après le changement de compte ne révèle aucune fiche', async () => {
+    mockUser = { id: 7 };
+    let resolve!: (items: Array<typeof AWA>) => void;
+    mockLoadRelatives.mockImplementation(() => new Promise((done) => { resolve = done; }));
+    const { root } = await renderSelector();
+    await press(root, 'passenger-other');
+    mockUser = { id: 8 };
+    await act(async () => { resolve([AWA]); });
+    await press(root, 'passenger-directory');
+    expect(screenText(root)).not.toContain(AWA.phone);
+    expect(allByTestID(root, 'passenger-relative-0')).toHaveLength(0);
+  });
+
+  it('choix direct du numéro renvoyé par Android, sans enregistrement', async () => {
+    NativeModules.PassengerContacts = { pick: async () => ({ name: 'Awa', phone: '690 000 001' }) };
+    try {
+      const { root, navigation } = await renderSelector();
+      await press(root, 'passenger-other');
+      await press(root, 'passenger-contacts');
+      expect(navigation.setParams).not.toHaveBeenCalled();
+      expect(byTestID(root, 'passenger-name').props.value).toBe('Awa');
+      expect(byTestID(root, 'passenger-phone').props.value).toBe('690 000 001');
+      expect(byTestID(root, 'passenger-save').props.value).toBe(false);
+      act(() => byTestID(root, 'passenger-name').props.onChangeText('Ada'));
+      await press(root, 'passenger-next');
+      expect(navigation.setParams).toHaveBeenCalledWith({ passenger: { ...AWA, name: 'Ada' } });
+      expect(mockStoreRelatives).not.toHaveBeenCalled();
+    } finally { delete NativeModules.PassengerContacts; }
+  });
+
+  it('annulation du répertoire natif, saisie sans nom puis confirmation', async () => {
+    NativeModules.PassengerContacts = { pick: async () => null };
+    try {
+      const { root, navigation } = await renderSelector();
+      await press(root, 'passenger-other');
+      await press(root, 'passenger-contacts');
+      expect(byTestID(root, 'passenger-save').props.value).toBe(false);
+      act(() => byTestID(root, 'passenger-phone').props.onChangeText('690000001'));
+      await press(root, 'passenger-next');
+      expect(navigation.setParams).toHaveBeenCalledWith({ passenger: { ...AWA, name: '' } });
+    } finally { delete NativeModules.PassengerContacts; }
+  });
+
+  it.each(['keep-pickup', 'use-pickup'])('recherche et choix explicite du départ %s', async (choice) => {
+    mockUser = { id: 7 };
+    mockLoadRelatives.mockResolvedValue([AWA, { ...AWA, phone: '+237690000002', label: 'Maison', pickup: DESTINATION }]);
+    const { root, navigation } = await renderSelector();
+    await press(root, 'passenger-other');
+    await press(root, 'passenger-directory');
+    act(() => byTestID(root, 'directory-search').props.onChangeText('maison'));
+    await press(root, 'passenger-relative-0');
+    expect(navigation.setParams).not.toHaveBeenCalled();
+    await press(root, choice);
+    expect(navigation.setParams).toHaveBeenCalledWith({
+      passenger: { ...AWA, phone: '+237690000002' }, ...(choice === 'use-pickup' ? { origin: DESTINATION } : {}),
+    });
+  });
+
+  it('ajoute, modifie et supprime une fiche sans toucher aux anciens proches', async () => {
+    mockUser = { id: 7 };
+    mockLoadRelatives.mockResolvedValue([AWA]);
+    const { root } = await renderSelector();
+    await press(root, 'passenger-other');
+    await press(root, 'passenger-directory');
+    await press(root, 'directory-add');
+    act(() => byTestID(root, 'passenger-phone').props.onChangeText('690000002'));
+    await press(root, 'passenger-next');
+    expect(mockStoreRelatives).toHaveBeenCalledWith('babana.passengers.7', [AWA, expect.objectContaining({ pickup: ORIGIN })]);
+    await press(root, 'edit-1');
+    act(() => byTestID(root, 'address-label').props.onChangeText('Bureau'));
+    await press(root, 'passenger-next');
+    expect(screenText(root)).toContain('Bureau');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.());
+    try { await press(root, 'delete-1'); } finally { alert.mockRestore(); }
+    expect(mockStoreRelatives).toHaveBeenLastCalledWith('babana.passengers.7', [AWA]);
   });
 });
 
@@ -845,11 +982,14 @@ describe('THIRD-PARTY — panneaux glissés du doigt', () => {
     const snap = jest.spyOn(BottomSheet.prototype, 'snapToIndex');
     jest.useFakeTimers();
     try {
-      await renderQuote();
+      const { root } = await renderQuote();
       snap.mockClear();
       await act(async () => {
-        jest.advanceTimersByTime(6 * 60_000);
+        // Simuler la reprise après échéance, puis le premier tick du compte à rebours.
+        jest.setSystemTime(Date.now() + 6 * 60_000);
+        jest.advanceTimersByTime(1000);
       });
+      expect(root.root.findByProps({ testID: 'refresh-quote' })).toBeTruthy();
       // Passé l'échéance, la feuille simple (sans animation) a pris le relais dans ce test : elle est
       // ouverte d'office. Avant, la bibliothèque est rappelée à l'index ouvert.
       expect(snap.mock.calls.every(([index]) => index === 1)).toBe(true);
@@ -867,7 +1007,7 @@ describe('THIRD-PARTY — panneaux glissés du doigt', () => {
   });
 
   it('« Qui monte sur la moto ? » se ferme tiré vers le bas, et revient d’un geste trop court', async () => {
-    const { root, navigation } = await renderQuote();
+    const { root, navigation } = await renderSelector();
     await act(async () => { root.root.findByProps({ testID: 'passenger-other' }).props.onPress(); });
     await release(root, 'passenger-sheet-handle', { dx: 0, dy: 20, vy: 0.1 });
     expect(root.root.findAll((node) => node.props.testID === 'passenger-sheet').length).toBeGreaterThan(0);
